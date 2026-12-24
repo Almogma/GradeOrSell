@@ -35,7 +35,7 @@ jobs:
         image: redis:8-alpine
         ports: ["6379:6379"]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
           working-directory: apps/api
@@ -58,7 +58,7 @@ jobs:
       run:
         working-directory: apps/web
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -80,7 +80,7 @@ jobs:
       GOS_REGISTRATION_MODE: open
       GOS_REGISTRATIONS_PER_HOUR: 1000
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: docker compose up --build --detach --wait --wait-timeout 180
       - uses: actions/setup-node@v6
         with:

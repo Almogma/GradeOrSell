@@ -7,6 +7,7 @@ from pydantic import AfterValidator, BaseModel, EmailStr, Field, SecretStr, Stri
 
 from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient, SessionToken, client_ip
 from gradeorsell.core.config import Settings
+from gradeorsell.core.money import Currency
 from gradeorsell.core.rate_limit import Limit, enforce
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.identity import service
@@ -30,7 +31,6 @@ def _known_time_zone(value: str) -> str:
     return value
 
 
-Currency = Literal["USD", "EUR", "GBP", "ILS", "JPY", "AUD", "CAD", "CHF"]
 NewPassword = Annotated[SecretStr, Field(min_length=12, max_length=128)]
 OldPassword = Annotated[SecretStr, Field(min_length=1, max_length=128)]
 

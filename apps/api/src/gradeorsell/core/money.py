@@ -1,0 +1,30 @@
+"""Decimal amounts with a currency. Floating point never touches money."""
+
+from decimal import Decimal
+from typing import Annotated, Any, Literal
+
+from pydantic import BeforeValidator, Field, PlainSerializer, WithJsonSchema
+
+Currency = Literal["USD", "EUR", "GBP", "ILS", "JPY", "AUD", "CAD", "CHF"]
+
+
+def _refuse_numbers(value: Any) -> Any:
+    # A JSON number has already been through floating point in most clients.
+    if not isinstance(value, str | Decimal):
+        raise ValueError("send amounts as strings")
+    return value
+
+
+def plain(amount: Decimal) -> str:
+    """129.9000 becomes 129.9, never 1.299E+2."""
+    text = format(amount, "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+Amount = Annotated[
+    Decimal,
+    BeforeValidator(_refuse_numbers),
+    Field(ge=0, max_digits=15, decimal_places=4, allow_inf_nan=False),
+    PlainSerializer(plain, return_type=str),
+    WithJsonSchema({"type": "string", "examples": ["129.90"]}),
+]

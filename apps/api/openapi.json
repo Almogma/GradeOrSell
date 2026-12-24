@@ -248,6 +248,87 @@
         }
       }
     },
+    "/api/v1/catalog/games": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List Games",
+        "operationId": "list_games_api_v1_catalog_games_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GameOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Games Api V1 Catalog Games Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/sets": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List Sets",
+        "operationId": "list_sets_api_v1_catalog_sets_get",
+        "parameters": [
+          {
+            "name": "game",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Game"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CardSetOut"
+                  },
+                  "title": "Response List Sets Api V1 Catalog Sets Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/collections": {
       "get": {
         "tags": [
@@ -450,6 +531,891 @@
         }
       }
     },
+    "/api/v1/cards": {
+      "get": {
+        "tags": [
+          "cards"
+        ],
+        "summary": "List Cards",
+        "operationId": "list_cards_api_v1_cards_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 100,
+              "pattern": "^[^\\n\\r\\t]*$",
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Collection"
+            }
+          },
+          {
+            "name": "game",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Game"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "en",
+                    "ja",
+                    "zh-Hans",
+                    "zh-Hant",
+                    "ko",
+                    "fr",
+                    "de",
+                    "it",
+                    "es",
+                    "pt",
+                    "th",
+                    "id"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "raw",
+                    "graded",
+                    "sealed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "added",
+                "name",
+                "set",
+                "price",
+                "acquired"
+              ],
+              "type": "string",
+              "default": "added",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "descending",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Descending"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "cards"
+        ],
+        "summary": "Add Cards",
+        "description": "Add one or more identical copies and return their IDs.",
+        "operationId": "add_cards_api_v1_cards_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCard"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "title": "Response Add Cards Api V1 Cards Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/counts": {
+      "get": {
+        "tags": [
+          "cards"
+        ],
+        "summary": "Count Cards",
+        "description": "The number of cards in each collection that has any.",
+        "operationId": "count_cards_api_v1_cards_counts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "propertyNames": {
+                    "format": "uuid"
+                  },
+                  "type": "object",
+                  "title": "Response Count Cards Api V1 Cards Counts Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cards/export": {
+      "get": {
+        "tags": [
+          "cards"
+        ],
+        "summary": "Export Cards",
+        "description": "All cards as an XLSX file, one row per copy, that can be imported again.",
+        "operationId": "export_cards_api_v1_cards_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cards/move": {
+      "post": {
+        "tags": [
+          "cards"
+        ],
+        "summary": "Move Cards",
+        "operationId": "move_cards_api_v1_cards_move_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveCards"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cards/remove": {
+      "post": {
+        "tags": [
+          "cards"
+        ],
+        "summary": "Remove Cards",
+        "operationId": "remove_cards_api_v1_cards_remove_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveCards"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}": {
+      "get": {
+        "tags": [
+          "cards"
+        ],
+        "summary": "Get Card",
+        "operationId": "get_card_api_v1_cards__card_id__get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "cards"
+        ],
+        "summary": "Change Card",
+        "operationId": "change_card_api_v1_cards__card_id__put",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/imports": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "List Imports",
+        "operationId": "list_imports_api_v1_imports_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImportOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Imports Api V1 Imports Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Upload File",
+        "description": "Read a CSV or XLSX file and propose how to import it. Adds no cards.",
+        "operationId": "upload_file_api_v1_imports_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_file_api_v1_imports_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReview"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/{job_id}": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Get Import",
+        "operationId": "get_import_api_v1_imports__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Discard Import",
+        "description": "Delete an upload that was not saved.",
+        "operationId": "discard_import_api_v1_imports__job_id__delete",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/imports/{job_id}/review": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Review Import",
+        "operationId": "review_import_api_v1_imports__job_id__review_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReview"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/imports/{job_id}/plan": {
+      "put": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Change Plan",
+        "operationId": "change_plan_api_v1_imports__job_id__plan_put",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportPlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReview"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/imports/{job_id}/commit": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Commit Import",
+        "operationId": "commit_import_api_v1_imports__job_id__commit_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/imports/{job_id}/undo": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Undo Import",
+        "description": "Remove the copies this import added, except those changed since.",
+        "operationId": "undo_import_api_v1_imports__job_id__undo_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/imports/{job_id}/rows": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "List Rows",
+        "description": "The file's rows with this outcome, after the import was saved.",
+        "operationId": "list_rows_api_v1_imports__job_id__rows_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "new",
+                "partly_new",
+                "present",
+                "in_other_list",
+                "watched",
+                "problem"
+              ],
+              "type": "string",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FinishedRow"
+                  },
+                  "title": "Response List Rows Api V1 Imports  Job Id  Rows Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/admin/system": {
       "get": {
         "tags": [
@@ -571,6 +1537,250 @@
         ],
         "title": "AuthOptions"
       },
+      "Body_upload_file_api_v1_imports_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_file_api_v1_imports_post"
+      },
+      "CardChange": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CardInfo"
+          },
+          "copy_info": {
+            "$ref": "#/components/schemas/CopyInfo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card",
+          "copy_info"
+        ],
+        "title": "CardChange"
+      },
+      "CardInfo": {
+        "properties": {
+          "game": {
+            "type": "string",
+            "title": "Game"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "card",
+              "sealed"
+            ],
+            "title": "Kind",
+            "default": "card"
+          },
+          "set_code": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 0,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Set Code",
+            "default": ""
+          },
+          "set_name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 0,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Set Name",
+            "default": ""
+          },
+          "number": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 0,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Number",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Name"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ja",
+              "zh-Hans",
+              "zh-Hant",
+              "ko",
+              "fr",
+              "de",
+              "it",
+              "es",
+              "pt",
+              "th",
+              "id"
+            ],
+            "title": "Language"
+          },
+          "rarity": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Rarity",
+            "default": ""
+          },
+          "edition": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Edition",
+            "default": ""
+          },
+          "finish": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Finish",
+            "default": ""
+          },
+          "artwork": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Artwork",
+            "default": "Standard"
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Detail",
+            "default": ""
+          },
+          "is_promo": {
+            "type": "boolean",
+            "title": "Is Promo",
+            "default": false
+          },
+          "is_reprint": {
+            "type": "boolean",
+            "title": "Is Reprint",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "game",
+          "name",
+          "language"
+        ],
+        "title": "CardInfo",
+        "description": "The exact printing. An empty text means \"not specified\"."
+      },
+      "CardOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "game_name": {
+            "type": "string",
+            "title": "Game Name"
+          },
+          "collection_name": {
+            "type": "string",
+            "title": "Collection Name"
+          },
+          "card": {
+            "$ref": "#/components/schemas/CardInfo"
+          },
+          "copy_info": {
+            "$ref": "#/components/schemas/CopyInfo"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "game_name",
+          "collection_name",
+          "card",
+          "copy_info",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CardOut"
+      },
+      "CardPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CardOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "CardPage"
+      },
+      "CardSetOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "CardSetOut"
+      },
       "CollectionInput": {
         "properties": {
           "name": {
@@ -628,6 +1838,178 @@
         ],
         "title": "CollectionOut"
       },
+      "CommitInput": {
+        "properties": {
+          "expected_copies": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Copies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expected_copies"
+        ],
+        "title": "CommitInput"
+      },
+      "CopyInfo": {
+        "properties": {
+          "collection_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Collection Id"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "near_mint",
+                  "lightly_played",
+                  "moderately_played",
+                  "heavily_played",
+                  "damaged"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "grading_company": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PSA",
+                  "BGS",
+                  "CGC",
+                  "SGC",
+                  "TAG",
+                  "ACE",
+                  "Other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grading Company"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "grade_label": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 0,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Grade Label",
+            "default": ""
+          },
+          "certification_number": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 0,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Certification Number",
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Notes",
+            "default": ""
+          },
+          "acquired_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquired On"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "expenses": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expenses"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "ILS",
+                  "JPY",
+                  "AUD",
+                  "CAD",
+                  "CHF"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 0,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Source",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "collection_id"
+        ],
+        "title": "CopyInfo",
+        "description": "This physical copy. Null amounts are unknown, not zero."
+      },
       "CurrentUser": {
         "properties": {
           "id": {
@@ -682,6 +2064,14 @@
             "type": "array",
             "title": "Fields",
             "default": []
+          },
+          "context": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Context",
+            "default": {}
           }
         },
         "type": "object",
@@ -720,6 +2110,451 @@
           "problem"
         ],
         "title": "FieldProblem"
+      },
+      "FinishedRow": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "issues": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "no_name",
+                "no_set",
+                "unknown_game",
+                "unknown_language",
+                "unknown_condition",
+                "unknown_grade",
+                "bad_quantity",
+                "bad_amount",
+                "bad_date",
+                "unknown_currency",
+                "too_long",
+                "name_conflict",
+                "certification_taken"
+              ]
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cells"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "issues",
+          "cells"
+        ],
+        "title": "FinishedRow"
+      },
+      "GameOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rarities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rarities"
+          },
+          "editions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Editions"
+          },
+          "finishes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Finishes"
+          },
+          "artworks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Artworks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "rarities",
+          "editions",
+          "finishes",
+          "artworks"
+        ],
+        "title": "GameOut"
+      },
+      "ImportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "committed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "filename",
+          "status",
+          "columns",
+          "report",
+          "created_at",
+          "committed_at"
+        ],
+        "title": "ImportOut"
+      },
+      "ImportPlan": {
+        "properties": {
+          "mapping": {
+            "additionalProperties": {
+              "type": "integer",
+              "exclusiveMaximum": 100.0,
+              "minimum": 0.0
+            },
+            "propertyNames": {
+              "enum": [
+                "collection",
+                "kind",
+                "game",
+                "set_code",
+                "set_name",
+                "name",
+                "number",
+                "language",
+                "rarity",
+                "edition",
+                "finish",
+                "artwork",
+                "detail",
+                "is_promo",
+                "is_reprint",
+                "quantity",
+                "condition",
+                "grading_company",
+                "grade",
+                "certification_number",
+                "acquired_on",
+                "price",
+                "expenses",
+                "currency",
+                "source",
+                "notes",
+                "watchlist"
+              ]
+            },
+            "type": "object",
+            "title": "Mapping",
+            "default": {}
+          },
+          "default_language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ja",
+              "zh-Hans",
+              "zh-Hant",
+              "ko",
+              "fr",
+              "de",
+              "it",
+              "es",
+              "pt",
+              "th",
+              "id"
+            ],
+            "title": "Default Language",
+            "default": "en"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency",
+            "default": "USD"
+          },
+          "default_collection": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Default Collection"
+          },
+          "zero_cost_is_unknown": {
+            "type": "boolean",
+            "title": "Zero Cost Is Unknown",
+            "default": true
+          },
+          "ignore_condition": {
+            "type": "boolean",
+            "title": "Ignore Condition",
+            "default": false
+          },
+          "overview": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overview"
+          },
+          "corrections": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "propertyNames": {
+                "enum": [
+                  "collection",
+                  "kind",
+                  "game",
+                  "set_code",
+                  "set_name",
+                  "name",
+                  "number",
+                  "language",
+                  "rarity",
+                  "edition",
+                  "finish",
+                  "artwork",
+                  "detail",
+                  "is_promo",
+                  "is_reprint",
+                  "quantity",
+                  "condition",
+                  "grading_company",
+                  "grade",
+                  "certification_number",
+                  "acquired_on",
+                  "price",
+                  "expenses",
+                  "currency",
+                  "source",
+                  "notes",
+                  "watchlist"
+                ]
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "maxProperties": 1000,
+            "title": "Corrections",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "default_collection"
+        ],
+        "title": "ImportPlan",
+        "description": "How to read the file. Chosen automatically, then confirmed by the user."
+      },
+      "ImportReport": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "present": {
+            "type": "integer",
+            "title": "Present"
+          },
+          "in_other_list": {
+            "type": "integer",
+            "title": "In Other List"
+          },
+          "rows": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "new",
+                "partly_new",
+                "present",
+                "in_other_list",
+                "watched",
+                "problem"
+              ]
+            },
+            "type": "object",
+            "title": "Rows"
+          },
+          "removed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed"
+          },
+          "kept": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "present",
+          "in_other_list",
+          "rows"
+        ],
+        "title": "ImportReport"
+      },
+      "ImportReview": {
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/ImportOut"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/ImportPlan"
+          },
+          "collections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Collections"
+          },
+          "example_cells": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Example Cells"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ImportReport"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemRow"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/SampleRow"
+            },
+            "type": "array",
+            "title": "Samples"
+          },
+          "imported_before_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imported Before At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job",
+          "plan",
+          "collections",
+          "example_cells",
+          "report",
+          "problems",
+          "samples",
+          "imported_before_at"
+        ],
+        "title": "ImportReview",
+        "description": "What would happen, worked out from the current plan and collection."
       },
       "JobRunOut": {
         "properties": {
@@ -820,6 +2655,55 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "MoveCards": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "uniqueItems": true,
+            "title": "Ids"
+          },
+          "collection_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Collection Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids",
+          "collection_id"
+        ],
+        "title": "MoveCards"
+      },
+      "NewCard": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CardInfo"
+          },
+          "copy_info": {
+            "$ref": "#/components/schemas/CopyInfo"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "card",
+          "copy_info"
+        ],
+        "title": "NewCard"
       },
       "PasswordChange": {
         "properties": {
@@ -940,6 +2824,92 @@
         "title": "PreferencesUpdate",
         "description": "Omitted fields keep their value."
       },
+      "ProblemRow": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "issues": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "no_name",
+                "no_set",
+                "unknown_game",
+                "unknown_language",
+                "unknown_condition",
+                "unknown_grade",
+                "bad_quantity",
+                "bad_amount",
+                "bad_date",
+                "unknown_currency",
+                "too_long",
+                "name_conflict",
+                "certification_taken"
+              ]
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "collection",
+                "kind",
+                "game",
+                "set_code",
+                "set_name",
+                "name",
+                "number",
+                "language",
+                "rarity",
+                "edition",
+                "finish",
+                "artwork",
+                "detail",
+                "is_promo",
+                "is_reprint",
+                "quantity",
+                "condition",
+                "grading_company",
+                "grade",
+                "certification_number",
+                "acquired_on",
+                "price",
+                "expenses",
+                "currency",
+                "source",
+                "notes",
+                "watchlist"
+              ]
+            },
+            "type": "object",
+            "title": "Values"
+          },
+          "conflicting_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conflicting Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "issues",
+          "values"
+        ],
+        "title": "ProblemRow"
+      },
       "Ready": {
         "properties": {
           "database": {
@@ -987,6 +2957,124 @@
           "display_name"
         ],
         "title": "RegisterRequest"
+      },
+      "RemoveCards": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "uniqueItems": true,
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "RemoveCards"
+      },
+      "SampleRow": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "partly_new",
+              "present",
+              "in_other_list",
+              "watched",
+              "problem"
+            ],
+            "title": "Status"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "set_name": {
+            "type": "string",
+            "title": "Set Name"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "artwork": {
+            "type": "string",
+            "title": "Artwork"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "collection": {
+            "type": "string",
+            "title": "Collection"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "grading_company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grading Company"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "grade_label": {
+            "type": "string",
+            "title": "Grade Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "status",
+          "name",
+          "number",
+          "set_name",
+          "language",
+          "artwork",
+          "detail",
+          "collection",
+          "quantity",
+          "grading_company",
+          "grade",
+          "grade_label"
+        ],
+        "title": "SampleRow"
       },
       "SystemStatus": {
         "properties": {

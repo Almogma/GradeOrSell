@@ -17,8 +17,11 @@ from gradeorsell.core.db import role_bypasses_row_security, session_scope
 from gradeorsell.core.errors import AppError, RateLimitedError
 from gradeorsell.core.middleware import RequestContextMiddleware, SameOriginMiddleware
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
+from gradeorsell.modules.catalog.api import router as catalog_router
 from gradeorsell.modules.collections.api import router as collections_router
 from gradeorsell.modules.identity.api import router as identity_router
+from gradeorsell.modules.importing.api import router as imports_router
+from gradeorsell.modules.inventory.api import router as cards_router
 from gradeorsell.modules.system.api import admin_router, health_router
 
 log = structlog.get_logger("gradeorsell")
@@ -33,6 +36,8 @@ class ErrorDetail(BaseModel):
     code: str
     message: str
     fields: list[FieldProblem] = []
+    context: dict[str, str] = {}
+    """Values that an explanation can mention, such as the name that is already taken."""
 
 
 class ErrorResponse(BaseModel):
@@ -45,8 +50,11 @@ def _error(
     message: str,
     fields: list[FieldProblem] | None = None,
     headers: dict[str, str] | None = None,
+    context: dict[str, str] | None = None,
 ) -> JSONResponse:
-    body = ErrorResponse(error=ErrorDetail(code=code, message=message, fields=fields or []))
+    body = ErrorResponse(
+        error=ErrorDetail(code=code, message=message, fields=fields or [], context=context or {})
+    )
     return JSONResponse(body.model_dump(), status_code=status, headers=headers)
 
 
@@ -55,7 +63,7 @@ def _app_error(_: Request, error: Exception) -> JSONResponse:
     headers = (
         {"Retry-After": str(error.retry_after)} if isinstance(error, RateLimitedError) else None
     )
-    return _error(error.status, error.code, error.message, headers=headers)
+    return _error(error.status, error.code, error.message, headers=headers, context=error.context)
 
 
 def _validation_error(_: Request, error: Exception) -> JSONResponse:
@@ -115,7 +123,14 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
 
     v1 = APIRouter(prefix="/api/v1")
-    for router in (identity_router, collections_router, admin_router):
+    for router in (
+        identity_router,
+        catalog_router,
+        collections_router,
+        cards_router,
+        imports_router,
+        admin_router,
+    ):
         v1.include_router(router)
     app.include_router(v1)
     app.include_router(health_router, prefix="/api")

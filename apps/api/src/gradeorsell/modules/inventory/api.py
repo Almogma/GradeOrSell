@@ -1,0 +1,282 @@
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Literal, Self, cast
+from uuid import UUID
+
+from fastapi import APIRouter, Query, Response, status
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
+
+from gradeorsell.api_deps import CurrentActor, Db
+from gradeorsell.core.clock import utcnow
+from gradeorsell.core.money import Amount, Currency
+from gradeorsell.modules.catalog.identity import STANDARD_ARTWORK, CardIdentity, Kind
+from gradeorsell.modules.importing.exporting import write_xlsx
+from gradeorsell.modules.inventory import service
+from gradeorsell.modules.inventory.models import OwnedCard
+
+router = APIRouter(prefix="/cards", tags=["cards"])
+
+Condition = Literal["near_mint", "lightly_played", "moderately_played", "heavily_played", "damaged"]
+GradingCompany = Literal["PSA", "BGS", "CGC", "SGC", "TAG", "ACE", "Other"]
+Language = Literal["en", "ja", "zh-Hans", "zh-Hant", "ko", "fr", "de", "it", "es", "pt", "th", "id"]
+
+
+def _line(max_length: int, min_length: int = 0) -> StringConstraints:
+    return StringConstraints(
+        strip_whitespace=True, min_length=min_length, max_length=max_length, pattern=r"^[^\n\r\t]*$"
+    )
+
+
+def _grade_step(value: Decimal) -> Decimal:
+    if value * 2 != int(value * 2):
+        raise ValueError("grades go in steps of 0.5")
+    return value
+
+
+Grade = Annotated[Amount, Field(ge=1, le=10), AfterValidator(_grade_step)]
+
+
+class CardInfo(BaseModel):
+    """The exact printing. An empty text means "not specified"."""
+
+    game: str
+    kind: Kind = "card"
+    set_code: Annotated[str, _line(40)] = ""
+    set_name: Annotated[str, _line(160)] = ""
+    number: Annotated[str, _line(40)] = ""
+    name: Annotated[str, _line(200, min_length=1)]
+    language: Language
+    rarity: Annotated[str, _line(60)] = ""
+    edition: Annotated[str, _line(60)] = ""
+    finish: Annotated[str, _line(60)] = ""
+    artwork: Annotated[str, _line(60)] = STANDARD_ARTWORK
+    detail: Annotated[str, _line(120)] = ""
+    is_promo: bool = False
+    is_reprint: bool = False
+
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        if not (self.set_code or self.set_name):
+            raise ValueError("a set code or set name is required")
+        self.artwork = self.artwork or STANDARD_ARTWORK
+        return self
+
+    def identity(self) -> CardIdentity:
+        return CardIdentity(**self.model_dump())
+
+
+class CopyInfo(BaseModel):
+    """This physical copy. Null amounts are unknown, not zero."""
+
+    collection_id: UUID
+    condition: Condition | None = None
+    grading_company: GradingCompany | None = None
+    grade: Grade | None = None
+    grade_label: Annotated[str, _line(40)] = ""
+    certification_number: Annotated[str, _line(40)] = ""
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)] = ""
+    acquired_on: date | None = None
+    price: Amount | None = None
+    expenses: Amount | None = None
+    currency: Currency | None = None
+    source: Annotated[str, _line(160)] = ""
+
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        if self.grading_company is None:
+            if self.grade is not None or self.grade_label or self.certification_number:
+                raise ValueError("a grade needs a grading company")
+        elif self.condition is not None:
+            raise ValueError("a graded card has a grade instead of a condition")
+        elif self.grade is None and not self.grade_label:
+            raise ValueError("a graded card needs a grade or a label")
+        for amount in (self.price, self.expenses):
+            if amount is None:
+                continue
+            if self.currency is None:
+                raise ValueError("an amount needs a currency")
+        # One day of slack, because the user can be ahead of UTC.
+        if self.acquired_on and (self.acquired_on - utcnow().date()).days > 1:
+            raise ValueError("the purchase date is in the future")
+        return self
+
+    def details(self) -> service.CopyDetails:
+        return service.CopyDetails(**{name: getattr(self, name) for name in CopyInfo.model_fields})
+
+
+def _check_sealed(card: CardInfo, copy: CopyInfo) -> None:
+    if card.kind == "sealed" and (copy.condition or copy.grading_company):
+        raise ValueError("a sealed product has no condition or grade")
+
+
+class NewCard(BaseModel):
+    card: CardInfo
+    copy_info: CopyInfo
+    quantity: Annotated[int, Field(ge=1, le=100)] = 1
+
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        _check_sealed(self.card, self.copy_info)
+        if self.quantity > 1 and self.copy_info.certification_number:
+            raise ValueError("a certification number belongs to one card")
+        return self
+
+
+class CardChange(BaseModel):
+    card: CardInfo
+    copy_info: CopyInfo
+
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        _check_sealed(self.card, self.copy_info)
+        return self
+
+
+class CardOut(BaseModel):
+    id: UUID
+    game_name: str
+    collection_name: str
+    card: CardInfo
+    copy_info: CopyInfo
+    created_at: datetime
+    updated_at: datetime
+
+    @classmethod
+    def of(cls, copy: OwnedCard) -> "CardOut":
+        # Stored rows were checked on the way in, so they are not validated again.
+        variant, paid = copy.variant, copy.acquisition
+        definition = variant.definition
+        card_set = definition.card_set
+        return cls.model_construct(
+            id=copy.id,
+            game_name=card_set.game.name,
+            collection_name=copy.collection.name,
+            card=CardInfo.model_construct(
+                game=card_set.game_slug,
+                kind=cast(Kind, definition.kind),
+                set_code=card_set.code,
+                set_name=card_set.name,
+                number=definition.number,
+                name=definition.name,
+                language=cast(Language, variant.language),
+                rarity=variant.rarity,
+                edition=variant.edition,
+                finish=variant.finish,
+                artwork=variant.artwork,
+                detail=variant.detail,
+                is_promo=variant.is_promo,
+                is_reprint=variant.is_reprint,
+            ),
+            copy_info=CopyInfo.model_construct(
+                collection_id=copy.collection_id,
+                condition=cast(Condition | None, copy.condition),
+                grading_company=cast(GradingCompany | None, copy.grading_company),
+                grade=copy.grade,
+                grade_label=copy.grade_label,
+                certification_number=copy.certification_number,
+                notes=copy.notes,
+                acquired_on=paid.acquired_on,
+                price=paid.price,
+                expenses=paid.expenses,
+                currency=cast(Currency | None, paid.currency),
+                source=paid.source,
+            ),
+            created_at=copy.created_at,
+            updated_at=copy.updated_at,
+        )
+
+
+class CardPage(BaseModel):
+    items: list[CardOut]
+    total: int
+
+
+class CardQuery(BaseModel):
+    q: Annotated[str, _line(100)] = ""
+    collection: UUID | None = None
+    game: str | None = None
+    language: Language | None = None
+    state: service.State | None = None
+    sort: service.SortKey = "added"
+    descending: bool = True
+    limit: Annotated[int, Field(ge=1, le=100)] = 50
+    offset: Annotated[int, Field(ge=0)] = 0
+
+
+CardIds = Annotated[set[UUID], Field(min_length=1, max_length=500)]
+
+
+class MoveCards(BaseModel):
+    ids: CardIds
+    collection_id: UUID
+
+
+class RemoveCards(BaseModel):
+    ids: CardIds
+
+
+@router.get("")
+def list_cards(query: Annotated[CardQuery, Query()], actor: CurrentActor, db: Db) -> CardPage:
+    cards, total = service.search(
+        db,
+        actor,
+        service.CardFilter(
+            search=query.q,
+            collection_id=query.collection,
+            game=query.game,
+            language=query.language,
+            state=query.state,
+        ),
+        sort=query.sort,
+        descending=query.descending,
+        limit=query.limit,
+        offset=query.offset,
+    )
+    return CardPage.model_construct(items=[CardOut.of(card) for card in cards], total=total)
+
+
+@router.get("/counts")
+def count_cards(actor: CurrentActor, db: Db) -> dict[UUID, int]:
+    """The number of cards in each collection that has any."""
+    return service.count_by_collection(db, actor)
+
+
+@router.get("/export", response_class=Response)
+def export_cards(actor: CurrentActor, db: Db) -> Response:
+    """All cards as an XLSX file, one row per copy, that can be imported again."""
+    cards = service.list_all(db, actor)
+    return Response(
+        write_xlsx(cards),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="gradeorsell-cards.xlsx"'},
+    )
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+def add_cards(body: NewCard, actor: CurrentActor, db: Db) -> list[UUID]:
+    """Add one or more identical copies and return their IDs."""
+    return service.add(
+        db, actor, body.card.identity(), body.copy_info.details(), quantity=body.quantity
+    )
+
+
+@router.post("/move", status_code=status.HTTP_204_NO_CONTENT)
+def move_cards(body: MoveCards, actor: CurrentActor, db: Db) -> None:
+    service.move(db, actor, body.ids, body.collection_id)
+
+
+@router.post("/remove", status_code=status.HTTP_204_NO_CONTENT)
+def remove_cards(body: RemoveCards, actor: CurrentActor, db: Db) -> None:
+    service.remove(db, actor, body.ids)
+
+
+@router.get("/{card_id}")
+def get_card(card_id: UUID, actor: CurrentActor, db: Db) -> CardOut:
+    return CardOut.of(service.get(db, actor, card_id))
+
+
+@router.put("/{card_id}")
+def change_card(card_id: UUID, body: CardChange, actor: CurrentActor, db: Db) -> CardOut:
+    return CardOut.of(
+        service.change(db, actor, card_id, body.card.identity(), body.copy_info.details())
+    )

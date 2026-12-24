@@ -8,6 +8,7 @@ dependencies = [
     "celery>=5.7.0",
     "email-validator>=2.4.0",
     "fastapi>=0.168.4",
+    "openpyxl>=3.1.5",
     "opentelemetry-exporter-otlp-proto-http>=1.46.2",
     "opentelemetry-instrumentation-fastapi>=0.67b2",
     "opentelemetry-instrumentation-sqlalchemy>=0.67b2",
@@ -15,6 +16,7 @@ dependencies = [
     "psycopg[binary]>=3.3.11",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.37",
     "redis>=8.2.1",
     "sentry-sdk[fastapi]>=3.1.0",
     "sqlalchemy>=2.1.10",
@@ -31,6 +33,7 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.8",
+    "types-openpyxl>=3.1.5.20261223",
 ]
 [build-system]
 requires = ["hatchling"]
@@ -53,6 +56,10 @@ extend-immutable-calls = ["fastapi.Depends"]
 "tests/*" = ["S101", "S105", "S106"]
 "tests/conftest.py" = ["E402"]
 "src/gradeorsell/cli.py" = ["T20"]
+# Hebrew letters that look like Latin ones.
+"src/gradeorsell/modules/importing/interpreting.py" = ["RUF001"]
+"tests/*import*.py" = ["RUF001"]
+"tests/test_interpreting.py" = ["RUF001"]
 
 [tool.mypy]
 strict = true

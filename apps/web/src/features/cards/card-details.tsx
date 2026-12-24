@@ -1,0 +1,89 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Confirm } from "@/components/ui/confirm";
+import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { api, unwrap } from "@/lib/api/client";
+import { CardForm } from "./card-form";
+import { useCopyState } from "./describe";
+import { cardDetails, cardsKey, collectionList, gameList } from "./queries";
+
+export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurrency: string }) {
+  const t = useTranslations("cards");
+  const router = useRouter();
+  const client = useQueryClient();
+  const copyState = useCopyState();
+  const [confirming, setConfirming] = useState(false);
+  const card = useQuery(cardDetails(id));
+  const games = useQuery(gameList);
+  const collections = useQuery(collectionList);
+  const remove = useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/cards/remove", { body: { ids: [id] } })),
+    onSuccess: async () => {
+      router.push("/cards");
+      client.removeQueries({ queryKey: cardDetails(id).queryKey });
+      await client.invalidateQueries({ queryKey: cardsKey });
+    },
+  });
+
+  const error = card.error ?? games.error ?? collections.error;
+  if (error) return <ErrorNotice error={error} />;
+  if (!card.data || !games.data || !collections.data) {
+    return <Skeleton className="h-96 max-w-3xl" />;
+  }
+  const { name, number } = card.data.card;
+  return (
+    <>
+      <Link href="/cards" className="text-sm font-semibold text-action hover:underline">
+        {t("back")}
+      </Link>
+      <div className="mt-2 mb-8 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h1 className="label-type text-3xl break-words">
+          <bdi>{name}</bdi>
+        </h1>
+        <p className="text-muted">
+          <bdi>{number}</bdi> <bdi>{copyState(card.data)}</bdi>
+        </p>
+      </div>
+      <CardForm
+        card={card.data.card}
+        copy={card.data.copy_info}
+        games={games.data}
+        collections={collections.data}
+        defaultCurrency={defaultCurrency}
+        submitLabel={t("saveCard")}
+        save={({ card, copy_info }) =>
+          unwrap(
+            api.PUT("/api/v1/cards/{card_id}", {
+              params: { path: { card_id: id } },
+              body: { card, copy_info },
+            }),
+          )
+        }
+        onSaved={() => undefined}
+      >
+        <ButtonLink href={`/cards/new?like=${id}`} variant="secondary">
+          {t("addSimilar")}
+        </ButtonLink>
+        <Button variant="quiet" className="text-danger" onClick={() => setConfirming(true)}>
+          {t("remove")}
+        </Button>
+      </CardForm>
+      <Confirm
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title={t("removeQuestion", { count: 1 })}
+        body={t("removeBody")}
+        action={t("remove")}
+        onConfirm={() => remove.mutate()}
+        busy={remove.isPending}
+        error={remove.error}
+      />
+    </>
+  );
+}

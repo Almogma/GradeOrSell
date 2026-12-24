@@ -2218,6 +2218,11 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "draft",
+              "committed",
+              "undone"
+            ],
             "title": "Status"
           },
           "columns": {

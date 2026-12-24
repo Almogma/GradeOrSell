@@ -9,6 +9,11 @@
 - Accounts with server-side sessions, preferences and command-line administration.
 - Private workspaces enforced by PostgreSQL row-level security.
 - Collections: create, edit and delete.
+- Card catalog for One Piece, Pokémon, Naruto and other games, with every printing apart.
+- Physical copies of cards and sealed products: condition or grade, cost, search,
+  filters, and moving or removing many at once.
+- Import from CSV and XLSX with preview, corrections, safe repeats and undo, and export
+  to XLSX.
 - Audit log, job history, health checks and a system status page.
 - Background worker and scheduler.
 - Web application in English and Hebrew, with dark and light appearance.

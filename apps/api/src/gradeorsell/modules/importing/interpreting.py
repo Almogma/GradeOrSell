@@ -130,6 +130,7 @@ _LANGUAGES: dict[str, Language] = {
     "indonesian": "id",
 }
 
+# Names in files, normalized. Plain "Naruto" is missing on purpose: it could be any of four.
 GAMES = {
     "one piece": "one-piece",
     "one piece card game": "one-piece",
@@ -140,6 +141,11 @@ GAMES = {
     "dragon ball super: fusion world": "dragon-ball-fusion-world",
     "dragon ball super card game fusion world": "dragon-ball-fusion-world",
     "naruto kayou": "naruto-kayou",
+    "naruto (kayou)": "naruto-kayou",
+    "naruto ccg": "naruto-ccg",
+    "naruto ccg (bandai)": "naruto-ccg",
+    "naruto mythos": "naruto-mythos",
+    "naruto card game (bandai, 2027)": "naruto-card-game",
     "yu-gi-oh!": "yugioh",
     "yugioh": "yugioh",
     "yu-gi-oh": "yugioh",

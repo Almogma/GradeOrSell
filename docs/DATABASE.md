@@ -26,7 +26,7 @@ erDiagram
   card_sets ||--o{ card_definitions : has
   card_definitions ||--o{ card_variants : "printed as"
   card_variants ||--o{ owned_cards : "copies of"
-  owned_cards ||--o{ card_transactions : "bought and sold"
+  owned_cards ||--|| card_acquisitions : "bought for"
   card_variants ||--o{ market_observations : "observed as"
   marketplace_providers ||--o{ raw_records : returned
   raw_records ||--o| market_observations : "normalized to"
@@ -49,39 +49,44 @@ erDiagram
 | `audit_logs` | Security and data-change trail | The application role can only insert and read |
 | `job_runs` | Background job history | Unique idempotency key |
 
-## Catalog (Phase 2, shared by all workspaces)
+## Catalog (built)
 
 | Table | Key columns |
 | --- | --- |
-| `games` | `slug`, `attribute_schema` (which attributes identify a variant in this game) |
-| `card_sets` | `game_id`, `code`, `name`, `region`, `released_on`; unique `(game_id, code, region)` |
-| `card_definitions` | `set_id`, `number`, `name`; one designed card within a set |
-| `card_variants` | `definition_id`, `language`, `rarity`, `edition`, `finish`, `artwork`, `promo_code`, `is_reprint`, `attributes jsonb`, `canonical_key` unique |
-| `card_aliases` | Alternative names and reviewer decisions, by source |
+| `games` | `slug`, `name`, `options` (suggested rarities, finishes and so on). Read-only for the application |
+| `card_sets` | `game_slug`, `code`, `name` |
+| `card_definitions` | `set_id`, `kind` (`card` or `sealed`), `number`, `name`; one designed card within a set |
+| `card_variants` | `definition_id`, `language`, `rarity`, `edition`, `finish`, `artwork`, `detail`, `is_promo`, `is_reprint` |
 
 `card_variants` is the unit that has a price. An English manga rare, its Japanese
-printing and the standard art are three variants. `canonical_key` is a normalized
-string of all identity attributes, so the database itself rejects a duplicate.
-Game-specific attributes go in `attributes`, described by the game's
-`attribute_schema`. Adding a game means adding rows, not columns.
+printing and the standard art are three variants. Each of the three lower tables has an
+`identity_key`, a normalized string of what identifies the row, and a unique index on
+it, so the database itself rejects a duplicate.
+
+`workspace_id` is null for a shared entry and set for one that a user entered. See
+[ADR 0009](adr/0009-private-and-shared-catalog-entries.md).
 
 "Naruto" is at least four separate card games (Kayou, the older Bandai game, Mythos,
 and the new Bandai game), so each is its own row in `games`.
 
-## Inventory (Phase 2, private)
+## Inventory (built, private)
 
 | Table | Notes |
 | --- | --- |
-| `owned_cards` | One row per **physical copy**: condition, or grading company, grade and certification number; status; notes. `variant_id` may be null until matched |
-| `card_transactions` | `acquisition` or `disposal`: date, amount, currency, counterparty, fees, the exchange rate at the time |
-| `card_images` | Object storage key, side, checksum, dimensions |
-| `import_jobs` | File checksum, column mapping, state, report |
-| `import_rows` | The original row exactly as read, parsed values, issues, chosen resolution, resulting copies |
+| `owned_cards` | One row per **physical copy**: condition, or grading company, grade, label and certification number; notes |
+| `card_acquisitions` | What a copy cost: date, price, expenses, currency, source. Null is unknown, not free |
+| `import_jobs` | File checksum, how to read it, state, report |
+| `import_rows` | The original row exactly as read, and what became of it |
 
 A spreadsheet row with quantity 3 becomes three copies linked to one import row,
-because each may later be graded or sold separately. `import_rows` keeps the
-original forever, and `(workspace_id, file_checksum)` plus a row fingerprint make
-repeating an import safe.
+because each may later be graded or sold separately.
+[ADR 0010](adr/0010-spreadsheet-import.md) explains what makes repeating an import safe.
+
+A null condition means that nobody assessed the card. Sales (Phase 3) and `card_images`
+(object storage key, side, checksum, dimensions) come later.
+
+After a large import the application calls `refresh_card_statistics()`. Without fresh
+statistics PostgreSQL plans for almost empty tables and a search takes seconds.
 
 ## Market data (Phase 3, shared)
 

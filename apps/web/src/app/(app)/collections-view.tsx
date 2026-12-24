@@ -3,24 +3,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { TextAreaField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { noFilters, toAddress } from "@/features/cards/filters";
+import { cardCounts, collectionList } from "@/features/cards/queries";
 import { api, unwrap, type Collection } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
-
-const queryKey = ["collections"];
 
 export function CollectionsView() {
   const t = useTranslations("collections");
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Collection | null>(null);
-  const collections = useQuery({
-    queryKey,
-    queryFn: () => unwrap(api.GET("/api/v1/collections")),
-  });
+  const collections = useQuery(collectionList);
+  const counts = useQuery(cardCounts);
 
   return (
     <>
@@ -56,6 +55,7 @@ export function CollectionsView() {
             <CollectionTile
               key={collection.id}
               collection={collection}
+              cards={counts.data && (counts.data[collection.id] ?? 0)}
               onEdit={() => setEditing(collection)}
             />
           ))}
@@ -79,14 +79,27 @@ export function CollectionsView() {
 const grid = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
 
 /** Shaped like a grading holder: the label band carries the identity. */
-function CollectionTile({ collection, onEdit }: { collection: Collection; onEdit: () => void }) {
+function CollectionTile({
+  collection,
+  cards,
+  onEdit,
+}: {
+  collection: Collection;
+  cards: number | undefined;
+  onEdit: () => void;
+}) {
   const t = useTranslations("collections");
   const format = useFormatter();
   return (
     <li className="flex flex-col rounded-xl border border-line bg-surface p-2">
       <div className="flex items-start justify-between gap-2 rounded-md bg-raised py-1 ps-4 pe-1">
         <h2 className="label-type min-w-0 py-2 text-lg leading-snug break-words">
-          <bdi>{collection.name}</bdi>
+          <Link
+            href={toAddress({ ...noFilters, collection: collection.id })}
+            className="hover:underline"
+          >
+            <bdi>{collection.name}</bdi>
+          </Link>
         </h2>
         <Button
           variant="quiet"
@@ -100,7 +113,10 @@ function CollectionTile({ collection, onEdit }: { collection: Collection; onEdit
       <p className="line-clamp-3 flex-1 px-4 pt-3 break-words whitespace-pre-line text-muted">
         <bdi>{collection.description}</bdi>
       </p>
-      <p className="px-4 pt-6 pb-3 text-sm text-muted">
+      <p className="px-4 pt-6 font-semibold">
+        {cards === undefined ? "\u00a0" : t("cardCount", { count: cards })}
+      </p>
+      <p className="px-4 pt-1 pb-3 text-sm text-muted">
         {t("updated", {
           date: format.dateTime(new Date(collection.updated_at), { dateStyle: "medium" }),
         })}
@@ -114,7 +130,7 @@ function CollectionForm({ collection, onDone }: { collection?: Collection; onDon
   const client = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const refresh = async () => {
-    await client.invalidateQueries({ queryKey });
+    await client.invalidateQueries({ queryKey: collectionList.queryKey });
     onDone();
   };
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
@@ -7,6 +8,18 @@ const variants = {
   quiet: "text-muted hover:bg-raised hover:text-ink",
   danger: "border border-danger bg-surface text-danger hover:bg-raised",
 };
+
+const base =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors";
+
+/** A link that looks like a button. It stays a link, because it leads somewhere. */
+export function ButtonLink({
+  variant = "primary",
+  className,
+  ...props
+}: ComponentProps<typeof Link> & { variant?: keyof typeof variants }) {
+  return <Link className={cn(base, variants[variant], className)} {...props} />;
+}
 
 type ButtonProps = ComponentProps<"button"> & {
   variant?: keyof typeof variants;
@@ -28,7 +41,7 @@ export function Button({
       aria-disabled={busy || undefined}
       onClick={busy ? (event) => event.preventDefault() : onClick}
       className={cn(
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors",
+        base,
         "disabled:opacity-50 aria-disabled:cursor-progress aria-disabled:opacity-60",
         variants[variant],
         className,

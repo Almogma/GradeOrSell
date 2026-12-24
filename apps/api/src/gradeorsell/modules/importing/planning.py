@@ -72,11 +72,17 @@ def _item(row: PlannedRow) -> Item:
     return row.reading.item
 
 
-def _check_names(rows: Iterable[PlannedRow], names: Mapping[tuple[str, str, str], str]) -> None:
-    known = dict(names)
+def _check_names(rows: Sequence[PlannedRow], names: Mapping[tuple[str, str, str], str]) -> None:
+    # Where the catalog has no name yet, the one that most rows give is probably right.
+    counts: dict[tuple[str, str, str], Counter[str]] = {}
     for row in rows:
         card = _item(row).card
-        name = known.setdefault((card.game, card.set_key, card.definition_key), card.name)
+        identity = (card.game, card.set_key, card.definition_key)
+        counts.setdefault(identity, Counter())[card.name] += 1
+    for row in rows:
+        card = _item(row).card
+        identity = (card.game, card.set_key, card.definition_key)
+        name = names.get(identity) or counts[identity].most_common(1)[0][0]
         if not same_name(name, card.name):
             row.issues.append("name_conflict")
             row.conflicting_name = name

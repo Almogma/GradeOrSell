@@ -59,4 +59,4 @@ def test_separators_inside_values_do_not_collide() -> None:
 
 def test_names_ignore_punctuation_only() -> None:
     assert same_name("Monkey.D.Luffy", "monkey d. luffy")
-    assert not same_name("Roto", "Roto-Stick")
+    assert not same_name("Nami", "Nami & Zoro")

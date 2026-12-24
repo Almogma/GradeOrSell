@@ -11,6 +11,14 @@ const KNOWN: ReadonlySet<string> = new Set<ErrorKey>([
   "registration_closed",
   "rate_limited",
   "collection_name_taken",
+  "collection_not_empty",
+  "certification_taken",
+  "card_name_conflict",
+  "unknown_game",
+  "unreadable_file",
+  "file_too_large",
+  "import_finished",
+  "import_changed",
   "not_found",
   "forbidden",
   "service_unavailable",
@@ -22,6 +30,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly key: ErrorKey,
     readonly fields: readonly string[] = [],
+    /** Values that explain the problem, such as the name that is already taken. */
+    readonly context: Readonly<Record<string, string>> = {},
   ) {
     super(key);
     this.name = "ApiError";
@@ -31,7 +41,7 @@ export class ApiError extends Error {
 export function toApiError(status: number, body: unknown): ApiError {
   const error = (body as Partial<components["schemas"]["ErrorResponse"]> | undefined)?.error;
   const key = error && KNOWN.has(error.code) ? (error.code as ErrorKey) : "unknown";
-  return new ApiError(status, key, error?.fields?.map((item) => item.field) ?? []);
+  return new ApiError(status, key, error?.fields?.map((item) => item.field) ?? [], error?.context);
 }
 
 /** Anything that is not an API answer means the request never got one. */

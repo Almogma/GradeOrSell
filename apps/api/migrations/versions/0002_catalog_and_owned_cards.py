@@ -16,7 +16,13 @@ HOLO = ["Normal", "Foil"]
 
 
 def _game(slug: str, name: str, **options: list[str]) -> dict[str, object]:
-    return {"slug": slug, "name": name, "options": options}
+    empty: dict[str, list[str]] = {
+        "rarities": [],
+        "editions": [],
+        "finishes": [],
+        "artworks": [],
+    }
+    return {"slug": slug, "name": name, "options": empty | options}
 
 
 # Suggestions for the entry form, not a complete list. Any other value can be typed.

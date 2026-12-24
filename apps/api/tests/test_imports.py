@@ -9,6 +9,8 @@ from fastapi.testclient import TestClient
 from openpyxl import Workbook
 
 from conftest import Register
+from gradeorsell.modules.catalog.identity import normalize
+from gradeorsell.modules.importing.interpreting import GAMES
 
 URL = "/api/v1/imports"
 HEADER = "Portfolio Name,Category,Set,Product Name,Card Number,Rarity,Grade,Quantity,Cost"
@@ -94,6 +96,12 @@ def test_conflicting_names_wait_for_a_correction(ada: TestClient) -> None:
     assert (fixed["problems"], fixed["report"]["added"]) == ([], 4)
 
 
+def test_the_name_that_most_rows_give_is_kept(ada: TestClient) -> None:
+    wrong = ROWS[1].replace("Nami", "Nani")
+    [problem] = upload(ada, wrong, ROWS[0], ROWS[4])["problems"]
+    assert (problem["line"], problem["conflicting_name"]) == (2, "Nami")
+
+
 def test_problem_rows_stay_visible_after_saving(ada: TestClient) -> None:
     review = upload(ada, ROWS[0], "Main,Chess,Set,Queen,1,R,Ungraded,1,0")
     commit(ada, review)
@@ -151,6 +159,12 @@ def test_export_can_be_imported_without_loss(ada: TestClient, register: Register
 
     assert content(ada) == content(bob)
     assert any("=1+1" in text and "16.6667" in text for text in content(bob))
+
+
+def test_every_game_is_recognized_by_its_own_name(ada: TestClient) -> None:
+    games = ada.get("/api/v1/catalog/games").json()
+    assert {game["slug"] for game in games} == set(GAMES.values())
+    assert all(GAMES.get(normalize(game["name"])) == game["slug"] for game in games)
 
 
 def test_imports_are_private(ada: TestClient, register: Register) -> None:

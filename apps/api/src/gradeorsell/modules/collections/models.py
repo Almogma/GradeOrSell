@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, Index, String, text
+from sqlalchemy import ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gradeorsell.core.clock import utcnow
@@ -13,6 +13,8 @@ class Collection(Base):
     __tablename__ = "collections"
     __table_args__ = (
         Index("uq_collections_workspace_name", "workspace_id", text("lower(name)"), unique=True),
+        # The target for composite foreign keys that keep private rows in one workspace.
+        UniqueConstraint("id", "workspace_id"),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)

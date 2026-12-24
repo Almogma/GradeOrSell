@@ -1,0 +1,331 @@
+"""Add, find, change and remove physical copies."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from typing import Any, Literal
+from uuid import UUID
+
+from sqlalchemy import Select, delete, exists, func, or_, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, contains_eager, joinedload
+
+from gradeorsell.core.clock import utcnow
+from gradeorsell.core.errors import AppError, NotFoundError
+from gradeorsell.core.ids import uuid7
+from gradeorsell.modules.audit import service as audit
+from gradeorsell.modules.catalog.identity import CardIdentity
+from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant
+from gradeorsell.modules.catalog.service import forget_unused, resolve_variant
+from gradeorsell.modules.collections import service as collections
+from gradeorsell.modules.identity.service import Actor
+from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
+
+SortKey = Literal["added", "name", "set", "price", "acquired"]
+State = Literal["raw", "graded", "sealed"]
+
+
+class CertificationTakenError(AppError):
+    status = 409
+    code = "certification_taken"
+    message = "You already have a card with this certification number."
+
+
+@dataclass(frozen=True)
+class CopyDetails:
+    """What is true of this copy and not of every copy of the card."""
+
+    collection_id: UUID
+    condition: str | None
+    grading_company: str | None
+    grade: Decimal | None
+    grade_label: str
+    certification_number: str
+    notes: str
+    acquired_on: date | None
+    price: Decimal | None
+    expenses: Decimal | None
+    currency: str | None
+    source: str
+
+
+@dataclass(frozen=True)
+class CardFilter:
+    search: str = ""
+    collection_id: UUID | None = None
+    game: str | None = None
+    language: str | None = None
+    state: State | None = None
+
+
+def _with_everything(query: Select[OwnedCard]) -> Select[OwnedCard]:
+    """Load what a card shows in one query, joined so that it can also be filtered."""
+    return (
+        query.join(OwnedCard.variant)
+        .join(CardVariant.definition)
+        .join(CardDefinition.card_set)
+        .join(OwnedCard.collection)
+        .join(OwnedCard.acquisition)
+        .options(
+            contains_eager(OwnedCard.variant)
+            .contains_eager(CardVariant.definition)
+            .contains_eager(CardDefinition.card_set)
+            .joinedload(CardSet.game),
+            contains_eager(OwnedCard.collection),
+            contains_eager(OwnedCard.acquisition),
+        )
+    )
+
+
+def _conditions(actor: Actor, wanted: CardFilter) -> list[Any]:
+    conditions: list[Any] = [OwnedCard.workspace_id == actor.workspace_id]
+    if wanted.collection_id is not None:
+        conditions.append(OwnedCard.collection_id == wanted.collection_id)
+    if wanted.game is not None:
+        conditions.append(CardSet.game_slug == wanted.game)
+    if wanted.language is not None:
+        conditions.append(CardVariant.language == wanted.language)
+    match wanted.state:
+        case "sealed":
+            conditions.append(CardDefinition.kind == "sealed")
+        case "graded":
+            conditions.append(OwnedCard.grading_company.is_not(None))
+        case "raw":
+            conditions += [CardDefinition.kind == "card", OwnedCard.grading_company.is_(None)]
+    # Every word must appear somewhere: "luffy op05" finds Luffy in OP05.
+    conditions.extend(
+        or_(
+            *(
+                column.icontains(word, autoescape=True)
+                for column in (
+                    CardDefinition.name,
+                    CardDefinition.number,
+                    CardSet.code,
+                    CardSet.name,
+                    CardVariant.rarity,
+                    CardVariant.artwork,
+                    CardVariant.detail,
+                    OwnedCard.certification_number,
+                )
+            )
+        )
+        for word in wanted.search.split()
+    )
+    return conditions
+
+
+_SORT_COLUMNS: dict[SortKey, Sequence[Any]] = {
+    "added": (OwnedCard.created_at,),
+    "name": (func.lower(CardDefinition.name),),
+    "set": (func.lower(CardSet.code), func.lower(CardSet.name), CardDefinition.number),
+    # Amounts in different currencies cannot be ordered, so each currency is a group.
+    "price": (CardAcquisition.currency, CardAcquisition.price),
+    "acquired": (CardAcquisition.acquired_on,),
+}
+
+
+def search(
+    session: Session,
+    actor: Actor,
+    wanted: CardFilter,
+    *,
+    sort: SortKey,
+    descending: bool,
+    limit: int,
+    offset: int,
+) -> tuple[Sequence[OwnedCard], int]:
+    conditions = _conditions(actor, wanted)
+    query = _with_everything(select(OwnedCard)).where(*conditions)
+    total = session.scalars(
+        select(func.count()).select_from(query.with_only_columns(OwnedCard.id).subquery())
+    ).one()
+    order = [
+        (column.desc() if descending else column.asc()).nulls_last()
+        for column in _SORT_COLUMNS[sort]
+    ]
+    # The ID makes the order complete, so no card is repeated or skipped between pages.
+    cards = session.scalars(query.order_by(*order, OwnedCard.id).limit(limit).offset(offset)).all()
+    return cards, total
+
+
+def list_all(session: Session, actor: Actor) -> Sequence[OwnedCard]:
+    return session.scalars(
+        _with_everything(select(OwnedCard))
+        .where(OwnedCard.workspace_id == actor.workspace_id)
+        .order_by(OwnedCard.created_at, OwnedCard.id)
+    ).all()
+
+
+def get(session: Session, actor: Actor, card_id: UUID) -> OwnedCard:
+    card = session.scalar(
+        _with_everything(select(OwnedCard)).where(
+            OwnedCard.id == card_id, OwnedCard.workspace_id == actor.workspace_id
+        )
+    )
+    if card is None:
+        raise NotFoundError
+    return card
+
+
+def add(
+    session: Session, actor: Actor, card: CardIdentity, details: CopyDetails, *, quantity: int
+) -> list[UUID]:
+    """Add identical copies. Each is its own row from the start."""
+    start_change(session, actor)
+    collections.get(session, actor, details.collection_id)
+    variant = resolve_variant(session, actor, card)
+    copies = [
+        OwnedCard(id=uuid7(), workspace_id=actor.workspace_id, variant_id=variant.id)
+        for _ in range(quantity)
+    ]
+    for copy in copies:
+        copy.acquisition = CardAcquisition(workspace_id=actor.workspace_id)
+        _apply(copy, details)
+    session.add_all(copies)
+    _save(session)
+    for copy in copies:
+        _audit(session, actor, "card.added", copy.id, {"variant_id": str(variant.id)})
+    return [copy.id for copy in copies]
+
+
+def change(
+    session: Session, actor: Actor, card_id: UUID, card: CardIdentity, details: CopyDetails
+) -> OwnedCard:
+    start_change(session, actor)
+    copy = get(session, actor, card_id)
+    collections.get(session, actor, details.collection_id)
+    before = _snapshot(copy)
+    variant = resolve_variant(session, actor, card, correcting=copy.variant)
+    copy.variant_id = variant.id
+    _apply(copy, details)
+    copy.updated_at = utcnow()
+    _save(session)
+    forget_unused_catalog(session, actor)
+    after = _snapshot(copy)
+    changed = {key: [before[key], after[key]] for key in after if before[key] != after[key]}
+    if changed:
+        _audit(session, actor, "card.changed", copy.id, changed)
+    session.expire(copy)
+    return get(session, actor, card_id)
+
+
+def _owned(session: Session, actor: Actor, card_ids: set[UUID]) -> None:
+    """All or nothing: a bulk action never silently skips a card."""
+    found = session.scalars(
+        select(func.count()).where(
+            OwnedCard.id.in_(card_ids), OwnedCard.workspace_id == actor.workspace_id
+        )
+    ).one()
+    if found != len(card_ids):
+        raise NotFoundError
+
+
+def move(session: Session, actor: Actor, card_ids: set[UUID], collection_id: UUID) -> None:
+    start_change(session, actor)
+    collections.get(session, actor, collection_id)
+    _owned(session, actor, card_ids)
+    session.execute(
+        update(OwnedCard)
+        .where(OwnedCard.id.in_(card_ids))
+        .values(collection_id=collection_id, updated_at=utcnow())
+    )
+    for card_id in card_ids:
+        _audit(session, actor, "card.moved", card_id, {"collection_id": str(collection_id)})
+
+
+def remove(session: Session, actor: Actor, card_ids: set[UUID]) -> None:
+    start_change(session, actor)
+    _owned(session, actor, card_ids)
+    cards = session.scalars(
+        select(OwnedCard)
+        .options(joinedload(OwnedCard.acquisition))
+        .where(OwnedCard.id.in_(card_ids))
+    ).all()
+    for card in cards:
+        _audit(session, actor, "card.removed", card.id, _snapshot(card))
+    session.execute(delete(OwnedCard).where(OwnedCard.id.in_(card_ids)))
+    forget_unused_catalog(session, actor)
+
+
+def start_change(session: Session, actor: Actor) -> None:
+    """Changes to a workspace's cards run one after another.
+
+    So an import that counts what is already there never counts wrong, and a catalog
+    entry is never deleted while someone starts to use it.
+    """
+    actor.require_editor()
+    session.execute(
+        select(func.pg_advisory_xact_lock(func.hashtextextended(str(actor.workspace_id), 0)))
+    )
+
+
+def forget_unused_catalog(session: Session, actor: Actor) -> None:
+    forget_unused(session, actor, exists().where(OwnedCard.variant_id == CardVariant.id))
+
+
+def count_by_collection(session: Session, actor: Actor) -> dict[UUID, int]:
+    rows = session.execute(
+        select(OwnedCard.collection_id, func.count())
+        .where(OwnedCard.workspace_id == actor.workspace_id)
+        .group_by(OwnedCard.collection_id)
+    )
+    return {row[0]: row[1] for row in rows}
+
+
+def _apply(copy: OwnedCard, details: CopyDetails) -> None:
+    copy.collection_id = details.collection_id
+    copy.condition = details.condition
+    copy.grading_company = details.grading_company
+    copy.grade = details.grade
+    copy.grade_label = details.grade_label
+    copy.certification_number = details.certification_number
+    copy.notes = details.notes
+    copy.acquisition.acquired_on = details.acquired_on
+    copy.acquisition.price = details.price
+    copy.acquisition.expenses = details.expenses
+    copy.acquisition.currency = details.currency
+    copy.acquisition.source = details.source
+
+
+def _snapshot(copy: OwnedCard) -> dict[str, str | None]:
+    """Enough to reconstruct the copy from the audit log."""
+    values = {
+        column: getattr(copy, column)
+        for column in (
+            "variant_id",
+            "collection_id",
+            "condition",
+            "grading_company",
+            "grade",
+            "grade_label",
+            "certification_number",
+            "notes",
+        )
+    } | {
+        column: getattr(copy.acquisition, column)
+        for column in ("acquired_on", "price", "expenses", "currency", "source")
+    }
+    return {key: None if value is None else str(value) for key, value in values.items()}
+
+
+def _save(session: Session) -> None:
+    try:
+        session.flush()
+    except IntegrityError as error:
+        if "uq_owned_cards_certification" in str(error.orig):
+            raise CertificationTakenError from error
+        raise
+
+
+def _audit(
+    session: Session, actor: Actor, action: str, card_id: UUID, details: dict[str, Any]
+) -> None:
+    audit.record(
+        session,
+        action,
+        actor_user_id=actor.user.id,
+        subject_type="card",
+        subject_id=card_id,
+        details=details,
+    )

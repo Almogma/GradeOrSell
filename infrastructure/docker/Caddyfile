@@ -16,6 +16,13 @@
 	# Replaces any ID the visitor sent, and joins the web and API logs.
 	request_header X-Request-ID {http.request.uuid}
 
+	# Slightly more than the 10 MB file, for the form around it.
+	handle /api/v1/imports {
+		request_body {
+			max_size 11MB
+		}
+		reverse_proxy api:8000
+	}
 	handle /api/* {
 		request_body {
 			max_size 1MB

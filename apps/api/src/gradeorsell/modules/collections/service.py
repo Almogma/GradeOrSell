@@ -17,6 +17,12 @@ class CollectionNameTakenError(AppError):
     message = "You already have a collection with this name."
 
 
+class CollectionNotEmptyError(AppError):
+    status = 409
+    code = "collection_not_empty"
+    message = "Move or remove the cards in this collection first."
+
+
 def list_all(session: Session, actor: Actor) -> Sequence[Collection]:
     return session.scalars(
         select(Collection)
@@ -68,6 +74,10 @@ def remove(session: Session, actor: Actor, collection_id: UUID) -> None:
     collection = get(session, actor, collection_id)
     _audit(session, actor, "collection.deleted", collection)
     session.delete(collection)
+    try:
+        session.flush()
+    except IntegrityError as error:
+        raise CollectionNotEmptyError from error
 
 
 def _audit(session: Session, actor: Actor, action: str, collection: Collection) -> None:

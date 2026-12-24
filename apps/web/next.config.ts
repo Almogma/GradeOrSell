@@ -1,0 +1,23 @@
+import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+const nextConfig: NextConfig = {
+  output: "standalone",
+  poweredByHeader: false,
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+  // Deployed, the reverse proxy sends /api to the API. This does the same for `next dev`.
+  async rewrites() {
+    if (process.env.NODE_ENV !== "development") return [];
+    const api = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
+    return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
+  },
+};
+
+export default createNextIntlPlugin("./src/i18n/request.ts")(nextConfig);

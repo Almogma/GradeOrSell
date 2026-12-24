@@ -1,0 +1,110 @@
+# Deployment
+
+## Environments
+
+| Environment | How | Differences |
+| --- | --- | --- |
+| Development | `docker compose up` or the processes directly | HTTP, development passwords |
+| Test | CI | Separate database, wiped by tests |
+| Staging | Production files with `GOS_ENVIRONMENT=staging` | Its own server, domain and secrets |
+| Production | Below | HTTPS required; refuses development passwords and privileged database roles |
+
+All settings are environment variables: see [`.env.example`](../.env.example) and
+`apps/api/src/gradeorsell/core/config.py`.
+
+## One server
+
+Start with 2 vCPU, 4 GB of memory and 40 GB of disk, running a current Linux with
+Docker. This size is an estimate until the Phase 7 load tests. Point the domain's DNS
+at it and open ports 80 and 443 only.
+
+```sh
+git clone https://github.com/Almogma/GradeOrSell.git && cd GradeOrSell
+cp .env.example .env && chmod 600 .env      # fill in the production section
+sudo mkdir -p /srv/gradeorsell/backups
+
+alias gos='docker compose -f docker-compose.yml -f infrastructure/deployment/docker-compose.production.yml --env-file .env'
+gos up --build --detach --wait
+gos exec api python -m gradeorsell.cli create-user you@example.com --name "You" --admin
+```
+
+Caddy obtains and renews the HTTPS certificate by itself. Database passwords are set
+when the volume is first created; changing them later also needs `ALTER ROLE`.
+
+## Updating
+
+```sh
+gos exec backup sh /backup-loop.sh once
+git pull && gos up --build --detach --wait
+```
+
+Migrations run before the new version starts. If one fails, the new version does not
+start: read `gos logs migrate`, then roll back. Expect a few seconds of downtime on one
+server.
+
+## Rolling back
+
+Migrations must stay compatible with the previous release, so rolling back code needs
+no database change. Check out the previous commit, then restart without migrating:
+
+```sh
+git checkout <previous-commit>
+gos build api web
+gos up --detach --no-deps api worker scheduler web
+```
+
+Avoid `alembic downgrade` in production: it deletes new columns and their data. If
+data is damaged, restore a backup.
+
+## Backups
+
+The `backup` service writes a verified dump each day to `GOS_BACKUP_DIR` and keeps 14
+days. **They are on the same server as the database.** Copy them elsewhere,
+encrypted, for example with restic to object storage. They contain all private data.
+
+Dumps are readable by root only. To restore one into a new database beside the live one:
+
+```sh
+export COMPOSE_ARGS="-f docker-compose.yml -f infrastructure/deployment/docker-compose.production.yml --env-file .env"
+sudo --preserve-env=COMPOSE_ARGS scripts/restore.sh /srv/gradeorsell/backups/<file>.dump gradeorsell_restored
+```
+
+Check the restored data. To switch, stop `api`, `worker` and `scheduler`, then rename
+both databases with `ALTER DATABASE ... RENAME TO ...` and start them again. The
+damaged database stays available under its new name.
+
+CI restores a backup on every change (`scripts/test-backup.sh`). Rehearse on the real
+server every few months too.
+
+## Monitoring
+
+- Point an external uptime check at `https://<domain>/api/health/ready`. Nothing on
+  the server can report that the server is down.
+- The System page shows the worker heartbeat, database size and recent jobs.
+- Set `GOS_SENTRY_DSN` for error alerts and `GOS_OTLP_ENDPOINT` for traces.
+- `gos logs --follow api` shows JSON logs. Search by `request_id`.
+- Watch free disk space and `docker stats`.
+
+## Managed database and Redis
+
+On the managed database, as its owner role, run
+`infrastructure/docker/postgres/roles.sql` once. Then set `GOS_DATABASE_URL` to the
+`gradeorsell_app` role, `GOS_MIGRATION_DATABASE_URL` to the owner, and `GOS_REDIS_URL`.
+Require TLS in the URLs (`?sslmode=verify-full`, `rediss://`). Redis must use the
+`noeviction` policy, or queued tasks can vanish. With a connection pooler, use
+transaction mode at most; the workspace setting is transaction-local by design.
+
+## Growing
+
+1. More background work: add `worker` containers, or workers for one queue. Keep
+   exactly one `scheduler`.
+2. More traffic: run several `api` and `web` containers behind any load balancer.
+   They hold no state.
+3. Another cloud: anything that runs containers, PostgreSQL and Redis works. Nothing
+   depends on one provider.
+
+## Cost
+
+Hosting a personal instance needs one small server, off-site backup storage and a
+domain. Market data will probably cost more than hosting: the feasibility assessment
+lists PriceCharting at $49 a month.

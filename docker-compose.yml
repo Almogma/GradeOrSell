@@ -1,0 +1,122 @@
+# The complete application for local use: `docker compose up --build`, then open
+# http://localhost:8080. The passwords here are for development only. Production
+# replaces them: see docs/DEPLOYMENT.md.
+
+x-backend: &backend
+  build: apps/api
+  image: gradeorsell-api
+  environment: &backend-environment
+    GOS_ENVIRONMENT: development
+    GOS_DATABASE_URL: postgresql+psycopg://gradeorsell_app:app@postgres:5432/gradeorsell
+    GOS_REDIS_URL: redis://redis:6379/0
+    GOS_PUBLIC_ORIGIN: http://localhost:${GOS_PORT:-8080}
+    GOS_REGISTRATION_MODE: ${GOS_REGISTRATION_MODE:-first_user}
+    GOS_REGISTRATIONS_PER_HOUR: ${GOS_REGISTRATIONS_PER_HOUR:-10}
+    GOS_LOG_LEVEL: ${GOS_LOG_LEVEL:-INFO}
+    GOS_OTLP_ENDPOINT:
+    GOS_SENTRY_DSN:
+  depends_on: &backend-depends
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: gradeorsell_owner
+      POSTGRES_PASSWORD: owner
+      POSTGRES_DB: gradeorsell
+      APP_DATABASE_PASSWORD: app
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/docker/postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+      - ./infrastructure/docker/postgres/roles.sql:/roles.sql:ro
+    healthcheck:
+      # Over TCP: during first start the server listens on a socket only, before roles exist.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, gradeorsell_owner, -d, gradeorsell]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    command: [redis-server, --appendonly, "yes", --maxmemory-policy, noeviction]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    command: [alembic, upgrade, head]
+    environment:
+      GOS_MIGRATION_DATABASE_URL: postgresql+psycopg://gradeorsell_owner:owner@postgres:5432/gradeorsell
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: *backend
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health/ready", timeout=4)
+      interval: 10s
+      start_period: 20s
+      start_interval: 1s
+
+  worker:
+    <<: *backend
+    command: [celery, -A, gradeorsell.worker.app, worker, --concurrency, "2"]
+
+  scheduler:
+    <<: *backend
+    # Run exactly one.
+    command: [celery, -A, gradeorsell.worker.app, beat, --schedule, /tmp/schedule]
+
+  web:
+    build: apps/web
+    image: gradeorsell-web
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - 'fetch("http://127.0.0.1:3000/login").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'
+      interval: 10s
+      start_period: 20s
+      start_interval: 1s
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      GOS_SITE_ADDRESS: ":8080"
+      GOS_HSTS_HEADER: ""
+    volumes:
+      - ./infrastructure/docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    ports: ["127.0.0.1:${GOS_PORT:-8080}:8080"]
+    depends_on:
+      web: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:

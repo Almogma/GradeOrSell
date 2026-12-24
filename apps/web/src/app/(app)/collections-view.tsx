@@ -1,0 +1,212 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pencil, Plus } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { TextAreaField, TextField } from "@/components/ui/field";
+import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { api, unwrap, type Collection } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/error";
+
+const queryKey = ["collections"];
+
+export function CollectionsView() {
+  const t = useTranslations("collections");
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<Collection | null>(null);
+  const collections = useQuery({
+    queryKey,
+    queryFn: () => unwrap(api.GET("/api/v1/collections")),
+  });
+
+  return (
+    <>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="label-type text-3xl">{t("title")}</h1>
+        {collections.data && collections.data.length > 0 && (
+          <Button onClick={() => setCreating(true)}>
+            <Plus size={18} aria-hidden="true" />
+            {t("new")}
+          </Button>
+        )}
+      </div>
+
+      {collections.isPending && (
+        <div className={grid} aria-busy="true">
+          <Skeleton className="h-40" />
+          <Skeleton className="h-40" />
+        </div>
+      )}
+      {collections.isError && (
+        <ErrorNotice error={collections.error} onRetry={() => void collections.refetch()} />
+      )}
+      {collections.data?.length === 0 && (
+        <section className="max-w-lg rounded-xl border border-line bg-surface p-8">
+          <h2 className="label-type text-xl">{t("emptyTitle")}</h2>
+          <p className="mt-2 mb-6 text-muted">{t("emptyBody")}</p>
+          <Button onClick={() => setCreating(true)}>{t("create")}</Button>
+        </section>
+      )}
+      {collections.data && collections.data.length > 0 && (
+        <ul className={grid}>
+          {collections.data.map((collection) => (
+            <CollectionTile
+              key={collection.id}
+              collection={collection}
+              onEdit={() => setEditing(collection)}
+            />
+          ))}
+        </ul>
+      )}
+
+      <Dialog open={creating} onOpenChange={setCreating} title={t("new")}>
+        <CollectionForm onDone={() => setCreating(false)} />
+      </Dialog>
+      <Dialog
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        title={t("edit")}
+      >
+        {editing && <CollectionForm collection={editing} onDone={() => setEditing(null)} />}
+      </Dialog>
+    </>
+  );
+}
+
+const grid = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
+
+/** Shaped like a grading holder: the label band carries the identity. */
+function CollectionTile({ collection, onEdit }: { collection: Collection; onEdit: () => void }) {
+  const t = useTranslations("collections");
+  const format = useFormatter();
+  return (
+    <li className="flex flex-col rounded-xl border border-line bg-surface p-2">
+      <div className="flex items-start justify-between gap-2 rounded-md bg-raised py-1 ps-4 pe-1">
+        <h2 className="label-type min-w-0 py-2 text-lg leading-snug break-words">
+          <bdi>{collection.name}</bdi>
+        </h2>
+        <Button
+          variant="quiet"
+          className="size-11 shrink-0 px-0"
+          onClick={onEdit}
+          aria-label={t("editNamed", { name: collection.name })}
+        >
+          <Pencil size={17} aria-hidden="true" />
+        </Button>
+      </div>
+      <p className="line-clamp-3 flex-1 px-4 pt-3 break-words whitespace-pre-line text-muted">
+        <bdi>{collection.description}</bdi>
+      </p>
+      <p className="px-4 pt-6 pb-3 text-sm text-muted">
+        {t("updated", {
+          date: format.dateTime(new Date(collection.updated_at), { dateStyle: "medium" }),
+        })}
+      </p>
+    </li>
+  );
+}
+
+function CollectionForm({ collection, onDone }: { collection?: Collection; onDone: () => void }) {
+  const t = useTranslations();
+  const client = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const refresh = async () => {
+    await client.invalidateQueries({ queryKey });
+    onDone();
+  };
+
+  const save = useMutation({
+    mutationFn: (body: { name: string; description: string }) =>
+      unwrap(
+        collection
+          ? api.PUT("/api/v1/collections/{collection_id}", {
+              params: { path: { collection_id: collection.id } },
+              body,
+            })
+          : api.POST("/api/v1/collections", { body }),
+      ),
+    onSuccess: refresh,
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) =>
+      unwrap(
+        api.DELETE("/api/v1/collections/{collection_id}", {
+          params: { path: { collection_id: id } },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+
+  if (collection && confirming) {
+    return (
+      <div className="grid gap-5">
+        <p className="font-semibold break-words">
+          {t("collections.deleteQuestion", { name: collection.name })}
+        </p>
+        <p className="text-muted">{t("collections.deleteBody")}</p>
+        <ErrorNotice error={remove.error} />
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button variant="secondary" autoFocus onClick={() => setConfirming(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            variant="danger"
+            busy={remove.isPending}
+            onClick={() => remove.mutate(collection.id)}
+          >
+            {t("collections.delete")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    save.mutate({
+      name: String(form.get("name")),
+      description: String(form.get("description")),
+    });
+  };
+  const nameIsInvalid = save.error instanceof ApiError && save.error.fields.includes("name");
+
+  return (
+    <form onSubmit={onSubmit} className="grid gap-5">
+      <ErrorNotice error={save.error} />
+      <TextField
+        label={t("collections.name")}
+        name="name"
+        defaultValue={collection?.name}
+        maxLength={120}
+        required
+        autoComplete="off"
+        error={nameIsInvalid ? t("fields.required") : undefined}
+      />
+      <TextAreaField
+        label={
+          <>
+            {t("collections.description")}{" "}
+            <span className="font-normal text-muted">({t("collections.optional")})</span>
+          </>
+        }
+        name="description"
+        defaultValue={collection?.description}
+        maxLength={1000}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button type="submit" busy={save.isPending}>
+          {collection ? t("common.save") : t("collections.create")}
+        </Button>
+        {collection && (
+          <Button variant="quiet" className="text-danger" onClick={() => setConfirming(true)}>
+            {t("collections.delete")}
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}

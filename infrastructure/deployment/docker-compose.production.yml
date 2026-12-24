@@ -1,0 +1,58 @@
+# Applied on top of the main file for a single server. See docs/DEPLOYMENT.md.
+
+x-backend: &backend
+  environment: &backend-environment
+    GOS_ENVIRONMENT: ${GOS_ENVIRONMENT:-production}
+    GOS_DATABASE_URL: postgresql+psycopg://gradeorsell_app:${GOS_APP_DB_PASSWORD:?}@postgres:5432/gradeorsell
+    GOS_PUBLIC_ORIGIN: https://${GOS_DOMAIN:?}
+    GOS_REGISTRATION_MODE: ${GOS_REGISTRATION_MODE:-closed}
+  logging: &logging
+    driver: json-file
+    options: { max-size: 20m, max-file: "5" }
+
+services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${GOS_OWNER_DB_PASSWORD:?}
+      APP_DATABASE_PASSWORD: ${GOS_APP_DB_PASSWORD:?}
+    logging: *logging
+
+  migrate:
+    <<: *backend
+    environment:
+      GOS_MIGRATION_DATABASE_URL: postgresql+psycopg://gradeorsell_owner:${GOS_OWNER_DB_PASSWORD:?}@postgres:5432/gradeorsell
+
+  api: *backend
+  worker: *backend
+  scheduler: *backend
+
+  web:
+    logging: *logging
+
+  proxy:
+    environment:
+      GOS_SITE_ADDRESS: ${GOS_DOMAIN:?}
+      GOS_HSTS_HEADER: Strict-Transport-Security "max-age=31536000"
+    ports: !override
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    logging: *logging
+
+  backup:
+    image: postgres:17-alpine
+    entrypoint: [/bin/sh, /backup-loop.sh]
+    environment:
+      PGHOST: postgres
+      PGUSER: gradeorsell_owner
+      PGPASSWORD: ${GOS_OWNER_DB_PASSWORD:?}
+      PGDATABASE: gradeorsell
+      KEEP_DAYS: ${GOS_BACKUP_KEEP_DAYS:-14}
+    volumes:
+      # Paths are relative to the repository root, where the main file is.
+      - ./scripts/backup-loop.sh:/backup-loop.sh:ro
+      - ${GOS_BACKUP_DIR:?}:/backups
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: unless-stopped
+    logging: *logging

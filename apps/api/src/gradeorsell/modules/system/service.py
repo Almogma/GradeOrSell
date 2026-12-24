@@ -1,0 +1,74 @@
+from collections.abc import Sequence
+from datetime import datetime
+from pathlib import Path
+
+from alembic.config import Config as AlembicConfig
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
+from redis import Redis
+from redis.exceptions import RedisError
+from sqlalchemy import BigInteger, func, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from gradeorsell.core.clock import utcnow
+from gradeorsell.modules.system.models import JobRun
+
+HEARTBEAT_KEY = "gos:worker:heartbeat"
+HEARTBEAT_SECONDS = 180
+_ALEMBIC_INI = Path(__file__).resolve().parents[4] / "alembic.ini"
+
+
+def schema_is_current(revision: str | None) -> bool:
+    """False when migrations are missing.
+
+    A revision this code does not know comes from a newer release. Migrations stay
+    compatible with the previous release, so the old version keeps serving during a
+    rolling deployment.
+    """
+    scripts = ScriptDirectory.from_config(AlembicConfig(_ALEMBIC_INI))
+    if revision is None:
+        return False
+    known = {script.revision for script in scripts.walk_revisions()}
+    return revision == scripts.get_current_head() or revision not in known
+
+
+def current_revision(session: Session) -> str | None:
+    return MigrationContext.configure(session.connection()).get_current_revision()
+
+
+def database_is_ready(session: Session) -> bool:
+    """The database answers and has the schema this version of the code expects."""
+    try:
+        return schema_is_current(current_revision(session))
+    except SQLAlchemyError:
+        return False
+
+
+def redis_is_ready(redis: Redis) -> bool:
+    try:
+        return bool(redis.ping())
+    except RedisError:
+        return False
+
+
+def beat(redis: Redis) -> None:
+    redis.set(HEARTBEAT_KEY, utcnow().isoformat(), ex=HEARTBEAT_SECONDS)
+
+
+def last_heartbeat(redis: Redis) -> datetime | None:
+    """None means no worker has reported in the last three minutes."""
+    try:
+        value = redis.get(HEARTBEAT_KEY)
+    except RedisError:
+        return None
+    return datetime.fromisoformat(str(value)) if value else None
+
+
+def database_bytes(session: Session) -> int:
+    size = func.pg_database_size(func.current_database(), type_=BigInteger)
+    return session.scalars(select(size)).one()
+
+
+def recent_jobs(session: Session, limit: int = 20) -> Sequence[JobRun]:
+    return session.scalars(select(JobRun).order_by(JobRun.started_at.desc()).limit(limit)).all()

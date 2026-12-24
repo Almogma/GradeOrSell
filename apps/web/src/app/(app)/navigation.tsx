@@ -1,0 +1,75 @@
+"use client";
+
+import { useMutation } from "@tanstack/react-query";
+import { Activity, Library, LogOut, SlidersHorizontal } from "lucide-react";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Logo } from "@/components/logo";
+import { ErrorNotice } from "@/components/ui/notice";
+import { api, unwrap } from "@/lib/api/client";
+import { cn } from "@/lib/cn";
+
+const pages = [
+  { href: "/", label: "collections", icon: Library, adminOnly: false },
+  { href: "/settings", label: "settings", icon: SlidersHorizontal, adminOnly: false },
+  { href: "/admin", label: "system", icon: Activity, adminOnly: true },
+] as const;
+
+/** A sidebar on wide screens and a bottom bar, within reach of a thumb, on phones. */
+export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }) {
+  const t = useTranslations("nav");
+  const path = usePathname();
+  const signOut = useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/auth/logout")),
+    // A full load, so no private data stays in memory.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    onSuccess: () => window.location.assign("/login"),
+  });
+  const item =
+    "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-md text-xs font-semibold md:min-h-11 md:flex-none md:flex-row md:justify-start md:gap-3 md:px-3 md:text-sm";
+
+  return (
+    <header className="md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:border-e md:border-line md:bg-surface md:p-4">
+      <div className="px-5 pt-5 md:px-3 md:pt-2 md:pb-8">
+        <Logo />
+      </div>
+      <nav
+        aria-label={t("main")}
+        className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface px-2 md:static md:flex-1 md:flex-col md:gap-1 md:border-0 md:px-0"
+      >
+        {pages
+          .filter((page) => isAdmin || !page.adminOnly)
+          .map(({ href, label, icon: Icon }) => {
+            const current = path === href;
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={current ? "page" : undefined}
+                className={cn(
+                  item,
+                  current ? "text-action md:bg-raised" : "text-muted hover:text-ink",
+                )}
+              >
+                <Icon size={20} aria-hidden="true" />
+                {t(label)}
+              </Link>
+            );
+          })}
+        <button
+          type="button"
+          onClick={() => signOut.mutate()}
+          className={cn(item, "text-muted hover:text-ink md:mt-auto")}
+        >
+          <LogOut size={20} className="rtl:-scale-x-100" aria-hidden="true" />
+          <span>{t("signOut")}</span>
+        </button>
+        <p className="hidden truncate px-3 pt-2 text-sm text-muted md:block" title={name}>
+          <bdi>{name}</bdi>
+        </p>
+      </nav>
+      <ErrorNotice error={signOut.error} />
+    </header>
+  );
+}

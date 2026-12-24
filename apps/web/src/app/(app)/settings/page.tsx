@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { requireUser } from "@/lib/api/server";
+import { DisplayForm, PasswordForm } from "./forms";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("settings"))("title") };
+}
+
+export default async function SettingsPage() {
+  const [user, t] = await Promise.all([requireUser(), getTranslations("settings")]);
+  return (
+    <div className="max-w-xl">
+      <h1 className="label-type mb-8 text-3xl">{t("title")}</h1>
+      <section aria-labelledby="display" className="border-t border-line py-8">
+        <h2 id="display" className="label-type mb-6 text-xl">
+          {t("display")}
+        </h2>
+        <DisplayForm
+          preferences={user.preferences}
+          timeZones={Intl.supportedValuesOf("timeZone")}
+        />
+      </section>
+      <section aria-labelledby="security" className="border-t border-line py-8">
+        <h2 id="security" className="label-type mb-6 text-xl">
+          {t("security")}
+        </h2>
+        <PasswordForm email={user.email} />
+      </section>
+    </div>
+  );
+}

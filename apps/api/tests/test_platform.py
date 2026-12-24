@@ -1,0 +1,174 @@
+"""Configuration, request protection, health, jobs and migrations."""
+
+from collections.abc import Callable
+from datetime import timedelta
+
+import pytest
+from alembic import command
+from fastapi.testclient import TestClient
+from pydantic import SecretStr, ValidationError
+from sqlalchemy import Engine, text
+from sqlalchemy.orm import Session
+
+from conftest import ALEMBIC, Register
+from gradeorsell.core.clock import utcnow
+from gradeorsell.core.config import Environment, Settings
+from gradeorsell.core.ids import uuid7
+from gradeorsell.core.redis import get_redis
+from gradeorsell.modules.system import service as system
+from gradeorsell.modules.system.jobs import ABANDONED_AFTER, run_once
+from gradeorsell.worker.app import app as celery_app
+
+
+def test_production_refuses_unsafe_settings() -> None:
+    safe_url = SecretStr("postgresql+psycopg://gradeorsell_app:long-secret@db/gos")
+    with pytest.raises(ValidationError, match="https"):
+        Settings(
+            environment=Environment.production,
+            database_url=safe_url,
+            public_origin="http://example.com",
+        )
+    with pytest.raises(ValidationError, match="development password"):
+        Settings(
+            environment=Environment.production,
+            database_url=SecretStr("postgresql+psycopg://gradeorsell_app:app@db/gos"),
+            public_origin="https://example.com",
+        )
+    settings = Settings(
+        environment=Environment.production,
+        database_url=safe_url,
+        public_origin="https://example.com",
+    )
+    assert settings.session_cookie_name.startswith("__Host-")
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Origin": "https://evil.example"},
+        {"Origin": "null"},
+        {"Sec-Fetch-Site": "cross-site"},
+    ],
+)
+def test_requests_from_other_sites_are_rejected(
+    register: Register, headers: dict[str, str]
+) -> None:
+    browser = register("ada@example.com")
+    response = browser.post("/api/v1/collections", json={"name": "x"}, headers=headers)
+    assert response.json()["error"]["code"] == "cross_origin"
+    same = {"Origin": "http://testserver"}
+    assert browser.post("/api/v1/collections", json={"name": "x"}, headers=same).is_success
+
+
+def test_responses_carry_an_id_and_are_not_cached(client: TestClient) -> None:
+    response = client.get("/api/v1/me", headers={"X-Request-ID": "bad id\twith spaces"})
+    assert response.headers["x-request-id"] != "bad id\twith spaces"
+    assert response.headers["cache-control"] == "no-store"
+    kept = client.get("/api/v1/me", headers={"X-Request-ID": "trace-12345"})
+    assert kept.headers["x-request-id"] == "trace-12345"
+
+
+def test_unexpected_errors_hide_their_details(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def explode(*_: object) -> None:
+        raise RuntimeError("secret detail")
+
+    monkeypatch.setattr("gradeorsell.modules.identity.service.registration_is_open", explode)
+    response = client.get("/api/v1/auth/options")
+    assert response.status_code == 500
+    assert "secret detail" not in response.text
+
+
+def test_health(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert client.get("/api/health/live").json() == {"status": "ok"}
+    assert client.get("/api/health/ready").json() == {"database": True, "redis": True}
+    monkeypatch.setattr(system, "redis_is_ready", lambda _: False)
+    assert client.get("/api/health/ready").status_code == 503
+
+
+def test_readiness_follows_the_schema() -> None:
+    assert not system.schema_is_current(None)
+    assert system.schema_is_current("from_a_newer_release")
+
+
+def test_system_status_is_for_admins(register: Register, owner_engine: Engine) -> None:
+    browser = register("ada@example.com")
+    assert browser.get("/api/v1/admin/system").status_code == 403
+    with owner_engine.begin() as connection:
+        connection.execute(text("UPDATE users SET role = 'admin'"))
+    assert browser.get("/api/v1/admin/system").json()["worker_last_seen"] is None
+    system.beat(get_redis())
+    status = browser.get("/api/v1/admin/system").json()
+    assert status["worker_last_seen"] is not None
+    assert status["schema_revision"] == "0001"
+
+
+def _counter() -> tuple[list[int], Callable[[Session], str]]:
+    calls: list[int] = []
+
+    def work(_: Session) -> str:
+        calls.append(1)
+        return "done"
+
+    return calls, work
+
+
+def test_a_job_runs_once_per_key() -> None:
+    calls, work = _counter()
+    assert run_once("demo", "today", work)
+    assert not run_once("demo", "today", work)
+    assert run_once("demo", "tomorrow", work)
+    assert len(calls) == 2
+
+
+def test_a_failed_job_can_be_retried(owner_engine: Engine) -> None:
+    def fail(_: Session) -> str:
+        raise ValueError("card owner's private note")
+
+    with pytest.raises(ValueError, match="private"):
+        run_once("demo", "today", fail)
+    with owner_engine.connect() as connection:
+        run = connection.execute(text("SELECT status, summary FROM job_runs")).one()
+    assert tuple(run) == ("failed", "ValueError")
+
+    _, work = _counter()
+    assert run_once("demo", "today", work)
+    with owner_engine.connect() as connection:
+        run = connection.execute(text("SELECT status, attempts FROM job_runs")).one()
+    assert tuple(run) == ("succeeded", 2)
+
+
+@pytest.mark.parametrize(("extra", "runs"), [(-60, False), (60, True)])
+def test_only_an_abandoned_run_is_taken_over(owner_engine: Engine, extra: int, runs: bool) -> None:
+    started = utcnow() - ABANDONED_AFTER - timedelta(seconds=extra)
+    with owner_engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO job_runs (id, job, idempotency_key, status, attempts, started_at) "
+                "VALUES (:id, 'demo', 'demo:today', 'running', 1, :started)"
+            ),
+            {"id": uuid7(), "started": started},
+        )
+    _, work = _counter()
+    assert run_once("demo", "today", work) is runs
+
+
+def test_scheduled_tasks_exist_and_time_limits_fit_together() -> None:
+    for entry in celery_app.conf.beat_schedule.values():
+        assert entry["task"] in celery_app.tasks
+    hard_limit = celery_app.conf.task_time_limit
+    assert hard_limit < ABANDONED_AFTER.total_seconds()
+    assert hard_limit < celery_app.conf.broker_transport_options["visibility_timeout"]
+
+
+def test_migrations_reverse_and_match_the_models(owner_engine: Engine) -> None:
+    command.check(ALEMBIC)
+    command.downgrade(ALEMBIC, "base")
+    command.upgrade(ALEMBIC, "head")
+
+
+def test_ids_sort_by_creation_time() -> None:
+    ids = [uuid7() for _ in range(100)]
+    assert {item.version for item in ids} == {7}
+    assert [item.int >> 80 for item in ids] == sorted(item.int >> 80 for item in ids)

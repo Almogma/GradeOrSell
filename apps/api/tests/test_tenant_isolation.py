@@ -1,0 +1,111 @@
+"""One user must never reach another user's data, through the API or a careless query."""
+
+import pytest
+from sqlalchemy import Engine, delete, insert, select, text, update
+from sqlalchemy.exc import ProgrammingError
+
+from conftest import Register
+from gradeorsell.core.db import Base, bind_workspace, role_bypasses_row_security, session_scope
+from gradeorsell.core.ids import uuid7
+from gradeorsell.modules.audit.models import AuditLog
+from gradeorsell.modules.collections.models import Collection
+from gradeorsell.modules.identity.models import Workspace
+
+COLLECTIONS = "/api/v1/collections"
+
+# Read before the workspace is known, or hold nothing private. See ADR 0002.
+NOT_ISOLATED = {"users", "user_sessions", "user_preferences", "workspace_members", "job_runs"}
+
+
+def test_api_hides_other_workspaces(register: Register) -> None:
+    ada, bob = register("ada@example.com"), register("bob@example.com")
+    created = ada.post(COLLECTIONS, json={"name": "Grails"}).json()
+    url = f"{COLLECTIONS}/{created['id']}"
+
+    assert bob.get(COLLECTIONS).json() == []
+    assert bob.get(url).status_code == 404
+    assert bob.put(url, json={"name": "Mine"}).status_code == 404
+    assert bob.delete(url).status_code == 404
+    assert ada.get(url).json() == created
+
+
+def test_database_hides_other_workspaces_from_unfiltered_queries(
+    register: Register, owner_engine: Engine
+) -> None:
+    register("ada@example.com").post(COLLECTIONS, json={"name": "Ada's"})
+    register("bob@example.com").post(COLLECTIONS, json={"name": "Bob's"})
+    with owner_engine.connect() as connection:
+        ada_workspace = connection.execute(
+            text("SELECT id FROM workspaces WHERE name = 'ada'")
+        ).scalar_one()
+        bob_workspace = connection.execute(
+            text("SELECT id FROM workspaces WHERE name = 'bob'")
+        ).scalar_one()
+
+    with session_scope() as session:
+        bind_workspace(session, ada_workspace)
+        assert session.scalars(select(Collection.name)).all() == ["Ada's"]
+        assert session.scalars(select(Workspace.name)).all() == ["ada"]
+        assert set(session.scalars(select(AuditLog.workspace_id))) == {ada_workspace}
+        session.execute(update(Collection).values(description="changed"))
+        session.commit()
+        # The setting must also hold in the session's next transaction.
+        assert session.scalars(select(Collection.name)).all() == ["Ada's"]
+        session.execute(delete(Collection))
+
+    with session_scope() as session:
+        bind_workspace(session, bob_workspace)
+        assert session.execute(select(Collection.name, Collection.description)).all() == [
+            ("Bob's", "")
+        ]
+
+
+def test_nothing_is_visible_without_a_workspace(register: Register) -> None:
+    register("ada@example.com").post(COLLECTIONS, json={"name": "Grails"})
+    with session_scope() as session:
+        assert session.scalars(select(Collection)).all() == []
+        assert session.scalars(select(AuditLog)).all() == []
+
+
+def test_rows_cannot_be_written_into_another_workspace(
+    register: Register, owner_engine: Engine
+) -> None:
+    register("ada@example.com")
+    with owner_engine.connect() as connection:
+        target = connection.execute(text("SELECT id FROM workspaces")).scalar_one()
+    with session_scope() as session:
+        bind_workspace(session, uuid7())
+        with pytest.raises(ProgrammingError, match="row-level security"):
+            session.execute(insert(Collection).values(workspace_id=target, name="planted"))
+        session.rollback()
+
+
+@pytest.mark.parametrize(
+    "statement", ["UPDATE audit_logs SET action = 'x'", "DELETE FROM audit_logs"]
+)
+def test_audit_log_cannot_be_rewritten(statement: str) -> None:
+    with session_scope() as session:
+        with pytest.raises(ProgrammingError, match="permission denied"):
+            session.execute(text(statement))
+        session.rollback()
+
+
+def test_application_role_is_restricted() -> None:
+    with session_scope() as session:
+        assert not role_bypasses_row_security(session)
+        with pytest.raises(ProgrammingError, match="must be owner"):
+            session.execute(text("ALTER TABLE collections DISABLE ROW LEVEL SECURITY"))
+        session.rollback()
+
+
+def test_every_new_table_is_isolated_or_listed_as_an_exception(owner_engine: Engine) -> None:
+    with owner_engine.connect() as connection:
+        isolated = set(
+            connection.execute(
+                text(
+                    "SELECT relname FROM pg_class WHERE relkind = 'r' AND relrowsecurity "
+                    "AND relnamespace = 'public'::regnamespace"
+                )
+            ).scalars()
+        )
+    assert set(Base.metadata.tables) == isolated | NOT_ISOLATED

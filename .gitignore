@@ -1,0 +1,22 @@
+.env
+.env.*
+!.env.example
+
+__pycache__/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+
+.DS_Store
+.idea/
+.vscode/
+
+# Collections, exports and database dumps are private data.
+*.xlsx
+*.csv
+*.dump
+!apps/api/tests/fixtures/**
+*.rdb

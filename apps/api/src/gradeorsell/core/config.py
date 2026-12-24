@@ -1,0 +1,71 @@
+"""Application settings, read from environment variables and validated at start."""
+
+from enum import StrEnum
+from functools import lru_cache
+from typing import Self
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Environment(StrEnum):
+    development = "development"
+    test = "test"
+    staging = "staging"
+    production = "production"
+
+
+class RegistrationMode(StrEnum):
+    open = "open"
+    """Anyone can create an account."""
+    first_user = "first_user"
+    """Only the first account can be created here. It becomes the administrator."""
+    closed = "closed"
+    """Accounts are created from the command line only."""
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="GOS_", extra="ignore")
+
+    environment: Environment = Environment.development
+    database_url: SecretStr = SecretStr(
+        "postgresql+psycopg://gradeorsell_app:app@localhost:5432/gradeorsell"
+    )
+    database_pool_size: int = Field(default=5, ge=1)
+    redis_url: SecretStr = SecretStr("redis://localhost:6379/0")
+    public_origin: str = "http://localhost:3000"
+    registration_mode: RegistrationMode = RegistrationMode.first_user
+    registrations_per_hour: int = Field(default=10, ge=1)
+    """For each network address."""
+    session_absolute_days: int = Field(default=30, ge=1)
+    session_idle_days: int = Field(default=7, ge=1)
+    log_level: str = "INFO"
+    log_json: bool = True
+    otlp_endpoint: str | None = None
+    sentry_dsn: SecretStr | None = None
+
+    @property
+    def is_deployed(self) -> bool:
+        return self.environment in (Environment.staging, Environment.production)
+
+    @property
+    def session_cookie_name(self) -> str:
+        # Browsers accept a __Host- cookie only when it is Secure, has no Domain and
+        # covers the whole site, so a subdomain cannot plant one.
+        return "__Host-gos_session" if self.is_deployed else "gos_session"
+
+    @model_validator(mode="after")
+    def refuse_unsafe_deployment(self) -> Self:
+        if self.public_origin.endswith("/"):
+            raise ValueError("GOS_PUBLIC_ORIGIN must not end with a slash")
+        if self.is_deployed:
+            if not self.public_origin.startswith("https://"):
+                raise ValueError("GOS_PUBLIC_ORIGIN must use https outside development")
+            if ":app@" in self.database_url.get_secret_value():
+                raise ValueError("GOS_DATABASE_URL still uses the development password")
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

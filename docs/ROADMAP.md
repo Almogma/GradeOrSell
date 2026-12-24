@@ -82,6 +82,18 @@ Assistant over real records, card identification, centering measurement, then
 condition research. No grade prediction ships until it is validated against
 official results.
 
+The card scanner was moved forward at the owner's request:
+
+1. [x] **Capture and measure**, on the device: guided camera, photo quality checks,
+   outline, centering with error margin, light spots on dark edges.
+   *Accept:* borders of generated cards are measured within 0.12 mm in tilted photos;
+   full art reports no border instead of a number; every step can be corrected by hand.
+2. [ ] **Save** photos and assessments with a physical copy.
+3. [ ] **Identify** the card from its printed number, confirmed by the owner.
+4. [ ] **Compare** assessments with official grades once enough exist.
+
+Still to check: measurements against real cards measured with a caliper.
+
 ## Phase 7: Production and commercial readiness
 
 External security review, load tests, restore drills, staging, plans and limits.

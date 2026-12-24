@@ -31,6 +31,9 @@ gos exec api python -m gradeorsell.cli create-user you@example.com --name "You" 
 Caddy obtains and renews the HTTPS certificate by itself. Database passwords are set
 when the volume is first created; changing them later also needs `ALTER ROLE`.
 
+Browsers open the live camera of the card scanner only over HTTPS or on `localhost`.
+Over plain HTTP, scanning still works by choosing a photo.
+
 ## Updating
 
 ```sh

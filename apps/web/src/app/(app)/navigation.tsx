@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Activity, Library, LogOut, SlidersHorizontal } from "lucide-react";
+import { Activity, Library, LogOut, ScanLine, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 
 const pages = [
   { href: "/", label: "collections", icon: Library, adminOnly: false },
+  { href: "/scan", label: "scan", icon: ScanLine, adminOnly: false },
   { href: "/settings", label: "settings", icon: SlidersHorizontal, adminOnly: false },
   { href: "/admin", label: "system", icon: Activity, adminOnly: true },
 ] as const;

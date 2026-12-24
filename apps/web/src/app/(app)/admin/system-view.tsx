@@ -1,0 +1,124 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { CircleCheck, CircleX } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { api, unwrap, type SystemStatus } from "@/lib/api/client";
+
+export function SystemView() {
+  const t = useTranslations("system");
+  const status = useQuery({
+    queryKey: ["system"],
+    queryFn: () => unwrap(api.GET("/api/v1/admin/system")),
+    refetchInterval: 30_000,
+  });
+  return (
+    <>
+      <h1 className="label-type mb-8 text-3xl">{t("title")}</h1>
+      {status.isPending && <Skeleton className="h-64" />}
+      {status.isError && <ErrorNotice error={status.error} onRetry={() => void status.refetch()} />}
+      {status.data && <Status status={status.data} />}
+    </>
+  );
+}
+
+function Status({ status }: { status: SystemStatus }) {
+  const t = useTranslations("system");
+  const format = useFormatter();
+  const time = (value: string) =>
+    format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" });
+  return (
+    <>
+      <dl className="grid overflow-hidden rounded-xl border border-line bg-surface sm:grid-cols-2">
+        <Row label={t("database")}>
+          <Health ok={status.database_ready} />
+        </Row>
+        <Row label={t("redis")}>
+          <Health ok={status.redis_ready} />
+        </Row>
+        <Row label={t("worker")}>
+          <Health
+            ok={status.worker_last_seen !== null}
+            detail={
+              status.worker_last_seen
+                ? t("workerSeen", { time: time(status.worker_last_seen) })
+                : t("workerMissing")
+            }
+          />
+        </Row>
+        <Row label={t("databaseSize")}>
+          {format.number(status.database_bytes / 1_000_000, {
+            style: "unit",
+            unit: "megabyte",
+            maximumFractionDigits: 1,
+          })}
+        </Row>
+        <Row label={t("schema")}>{status.schema_revision}</Row>
+      </dl>
+
+      <h2 className="label-type mt-12 mb-4 text-xl">{t("jobs")}</h2>
+      {status.recent_jobs.length === 0 ? (
+        <p className="text-muted">{t("noJobs")}</p>
+      ) : (
+        <div
+          role="region"
+          aria-label={t("jobs")}
+          tabIndex={0}
+          className="overflow-x-auto rounded-xl border border-line bg-surface"
+        >
+          <table className="w-full text-start text-sm">
+            <thead>
+              <tr className="border-b border-line text-muted">
+                {(["job", "status", "started", "attempts", "result"] as const).map((column) => (
+                  <th key={column} scope="col" className="px-4 py-3 text-start font-semibold">
+                    {t(column)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {status.recent_jobs.map((job) => (
+                <tr key={job.id} className="whitespace-nowrap">
+                  <td className="px-4 py-3">
+                    <bdi>{job.job}</bdi>
+                  </td>
+                  <td className={`px-4 py-3 ${job.status === "failed" ? "text-danger" : ""}`}>
+                    {t(job.status)}
+                  </td>
+                  <td className="px-4 py-3">{time(job.started_at)}</td>
+                  <td className="px-4 py-3">{job.attempts}</td>
+                  <td className="px-4 py-3">
+                    <bdi>{job.summary}</bdi>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="border-b border-line px-5 py-4 last:border-0">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="mt-1 font-semibold">{children}</dd>
+    </div>
+  );
+}
+
+function Health({ ok, detail }: { ok: boolean; detail?: string }) {
+  const t = useTranslations("system");
+  const Icon = ok ? CircleCheck : CircleX;
+  return (
+    <span className="flex flex-wrap items-center gap-x-2">
+      <Icon size={18} className={ok ? "text-good" : "text-danger"} aria-hidden="true" />
+      {t(ok ? "working" : "failing")}
+      {detail && <span className="text-sm font-normal text-muted">{detail}</span>}
+    </span>
+  );
+}

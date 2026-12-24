@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+/*
+ * Colours pair a light and a dark value; `color-scheme` picks one. The blue is used
+ * only for actions and focus, because green and red belong to gains and losses.
+ */
+:root {
+  color-scheme: light dark;
+
+  --page: light-dark(#eef1f5, #0c0f15);
+  --surface: light-dark(#ffffff, #141923);
+  --raised: light-dark(#f6f8fb, #1b2230);
+  --ink: light-dark(#121722, #e8ecf4);
+  --muted: light-dark(#535e72, #9aa6bb);
+  --line: light-dark(#d5dbe5, #283145);
+  --control: light-dark(#7d889c, #64718a);
+  --action: light-dark(#2340d9, #93a6ff);
+  --action-hover: light-dark(#1a31ab, #b0beff);
+  --on-action: light-dark(#ffffff, #0c0f15);
+  --danger: light-dark(#ad2318, #ff9d92);
+  --good: light-dark(#0f6b46, #6bd3a2);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --color-danger: var(--danger);
+  --color-good: var(--good);
+
+  --font-sans: "Archivo Variable", "Heebo Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* The expanded cut of Archivo echoes the lettering on a grading label. */
+@utility label-type {
+  font-stretch: 118%;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

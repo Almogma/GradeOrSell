@@ -1,0 +1,110 @@
+{
+  "brand": {
+    "slogan": "לדרג חכם יותר. למכור טוב יותר. להכיר את האוסף.",
+    "description": "ניהול אוסף והחלטות דירוג לאספני קלפים."
+  },
+  "nav": {
+    "main": "ראשי",
+    "collections": "אוספים",
+    "settings": "הגדרות",
+    "system": "מערכת",
+    "signOut": "יציאה",
+    "skip": "דילוג לתוכן"
+  },
+  "auth": {
+    "signIn": "כניסה",
+    "createAccount": "יצירת חשבון",
+    "email": "אימייל",
+    "password": "סיסמה",
+    "passwordHint": "לפחות 12 תווים. כמה מילים לא קשורות זו לזו הן בחירה טובה.",
+    "name": "השם שלך",
+    "noAccount": "פעם ראשונה כאן?",
+    "haveAccount": "כבר יש לך חשבון?",
+    "registrationClosed": "אי אפשר ליצור כאן חשבונות חדשים. יש לפנות למנהל המערכת."
+  },
+  "collections": {
+    "title": "אוספים",
+    "new": "אוסף חדש",
+    "emptyTitle": "מתחילים מאוסף אחד",
+    "emptyBody": "אפשר אוסף אחד להכול, או לחלק לפי משחק, קופסת אחסון או מטרה.",
+    "name": "שם",
+    "description": "תיאור",
+    "optional": "לא חובה",
+    "create": "יצירת אוסף",
+    "edit": "עריכת אוסף",
+    "editNamed": "עריכת {name}",
+    "delete": "מחיקת אוסף",
+    "deleteQuestion": "למחוק את ”{name}“?",
+    "deleteBody": "אי אפשר לבטל את הפעולה.",
+    "updated": "עודכן {date}"
+  },
+  "settings": {
+    "title": "הגדרות",
+    "display": "תצוגה",
+    "language": "שפה",
+    "currency": "מטבע",
+    "currencyHint": "הסכומים יוצגו במטבע הזה. מטבע הרכישה המקורי נשמר תמיד.",
+    "timeZone": "אזור זמן",
+    "theme": "מראה",
+    "themeSystem": "לפי המכשיר",
+    "themeLight": "בהיר",
+    "themeDark": "כהה",
+    "saved": "נשמר",
+    "security": "סיסמה",
+    "currentPassword": "סיסמה נוכחית",
+    "newPassword": "סיסמה חדשה",
+    "changePassword": "שינוי סיסמה",
+    "passwordChanged": "הסיסמה שונתה. מכשירים אחרים נותקו."
+  },
+  "system": {
+    "title": "מערכת",
+    "database": "מסד נתונים",
+    "databaseSize": "גודל מסד הנתונים",
+    "schema": "גרסת סכמה",
+    "redis": "תור משימות",
+    "worker": "תהליך רקע",
+    "working": "פועל",
+    "failing": "לא פועל",
+    "workerMissing": "לא נראה ב־3 הדקות האחרונות",
+    "workerSeen": "נראה לאחרונה {time}",
+    "jobs": "משימות אחרונות",
+    "noJobs": "עוד לא רצה אף משימה. הראשונה תרוץ בתוך שעה.",
+    "job": "משימה",
+    "status": "מצב",
+    "started": "התחלה",
+    "attempts": "ניסיונות",
+    "result": "תוצאה",
+    "running": "רצה",
+    "succeeded": "הצליחה",
+    "failed": "נכשלה"
+  },
+  "common": {
+    "save": "שמירת שינויים",
+    "cancel": "ביטול",
+    "retry": "ניסיון נוסף",
+    "loading": "טוען",
+    "notFoundTitle": "העמוד הזה לא קיים",
+    "notFoundBody": "ייתכן שהקישור ישן או שגוי.",
+    "home": "מעבר לאוספים",
+    "errorTitle": "לא הצלחנו לטעון את העמוד"
+  },
+  "errors": {
+    "invalid_input": "יש לבדוק את השדות המסומנים.",
+    "invalid_credentials": "האימייל או הסיסמה שגויים.",
+    "wrong_password": "הסיסמה הנוכחית שגויה.",
+    "email_taken": "כבר קיים חשבון עם האימייל הזה. אפשר להיכנס אליו.",
+    "registration_closed": "אי אפשר ליצור כאן חשבונות חדשים.",
+    "rate_limited": "יותר מדי ניסיונות. כדאי להמתין קצת ולנסות שוב.",
+    "collection_name_taken": "כבר יש לך אוסף בשם הזה.",
+    "not_found": "הפריט הזה כבר לא קיים. יש לטעון את העמוד מחדש.",
+    "forbidden": "לחשבון שלך אין הרשאה לפעולה הזו.",
+    "service_unavailable": "השרת עדיין לא מוכן. אפשר לנסות שוב בעוד דקה.",
+    "network": "אין חיבור לשרת. כדאי לבדוק את הרשת.",
+    "unknown": "משהו השתבש ושום דבר לא שונה. אפשר לנסות שוב."
+  },
+  "fields": {
+    "email": "יש להזין כתובת מלאה, כמו name@example.com.",
+    "password": "בין 12 ל־128 תווים.",
+    "required": "שדה חובה."
+  }
+}

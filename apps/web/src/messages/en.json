@@ -1,0 +1,110 @@
+{
+  "brand": {
+    "slogan": "Grade Smarter. Sell Better. Know Your Collection.",
+    "description": "Collection management and grading decisions for trading card collectors."
+  },
+  "nav": {
+    "main": "Main",
+    "collections": "Collections",
+    "settings": "Settings",
+    "system": "System",
+    "signOut": "Sign out",
+    "skip": "Skip to content"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 12 characters. A few unrelated words work well.",
+    "name": "Your name",
+    "noAccount": "First time here?",
+    "haveAccount": "Already have an account?",
+    "registrationClosed": "New accounts cannot be created here. Ask the administrator."
+  },
+  "collections": {
+    "title": "Collections",
+    "new": "New collection",
+    "emptyTitle": "Start with one collection",
+    "emptyBody": "Use one for everything, or split by game, storage box or purpose.",
+    "name": "Name",
+    "description": "Description",
+    "optional": "optional",
+    "create": "Create collection",
+    "edit": "Edit collection",
+    "editNamed": "Edit {name}",
+    "delete": "Delete collection",
+    "deleteQuestion": "Delete “{name}”?",
+    "deleteBody": "This cannot be undone.",
+    "updated": "Updated {date}"
+  },
+  "settings": {
+    "title": "Settings",
+    "display": "Display",
+    "language": "Language",
+    "currency": "Currency",
+    "currencyHint": "Totals are shown in this currency. Original purchase currencies are always kept.",
+    "timeZone": "Time zone",
+    "theme": "Appearance",
+    "themeSystem": "Match my device",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "saved": "Saved",
+    "security": "Password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed. Other devices are signed out."
+  },
+  "system": {
+    "title": "System",
+    "database": "Database",
+    "databaseSize": "Database size",
+    "schema": "Schema version",
+    "redis": "Task queue",
+    "worker": "Background worker",
+    "working": "Working",
+    "failing": "Not working",
+    "workerMissing": "Not seen in 3 minutes",
+    "workerSeen": "Last seen {time}",
+    "jobs": "Recent jobs",
+    "noJobs": "No job has run yet. The first one runs within an hour.",
+    "job": "Job",
+    "status": "Status",
+    "started": "Started",
+    "attempts": "Attempts",
+    "result": "Result",
+    "running": "Running",
+    "succeeded": "Succeeded",
+    "failed": "Failed"
+  },
+  "common": {
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "loading": "Loading",
+    "notFoundTitle": "This page does not exist",
+    "notFoundBody": "The link may be old or mistyped.",
+    "home": "Go to collections",
+    "errorTitle": "This page could not load"
+  },
+  "errors": {
+    "invalid_input": "Check the highlighted fields.",
+    "invalid_credentials": "The email or password is wrong.",
+    "wrong_password": "The current password is wrong.",
+    "email_taken": "An account with this email already exists. Sign in instead.",
+    "registration_closed": "New accounts cannot be created here.",
+    "rate_limited": "Too many attempts. Wait a while, then try again.",
+    "collection_name_taken": "You already have a collection with this name.",
+    "not_found": "This item no longer exists. Reload the page.",
+    "forbidden": "Your account is not allowed to do this.",
+    "service_unavailable": "The server is not ready. Try again in a minute.",
+    "network": "The server could not be reached. Check your connection.",
+    "unknown": "Something went wrong and nothing was changed. Try again."
+  },
+  "fields": {
+    "email": "Enter a full email address, like name@example.com.",
+    "password": "Use 12 to 128 characters.",
+    "required": "Fill this in."
+  }
+}

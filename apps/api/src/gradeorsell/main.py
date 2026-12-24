@@ -1,0 +1,123 @@
+"""The HTTP application."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+import structlog
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from starlette.exceptions import HTTPException
+
+from gradeorsell import models  # noqa: F401
+from gradeorsell.core.config import Settings, get_settings
+from gradeorsell.core.db import role_bypasses_row_security, session_scope
+from gradeorsell.core.errors import AppError, RateLimitedError
+from gradeorsell.core.middleware import RequestContextMiddleware, SameOriginMiddleware
+from gradeorsell.core.telemetry import configure_logging, configure_telemetry
+from gradeorsell.modules.collections.api import router as collections_router
+from gradeorsell.modules.identity.api import router as identity_router
+from gradeorsell.modules.system.api import admin_router, health_router
+
+log = structlog.get_logger("gradeorsell")
+
+
+class FieldProblem(BaseModel):
+    field: str
+    problem: str
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+    fields: list[FieldProblem] = []
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorDetail
+
+
+def _error(
+    status: int,
+    code: str,
+    message: str,
+    fields: list[FieldProblem] | None = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    body = ErrorResponse(error=ErrorDetail(code=code, message=message, fields=fields or []))
+    return JSONResponse(body.model_dump(), status_code=status, headers=headers)
+
+
+def _app_error(_: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, AppError)  # noqa: S101
+    headers = (
+        {"Retry-After": str(error.retry_after)} if isinstance(error, RateLimitedError) else None
+    )
+    return _error(error.status, error.code, error.message, headers=headers)
+
+
+def _validation_error(_: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, RequestValidationError)  # noqa: S101
+    # FastAPI's default response repeats the submitted values, which can be passwords.
+    fields = [
+        FieldProblem(field=".".join(str(part) for part in item["loc"][1:]), problem=item["type"])
+        for item in error.errors()
+    ]
+    return _error(422, "invalid_input", "Some values are not valid.", fields)
+
+
+def _http_error(_: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, HTTPException)  # noqa: S101
+    code = "not_found" if error.status_code == 404 else "http_error"
+    return _error(error.status_code, code, str(error.detail), headers=dict(error.headers or {}))
+
+
+def _unexpected_error(_: Request, error: Exception) -> JSONResponse:
+    log.error("unhandled_error", exc_info=error)
+    return _error(500, "internal_error", "Something went wrong on our side.")
+
+
+def _check_database_role(settings: Settings) -> None:
+    with session_scope() as session:
+        if role_bypasses_row_security(session):
+            message = "The database role bypasses row-level security. Use the application role."
+            if settings.is_deployed:
+                raise RuntimeError(message)
+            log.warning("unsafe_database_role", message=message)
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    configure_logging(settings)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        await run_in_threadpool(_check_database_role, settings)
+        yield
+
+    docs = None if settings.is_deployed else "/api/docs"
+    app = FastAPI(
+        title="GradeOrSell API",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url=docs,
+        redoc_url=None,
+        openapi_url=None if settings.is_deployed else "/api/openapi.json",
+        responses={"4XX": {"model": ErrorResponse}},
+    )
+    app.add_exception_handler(AppError, _app_error)
+    app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(HTTPException, _http_error)
+    app.add_exception_handler(Exception, _unexpected_error)
+    app.add_middleware(SameOriginMiddleware, origin=settings.public_origin)
+    app.add_middleware(RequestContextMiddleware)
+
+    v1 = APIRouter(prefix="/api/v1")
+    for router in (identity_router, collections_router, admin_router):
+        v1.include_router(router)
+    app.include_router(v1)
+    app.include_router(health_router, prefix="/api")
+    configure_telemetry(settings, "gradeorsell-api", app)
+    return app

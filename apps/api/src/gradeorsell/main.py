@@ -21,6 +21,7 @@ from gradeorsell.modules.catalog.api import router as catalog_router
 from gradeorsell.modules.collections.api import router as collections_router
 from gradeorsell.modules.identity.api import router as identity_router
 from gradeorsell.modules.importing.api import router as imports_router
+from gradeorsell.modules.inspection.api import router as inspection_router
 from gradeorsell.modules.inventory.api import router as cards_router
 from gradeorsell.modules.system.api import admin_router, health_router
 
@@ -128,6 +129,7 @@ def create_app() -> FastAPI:
         catalog_router,
         collections_router,
         cards_router,
+        inspection_router,
         imports_router,
         admin_router,
     ):

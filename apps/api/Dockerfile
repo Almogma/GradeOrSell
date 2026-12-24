@@ -11,7 +11,8 @@ RUN uv sync --locked --no-dev
 
 # One image runs the API, the workers, the scheduler and migrations.
 FROM python:3.13-slim
-RUN useradd --system --uid 10001 --no-create-home app
+RUN useradd --system --uid 10001 --no-create-home app \
+  && install -d -o app -m 700 /var/lib/gradeorsell/photos
 WORKDIR /app
 COPY --from=build /app /app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1

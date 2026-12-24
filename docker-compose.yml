@@ -9,6 +9,7 @@ x-backend: &backend
     GOS_ENVIRONMENT: development
     GOS_DATABASE_URL: postgresql+psycopg://gradeorsell_app:app@postgres:5432/gradeorsell
     GOS_REDIS_URL: redis://redis:6379/0
+    GOS_PHOTO_DIRECTORY: /var/lib/gradeorsell/photos
     GOS_PUBLIC_ORIGIN: http://localhost:${GOS_PORT:-8080}
     GOS_REGISTRATION_MODE: ${GOS_REGISTRATION_MODE:-first_user}
     GOS_REGISTRATIONS_PER_HOUR: ${GOS_REGISTRATIONS_PER_HOUR:-10}
@@ -20,6 +21,7 @@ x-backend: &backend
     redis: { condition: service_healthy }
   read_only: true
   tmpfs: [/tmp]
+  volumes: [photos:/var/lib/gradeorsell/photos]
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
   restart: unless-stopped
@@ -118,5 +120,6 @@ services:
 
 volumes:
   postgres-data:
+  photos:
   redis-data:
   caddy-data:

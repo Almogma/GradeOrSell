@@ -10,8 +10,10 @@ from gradeorsell import models  # noqa: F401
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import get_settings
 from gradeorsell.core.redis import get_redis
+from gradeorsell.core.storage import get_storage
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
 from gradeorsell.modules.identity.service import purge_expired_sessions
+from gradeorsell.modules.inspection.service import remove_unclaimed_files
 from gradeorsell.modules.system import service as system
 from gradeorsell.modules.system.jobs import run_once
 
@@ -37,6 +39,10 @@ app.conf.update(
         "purge-expired-sessions": {
             "task": "identity.purge_expired_sessions",
             "schedule": crontab(minute="17"),
+        },
+        "remove-unclaimed-photos": {
+            "task": "inspection.remove_unclaimed_photos",
+            "schedule": crontab(hour="3", minute="40"),
         },
     },
 )
@@ -76,4 +82,20 @@ def purge_sessions(hour: str | None = None) -> None:
         "identity.purge_expired_sessions",
         key,
         lambda session: f"removed {purge_expired_sessions(session, get_settings())}",
+    )
+
+
+@app.task(
+    name="inspection.remove_unclaimed_photos",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_backoff_max=1800,
+    retry_jitter=True,
+    max_retries=5,
+)
+def remove_unclaimed_photos(day: str | None = None) -> None:
+    run_once(
+        "inspection.remove_unclaimed_photos",
+        day or utcnow().strftime("%Y-%m-%d"),
+        lambda _: f"removed {remove_unclaimed_files(get_storage(), utcnow())}",
     )

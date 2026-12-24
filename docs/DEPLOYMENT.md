@@ -62,11 +62,11 @@ The `backup` service writes a verified dump each day to `GOS_BACKUP_DIR` and kee
 days. **They are on the same server as the database.** Copy them elsewhere,
 encrypted, for example with restic to object storage. They contain all private data.
 
-To restore, into a new database beside the live one:
+Dumps are readable by root only. To restore one into a new database beside the live one:
 
 ```sh
 export COMPOSE_ARGS="-f docker-compose.yml -f infrastructure/deployment/docker-compose.production.yml --env-file .env"
-scripts/restore.sh /srv/gradeorsell/backups/<file>.dump gradeorsell_restored
+sudo --preserve-env=COMPOSE_ARGS scripts/restore.sh /srv/gradeorsell/backups/<file>.dump gradeorsell_restored
 ```
 
 Check the restored data. To switch, stop `api`, `worker` and `scheduler`, then rename

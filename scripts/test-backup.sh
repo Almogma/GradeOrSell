@@ -11,7 +11,8 @@ trap 'sql gradeorsell "DROP DATABASE IF EXISTS $database" > /dev/null; rm -rf "$
 docker compose run --rm --no-deps -T -v "$directory:/backups" \
   -v "$PWD/scripts/backup-loop.sh:/backup-loop.sh:ro" --entrypoint /bin/sh \
   -e PGHOST=postgres -e PGUSER=gradeorsell_owner -e PGPASSWORD=owner \
-  -e PGDATABASE=gradeorsell -e KEEP_DAYS=1 postgres /backup-loop.sh once
+  -e PGDATABASE=gradeorsell -e KEEP_DAYS=1 postgres \
+  -c "sh /backup-loop.sh once && chown $(id -u) /backups/*.dump" # dumps are readable by root only
 scripts/restore.sh "$directory"/gradeorsell-*.dump "$database"
 
 facts="SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM audit_logs),

@@ -1,0 +1,28 @@
+{
+	admin off
+}
+
+{$GOS_SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		{$GOS_HSTS_HEADER}
+		-Server
+	}
+
+	# Replaces any ID the visitor sent, and joins the web and API logs.
+	request_header X-Request-ID {http.request.uuid}
+
+	handle /api/* {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy api:8000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

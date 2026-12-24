@@ -5,4 +5,38 @@
 GradeOrSell helps trading card collectors decide whether to grade, hold or sell
 their cards raw, using verified completed sales and transparent grading maths.
 
-Early development. The first milestone is under review as a pull request.
+**Status:** the foundation is in place: accounts, private workspaces, collections,
+background jobs and the interface in English and Hebrew. Cards, spreadsheet import,
+market prices and grading analysis are not built yet. See the
+[roadmap](docs/ROADMAP.md).
+
+## Run it
+
+You need Docker.
+
+```sh
+docker compose up --build
+```
+
+Open <http://localhost:8080> and create the first account. It becomes the
+administrator, and registration then closes.
+
+`docker compose down` stops it and keeps your data. Adding `--volumes` deletes the data.
+
+## Develop
+
+You need [uv](https://docs.astral.sh/uv/) and Node.js 22. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks and conventions.
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [Architecture](docs/ARCHITECTURE.md) | Structure, rules, market data and matching design |
+| [Database](docs/DATABASE.md) | Schema and conventions |
+| [Grading economics](docs/GRADING_ECONOMICS.md) | Formulas with a worked example |
+| [Roadmap](docs/ROADMAP.md) | Phases, acceptance criteria, risks |
+| [API](docs/API.md) | Conventions and errors |
+| [Deployment](docs/DEPLOYMENT.md) | Server setup, updates, backup, rollback |
+| [Security](SECURITY.md) | Protections, known gaps, reporting |
+| [Decisions](docs/adr/) | Why things are the way they are |

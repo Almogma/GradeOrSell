@@ -4,6 +4,19 @@ import type { components, paths } from "./schema";
 
 export type CurrentUser = components["schemas"]["CurrentUser"];
 export type Collection = components["schemas"]["CollectionOut"];
+export type Card = components["schemas"]["CardOut"];
+export type CardInfo = components["schemas"]["CardInfo"];
+export type CopyInfo = components["schemas"]["CopyInfo"];
+export type Game = components["schemas"]["GameOut"];
+export type ImportJob = components["schemas"]["ImportOut"];
+export type ImportPlan = components["schemas"]["ImportPlan"];
+export type ImportReview = components["schemas"]["ImportReview"];
+export type Assessment = components["schemas"]["AssessmentOut"];
+export type NewSide = components["schemas"]["NewSide"];
+export type Observations = Pick<
+  components["schemas"]["NewAssessment"],
+  "corners" | "edges" | "surface" | "notes"
+>;
 export type Preferences = components["schemas"]["Preferences"];
 export type SystemStatus = components["schemas"]["SystemStatus"];
 

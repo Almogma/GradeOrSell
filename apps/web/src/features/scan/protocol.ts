@@ -21,6 +21,8 @@ export type Requests = {
     input: { side: CardSide; format: CardFormatKey; corners?: Quad };
     output: (Omit<Inspection, "card"> & { card: Pixels }) | null;
   };
+  /** The kept photo as a JPEG file, for saving. */
+  encode: { input: { side: CardSide }; output: Blob };
   forget: { input: { side: CardSide }; output: null };
 };
 

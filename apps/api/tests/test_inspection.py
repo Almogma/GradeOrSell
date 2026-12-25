@@ -76,7 +76,9 @@ def findings(image_id: str, side: str = "front", **changes: Any) -> dict[str, An
                 "card_format": "standard",
                 "borders": borders,
                 "evidence": {
-                    "outline": [[1, 1], [600, 2], [601, 850], [0, 851]],
+                    "outline": [
+                        {"x": x, "y": y} for x, y in ((1, 1), (600, 2), (601, 850), (0, 851))
+                    ],
                     "outline_confidence": 0.98,
                     "border_errors": dict.fromkeys(borders, 0.07),
                     "light_spots": [{"edge": "top", "start": 30, "length": 1.5}],
@@ -96,6 +98,9 @@ def test_photo_and_assessment_are_kept_with_the_copy(register: Register) -> None
     assert shown.headers["content-type"] == "image/jpeg"
     assert "private" in shown.headers["cache-control"]
     assert Image.open(BytesIO(shown.content)).size == (630, 880)
+
+    small = ada.get(f"/api/v1/card-images/{image.json()['id']}?small=true")
+    assert max(Image.open(BytesIO(small.content)).size) == 480
 
     url = f"/api/v1/cards/{card_id}/assessments"
     created = ada.post(url, json=findings(image.json()["id"]))

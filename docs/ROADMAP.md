@@ -9,7 +9,7 @@ and its limitations are written down.
 - [x] Architecture, database design, grading calculation spec and decision records
 - [x] [Marketplace feasibility](https://claude.ai/artifact/3hmWFj22yEDVV1Unkv1nng). The
       provider order it recommends waits for the owner's approval
-- [ ] Inspect the owner's collection spreadsheet: waiting for the file
+- [x] Inspect the owner's collection spreadsheet
 
 ## Phase 1: Application foundation
 
@@ -29,19 +29,24 @@ Acceptance criteria:
 
 Order of work, each a usable slice:
 
-1. **Catalog.** Games, sets, definitions and variants, with canonical identity.
+1. [x] **Catalog.** Games, sets, definitions and variants, with canonical identity.
    *Accept:* two variants differing in one identity attribute never collide, and
    the same variant entered twice always does.
-2. **Physical copies.** Add, edit, filter and sort; card page; images in object storage.
+2. [x] **Physical copies.** Cards and sealed products: add, edit, filter and sort; card page.
    *Accept:* 10,000 copies filter in under 300 ms at the API.
-3. **Import.** XLSX and CSV, header detection, column mapping, preview, validation,
+3. [x] **Import.** XLSX and CSV, header detection, column mapping, preview, validation,
    duplicates, conflict resolution, report, undo, export.
    *Accept:* importing the same file twice changes nothing; nothing is overwritten
    without a choice; export then import gives the same collection.
-4. **Portfolio foundation.** Invested capital and composition from real records only.
+4. [ ] **Card images** in object storage. Built together with camera scanning.
+5. [ ] **Portfolio foundation.** Invested capital and composition from real records only.
 
-Column handling is **provisional** until the owner's spreadsheet is available. It
-is built from the field list in the product brief.
+Known limits:
+
+- Editing changes one card at a time. Moving and removing work on many.
+- A certification number is stored but not checked with the grading company.
+- An import reads the first sheet of a workbook.
+- A card that was removed here is added again when an old file still lists it.
 
 ## Phase 3: Market intelligence
 
@@ -55,8 +60,9 @@ is built from the field list in the product brief.
 creates no duplicates; purging a provider leaves the ledger intact; a labelled matching set shows zero cross-language or
 cross-variant automatic matches.
 
-Depends on: the owner's choice of providers, and the accounts and subscriptions only
-the owner can open.
+The owner prefers free sources. Order: sales ledger, TCGdex (Pokémon), the daily
+Cardmarket files (One Piece), then TCGCSV (English prices, personal use only). None has
+prices for graded cards.
 
 ## Phase 4: Grading intelligence
 
@@ -88,7 +94,9 @@ The card scanner was moved forward at the owner's request:
    outline, centering with error margin, light spots on dark edges.
    *Accept:* borders of generated cards are measured within 0.12 mm in tilted photos;
    full art reports no border instead of a number; every step can be corrected by hand.
-2. [ ] **Save** photos and assessments with a physical copy.
+2. [x] **Save** photos and assessments with a physical copy.
+   *Accept:* another workspace cannot reach a photo; location data is removed; an
+   assessment never changes the card's condition; deleted photos leave no file behind.
 3. [ ] **Identify** the card from its printed number, confirmed by the owner.
 4. [ ] **Compare** assessments with official grades once enough exist.
 
@@ -107,5 +115,5 @@ External security review, load tests, restore drills, staging, plans and limits.
 | Naruto has thin price coverage | "Insufficient data" as a normal result |
 | Wrong variant matched, giving a wrong value | Identity vetoes, review queue, no silent matches |
 | Few sales for rare cards | "Insufficient data" is a normal result with its own design |
-| Spreadsheet differs from assumptions | Mapping is user-controlled; the original row is kept |
+| Another spreadsheet differs from assumptions | Mapping is user-controlled; the original row is kept |
 | Terms forbid storing or showing data | Licence terms are data that the pipeline enforces |

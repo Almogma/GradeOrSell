@@ -54,6 +54,95 @@ test("register, manage a collection, sign out and back in", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "Start with one collection" })).toBeVisible();
 });
 
+/** Invented rows, in the layout of a collection app's export. */
+const spreadsheet = [
+  "Portfolio Name,Category,Set,Product Name,Card Number,Rarity,Grade,Card Condition,Quantity,Average Cost Paid",
+  "Main,One Piece,Romance Dawn,Nami (016),OP01-016,R,Ungraded,Near Mint,3,0",
+  "Main,One Piece,Romance Dawn,Nami (016) (Alternate Art) (JP),OP01-016,R,PSA 10.0 GEM - MT,Near Mint,1,40",
+  "Main,One Piece,Romance Dawn,Nani (016) (Parallel),OP01-016,R,Ungraded,Near Mint,1,0",
+  "Main,Pokemon,Base Set,Booster Box,,,Ungraded,Near Mint,1,0",
+  "Sell,One Piece,Romance Dawn,Nami (016),OP01-016,R,Ungraded,Near Mint,2,0",
+].join("\n");
+
+test("import a spreadsheet, fix a row, browse and undo", async ({ page }) => {
+  await register(page);
+  await page.goto("/cards");
+  await expect(page.getByRole("heading", { name: "No cards yet" })).toBeVisible();
+  await page.getByRole("link", { name: "Import" }).click();
+  await expectAccessible(page);
+  await page
+    .getByLabel("Choose a file")
+    .setInputFiles({ name: "cards.csv", mimeType: "text/csv", buffer: Buffer.from(spreadsheet) });
+
+  await expect(page.getByLabel("List that repeats the others")).toHaveValue("Main");
+  await expect(page.getByRole("button", { name: "Add 5 items" })).toBeVisible();
+  await expect(page.getByText("This number is already “Nami”")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("textbox", { name: "Name" }).fill("Nami (Parallel)");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await page.getByRole("button", { name: "Add 6 items" }).click();
+  await expect(page.getByRole("heading", { name: "6 items were added" })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: "View cards" }).click();
+  await expect(page.getByText("6 items")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByLabel("Type").selectOption("sealed");
+  await expect(page.getByRole("link", { name: /Booster Box/ })).toBeVisible();
+  await expect(page.getByText("1 item", { exact: true })).toBeVisible();
+  await page.getByLabel("Type").selectOption("graded");
+  await page.getByRole("link", { name: /Nami/ }).click();
+  await expect(page.getByLabel("Grading company")).toHaveValue("PSA");
+  await expect(page.getByLabel("Price paid")).toHaveValue("40");
+
+  await page.goto("/import");
+  await page.getByRole("link", { name: /cards.csv/ }).click();
+  await page.getByRole("button", { name: "Undo this import" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Undo this import" }).click();
+  await expect(page.getByText("6 removed. 0 stayed")).toBeVisible();
+});
+
+test("add, change, move and remove cards by hand", async ({ page }) => {
+  await register(page);
+  for (const name of ["Binder", "Box"]) {
+    await page.getByRole("button", { name: /Create collection|New collection/ }).click();
+    await page.getByLabel("Name").fill(name);
+    await page.getByRole("button", { name: "Create collection" }).click();
+    await expect(page.getByRole("link", { name })).toBeVisible();
+  }
+  await page.goto("/cards/new");
+  await page.getByLabel("Name", { exact: true }).fill("Monkey.D.Luffy");
+  await page.getByLabel("Card number").fill("OP05-119");
+  await page.getByLabel("Set code").fill("OP05");
+  await page.getByLabel("Copies").fill("2");
+  await page.getByLabel("Price paid").fill("12.50");
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("button", { name: "Add card" }).click();
+  await expect(page.getByText("2 items")).toBeVisible();
+
+  await page.getByRole("link", { name: /Luffy/ }).first().click();
+  await page.getByLabel("Condition").selectOption("near_mint");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: "All cards" }).click();
+  await expect(page.getByRole("link", { name: /Luffy.*Near mint/ })).toBeVisible();
+  await page.getByLabel("Select all on this page").check();
+  await page.getByRole("combobox", { name: "Move to" }).selectOption({ label: "Box" });
+  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(page.getByText("2 items")).toBeVisible();
+  await expect(page.getByText(/English · Box/)).toHaveCount(2);
+
+  await page.getByLabel("Select all on this page").check();
+  await page.getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByRole("heading", { name: "No cards yet" })).toBeVisible();
+});
+
 test("settings switch to Hebrew, right to left, and dark", async ({ page }) => {
   await register(page);
   await page.goto("/settings");

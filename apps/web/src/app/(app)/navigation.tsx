@@ -1,7 +1,14 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Activity, Library, LogOut, ScanLine, SlidersHorizontal } from "lucide-react";
+import {
+  Activity,
+  GalleryVerticalEnd,
+  Library,
+  LogOut,
+  ScanLine,
+  SlidersHorizontal,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,6 +19,7 @@ import { cn } from "@/lib/cn";
 
 const pages = [
   { href: "/", label: "collections", icon: Library, adminOnly: false },
+  { href: "/cards", label: "cards", icon: GalleryVerticalEnd, adminOnly: false },
   { href: "/scan", label: "scan", icon: ScanLine, adminOnly: false },
   { href: "/settings", label: "settings", icon: SlidersHorizontal, adminOnly: false },
   { href: "/admin", label: "system", icon: Activity, adminOnly: true },
@@ -42,7 +50,7 @@ export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }
         {pages
           .filter((page) => isAdmin || !page.adminOnly)
           .map(({ href, label, icon: Icon }) => {
-            const current = path === href;
+            const current = href === "/" ? path === href : path.startsWith(href);
             return (
               <Link
                 key={href}

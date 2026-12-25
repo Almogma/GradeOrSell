@@ -18,7 +18,7 @@ from gradeorsell.core.ids import uuid7
 from gradeorsell.core.storage import ObjectStorage
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.identity.service import Actor
-from gradeorsell.modules.inspection.images import clean_photo
+from gradeorsell.modules.inspection.images import clean_photo, thumbnail
 from gradeorsell.modules.inspection.models import AssessedSide, CardImage, ConditionAssessment
 from gradeorsell.modules.inventory import service as inventory
 
@@ -124,11 +124,13 @@ def get_image(session: Session, actor: Actor, image_id: UUID) -> CardImage:
     return image
 
 
-def read_image(session: Session, storage: ObjectStorage, actor: Actor, image_id: UUID) -> bytes:
+def read_image(
+    session: Session, storage: ObjectStorage, actor: Actor, image_id: UUID, *, small: bool
+) -> bytes:
     content = storage.get(get_image(session, actor, image_id).storage_key)
     if content is None:
         raise NotFoundError
-    return content
+    return thumbnail(content) if small else content
 
 
 def delete_image(session: Session, actor: Actor, image_id: UUID) -> None:

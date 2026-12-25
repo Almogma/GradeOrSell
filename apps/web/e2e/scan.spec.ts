@@ -79,3 +79,57 @@ test("a file that is not an image is refused with a reason", async ({ page }) =>
   });
   await expect(front(page).getByText("could not be opened")).toBeVisible();
 });
+
+test("a scan is saved to a card and shown on its page", async ({ page }) => {
+  await openScanner(page);
+  const collection = await page.request.post("/api/v1/collections", { data: { name: "Raw" } });
+  const card = { game: "one-piece", set_code: "ZZ01", language: "ja" };
+  for (const [number, name] of [
+    ["ZZ01-001", "Invented Captain"],
+    ["ZZ01-002", "Invented Cook"],
+  ]) {
+    await page.request.post("/api/v1/cards", {
+      data: {
+        card: { ...card, number, name },
+        copy_info: { collection_id: (await collection.json()).id },
+      },
+    });
+  }
+
+  for (const side of ["front", "back"]) {
+    await page.getByLabel(`Photo of the ${side}`).setInputFiles({
+      name: "card.bmp",
+      mimeType: "image/bmp",
+      buffer: toBmp(photo),
+    });
+  }
+  await expect(page.getByText("60/40")).toHaveCount(2, { timeout: 20_000 });
+  await page.getByLabel("Find the card in your collection").fill("captain");
+  await expect(page.getByRole("button", { name: /Invented Cook/ })).toBeHidden();
+  await page.getByRole("button", { name: /Invented Captain/ }).click();
+  await page.getByLabel("Edges").selectOption("minor");
+  await page.getByLabel("Notes").fill("Nick at the top");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Save scan" }).click();
+  await expect(page.getByText("The scan was saved.")).toBeVisible({ timeout: 20_000 });
+
+  await page.getByRole("link", { name: "Open the card" }).click();
+  await expect(page.getByRole("heading", { name: "Invented Captain" })).toBeVisible();
+  const scans = page.getByRole("region", { name: "Scan history" });
+  await expect(scans.getByText("60/40")).toHaveCount(2);
+  await expect(scans.getByText("Minor flaw")).toBeVisible();
+  await expect(scans.getByText("Nick at the top")).toBeVisible();
+  const picture = scans.getByRole("img", { name: "Photo of the front" });
+  await picture.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(300);
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+
+  await scans.getByRole("button", { name: "Delete scan" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete scan" }).click();
+  await expect(scans.getByText("No scans yet.")).toBeVisible();
+  await scans.getByRole("link", { name: "Scan this card" }).click();
+  await expect(page).toHaveURL(/\/scan\?card=/);
+});

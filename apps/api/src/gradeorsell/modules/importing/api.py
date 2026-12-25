@@ -1,6 +1,6 @@
 from collections import Counter
 from datetime import datetime
-from typing import Annotated, Any, cast
+from typing import Annotated, Any, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Query, UploadFile, status
@@ -37,7 +37,7 @@ class ImportOut(BaseModel):
 
     id: UUID
     filename: str
-    status: str
+    status: Literal["draft", "committed", "undone"]
     columns: list[str]
     report: ImportReport | None
     created_at: datetime

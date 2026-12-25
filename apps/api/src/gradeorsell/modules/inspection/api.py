@@ -62,10 +62,17 @@ class LightSpot(BaseModel):
     length: Annotated[float, Field(ge=0, le=100)]
 
 
+class OutlinePoint(BaseModel):
+    """A corner of the card in photo pixels."""
+
+    x: Pixels
+    y: Pixels
+
+
 class Evidence(BaseModel):
     """How a result came about, so that it can be repeated or questioned later."""
 
-    outline: Annotated[list[tuple[Pixels, Pixels]], Field(min_length=4, max_length=4)]
+    outline: Annotated[list[OutlinePoint], Field(min_length=4, max_length=4)]
     outline_confidence: Fraction | None
     """Null when a person placed the outline."""
     border_errors: BordersMm | None
@@ -191,9 +198,11 @@ def list_images(card_id: UUID, actor: CurrentActor, db: Db) -> list[ImageOut]:
     response_class=Response,
     responses={200: {"content": {"image/jpeg": {}}}},
 )
-def read_image(image_id: UUID, actor: CurrentActor, db: Db, storage: Storage) -> Response:
+def read_image(
+    image_id: UUID, actor: CurrentActor, db: Db, storage: Storage, small: bool = False
+) -> Response:
     return Response(
-        service.read_image(db, storage, actor, image_id),
+        service.read_image(db, storage, actor, image_id, small=small),
         media_type="image/jpeg",
         # The content behind an ID never changes. "private" keeps it out of shared caches.
         headers={"Cache-Control": "private, max-age=86400, immutable"},

@@ -14,7 +14,7 @@ function Field({
   children,
 }: FieldProps & { id: string; children: ReactNode }) {
   return (
-    <div className="grid gap-1.5">
+    <div className="grid content-start gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
       </label>
@@ -86,5 +86,50 @@ export function SelectField({
     <Field id={id} label={label} hint={hint} error={error}>
       <select {...describe(id, { hint, error })} className={cn(control, className)} {...props} />
     </Field>
+  );
+}
+
+export function CheckField({
+  label,
+  hint,
+  className,
+  ...props
+}: FieldProps & ComponentProps<"input">) {
+  const id = useId();
+  return (
+    <div className="grid gap-0.5">
+      <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+        <input
+          type="checkbox"
+          aria-describedby={hint ? `${id}-note` : undefined}
+          className={cn("size-5 shrink-0 accent-action", className)}
+          {...props}
+        />
+        {label}
+      </label>
+      {hint && (
+        <p id={`${id}-note`} className="ps-8 text-sm text-muted">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A text field that suggests values but accepts any. */
+export function SuggestField({
+  suggestions,
+  ...props
+}: ComponentProps<typeof TextField> & { suggestions: readonly string[] }) {
+  const listId = useId();
+  return (
+    <>
+      <TextField list={listId} {...props} />
+      <datalist id={listId}>
+        {suggestions.map((value) => (
+          <option key={value} value={value} />
+        ))}
+      </datalist>
+    </>
   );
 }

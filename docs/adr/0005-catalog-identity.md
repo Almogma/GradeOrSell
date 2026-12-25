@@ -9,7 +9,8 @@ Status: accepted, 2026-12-24
   promotional status. This is what has a market price.
 - A **copy** is a physical card someone owns.
 
-Attributes that differ between games are validated JSON described by the game.
+Every game uses the same attributes. A game only suggests values for them, and an
+unusual printing goes in the free `detail` attribute.
 
 ## Why
 
@@ -19,7 +20,7 @@ database enforce identity. A table per game would mean new code for every game.
 
 ## Consequences
 
-- An owned copy may exist without a variant until it is matched, and is excluded
-  from valuation until then.
-- JSON attributes are less strictly typed than columns, so the canonical key and
-  its tests carry more weight.
+- An owned copy always has a variant. When the catalog does not know the card, the
+  workspace gets a private entry ([ADR 0009](0009-private-and-shared-catalog-entries.md)).
+- Two spellings of the same detail are two variants. That is a visible nuisance, unlike
+  a wrong price.

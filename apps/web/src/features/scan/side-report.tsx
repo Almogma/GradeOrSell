@@ -1,27 +1,18 @@
 "use client";
 
 import { Check, RotateCcw, ScanLine, TriangleAlert } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { combineBorders } from "./borders";
 import { BorderEditor } from "./border-editor";
+import { CenteringSummary } from "./centering-summary";
 import { RasterCanvas } from "./raster-canvas";
 import type { Reading } from "./use-scan";
 import { cardFormats } from "./vision/card-format";
-import {
-  centeringFrom,
-  sides,
-  type AxisCentering,
-  type Borders,
-  type Centering,
-  type Side,
-} from "./vision/centering";
+import { centeringFrom, sides, type Borders, type Centering, type Side } from "./vision/centering";
 import { centeringStandards, compareWithLimit, type CardSide } from "./vision/standards";
-
-/** A line placed by hand is trusted to about this much. */
-const HAND_ERROR_MM = 0.15;
-const UNKNOWN_BORDER_MM = 3;
 
 export function SideReport({
   side,
@@ -39,7 +30,7 @@ export function SideReport({
   onRetake: () => void;
 }) {
   const t = useTranslations("scan");
-  const measured = readBorders(reading, moved);
+  const measured = combineBorders(reading, moved);
   const centering = measured.complete ? centeringFrom(measured.widths, measured.errors) : null;
   const problems = reading.quality.filter((finding) => finding.level !== "good");
   const uncertain = reading.outlineConfidence !== null && reading.outlineConfidence < 0.7;
@@ -104,29 +95,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function readBorders(reading: Reading, moved: Partial<Borders>) {
-  const pick = <T,>(value: (side: Side) => T) =>
-    ({
-      top: value("top"),
-      right: value("right"),
-      bottom: value("bottom"),
-      left: value("left"),
-    }) satisfies Record<Side, T>;
-  const known = pick((side) => moved[side] !== undefined || reading.borders[side].found);
-  return {
-    known,
-    complete: sides.every((side) => known[side]),
-    widths: pick((side) => {
-      const found = reading.borders[side];
-      return moved[side] ?? (found.found ? found.widthMm : UNKNOWN_BORDER_MM);
-    }),
-    errors: pick((side) => {
-      const found = reading.borders[side];
-      return moved[side] === undefined && found.found ? found.errorMm : HAND_ERROR_MM;
-    }),
-  };
-}
-
 function CenteringTable({
   side,
   centering,
@@ -139,20 +107,7 @@ function CenteringTable({
   const t = useTranslations("scan");
   return (
     <>
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <Axis
-          title={t("leftRight")}
-          axis={centering.horizontal}
-          sides={["left", "right"]}
-          widths={widths}
-        />
-        <Axis
-          title={t("topBottom")}
-          axis={centering.vertical}
-          sides={["top", "bottom"]}
-          widths={widths}
-        />
-      </dl>
+      <CenteringSummary centering={centering} widths={widths} />
       <ul className="mt-4 grid gap-2 text-sm">
         {centeringStandards.map((standard) => {
           const limit = standard[side];
@@ -178,43 +133,6 @@ function CenteringTable({
       </ul>
       <p className="mt-3 text-sm text-muted">{t("centeringOnly")}</p>
     </>
-  );
-}
-
-function Axis({
-  title,
-  axis,
-  sides: [first, second],
-  widths,
-}: {
-  title: string;
-  axis: AxisCentering;
-  sides: [Side, Side];
-  widths: Borders;
-}) {
-  const t = useTranslations("scan");
-  const format = useFormatter();
-  const share = Math.round(axis.share);
-  const millimetres = (side: Side) =>
-    t("sideWidth", {
-      side: t(`sides.${side}`),
-      value: format.number(widths[side], { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
-    });
-  return (
-    <div className="rounded-md bg-raised p-4">
-      <dt className="text-sm text-muted">{title}</dt>
-      <dd>
-        <span className="label-type text-2xl" dir="ltr">
-          {share}/{100 - share}
-        </span>{" "}
-        <span className="text-sm text-muted" dir="ltr">
-          ±{format.number(axis.margin, { maximumFractionDigits: 1 })}
-        </span>
-        <span className="mt-1 block text-sm">
-          {millimetres(first)} · {millimetres(second)}
-        </span>
-      </dd>
-    </div>
   );
 }
 

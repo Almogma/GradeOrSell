@@ -14,7 +14,7 @@ class InspectionWorker {
   private readonly checks = outlineChecks();
   private readonly photos = new Map<CardSide, Raster>();
 
-  handle(message: RequestMessage): Requests[RequestMessage["kind"]]["output"] {
+  async handle(message: RequestMessage): Promise<Requests[RequestMessage["kind"]]["output"]> {
     switch (message.kind) {
       case "preview":
         return this.preview(message.input);
@@ -22,14 +22,21 @@ class InspectionWorker {
         this.photos.set(message.input.side, toRaster(message.input.photo));
         return null;
       case "inspect": {
-        const photo = this.photos.get(message.input.side);
-        if (!photo) throw new Error("No photo loaded");
-        return this.inspector.inspect(photo, message.input.format, message.input.corners);
+        const { side, format, corners } = message.input;
+        return this.inspector.inspect(this.photo(side), format, corners);
       }
+      case "encode":
+        return encode(this.photo(message.input.side));
       case "forget":
         this.photos.delete(message.input.side);
         return null;
     }
+  }
+
+  private photo(side: CardSide): Raster {
+    const photo = this.photos.get(side);
+    if (!photo) throw new Error("No photo loaded");
+    return photo;
   }
 
   private preview({ frame, full, format: key }: Requests["preview"]["input"]) {
@@ -43,15 +50,28 @@ class InspectionWorker {
 
 const toRaster = ({ width, height, data }: Pixels) => new Raster(width, height, data);
 
+/** The API accepts up to 8 MB. A photo with much fine detail is compressed further. */
+const MAX_BYTES = 8 * 1024 * 1024;
+
+async function encode({ width, height, data }: Raster): Promise<Blob> {
+  const canvas = new OffscreenCanvas(width, height);
+  canvas.getContext("2d")!.putImageData(new ImageData(data, width, height), 0, 0);
+  for (const quality of [0.92, 0.85, 0.7]) {
+    const file = await canvas.convertToBlob({ type: "image/jpeg", quality });
+    if (file.size <= MAX_BYTES) return file;
+  }
+  throw new Error("Photo too large");
+}
+
 const worker = new InspectionWorker();
 const scope = self as unknown as {
   onmessage: (event: MessageEvent<RequestMessage>) => void;
   postMessage: (message: ResponseMessage, transfer: Transferable[]) => void;
 };
 
-scope.onmessage = ({ data: message }) => {
+scope.onmessage = async ({ data: message }) => {
   try {
-    const output = worker.handle(message);
+    const output = await worker.handle(message);
     const transfer = output && "card" in output ? [output.card.data.buffer] : [];
     scope.postMessage({ id: message.id, output }, transfer);
   } catch (error) {

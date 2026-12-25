@@ -8,6 +8,7 @@ import { SelectField } from "@/components/ui/field";
 import { decodePhoto } from "./camera";
 import { CameraDialog } from "./camera-dialog";
 import { OutlineEditor } from "./outline-editor";
+import { SavePanel } from "./save-panel";
 import { SideReport } from "./side-report";
 import { useScan } from "./use-scan";
 import { cardFormats, type CardFormatKey } from "./vision/card-format";
@@ -15,10 +16,21 @@ import type { CardSide } from "./vision/standards";
 
 const cardSides = ["front", "back"] as const;
 
-export function ScanView() {
+export function ScanView({ initialCard }: { initialCard: string | null }) {
   const t = useTranslations("scan");
   const scan = useScan();
+  const [cardId, setCardId] = useState(initialCard);
   const [shooting, setShooting] = useState<CardSide | null>(null);
+
+  const measured = cardSides.flatMap((side) => {
+    const state = scan.state[side];
+    if (state.status !== "done") return [];
+    const { reading, moved } = state;
+    return [{ side, reading, moved, readPhoto: () => scan.readPhoto(side) }];
+  });
+  const unfinished = cardSides.some((side) =>
+    ["working", "outline"].includes(scan.state[side].status),
+  );
 
   return (
     <>
@@ -97,6 +109,16 @@ export function ScanView() {
           );
         })}
       </div>
+
+      {measured.length > 0 && !unfinished && (
+        <SavePanel
+          // Another photo is another scan, which can be saved again.
+          key={measured.map(({ side, reading }) => `${side}${reading.photoId}`).join()}
+          sides={measured}
+          cardId={cardId}
+          onChooseCard={setCardId}
+        />
+      )}
 
       <section className="mt-8 max-w-prose">
         <h2 className="label-type text-lg">{t("limitsTitle")}</h2>

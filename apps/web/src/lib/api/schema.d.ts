@@ -908,10 +908,7 @@ export interface components {
          */
         "Evidence-Input": {
             /** Outline */
-            outline: [
-                number,
-                number
-            ][];
+            outline: components["schemas"]["OutlinePoint"][];
             /** Outline Confidence */
             outline_confidence: number | null;
             border_errors: components["schemas"]["BordersMm-Input"] | null;
@@ -942,10 +939,7 @@ export interface components {
          */
         "Evidence-Output": {
             /** Outline */
-            outline: [
-                number,
-                number
-            ][];
+            outline: components["schemas"]["OutlinePoint"][];
             /** Outline Confidence */
             outline_confidence: number | null;
             border_errors: components["schemas"]["BordersMm-Output"] | null;
@@ -1032,8 +1026,11 @@ export interface components {
             id: string;
             /** Filename */
             filename: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "committed" | "undone";
             /** Columns */
             columns: string[];
             report: components["schemas"]["ImportReport"] | null;
@@ -1249,6 +1246,16 @@ export interface components {
              * Format: uuid
              */
             image_id: string;
+        };
+        /**
+         * OutlinePoint
+         * @description A corner of the card in photo pixels.
+         */
+        OutlinePoint: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /** PasswordChange */
         PasswordChange: {
@@ -2194,7 +2201,9 @@ export interface operations {
     };
     read_image_api_v1_card_images__image_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                small?: boolean;
+            };
             header?: never;
             path: {
                 image_id: string;

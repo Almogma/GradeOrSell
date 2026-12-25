@@ -1115,6 +1115,16 @@
               "format": "uuid",
               "title": "Image Id"
             }
+          },
+          {
+            "name": "small",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Small"
+            }
           }
         ],
         "responses": {
@@ -2604,21 +2614,7 @@
         "properties": {
           "outline": {
             "items": {
-              "prefixItems": [
-                {
-                  "type": "number",
-                  "maximum": 20000.0,
-                  "minimum": -20000.0
-                },
-                {
-                  "type": "number",
-                  "maximum": 20000.0,
-                  "minimum": -20000.0
-                }
-              ],
-              "type": "array",
-              "maxItems": 2,
-              "minItems": 2
+              "$ref": "#/components/schemas/OutlinePoint"
             },
             "type": "array",
             "maxItems": 4,
@@ -2710,21 +2706,7 @@
         "properties": {
           "outline": {
             "items": {
-              "prefixItems": [
-                {
-                  "type": "number",
-                  "maximum": 20000.0,
-                  "minimum": -20000.0
-                },
-                {
-                  "type": "number",
-                  "maximum": 20000.0,
-                  "minimum": -20000.0
-                }
-              ],
-              "type": "array",
-              "maxItems": 2,
-              "minItems": 2
+              "$ref": "#/components/schemas/OutlinePoint"
             },
             "type": "array",
             "maxItems": 4,
@@ -2976,6 +2958,11 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "draft",
+              "committed",
+              "undone"
+            ],
             "title": "Status"
           },
           "columns": {
@@ -3621,6 +3608,29 @@
           "image_id"
         ],
         "title": "NewSide"
+      },
+      "OutlinePoint": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "maximum": 20000.0,
+            "minimum": -20000.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 20000.0,
+            "minimum": -20000.0,
+            "title": "Y"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "OutlinePoint",
+        "description": "A corner of the card in photo pixels."
       },
       "PasswordChange": {
         "properties": {

@@ -6,6 +6,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("scan"))("title") };
 }
 
-export default function ScanPage() {
-  return <ScanView />;
+const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+export default async function ScanPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ card?: string | string[] }>;
+}) {
+  const { card } = await searchParams;
+  return <ScanView initialCard={typeof card === "string" && ID.test(card) ? card : null} />;
 }

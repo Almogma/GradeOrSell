@@ -9,7 +9,10 @@ import { scaleQuad, type Quad } from "./vision/geometry";
 import { Raster } from "./vision/raster";
 import type { CardSide } from "./vision/standards";
 
-export type Reading = NonNullable<Requests["inspect"]["output"]>;
+export type Reading = NonNullable<Requests["inspect"]["output"]> & {
+  /** The same for every measurement of one photo. */
+  photoId: number;
+};
 
 /** A smaller copy for the screen; the worker keeps the original. */
 export type ScreenPhoto = { image: Raster; scale: number };
@@ -67,7 +70,7 @@ export function useScan() {
       type: "set",
       side,
       state: reading
-        ? { status: "done", photo, reading, moved: {} }
+        ? { status: "done", photo, reading: { ...reading, photoId: mine }, moved: {} }
         : { status: "outline", photo, quad: defaultOutline(photo, format), found: false },
     });
   }, []);
@@ -127,13 +130,29 @@ export function useScan() {
     dispatch({ type: "move", side, border, widthMm });
   }, []);
 
+  const readPhoto = useCallback(
+    (side: CardSide) => client.current!.request("encode", { side }),
+    [],
+  );
+
   const clear = useCallback((side: CardSide) => {
     turn.current[side]++;
     void client.current?.request("forget", { side }).catch(() => undefined);
     dispatch({ type: "set", side, state: { status: "empty" } });
   }, []);
 
-  return { state, format, changeFormat, client, add, setOutline, editOutline, moveBorder, clear };
+  return {
+    state,
+    format,
+    changeFormat,
+    client,
+    add,
+    setOutline,
+    editOutline,
+    moveBorder,
+    readPhoto,
+    clear,
+  };
 }
 
 /** A card-shaped starting point in the middle, in the coordinates of the original photo. */

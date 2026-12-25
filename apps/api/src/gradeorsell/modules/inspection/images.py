@@ -51,3 +51,14 @@ def clean_photo(content: bytes) -> CleanPhoto:
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombWarning) as error:
         raise UnusablePhotoError from error
     return CleanPhoto(clean.getvalue(), width, height)
+
+
+def thumbnail(content: bytes, long_side: int = 480) -> bytes:
+    """A small copy for lists. The original is several megabytes."""
+    with Image.open(BytesIO(content), formats=["JPEG"]) as image:
+        # Lets the decoder skip detail that the small copy cannot show.
+        image.draft("RGB", (long_side, long_side))
+        image.thumbnail((long_side, long_side))
+        small = BytesIO()
+        image.save(small, "JPEG", quality=80)
+    return small.getvalue()

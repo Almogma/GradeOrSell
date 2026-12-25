@@ -62,7 +62,7 @@ data is damaged, restore a backup.
 ## Backups
 
 The `backup` service writes a verified dump each day to `GOS_BACKUP_DIR` and keeps 14
-days. **They are on the same server as the database.** Copy them elsewhere,
+days. Card photos are mirrored to `photos` in the same directory. **They are on the same server as the database.** Copy them elsewhere,
 encrypted, for example with restic to object storage. They contain all private data.
 
 Dumps are readable by root only. To restore one into a new database beside the live one:
@@ -75,6 +75,9 @@ sudo --preserve-env=COMPOSE_ARGS scripts/restore.sh /srv/gradeorsell/backups/<fi
 Check the restored data. To switch, stop `api`, `worker` and `scheduler`, then rename
 both databases with `ALTER DATABASE ... RENAME TO ...` and start them again. The
 damaged database stays available under its new name.
+
+Photos are matched by name, so to restore them copy the files from `backups/photos` back
+into the `photos` volume, owned by user 10001.
 
 CI restores a backup on every change (`scripts/test-backup.sh`). Rehearse on the real
 server every few months too.

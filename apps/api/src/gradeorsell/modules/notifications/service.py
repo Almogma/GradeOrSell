@@ -1,9 +1,9 @@
 """Checks a workspace for changes that its owner should know about."""
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from decimal import Decimal
-from typing import cast
+from typing import Literal, cast
 from uuid import UUID
 
 from sqlalchemy import func, select, text, update
@@ -26,6 +26,7 @@ from gradeorsell.modules.notifications.values import (
     GainMove,
     GradedMove,
     Kind,
+    LateBackup,
     PriceMove,
     SilentSource,
 )
@@ -34,7 +35,12 @@ from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 from gradeorsell.modules.recommendations import past
 from gradeorsell.modules.recommendations import service as recommendations
+from gradeorsell.modules.system import service as system
 
+_BACKUPS: Mapping[Literal["here", "elsewhere"], str] = {
+    "here": system.BACKUP_JOB,
+    "elsewhere": system.OFFSITE_JOB,
+}
 _ONE_AT_A_TIME = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 
 
@@ -55,6 +61,7 @@ def check(workspace_id: UUID, *, now: datetime | None = None) -> int:
             *_price_alerts(session, actor, wanted, now),
             *_advice_alerts(session, actor, wanted, now),
             *_source_alerts(session, actor, wanted, now),
+            *_server_alerts(session, actor, wanted, now),
         ]
         session.add_all(found)
     return len(found)
@@ -235,17 +242,40 @@ def _source_alert(session: Session, actor: Actor, provider: str, now: datetime) 
     last_seen = pricing.last_seen(session, provider)
     if last_seen is None or now - last_seen <= pricing.SILENT_AFTER:
         return None
-    details = SilentSource(provider=provider, last_seen=last_seen)
+    return _told_once(
+        session, actor, "source", SilentSource(provider=provider, last_seen=last_seen), now
+    )
+
+
+def _server_alerts(
+    session: Session, actor: Actor, wanted: AlertSettings, now: datetime
+) -> list[Alert]:
+    if not wanted.server or not actor.is_admin:
+        return []
+    late = [
+        LateBackup(copy_kind=copy_kind, last=last)
+        for copy_kind, job in _BACKUPS.items()
+        # A server without this kind of backup never tries one.
+        if system.was_tried(session, job)
+        and not system.backup_is_recent(last := system.last_success(session, job), now)
+    ]
+    return [alert for item in late if (alert := _told_once(session, actor, "server", item, now))]
+
+
+def _told_once(
+    session: Session, actor: Actor, kind: Kind, details: Details, now: datetime
+) -> Alert | None:
+    """None when an alert with the same details was added before."""
     was_told = session.scalar(
         select(Alert.id)
         .where(
             Alert.workspace_id == actor.workspace_id,
-            Alert.kind == "source",
+            Alert.kind == kind,
             Alert.details == details.model_dump(mode="json"),
         )
         .limit(1)
     )
-    return None if was_told else _alert(actor, "source", details, now)
+    return None if was_told else _alert(actor, kind, details, now)
 
 
 def settings_of(session: Session, actor: Actor) -> AlertSettings:

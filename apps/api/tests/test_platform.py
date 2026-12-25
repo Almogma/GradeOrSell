@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import timedelta
+from typing import Any, get_args
 
 import pytest
 from alembic import command
@@ -14,8 +15,11 @@ from conftest import ALEMBIC, Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Environment, Settings
 from gradeorsell.core.ids import uuid7
+from gradeorsell.core.queue import get_queue
 from gradeorsell.core.redis import get_redis
+from gradeorsell.core.storage import get_storage
 from gradeorsell.modules.system import service as system
+from gradeorsell.modules.system.api import Runnable
 from gradeorsell.modules.system.jobs import ABANDONED_AFTER, run_once
 from gradeorsell.worker.app import app as celery_app
 
@@ -108,7 +112,7 @@ def test_system_status_is_for_admins(register: Register, owner_engine: Engine) -
     system.beat(get_redis())
     status = browser.get("/api/v1/admin/system").json()
     assert status["worker_last_seen"] is not None
-    assert status["schema_revision"] == "0019"
+    assert status["schema_revision"] == "0021"
 
 
 @pytest.mark.parametrize(
@@ -212,3 +216,34 @@ def test_ids_sort_by_creation_time() -> None:
     ids = [uuid7() for _ in range(100)]
     assert {item.version for item in ids} == {7}
     assert [item.int >> 80 for item in ids] == sorted(item.int >> 80 for item in ids)
+
+
+def test_administrators_see_storage_and_start_work(
+    register: Register, owner_engine: Engine
+) -> None:
+    sent: list[tuple[str, ...]] = []
+    browser = register("ada@example.com")
+    app: Any = browser.app
+    app.dependency_overrides[get_queue] = lambda: lambda *task: sent.append(task)
+    assert browser.get("/api/v1/admin/storage").status_code == 403
+    assert browser.post("/api/v1/admin/jobs", json={"job": "pricing.sync"}).status_code == 403
+    with owner_engine.begin() as connection:
+        connection.execute(text("UPDATE users SET role = 'admin'"))
+
+    before = browser.get("/api/v1/admin/storage").json()
+    get_storage().put(f"{uuid7()}/photo.jpg", b"12345")
+    use = browser.get("/api/v1/admin/storage").json()
+    assert use["photos"] == before["photos"] + 1
+    assert use["photo_bytes"] == before["photo_bytes"] + 5
+    assert use["free_bytes"] > 0
+    sizes = [table["bytes"] for table in use["tables"]]
+    assert sizes == sorted(sizes, reverse=True)
+
+    assert browser.post("/api/v1/admin/jobs", json={"job": "system.backup"}).status_code == 422
+    assert browser.post("/api/v1/admin/jobs", json={"job": "pricing.sync"}).status_code == 202
+    assert sent == [("pricing.sync",)]
+    app.dependency_overrides.clear()
+
+
+def test_every_job_that_can_be_started_exists() -> None:
+    assert set(get_args(Runnable)) <= set(celery_app.tasks)

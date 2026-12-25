@@ -64,7 +64,8 @@
     "passwordChanged": "Password changed. Other devices are signed out.",
     "twoFactor": "Two-step sign-in",
     "ownData": "Your data",
-    "messages": "Alerts outside the app"
+    "messages": "Alerts outside the app",
+    "usage": "Usage"
   },
   "twoFactor": {
     "setup": "Set up two-step sign-in",
@@ -146,7 +147,22 @@
     "toReview": "{count, plural, one {# item needs} other {# items need}} you to choose the right product.",
     "failedJobs": "Failed in the last week",
     "offsite": "Encrypted copy elsewhere",
-    "offsiteOff": "Not set up"
+    "offsiteOff": "Not set up",
+    "storage": "Storage",
+    "photos": "Photos of cards",
+    "photoUse": "{count, plural, one {# photo} other {# photos}}, {size}",
+    "freeSpace": "Free space on the server",
+    "freeBucket": "Photos are in cloud storage, without a fixed limit.",
+    "largestTables": "Largest parts of the database",
+    "runNow": "Start work now",
+    "runNowNote": "All of this also happens by itself. What is already done is not done again.",
+    "runStarted": "Started. The result appears below in a moment.",
+    "runAgain": "Run again",
+    "run_pricing_sync": "Fetch new prices",
+    "run_pricing_history": "Fetch past prices",
+    "run_pricing_match": "Match cards with prices",
+    "run_currencies_sync": "Fetch exchange rates",
+    "run_notifications_check": "Check for alerts"
   },
   "common": {
     "save": "Save changes",
@@ -209,7 +225,11 @@
     "currency_missing": "Choose the currency of the amount.",
     "filter_name_taken": "You already saved filters with this name.",
     "too_many_filters": "You can save up to 50 filters. Delete one first.",
-    "no_condition": "Graded cards and sealed products have no condition. Take them out of the selection."
+    "no_condition": "Graded cards and sealed products have no condition. Take them out of the selection.",
+    "plan_limit": "This is more than your account allows. See what is used in the settings.",
+    "feature_off": "Your account does not include this.",
+    "plan_name_taken": "There is already a plan with this name.",
+    "default_plan": "The default plan cannot be deleted."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",
@@ -373,7 +393,8 @@
     "marketNote": "Market prices in the file are that app’s estimates, not sales. They are kept with the original rows and are not used as prices here.",
     "conflict": "This number is already “{name}”",
     "added": "Added",
-    "salesInstead": "Import completed sales instead"
+    "salesInstead": "Import completed sales instead",
+    "notImportedCount": "{count, plural, one {# row} other {# rows}} not imported"
   },
   "issues": {
     "no_name": "The name is missing",
@@ -909,7 +930,14 @@
     "gradedHint": "The top grade, from recorded sales. With the same limits.",
     "gains": "Grading that pays off more than before",
     "gainsHint": "Only for cards with your odds.",
-    "minGain": "Only when it brings more by at least"
+    "minGain": "Only when it brings more by at least",
+    "kind_server": "The server",
+    "backupLate": "The server has made no backup since {date}.",
+    "backupNever": "The server has not made a backup yet.",
+    "offsiteLate": "The encrypted copy of the backups elsewhere has not worked since {date}.",
+    "offsiteNever": "The encrypted copy of the backups elsewhere has not worked yet.",
+    "server": "Backups that stop",
+    "serverHint": "Only for administrators, after a day and a half."
   },
   "saleImports": {
     "title": "Import completed sales",
@@ -1078,5 +1106,37 @@
     "name": "Name",
     "confirm": "Save",
     "delete": "Delete the filters “{name}”"
+  },
+  "plans": {
+    "title": "Accounts and plans",
+    "intro": "A plan limits what an account can use. Nothing is charged. Accounts without a plan of their own have the default one.",
+    "plan": "Plan",
+    "copies": "Cards and products",
+    "photos": "Photos",
+    "questions": "Questions to the assistant in the last 24 hours",
+    "usedOf": "{used} of {limit}",
+    "used": "{used}, no limit",
+    "noLimit": "No limit",
+    "add": "Add a plan",
+    "edit": "Change {name}",
+    "remove": "Delete this plan",
+    "name": "Name",
+    "mostCopies": "Most cards and products",
+    "mostPhotos": "Most photos, in MB",
+    "mostQuestions": "Most questions to the assistant in a day",
+    "emptyIsNoLimit": "Empty means no limit.",
+    "included": "What is included",
+    "feature_assistant": "The assistant",
+    "feature_photos": "Uploading photos",
+    "feature_messages": "Alerts outside the app",
+    "notIncluded": "Not included: {features}",
+    "default": "Default",
+    "accounts": "Accounts",
+    "find": "Find by name or email",
+    "planOf": "Plan of {email}",
+    "useDefault": "Default plan",
+    "shown": "The newest {shown, number} of {total, number}. Search to find others.",
+    "nobody": "No account matches.",
+    "change": "Change"
   }
 }

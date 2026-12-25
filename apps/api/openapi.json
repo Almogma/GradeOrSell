@@ -577,6 +577,297 @@
         }
       }
     },
+    "/api/v1/me/usage": {
+      "get": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "My Usage",
+        "operationId": "my_usage_api_v1_me_usage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/plans": {
+      "get": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "List Plans",
+        "description": "The default plan first.",
+        "operationId": "list_plans_api_v1_admin_plans_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Plans Api V1 Admin Plans Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Add Plan",
+        "operationId": "add_plan_api_v1_admin_plans_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/plans/{plan_id}": {
+      "put": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Change Plan",
+        "operationId": "change_plan_api_v1_admin_plans__plan_id__put",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Delete Plan",
+        "operationId": "delete_plan_api_v1_admin_plans__plan_id__delete",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/accounts": {
+      "get": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "List Accounts",
+        "description": "The newest that match. Nothing about their collections.",
+        "operationId": "list_accounts_api_v1_admin_accounts_get",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Text"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accounts"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/accounts/{user_id}/plan": {
+      "put": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Assign Plan",
+        "operationId": "assign_plan_api_v1_admin_accounts__user_id__plan_put",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/catalog/games": {
       "get": {
         "tags": [
@@ -3332,7 +3623,8 @@
                     "graded",
                     "gain",
                     "advice",
-                    "source"
+                    "source",
+                    "server"
                   ],
                   "type": "string"
                 },
@@ -4811,6 +5103,78 @@
         }
       }
     },
+    "/api/v1/admin/storage": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Storage Use",
+        "description": "Apart from the status, because counting the files takes longer.",
+        "operationId": "storage_use_api_v1_admin_storage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageUse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs": {
+      "post": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Run Job",
+        "description": "Start work now instead of at its next time. The result appears in the job history.",
+        "operationId": "run_job_api_v1_admin_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/integrations": {
       "get": {
         "tags": [
@@ -5073,6 +5437,79 @@
   },
   "components": {
     "schemas": {
+      "Account": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "admin"
+            ],
+            "title": "Role"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "role",
+          "created_at",
+          "plan_id"
+        ],
+        "title": "Account"
+      },
+      "Accounts": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Account"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Accounts"
+      },
       "AddCards": {
         "properties": {
           "ids": {
@@ -5293,7 +5730,8 @@
               "graded",
               "gain",
               "advice",
-              "source"
+              "source",
+              "server"
             ],
             "title": "Kind"
           },
@@ -5365,6 +5803,16 @@
                 "type": "null"
               }
             ]
+          },
+          "server": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LateBackup"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -5378,7 +5826,8 @@
           "graded",
           "gain",
           "advice",
-          "source"
+          "source",
+          "server"
         ],
         "title": "AlertOut",
         "description": "The field with the name of the kind has the details. The others are null."
@@ -5453,6 +5902,11 @@
           "sources": {
             "type": "boolean",
             "title": "Sources",
+            "default": true
+          },
+          "server": {
+            "type": "boolean",
+            "title": "Server",
             "default": true
           }
         },
@@ -8138,6 +8592,36 @@
         ],
         "title": "JobRunOut"
       },
+      "LateBackup": {
+        "properties": {
+          "copy_kind": {
+            "type": "string",
+            "enum": [
+              "here",
+              "elsewhere"
+            ],
+            "title": "Copy Kind"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          }
+        },
+        "type": "object",
+        "required": [
+          "copy_kind",
+          "last"
+        ],
+        "title": "LateBackup"
+      },
       "LightSpot": {
         "properties": {
           "edge": {
@@ -9204,6 +9688,172 @@
         ],
         "title": "PhotoFinding"
       },
+      "PlanChoice": {
+        "properties": {
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id"
+        ],
+        "title": "PlanChoice"
+      },
+      "PlanInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "most_copies": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Copies"
+          },
+          "most_photo_megabytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Photo Megabytes"
+          },
+          "questions_per_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questions Per Day"
+          },
+          "without": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "assistant",
+                "photos",
+                "messages"
+              ]
+            },
+            "type": "array",
+            "title": "Without",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "PlanInput"
+      },
+      "PlanOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "most_copies": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Copies"
+          },
+          "most_photo_megabytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Photo Megabytes"
+          },
+          "questions_per_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questions Per Day"
+          },
+          "without": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "assistant",
+                "photos",
+                "messages"
+              ]
+            },
+            "type": "array",
+            "title": "Without",
+            "default": []
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "is_default"
+        ],
+        "title": "PlanOut"
+      },
       "Portfolio": {
         "properties": {
           "source": {
@@ -10210,6 +10860,28 @@
           "results"
         ],
         "title": "Results"
+      },
+      "RunInput": {
+        "properties": {
+          "job": {
+            "type": "string",
+            "enum": [
+              "pricing.sync",
+              "pricing.history",
+              "pricing.match",
+              "currencies.sync",
+              "notifications.check",
+              "identity.purge_expired_sessions",
+              "inspection.remove_unclaimed_photos"
+            ],
+            "title": "Job"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job"
+        ],
+        "title": "RunInput"
       },
       "SaleImportOut": {
         "properties": {
@@ -11367,6 +12039,44 @@
         ],
         "title": "SourceOut"
       },
+      "StorageUse": {
+        "properties": {
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/TableSize"
+            },
+            "type": "array",
+            "title": "Tables"
+          },
+          "photos": {
+            "type": "integer",
+            "title": "Photos"
+          },
+          "photo_bytes": {
+            "type": "integer",
+            "title": "Photo Bytes"
+          },
+          "free_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tables",
+          "photos",
+          "photo_bytes",
+          "free_bytes"
+        ],
+        "title": "StorageUse"
+      },
       "SubmissionInput": {
         "properties": {
           "name": {
@@ -11760,6 +12470,24 @@
         ],
         "title": "SystemStatus"
       },
+      "TableSize": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "bytes"
+        ],
+        "title": "TableSize"
+      },
       "TelegramLink": {
         "properties": {
           "url": {
@@ -11926,6 +12654,78 @@
           "count"
         ],
         "title": "Unread"
+      },
+      "Usage": {
+        "properties": {
+          "plan": {
+            "type": "string",
+            "title": "Plan"
+          },
+          "copies": {
+            "$ref": "#/components/schemas/Used"
+          },
+          "photo_bytes": {
+            "$ref": "#/components/schemas/Used"
+          },
+          "questions_today": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Used"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "without": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "assistant",
+                "photos",
+                "messages"
+              ]
+            },
+            "type": "array",
+            "title": "Without"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "copies",
+          "photo_bytes",
+          "questions_today",
+          "without"
+        ],
+        "title": "Usage"
+      },
+      "Used": {
+        "properties": {
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "used",
+          "limit"
+        ],
+        "title": "Used"
       },
       "UsualCosts": {
         "properties": {

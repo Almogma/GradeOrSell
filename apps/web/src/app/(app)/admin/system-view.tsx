@@ -4,8 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, CircleX } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { Plans } from "@/features/plans/plans";
+import { useSize } from "@/features/system/size";
 import { Sources } from "@/features/system/sources";
+import { Storage } from "@/features/system/storage";
+import { isRunnable, RunButtons, useRun } from "@/features/system/run-now";
 import { api, unwrap, type SystemStatus } from "@/lib/api/client";
 
 export function SystemView() {
@@ -33,7 +38,7 @@ function useTime() {
 
 function Status({ status }: { status: SystemStatus }) {
   const t = useTranslations("system");
-  const format = useFormatter();
+  const size = useSize();
   const time = useTime();
   return (
     <>
@@ -78,26 +83,34 @@ function Status({ status }: { status: SystemStatus }) {
             <span className="text-muted">{t("offsiteOff")}</span>
           )}
         </Row>
-        <Row label={t("databaseSize")}>
-          {format.number(status.database_bytes / 1_000_000, {
-            style: "unit",
-            unit: "megabyte",
-            maximumFractionDigits: 1,
-          })}
-        </Row>
+        <Row label={t("databaseSize")}>{size(status.database_bytes)}</Row>
         <Row label={t("schema")}>{status.schema_revision}</Row>
       </dl>
 
       <Sources />
+      <Storage />
+      <RunButtons />
+      <Plans />
 
-      {status.failed_jobs.length > 0 && <Jobs title={t("failedJobs")} jobs={status.failed_jobs} />}
+      {status.failed_jobs.length > 0 && (
+        <Jobs title={t("failedJobs")} jobs={status.failed_jobs} canRepeat />
+      )}
       <Jobs title={t("jobs")} jobs={status.recent_jobs} />
     </>
   );
 }
 
-function Jobs({ title, jobs }: { title: string; jobs: SystemStatus["recent_jobs"] }) {
+function Jobs({
+  title,
+  jobs,
+  canRepeat = false,
+}: {
+  title: string;
+  jobs: SystemStatus["recent_jobs"];
+  canRepeat?: boolean;
+}) {
   const t = useTranslations("system");
+  const run = useRun();
   const time = useTime();
   return (
     <section>
@@ -134,6 +147,16 @@ function Jobs({ title, jobs }: { title: string; jobs: SystemStatus["recent_jobs"
                   <td className="px-4 py-3">{job.attempts}</td>
                   <td className="px-4 py-3">
                     <bdi>{job.summary}</bdi>
+                    {canRepeat && isRunnable(job.job) && (
+                      <Button
+                        variant="quiet"
+                        className="ms-2"
+                        busy={run.isPending}
+                        onClick={() => isRunnable(job.job) && run.mutate(job.job)}
+                      >
+                        {t("runAgain")}
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))}

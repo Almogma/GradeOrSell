@@ -219,6 +219,7 @@ def commit(session: Session, actor: Actor, job_id: UUID, *, expected_copies: int
     result = preview(session, actor, job)
     if result.copies != expected_copies:
         raise ImportChangedError
+    inventory.require_room(session, actor, result.copies)
     now = utcnow()
     adding = [(row, row.reading.item) for row in result.rows if row.add and row.reading.item]
     variants = resolve_variants(session, actor, [item.card for _, item in adding])

@@ -124,14 +124,16 @@ Done:
 
 - Speed measured with 25,000 cards and with 30 people at once, and the slowest pages improved.
 - Production start, backup, restore and rollback to the previous release practised.
-- The System page warns when a backup is missing.
+- The System page warns when a backup is missing, shows storage and starts failed work again.
+  Administrators get an alert when backups stop.
 - Optional two-step sign-in with an authenticator app.
 - Download of all own data, and deleting an account.
+- Plans with limits and feature switches for accounts, without payments.
 - Encrypted copies of backups away from the server, and photos in a bucket.
 
 Still open:
 
-- An external security review, a staging server, and plans and limits for commercial use.
+- An external security review, a staging server, and payments if this becomes a product.
 
 ## Risks
 

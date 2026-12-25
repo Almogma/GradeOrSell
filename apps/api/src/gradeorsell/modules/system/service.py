@@ -7,12 +7,13 @@ from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from redis import Redis
 from redis.exceptions import RedisError
-from sqlalchemy import BigInteger, ColumnElement, func, literal_column, select
+from sqlalchemy import BigInteger, ColumnElement, func, literal_column, select, text
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
+from gradeorsell.core.storage import ObjectStorage
 from gradeorsell.modules.system.models import JobRun
 
 HEARTBEAT_KEY = "gos:worker:heartbeat"
@@ -81,13 +82,32 @@ def was_tried(session: Session, job: str) -> bool:
     return session.scalar(select(JobRun.id).where(JobRun.job == job).limit(1)) is not None
 
 
-def backup_is_recent(finished_at: datetime | None) -> bool:
-    return finished_at is not None and utcnow() - finished_at < BACKUP_OVERDUE_AFTER
+def backup_is_recent(finished_at: datetime | None, now: datetime | None = None) -> bool:
+    return finished_at is not None and (now or utcnow()) - finished_at < BACKUP_OVERDUE_AFTER
 
 
 def database_bytes(session: Session) -> int:
     size = func.pg_database_size(func.current_database(), type_=BigInteger)
     return session.scalars(select(size)).one()
+
+
+def largest_tables(session: Session, limit: int = 6) -> list[tuple[str, int]]:
+    """With their indexes."""
+    rows = session.execute(
+        text(
+            "SELECT relname, pg_total_relation_size(oid) AS bytes FROM pg_class "
+            "WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace "
+            "ORDER BY bytes DESC, relname LIMIT :limit"
+        ),
+        {"limit": limit},
+    )
+    return [(name, size) for name, size in rows]
+
+
+def stored_files(storage: ObjectStorage) -> tuple[int, int]:
+    """How many, and their bytes together."""
+    sizes = [found.byte_size for found in storage.list()]
+    return len(sizes), sum(sizes)
 
 
 def recent_jobs(session: Session, limit: int = 20) -> Sequence[JobRun]:

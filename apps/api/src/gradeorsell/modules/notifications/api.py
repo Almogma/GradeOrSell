@@ -17,6 +17,7 @@ from gradeorsell.modules.notifications.values import (
     GainMove,
     GradedMove,
     Kind,
+    LateBackup,
     PriceMove,
     SilentSource,
 )
@@ -38,6 +39,7 @@ class AlertOut(BaseModel):
     gain: GainMove | None
     advice: AdviceChange | None
     source: SilentSource | None
+    server: LateBackup | None
 
     @classmethod
     def of(cls, alert: Alert, card: CardOut | None) -> "AlertOut":

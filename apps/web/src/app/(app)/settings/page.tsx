@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { MessagesSettings } from "@/features/messages/messages-settings";
 import { OwnData } from "@/features/own-data/own-data";
 import { TwoFactor } from "@/features/two-factor/two-factor";
+import { Usage } from "@/features/plans/usage";
 import { requireUser } from "@/lib/api/server";
 import { DisplayForm, PasswordForm } from "./forms";
 
@@ -41,6 +42,12 @@ export default async function SettingsPage() {
           {t("twoFactor")}
         </h2>
         <TwoFactor />
+      </section>
+      <section aria-labelledby="usage" className="border-t border-line py-8">
+        <h2 id="usage" className="label-type mb-6 text-xl">
+          {t("usage")}
+        </h2>
+        <Usage />
       </section>
       <section aria-labelledby="own-data" className="border-t border-line py-8">
         <h2 id="own-data" className="label-type mb-6 text-xl">

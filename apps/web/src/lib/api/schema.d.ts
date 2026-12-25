@@ -297,6 +297,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Usage */
+        get: operations["my_usage_api_v1_me_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Plans
+         * @description The default plan first.
+         */
+        get: operations["list_plans_api_v1_admin_plans_get"];
+        put?: never;
+        /** Add Plan */
+        post: operations["add_plan_api_v1_admin_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Plan */
+        put: operations["change_plan_api_v1_admin_plans__plan_id__put"];
+        post?: never;
+        /** Delete Plan */
+        delete: operations["delete_plan_api_v1_admin_plans__plan_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Accounts
+         * @description The newest that match. Nothing about their collections.
+         */
+        get: operations["list_accounts_api_v1_admin_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounts/{user_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Assign Plan */
+        put: operations["assign_plan_api_v1_admin_accounts__user_id__plan_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/games": {
         parameters: {
             query?: never;
@@ -1484,6 +1577,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Storage Use
+         * @description Apart from the status, because counting the files takes longer.
+         */
+        get: operations["storage_use_api_v1_admin_storage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Job
+         * @description Start work now instead of at its next time. The result appears in the job history.
+         */
+        post: operations["run_job_api_v1_admin_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/integrations": {
         parameters: {
             query?: never;
@@ -1600,6 +1733,37 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Account */
+        Account: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "admin";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Plan Id */
+            plan_id: string | null;
+        };
+        /** Accounts */
+        Accounts: {
+            /** Items */
+            items: components["schemas"]["Account"][];
+            /** Total */
+            total: number;
+        };
         /** AddCards */
         AddCards: {
             /** Ids */
@@ -1658,7 +1822,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "price" | "graded" | "gain" | "advice" | "source";
+            kind: "price" | "graded" | "gain" | "advice" | "source" | "server";
             /**
              * Created At
              * Format: date-time
@@ -1672,6 +1836,7 @@ export interface components {
             gain: components["schemas"]["GainMove"] | null;
             advice: components["schemas"]["AdviceChange"] | null;
             source: components["schemas"]["SilentSource"] | null;
+            server: components["schemas"]["LateBackup"] | null;
         };
         /** AlertPage */
         AlertPage: {
@@ -1725,6 +1890,11 @@ export interface components {
              * @default true
              */
             sources?: boolean;
+            /**
+             * Server
+             * @default true
+             */
+            server?: boolean;
         };
         /** AssessmentOut */
         AssessmentOut: {
@@ -2725,6 +2895,16 @@ export interface components {
             /** Summary */
             summary: string | null;
         };
+        /** LateBackup */
+        LateBackup: {
+            /**
+             * Copy Kind
+             * @enum {string}
+             */
+            copy_kind: "here" | "elsewhere";
+            /** Last */
+            last: string | null;
+        };
         /**
          * LightSpot
          * @description Millimetres along the edge from its top or left end.
@@ -3132,6 +3312,50 @@ export interface components {
              */
             level: "good" | "warn" | "bad";
         };
+        /** PlanChoice */
+        PlanChoice: {
+            /** Plan Id */
+            plan_id: string | null;
+        };
+        /** PlanInput */
+        PlanInput: {
+            /** Name */
+            name: string;
+            /** Most Copies */
+            most_copies?: number | null;
+            /** Most Photo Megabytes */
+            most_photo_megabytes?: number | null;
+            /** Questions Per Day */
+            questions_per_day?: number | null;
+            /**
+             * Without
+             * @default []
+             */
+            without?: ("assistant" | "photos" | "messages")[];
+        };
+        /** PlanOut */
+        PlanOut: {
+            /** Name */
+            name: string;
+            /** Most Copies */
+            most_copies?: number | null;
+            /** Most Photo Megabytes */
+            most_photo_megabytes?: number | null;
+            /** Questions Per Day */
+            questions_per_day?: number | null;
+            /**
+             * Without
+             * @default []
+             */
+            without?: ("assistant" | "photos" | "messages")[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Default */
+            is_default: boolean;
+        };
         /** Portfolio */
         Portfolio: {
             /** Source */
@@ -3488,6 +3712,14 @@ export interface components {
         Results: {
             /** Results */
             results: components["schemas"]["ResultInput"][];
+        };
+        /** RunInput */
+        RunInput: {
+            /**
+             * Job
+             * @enum {string}
+             */
+            job: "pricing.sync" | "pricing.history" | "pricing.match" | "currencies.sync" | "notifications.check" | "identity.purge_expired_sessions" | "inspection.remove_unclaimed_photos";
         };
         /** SaleImportOut */
         SaleImportOut: {
@@ -3873,6 +4105,17 @@ export interface components {
             errors: string[];
             past_days: components["schemas"]["PastDays"] | null;
         };
+        /** StorageUse */
+        StorageUse: {
+            /** Tables */
+            tables: components["schemas"]["TableSize"][];
+            /** Photos */
+            photos: number;
+            /** Photo Bytes */
+            photo_bytes: number;
+            /** Free Bytes */
+            free_bytes: number | null;
+        };
         /** SubmissionInput */
         SubmissionInput: {
             /** Name */
@@ -4010,6 +4253,13 @@ export interface components {
             /** Recent Jobs */
             recent_jobs: components["schemas"]["JobRunOut"][];
         };
+        /** TableSize */
+        TableSize: {
+            /** Name */
+            name: string;
+            /** Bytes */
+            bytes: number;
+        };
         /** TelegramLink */
         TelegramLink: {
             /** Url */
@@ -4067,6 +4317,23 @@ export interface components {
         Unread: {
             /** Count */
             count: number;
+        };
+        /** Usage */
+        Usage: {
+            /** Plan */
+            plan: string;
+            copies: components["schemas"]["Used"];
+            photo_bytes: components["schemas"]["Used"];
+            questions_today: components["schemas"]["Used"] | null;
+            /** Without */
+            without: ("assistant" | "photos" | "messages")[];
+        };
+        /** Used */
+        Used: {
+            /** Used */
+            used: number;
+            /** Limit */
+            limit: number | null;
         };
         /**
          * UsualCosts
@@ -4648,6 +4915,227 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    my_usage_api_v1_me_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Usage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_plans_api_v1_admin_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_plan_api_v1_admin_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_plan_api_v1_admin_plans__plan_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_plan_api_v1_admin_plans__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_accounts_api_v1_admin_accounts_get: {
+        parameters: {
+            query?: {
+                text?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Accounts"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assign_plan_api_v1_admin_accounts__user_id__plan_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
             };
             /** @description Client Error */
             "4XX": {
@@ -6188,7 +6676,7 @@ export interface operations {
     list_alerts_api_v1_alerts_get: {
         parameters: {
             query?: {
-                kind?: ("price" | "graded" | "gain" | "advice" | "source") | null;
+                kind?: ("price" | "graded" | "gain" | "advice" | "source" | "server") | null;
                 unread?: boolean;
                 limit?: number;
                 offset?: number;
@@ -7284,6 +7772,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemStatus"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storage_use_api_v1_admin_storage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageUse"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    run_job_api_v1_admin_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Client Error */

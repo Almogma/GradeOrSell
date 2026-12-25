@@ -42,6 +42,7 @@ from gradeorsell.modules.messaging.models import Destination
 from gradeorsell.modules.notifications import service as notifications
 from gradeorsell.modules.notifications.models import Alert
 from gradeorsell.modules.notifications.values import DETAILS, Kind
+from gradeorsell.modules.plans import service as plans
 
 log = structlog.get_logger("gradeorsell.messaging")
 
@@ -98,6 +99,7 @@ def _add(
     known_by: str | None = None,
 ) -> None:
     """The same address again replaces what is known about it."""
+    plans.require_feature(session, actor, "messages")
     address_hash = hash_token(known_by or address)
     known = destinations(session, actor)
     if len(known) >= _MOST_DESTINATIONS and address_hash not in {
@@ -258,6 +260,8 @@ def send_alerts(workspace_id: UUID, settings: Settings, *, now: datetime | None 
     now = now or utcnow()
     with session_scope() as session:
         bind_workspace(session, workspace_id)
+        if not plans.includes(session, workspace_id, "messages"):
+            return 0
         waiting = session.scalars(select(Destination.id)).all()
     return sum(_send_new_alerts(workspace_id, item, settings, now) for item in waiting)
 

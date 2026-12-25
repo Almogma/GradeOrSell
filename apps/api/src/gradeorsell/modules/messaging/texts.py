@@ -15,6 +15,7 @@ from gradeorsell.modules.notifications.values import (
     Details,
     GainMove,
     GradedMove,
+    LateBackup,
     PriceMove,
     SilentSource,
 )
@@ -37,6 +38,9 @@ class _Texts:
     gain: str
     advice: str
     source: str
+    backup: str
+    offsite: str
+    never: str
     test_title: str
     test_body: str
     password_title: str
@@ -58,6 +62,9 @@ _TEXTS: dict[Locale, _Texts] = {
         gain="{card}: expected gain from grading up, from {before} to {now}, with your odds.",
         advice="{card}: the advice changed from “{before}” to “{now}”.",
         source="{name} has sent no prices since {date}. Values can be out of date.",
+        backup="The server has made no backup since {date}.",
+        offsite="The encrypted copy of the backups elsewhere has not worked since {date}.",
+        never="it was set up",
         test_title="GradeOrSell: it works",
         test_body="Alerts about your cards will arrive here.",
         password_title="GradeOrSell: choose a new password",  # noqa: S106
@@ -89,6 +96,9 @@ _TEXTS: dict[Locale, _Texts] = {
         gain="{card}: הרווח הצפוי מדירוג עלה, מ־{before} ל־{now}, לפי הסיכויים שלך.",
         advice='{card}: ההמלצה השתנתה מ"{before}" ל"{now}".',
         source="לא הגיעו מחירים מ־{name} מאז {date}. ייתכן שהשווי לא מעודכן.",
+        backup="השרת לא יצר גיבוי מאז {date}.",
+        offsite="ההעתק המוצפן של הגיבויים במקום אחר לא מצליח מאז {date}.",
+        never="שהוגדר",
         test_title="GradeOrSell: זה עובד",
         test_body="ההתראות על הקלפים שלך יגיעו לכאן.",
         password_title="GradeOrSell: בחירת סיסמה חדשה",  # noqa: S106
@@ -170,6 +180,11 @@ def _line(texts: _Texts, card: str, item: Details) -> str:
         case SilentSource():
             return texts.source.format(
                 name=_ltr(item.provider.upper()), date=_ltr(item.last_seen.date().isoformat())
+            )
+        case LateBackup():
+            text = texts.backup if item.copy_kind == "here" else texts.offsite
+            return text.format(
+                date=_ltr(item.last.date().isoformat()) if item.last else texts.never
             )
 
 

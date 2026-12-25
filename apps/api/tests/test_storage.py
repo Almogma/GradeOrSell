@@ -54,7 +54,8 @@ class _Bucket(BaseHTTPRequestHandler):
         end = start + PER_PAGE
         modified = utcnow().strftime("%Y-%m-%dT%H:%M:%S.000Z")
         items = "".join(
-            f"<Contents><Key>{escape(key)}</Key><LastModified>{modified}</LastModified></Contents>"
+            f"<Contents><Key>{escape(key)}</Key><LastModified>{modified}</LastModified>"
+            f"<Size>{len(self.objects[key])}</Size></Contents>"
             for key in keys[start:end]
         )
         more = f"<NextContinuationToken>{end}</NextContinuationToken>" if end < len(keys) else ""

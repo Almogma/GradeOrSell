@@ -23,6 +23,7 @@ from gradeorsell.modules.inspection.images import clean_photo, thumbnail
 from gradeorsell.modules.inspection.models import AssessedSide, CardImage, ConditionAssessment
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.models import OwnedCard
+from gradeorsell.modules.plans import service as plans
 
 MAX_PHOTOS_PER_CARD = 60
 # Longer than any upload takes, so a file is never removed before its row is committed.
@@ -76,6 +77,8 @@ def add_image(
     side: str,
     content: bytes,
 ) -> CardImage:
+    plans.require_feature(session, actor, "photos")
+    plan = plans.plan_of(session, actor.workspace_id)
     inventory.start_change(session, actor)
     inventory.get(session, actor, card_id)
     count = session.scalar(
@@ -86,6 +89,9 @@ def add_image(
     if (count or 0) >= MAX_PHOTOS_PER_CARD:
         raise TooManyPhotosError
     photo = clean_photo(content)
+    if (megabytes := plan.most_photo_megabytes) is not None:
+        wanted = photo_bytes(session, actor) + len(photo.content)
+        plans.require_room(megabytes * plans.MEGABYTE, wanted)
     image_id = uuid7()
     image = CardImage(
         id=image_id,
@@ -104,6 +110,11 @@ def add_image(
     # remove_unclaimed_files finds it.
     storage.put(image.storage_key, photo.content)
     return image
+
+
+def photo_bytes(session: Session, actor: Actor) -> int:
+    mine = CardImage.workspace_id == actor.workspace_id
+    return int(session.scalar(select(func.sum(CardImage.byte_size)).where(mine)) or 0)
 
 
 def list_images(session: Session, actor: Actor, card_id: UUID) -> Sequence[CardImage]:

@@ -230,9 +230,11 @@ def test_administrators_see_storage_and_start_work(
     with owner_engine.begin() as connection:
         connection.execute(text("UPDATE users SET role = 'admin'"))
 
+    before = browser.get("/api/v1/admin/storage").json()
     get_storage().put(f"{uuid7()}/photo.jpg", b"12345")
     use = browser.get("/api/v1/admin/storage").json()
-    assert (use["photos"], use["photo_bytes"]) == (1, 5)
+    assert use["photos"] == before["photos"] + 1
+    assert use["photo_bytes"] == before["photo_bytes"] + 5
     assert use["free_bytes"] > 0
     sizes = [table["bytes"] for table in use["tables"]]
     assert sizes == sorted(sizes, reverse=True)

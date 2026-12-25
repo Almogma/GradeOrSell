@@ -176,10 +176,12 @@ printing when the card is removed. See [ADR 0018](adr/0018-grading-submissions.m
 scenario, all facts the rules used, and the method version. `alerts` holds what the hourly
 check found, with details that depend on the kind. `alert_preferences` says what a
 workspace wants to hear about. See [ADR 0019](adr/0019-alerts.md).
+`message_destinations` holds where a user gets alerts outside the application, with the address
+encrypted. See [ADR 0027](adr/0027-messages-outside-the-application.md).
 
 ## Later
 
-`notification_deliveries` (when alerts leave the app) and `model_versions` (Phase 6).
+`model_versions` (Phase 6).
 `feature_flags` arrives with the first feature that needs one, `plans` and
 `usage_counters` with commercial use (Phase 7).
 

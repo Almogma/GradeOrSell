@@ -566,3 +566,30 @@ test("pages carry security headers", async ({ request }) => {
   expect(headers["x-powered-by"]).toBeUndefined();
   expect(headers["server"]).toBeUndefined();
 });
+
+test("see where alerts can go, and follow links from emails", async ({ page }) => {
+  await register(page);
+  await page.goto("/alerts");
+  await page.getByRole("link", { name: "Get them on your phone or by email" }).click();
+  const ways = page.getByRole("region", { name: "Alerts outside the app" });
+  // The browser of these tests blocks notifications, and nothing can allow them.
+  await expect(ways.getByText("Notifications from this site are blocked.")).toBeVisible();
+  // This server has neither a bot nor a mail server.
+  await expect(ways.getByText("Not set up on this server yet.")).toHaveCount(2);
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+
+  // Signed in or not, a link from an email opens.
+  await page.goto("/confirm-email#made-up");
+  await page.getByRole("button", { name: "Confirm my email" }).click();
+  await expect(page.getByText("This link was used already or is too old.")).toBeVisible();
+  await expectAccessible(page);
+  await page.goto("/reset-password");
+  await expect(page.getByText("This link is not complete.")).toBeVisible();
+  await page.goto("/login#made-up");
+  await page.goto("/reset-password#made-up");
+  await page.getByLabel("New password").fill("a brand new password");
+  await page.getByRole("button", { name: "Save the password" }).click();
+  await expect(page.getByText("This link was used already or is too old.")).toBeVisible();
+  await expectAccessible(page);
+});

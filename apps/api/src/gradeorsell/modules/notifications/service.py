@@ -42,10 +42,11 @@ def check(workspace_id: UUID, *, now: datetime | None = None) -> int:
     All of it is one transaction that compares with what earlier checks left. So a check
     that dies leaves nothing behind, and one that runs twice adds nothing the second time.
     """
-    now = now or utcnow()
     with session_scope() as session:
         bind_workspace(session, workspace_id)
         session.execute(_ONE_AT_A_TIME, {"key": f"alerts:{workspace_id}"})
+        # After the wait, so that a later check never adds an earlier alert.
+        now = now or utcnow()
         actor = owner_of(session, workspace_id)
         wanted = settings_of(session, actor)
         found = [
@@ -226,6 +227,19 @@ def search(
         .offset(offset)
     ).all()
     return alerts, total
+
+
+def unread_since(session: Session, workspace_id: UUID, moment: datetime) -> Sequence[Alert]:
+    """From the oldest."""
+    return session.scalars(
+        select(Alert)
+        .where(
+            Alert.workspace_id == workspace_id,
+            Alert.read_at.is_(None),
+            Alert.created_at > moment,
+        )
+        .order_by(Alert.created_at, Alert.id)
+    ).all()
 
 
 def count_unread(session: Session, actor: Actor) -> int:

@@ -19,6 +19,12 @@ describe("API errors", () => {
     expect(errorKey(toApiError(500, undefined))).toBe("unknown");
   });
 
+  it("are explained when the interface has words for them", () => {
+    const answer = (code: string) => ({ error: { code, message: "", fields: [] } });
+    expect(errorKey(toApiError(409, answer("sale_exists")))).toBe("sale_exists");
+    expect(errorKey(toApiError(400, answer("toString")))).toBe("unknown");
+  });
+
   it("report a request that got no answer as a network problem", () => {
     expect(errorKey(new TypeError("Failed to fetch"))).toBe("network");
   });

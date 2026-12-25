@@ -82,7 +82,8 @@ reproduced from its stored inputs.
 1. **Alerts in the app** on prices, advice and a silent price source, and stored past
    advice. *Built.*
 2. **Integration health** on the system page, with coverage by game and language. *Built.*
-3. **Telegram and email**, once there is a server and an account to send from.
+3. **Push notifications, Telegram and email.** *Built.* Telegram and email start working once
+   the server has a bot token and a mail account.
 4. **Scheduled syncs by card value and activity**, once a source needs to be asked card by
    card. The current one publishes everything once a day.
 

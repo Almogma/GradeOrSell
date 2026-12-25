@@ -28,6 +28,9 @@
   and where the value is by type, game, set and rarity.
 - Alerts for prices that move a lot, advice that the market changed, and a price source that
   stopped, with settings and an unread count. Each card shows how its advice changed.
+- Alerts as notifications on a phone or computer, by Telegram and by email, and links for
+  forgotten passwords. Telegram and email need an account of the administrator.
+- The application can be put on the home screen of a phone.
 - A scan of a card counts in its advice: a major defect asks for another look at the odds.
 - Grading submissions with costs, tracking, results, a budget planner and the share of 10s.
 - Advice to grade, hold or sell for each ungraded card, with reasons, and a ranked list.
@@ -54,3 +57,8 @@
 - Docker setup for local use and a single server, with daily backups.
 - Continuous integration.
 - One script that installs everything on a new server, and `gos update` to update it.
+
+### Fixed
+
+- Fourteen kinds of problems, such as a sale that was already recorded, were explained only as
+  "something went wrong".

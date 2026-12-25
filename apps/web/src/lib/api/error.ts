@@ -3,35 +3,59 @@ import type { components } from "./schema";
 
 export type ErrorKey = keyof (typeof messages)["errors"];
 
-const KNOWN: ReadonlySet<string> = new Set<ErrorKey>([
-  "invalid_input",
-  "invalid_credentials",
-  "wrong_password",
-  "second_factor_required",
-  "second_factor_rejected",
-  "wrong_code",
-  "two_factor_on",
-  "two_factor_off",
-  "last_administrator",
-  "email_taken",
-  "registration_closed",
-  "rate_limited",
-  "collection_name_taken",
-  "collection_not_empty",
-  "certification_taken",
-  "card_name_conflict",
-  "unknown_game",
-  "unreadable_file",
-  "file_too_large",
-  "import_finished",
-  "import_changed",
-  "unusable_photo",
-  "too_many_photos",
-  "not_assessable",
-  "not_found",
-  "forbidden",
-  "service_unavailable",
-]);
+/** Naming every message here is checked by the compiler, so none can be forgotten. */
+const KNOWN = {
+  already_submitted: true,
+  assistant_off: true,
+  card_changed: true,
+  card_name_conflict: true,
+  certification_taken: true,
+  channel_off: true,
+  collection_name_taken: true,
+  collection_not_empty: true,
+  email_taken: true,
+  file_too_large: true,
+  forbidden: true,
+  import_changed: true,
+  import_finished: true,
+  invalid_credentials: true,
+  invalid_input: true,
+  last_administrator: true,
+  link_expired: true,
+  network: true,
+  no_price_source: true,
+  no_sold_price: true,
+  not_assessable: true,
+  not_delivered: true,
+  not_found: true,
+  not_gradable: true,
+  rate_limited: true,
+  registration_closed: true,
+  sale_exists: true,
+  second_factor_rejected: true,
+  second_factor_required: true,
+  service_unavailable: true,
+  still_answering: true,
+  submission_has_results: true,
+  too_many_cards: true,
+  too_many_destinations: true,
+  too_many_photos: true,
+  too_many_questions: true,
+  two_factor_off: true,
+  two_factor_on: true,
+  unknown: true,
+  unknown_game: true,
+  unreadable_file: true,
+  unusable_photo: true,
+  unusable_subscription: true,
+  wrong_code: true,
+  wrong_password: true,
+  wrong_product: true,
+} satisfies Record<ErrorKey, true>;
+
+function isKnown(code: string): code is ErrorKey {
+  return Object.hasOwn(KNOWN, code);
+}
 
 /** A failed request, reduced to what the interface can explain. */
 export class ApiError extends Error {
@@ -49,7 +73,7 @@ export class ApiError extends Error {
 
 export function toApiError(status: number, body: unknown): ApiError {
   const error = (body as Partial<components["schemas"]["ErrorResponse"]> | undefined)?.error;
-  const key = error && KNOWN.has(error.code) ? (error.code as ErrorKey) : "unknown";
+  const key = error && isKnown(error.code) ? error.code : "unknown";
   return new ApiError(status, key, error?.fields?.map((item) => item.field) ?? [], error?.context);
 }
 

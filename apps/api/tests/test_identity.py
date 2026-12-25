@@ -117,9 +117,9 @@ def test_only_the_first_user_can_register_and_becomes_admin(
     settings: Settings, client: TestClient
 ) -> None:
     settings.registration_mode = RegistrationMode.first_user
-    assert client.get("/api/v1/auth/options").json() == {"registration_open": True}
+    assert client.get("/api/v1/auth/options").json()["registration_open"] is True
     assert client.post(REGISTER, json=_account("ada@example.com")).json()["role"] == "admin"
-    assert client.get("/api/v1/auth/options").json() == {"registration_open": False}
+    assert client.get("/api/v1/auth/options").json()["registration_open"] is False
     second = client.post(REGISTER, json=_account("bob@example.com"))
     assert second.json()["error"]["code"] == "registration_closed"
 

@@ -108,7 +108,7 @@ def test_system_status_is_for_admins(register: Register, owner_engine: Engine) -
     system.beat(get_redis())
     status = browser.get("/api/v1/admin/system").json()
     assert status["worker_last_seen"] is not None
-    assert status["schema_revision"] == "0016"
+    assert status["schema_revision"] == "0017"
 
 
 @pytest.mark.parametrize(

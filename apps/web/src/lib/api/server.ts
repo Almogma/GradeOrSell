@@ -31,9 +31,8 @@ export async function requireUser(): Promise<CurrentUser> {
   return (await findUser()) ?? redirect("/login");
 }
 
-export async function registrationOpen(): Promise<boolean> {
+export async function authOptions(): Promise<components["schemas"]["AuthOptions"]> {
   const response = await get("/auth/options");
   if (!response.ok) throw new Error(`The API answered ${response.status}`);
-  const options: components["schemas"]["AuthOptions"] = await response.json();
-  return options.registration_open;
+  return response.json();
 }

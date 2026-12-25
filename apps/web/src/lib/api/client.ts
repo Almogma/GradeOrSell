@@ -15,6 +15,7 @@ export type GradingAssessment = components["schemas"]["GradingAssessment"];
 export type ImportJob = components["schemas"]["ImportOut"];
 export type ImportPlan = components["schemas"]["ImportPlan"];
 export type ImportReview = components["schemas"]["ImportReview"];
+export type Destination = components["schemas"]["DestinationOut"];
 export type NewSale = components["schemas"]["NewSale"];
 export type Advice = components["schemas"]["AdviceOut"];
 export type PastAdvice = components["schemas"]["PastAdviceOut"];

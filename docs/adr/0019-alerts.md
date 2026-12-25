@@ -28,7 +28,7 @@ Status: accepted, 2026-12-25
 
 ## Consequences
 
-- Nothing is sent outside the app yet. Telegram and email need an account and a server.
+- Alerts also leave the application: see [ADR 0027](0027-messages-outside-the-application.md).
 - Alerts about graded prices and new sales need a source that has them. Sales are entered by
   hand for now, so their owner already knows.
 - An alert is up to an hour late, on top of the one day of the price source.

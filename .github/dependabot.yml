@@ -14,3 +14,5 @@ updates:
   - package-ecosystem: docker
     directories: [/apps/api, /apps/web, /infrastructure/docker/backup]
     schedule: { interval: weekly }
+    # The backup image needs the major version of the database, which changes only by hand.
+    ignore: [{ dependency-name: postgres, update-types: [version-update:semver-major] }]

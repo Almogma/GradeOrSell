@@ -24,3 +24,8 @@ restored=$(sql "$database" "$facts")
 echo "original: $original"
 echo "restored: $restored"
 [ "$original" = "$restored" ]
+
+recorded=$(sql gradeorsell "SELECT count(*) FROM job_runs WHERE job = 'system.backup'
+  AND status = 'succeeded' AND finished_at > now() - interval '10 minutes'")
+echo "recorded in the job history: $recorded"
+[ "$recorded" = 1 ]

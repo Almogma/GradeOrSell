@@ -1,14 +1,32 @@
 """Database engine, base model, and the workspace setting that row-level security reads."""
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from functools import lru_cache
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Connection, DateTime, Engine, MetaData, create_engine, event, text
-from sqlalchemy.orm import DeclarativeBase, Session, SessionTransaction, sessionmaker
+from sqlalchemy import (
+    ARRAY,
+    ColumnElement,
+    Connection,
+    DateTime,
+    Engine,
+    MetaData,
+    any_,
+    create_engine,
+    event,
+    literal,
+    text,
+)
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    InstrumentedAttribute,
+    Session,
+    SessionTransaction,
+    sessionmaker,
+)
 
 from gradeorsell.core.config import get_settings
 
@@ -58,6 +76,11 @@ def bind_workspace(session: Session, workspace_id: UUID) -> None:
     session.info[WORKSPACE_KEY] = workspace_id
     if session.in_transaction():
         session.execute(_SET_WORKSPACE, {"workspace_id": str(workspace_id)})
+
+
+def one_of(column: InstrumentedAttribute[Any], values: Iterable[Any]) -> ColumnElement[bool]:
+    """Like `in_`, but sends one array. With thousands of values that is much faster."""
+    return column == any_(literal(list(values), ARRAY(column.type)))
 
 
 @contextmanager

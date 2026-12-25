@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session, selectinload
 
-from gradeorsell.core.db import bind_workspace, session_scope
+from gradeorsell.core.db import bind_workspace, one_of, session_scope
 from gradeorsell.core.errors import AppError, NotFoundError
 from gradeorsell.core.ids import uuid7
 from gradeorsell.core.storage import ObjectStorage
@@ -219,7 +219,7 @@ def last_examinations(
         .options(selectinload(ConditionAssessment.sides))
         .where(
             ConditionAssessment.workspace_id == actor.workspace_id,
-            ConditionAssessment.owned_card_id.in_(card_ids),
+            one_of(ConditionAssessment.owned_card_id, card_ids),
         )
         .ext(distinct_on(ConditionAssessment.owned_card_id))
         .order_by(ConditionAssessment.owned_card_id, ConditionAssessment.id.desc())

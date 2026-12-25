@@ -3,6 +3,7 @@
 # Photos from /photos, if mounted, are mirrored to /backups/photos. A photo deleted in the
 # application stays there for KEEP_DAYS, so that every dump still finds its photos.
 # With the argument "once" it makes one dump and stops.
+# Every result goes into the job history, where the system page reads it.
 set -eu
 umask 077
 
@@ -23,6 +24,21 @@ mirror_photos() {
   echo "photo mirror complete"
 }
 
+# One row a day. A later failure does not hide a backup that was made the same day.
+record() { # status, start time, summary
+  psql --quiet --no-psqlrc -v ON_ERROR_STOP=1 -v status="$1" -v started="$2" -v summary="$3" <<'SQL' \
+    || echo "the backup result could not be recorded" >&2
+INSERT INTO job_runs (id, job, idempotency_key, status, attempts, started_at, finished_at, summary)
+VALUES (gen_random_uuid(), 'system.backup',
+        'system.backup:' || to_char(:'started'::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD'),
+        :'status', 1, :'started', now(), :'summary')
+ON CONFLICT (idempotency_key) DO UPDATE
+SET status = excluded.status, attempts = job_runs.attempts + 1, started_at = excluded.started_at,
+    finished_at = excluded.finished_at, summary = excluded.summary
+WHERE excluded.status = 'succeeded' OR job_runs.status <> 'succeeded';
+SQL
+}
+
 backup() {
   name="/backups/gradeorsell-$(date -u +%Y%m%dT%H%M%SZ).dump"
   # A dump gets its final name only when complete, so a broken one is never mistaken for good.
@@ -34,11 +50,22 @@ backup() {
   if [ -d /photos ]; then mirror_photos; fi
 }
 
-if [ "${1:-}" = once ]; then
-  backup
-  exit
-fi
+attempt() {
+  started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  # A separate process, because "set -e" has no effect inside a tested command.
+  if sh "$0" dump; then
+    record succeeded "$started" "$(du -h "$(ls -t /backups/gradeorsell-*.dump | head -n 1)" | cut -f 1)"
+  else
+    echo "backup FAILED" >&2
+    record failed "$started" "see the log of the backup service"
+    return 1
+  fi
+}
+
+case ${1:-} in
+  dump) backup; exit ;;
+  once) attempt; exit ;;
+esac
 while true; do
-  # In a subshell with its own exit code, so one failure does not end the loop.
-  if (set -e; backup); then sleep 86400; else echo "backup FAILED, retrying in 10 minutes" >&2; sleep 600; fi
+  if attempt; then sleep 86400; else echo "retrying in 10 minutes" >&2; sleep 600; fi
 done

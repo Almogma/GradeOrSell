@@ -15,8 +15,8 @@ All settings are environment variables: see [`.env.example`](../.env.example) an
 ## One server
 
 Start with 2 vCPU, 4 GB of memory and 40 GB of disk, running a current Linux with
-Docker. This size is an estimate until the Phase 7 load tests. Point the domain's DNS
-at it and open ports 80 and 443 only.
+Docker. See [Measured load](#measured-load) for what that carries. Point the domain's DNS at
+it and open ports 80 and 443 only.
 
 ```sh
 git clone https://github.com/Almogma/GradeOrSell.git && cd GradeOrSell
@@ -101,8 +101,11 @@ data is damaged, restore a backup.
 ## Backups
 
 The `backup` service writes a verified dump each day to `GOS_BACKUP_DIR` and keeps 14
-days. Card photos are mirrored to `photos` in the same directory. **They are on the same server as the database.** Copy them elsewhere,
-encrypted, for example with restic to object storage. They contain all private data.
+days. Card photos are mirrored to `photos` in the same directory. The System page shows when
+the last backup was made and warns after 36 hours without one.
+
+**Backups are on the same server as the database.** Copy them elsewhere, encrypted, for
+example with restic to object storage. They contain all private data.
 
 Dumps are readable by root only. To restore one into a new database beside the live one:
 
@@ -125,8 +128,9 @@ server every few months too.
 
 - Point an external uptime check at `https://<domain>/api/health/ready`. Nothing on
   the server can report that the server is down.
-- The System page shows the worker heartbeat, database size and recent jobs. It also shows
-  whether each data source works, and the jobs that failed in the last week.
+- The System page shows the worker heartbeat, last backup, database size and recent jobs. It
+  also shows whether each data source works, and the jobs that failed in the last week. With a
+  managed database that makes its own backups, the backup line stays red.
 - Set `GOS_SENTRY_DSN` for error alerts and `GOS_OTLP_ENDPOINT` for traces.
 - `gos logs --follow api` shows JSON logs. Search by `request_id`.
 - Watch free disk space and `docker stats`.
@@ -139,6 +143,34 @@ On the managed database, as its owner role, run
 Require TLS in the URLs (`?sslmode=verify-full`, `rediss://`). Redis must use the
 `noeviction` policy, or queued tasks can vanish. With a connection pooler, use
 transaction mode at most; the workspace setting is transaction-local by design.
+
+## Measured load
+
+Measured on 2026-12-25 on one development machine that also ran the test program, so treat
+the numbers as a guide, not a promise.
+
+30 people used the application at once, each pausing half a second on average between requests.
+Each of the 8 accounts had about 2,500 printings.
+
+| API processes (`GOS_API_PROCESSES`) | Requests a second | Half answered within | 95% answered within |
+| --- | --- | --- | --- |
+| 1 | 23 | 0.81 s | 1.8 s |
+| 2 (production default) | 32 | 0.36 s | 1.3 s |
+
+No request failed. With two API processes, all containers together used about 1.1 GB of
+memory at rest.
+
+One account with about 25,000 cards, one request at a time:
+
+| Action | Time |
+| --- | --- |
+| Open a card | under 0.1 s |
+| First page of cards, or a search | 0.5 s |
+| Portfolio value | 1.1 s |
+| History of one year | 2 s |
+| Advice for all cards | 4 s |
+| Cards to submit within a budget | 4.5 s |
+| Export to a spreadsheet | 7 to 9 s |
 
 ## Growing
 

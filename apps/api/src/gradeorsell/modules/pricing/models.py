@@ -75,7 +75,8 @@ class PriceMatch(Base):
     variant_id: Mapped[UUID] = mapped_column(
         ForeignKey("card_variants.id", ondelete="CASCADE"), primary_key=True
     )
-    provider: Mapped[str] = mapped_column(String(20), primary_key=True)
+    # Each printing has one source, so it can never count twice.
+    provider: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(12))
     product_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("price_products.id", ondelete="CASCADE")

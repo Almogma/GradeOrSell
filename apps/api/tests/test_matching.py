@@ -117,3 +117,13 @@ def test_a_sealed_product_is_known_by_its_name() -> None:
 def test_what_has_no_number_is_found_by_name() -> None:
     assert number_key("sealed", "", "Romance Dawn - Booster Box") == "romancedawnboosterbox"
     assert number_key("card", "OP01 - 016", "Nami") == "op01-016"
+
+
+def test_a_special_version_is_the_one_artwork_that_is_not_plain() -> None:
+    products = [product("Nami", finish=""), product("Nami (Special Version)", finish="")]
+    parallel = replace(NAMI, details=details_of("Parallel"), finish="Foil")
+    assert find_match(NAMI, products).product == 0
+    assert find_match(parallel, products).product == 1
+    # A stamp or a box topper is not an artwork, so a person decides.
+    assert find_match(replace(NAMI, details=details_of("Box Topper")), products).product is None
+    assert find_match(parallel, [product("Nami (Version 2)", finish="")]).product is None

@@ -59,13 +59,20 @@ class PoliteClient:
         except ValueError as error:
             raise SourceUnavailableError(f"{path}: not JSON") from error
 
-    def _get(self, path: str) -> httpx2.Response:
+    def last_modified(self, path: str) -> str:
+        """When a file changed, without fetching it."""
+        found = self._get(path, method="HEAD").headers.get("last-modified")
+        if not found:
+            raise SourceUnavailableError(f"{path}: no date")
+        return str(found)
+
+    def _get(self, path: str, *, method: str = "GET") -> httpx2.Response:
         problem = ""
         for attempt in range(self._attempts):
             # Waits before every request, so the source is never asked too fast.
             time.sleep(self._pause * (1 if attempt == 0 else 10 * 2**attempt))
             try:
-                response = self._http.get(path)
+                response = self._http.request(method, path)
             except httpx2.TransportError as error:
                 problem = type(error).__name__
                 continue

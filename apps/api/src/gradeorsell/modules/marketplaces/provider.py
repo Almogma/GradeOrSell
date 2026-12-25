@@ -58,6 +58,12 @@ class PriceProvider(Protocol):
     key: str
     name: str
     rights: ProviderRights
+    is_near_mint: bool
+    """The estimates are for Near Mint copies. False: the source does not say."""
+
+    def covers(self, game: str, language: str) -> bool:
+        """Whether this is where to look for cards of this game in this language."""
+        ...
 
     def version(self) -> str:
         """Changes when the source has new data."""

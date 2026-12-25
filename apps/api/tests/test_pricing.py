@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select, text
 
 from conftest import Register
+from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
 from gradeorsell.core.db import session_scope
 from gradeorsell.modules.marketplaces.provider import (
@@ -20,7 +21,7 @@ from gradeorsell.modules.marketplaces.provider import (
 from gradeorsell.modules.pricing.history import Change, changes, fill
 from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
 from gradeorsell.modules.pricing.service import purge
-from gradeorsell.modules.pricing.sync import match_all_workspaces, sync
+from gradeorsell.modules.pricing.sync import match_all_workspaces, save, sync
 from test_cards import NAMI, URL, add, make_collection
 
 
@@ -60,9 +61,13 @@ class InventedSource:
     key = "tcgcsv"
     name = "Invented"
     rights = ProviderRights(may_show_to_others=False)
+    is_near_mint = True
 
     def __init__(self, *products: ListedProduct) -> None:
         self._products = list(products)
+
+    def covers(self, game: str, language: str) -> bool:
+        return True
 
     def version(self) -> str:
         return "1"
@@ -179,6 +184,7 @@ def test_a_product_in_another_language_cannot_be_chosen(ada: TestClient, publish
     ]
     assert price_of(ada, japanese) == {
         "source": "TCGplayer market price (TCGCSV)",
+        "is_near_mint": True,
         "status": "none",
         "product": None,
         "converted": None,
@@ -342,3 +348,42 @@ def test_past_prices_come_back_after_a_purge(publish: Sync) -> None:
 
 def test_a_source_without_an_archive_is_left_alone() -> None:
     assert fill(InventedSource(PLAIN), limit=10) == 0
+
+
+def test_each_language_has_its_own_source(
+    ada: TestClient, publish: Sync, settings: Settings
+) -> None:
+    settings.price_providers = "tcgcsv,cardmarket"
+    publish(PLAIN)
+    japanese = replace(
+        PLAIN,
+        external_id="77",
+        language="ja",
+        finish="",
+        quote=Quote(Decimal(4), "EUR"),
+    )
+    with session_scope() as session:
+        save(session, "cardmarket", [japanese], seen_at=utcnow())
+    binder = make_collection(ada)
+    [english] = add(ada, binder).json()
+    [other] = add(ada, binder, {"language": "ja"}).json()
+    assert price_of(ada, english)["product"]["amount"] == "2.5"
+    found = price_of(ada, other)
+    assert (found["source"], found["product"]["amount"]) == ("Cardmarket price trend", "4")
+    match_all_workspaces()
+    assert ada.get("/api/v1/portfolio").json()["priced"] == 2
+
+    settings.price_providers = "tcgcsv"
+    assert price_of(ada, other)["product"] is None
+    assert ada.get("/api/v1/portfolio").json()["priced"] == 1
+
+
+def test_a_choice_in_a_source_that_is_off_is_replaced(
+    ada: TestClient, publish: Sync, settings: Settings
+) -> None:
+    settings.price_providers = "cardmarket"
+    [card] = add(ada, make_collection(ada), {"language": "ja"}).json()
+    assert ada.put(f"{URL}/{card}/price", json={"product_id": None}).status_code == 200
+    settings.price_providers = "tcgcsv"
+    publish(replace(PLAIN, language="ja"))
+    assert price_of(ada, card)["status"] == "automatic"

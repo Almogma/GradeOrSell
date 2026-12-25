@@ -35,7 +35,8 @@ export function PricePanel({ cardId, isGraded }: { cardId: string; isGraded: boo
   );
 }
 
-function CurrentPrice({ price: { product, converted, status, source } }: { price: CardPrice }) {
+function CurrentPrice({ price }: { price: CardPrice }) {
+  const { product, converted, status, source } = price;
   const t = useTranslations("prices");
   const format = useFormatter();
   const money = useMoney();
@@ -58,7 +59,7 @@ function CurrentPrice({ price: { product, converted, status, source } }: { price
         </p>
       )}
       <p className="mt-1 text-sm text-muted">
-        {t("explanation", {
+        {t(price.is_near_mint ? "explanation" : "explanationAnyCondition", {
           source: source ?? "",
           date: format.dateTime(new Date(product.seen_at), { dateStyle: "medium" }),
         })}

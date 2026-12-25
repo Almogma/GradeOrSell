@@ -361,11 +361,12 @@
     "reading": "{date}: {amount}",
     "chartLabel": "מחיר מאז {from}: בין {low} ל־{high}, כעת {now}",
     "lastDays": "{days} ימים",
-    "valueLabel": "השווי מאז {from}: בין {low} ל־{high}, כעת {now}"
+    "valueLabel": "השווי מאז {from}: בין {low} ל־{high}, כעת {now}",
+    "explanationAnyCondition": "הערכה לקלף לא מדורג או למוצר סגור, לא מכירה. המקור לא מציין לאיזה מצב היא מתאימה. {source}, נבדק ב־{date}."
   },
   "portfolio": {
     "estimate": "שווי משוער",
-    "estimateNote": "{priced, number} מתוך {total, number} פריטים לא מדורגים וסגורים. {source}, לעותקים במצב Near Mint.",
+    "estimateNote": "{priced, number} מתוך {total, number} פריטים לא מדורגים וסגורים. {source}. לא מותאם למצב של העותקים שלך.",
     "invested": "עלות ידועה",
     "withoutCost": "{count, plural, one {לפריט אחד} two {לשני פריטים} other {ל־# פריטים}} אין מחיר קנייה.",
     "items": "פריטים",

@@ -19,6 +19,7 @@
 - Price chart on each card since March 2024, with changes over 7 to 365 days.
 - Values, totals and grading in the currency you choose, at the European Central Bank's daily
   rates. What you paid is converted at the rate of the day you paid it.
+- Estimated prices for Japanese One Piece booster sets, from Cardmarket's price trend.
 - The system page shows whether each data source works, what it last delivered, how much of
   the collection has a price, and the jobs that failed.
 - Value of the whole collection over 7 to 365 days, the prices that rose and fell the most,

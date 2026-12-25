@@ -63,6 +63,8 @@ class Converted(BaseModel):
 class CardPrice(BaseModel):
     source: str | None
     """Null when no price source is turned on."""
+    is_near_mint: bool
+    """The estimate is for a Near Mint copy. False: the source does not say."""
     status: Literal["automatic", "review", "confirmed", "none"]
     product: Product | None
     converted: Converted | None
@@ -93,9 +95,10 @@ def _converted(db: Session, actor: Actor, product: PriceProduct | None) -> Conve
 def _price(db: Session, actor: Actor, card_id: UUID) -> CardPrice:
     card = inventory.get(db, actor, card_id)
     found = service.details(db, actor, card.variant)
-    source = service.current_source()
+    source = PROVIDERS[found.provider]() if found.provider else None
     return CardPrice(
-        source=PROVIDERS[source]().name if source else None,
+        source=source.name if source else None,
+        is_near_mint=source is not None and source.is_near_mint,
         status=cast(
             Literal["automatic", "review", "confirmed", "none"],
             found.match.status if found.match else "none",
@@ -188,7 +191,7 @@ def get_portfolio(
 ) -> Portfolio:
     currency = actor.user.preferences.currency
     result = portfolio.summarize(db, actor, collection, currency)
-    source = service.current_source()
+    sources = [PROVIDERS[key]().name for key in service.current_sources()]
 
     def slices(items: list[portfolio.Slice]) -> list[Slice]:
         return [Slice.model_validate(item, from_attributes=True) for item in items]
@@ -197,7 +200,7 @@ def get_portfolio(
         return [Total(currency=currency, amount=amount) for currency, amount in amounts.items()]
 
     return Portfolio(
-        source=PROVIDERS[source]().name if source else None,
+        source=", ".join(sources) or None,
         estimates=totals(result.estimates),
         invested=totals(result.invested),
         currency=currency,

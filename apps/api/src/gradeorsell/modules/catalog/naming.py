@@ -8,6 +8,9 @@ from dataclasses import dataclass
 
 from gradeorsell.modules.catalog.identity import normalize
 
+# For a source that knows there is one other artwork, but not what collectors call it.
+SPECIAL_VERSION = "Special Version"
+
 _ARTWORKS = {
     normalize(name)
     for name in (
@@ -34,6 +37,10 @@ class SplitName:
     artwork: str = ""
     detail: str = ""
     is_reprint: bool = False
+
+
+def is_artwork(text: str) -> bool:
+    return normalize(text) in _ARTWORKS
 
 
 def split_name(text: str, number: str) -> SplitName:

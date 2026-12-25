@@ -61,9 +61,13 @@ class TcgCsvProvider:
     key = "tcgcsv"
     name = "TCGplayer market price (TCGCSV)"
     rights = ProviderRights(may_show_to_others=False)
+    is_near_mint = True
 
     def __init__(self, client: Callable[[], PoliteClient] = _default_client) -> None:
         self._client = client
+
+    def covers(self, game: str, language: str) -> bool:
+        return any((item.game, item.language) == (game, language) for item in CATEGORIES)
 
     def version(self) -> str:
         with self._client() as client:

@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from gradeorsell.modules.catalog.identity import STANDARD_ARTWORK, normalize, same_name
-from gradeorsell.modules.catalog.naming import split_name
+from gradeorsell.modules.catalog.naming import SPECIAL_VERSION, is_artwork, split_name
 
 _SET_PREFIX = re.compile(r"^(?:[\w.\- &]{1,14}: ?|[A-Z][A-Z0-9&]{0,4} - )")
 
@@ -102,10 +102,21 @@ def _is_same(card: Printing, product: Printing) -> bool:
         return True
     return (
         _same_set(card, product)
-        and card.details == product.details
+        and _same_details(card.details, product.details)
         and card.is_reprint == product.is_reprint
-        and (not card.finish or normalize(card.finish) == normalize(product.finish))
+        and (
+            # Some sources do not say the finish.
+            not card.finish
+            or not product.finish
+            or normalize(card.finish) == normalize(product.finish)
+        )
     )
+
+
+def _same_details(ours: frozenset[str], theirs: frozenset[str]) -> bool:
+    if theirs == details_of(SPECIAL_VERSION):
+        return len(ours) == 1 and all(is_artwork(detail) for detail in ours)
+    return ours == theirs
 
 
 def _spell_out_pattern(card: Printing) -> Printing:

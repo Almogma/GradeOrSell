@@ -166,12 +166,19 @@ def _source_alerts(
     session: Session, actor: Actor, wanted: AlertSettings, now: datetime
 ) -> list[Alert]:
     """One for each time that the price source stops, not one for each check."""
-    provider = pricing.current_source()
-    if provider is None or not wanted.sources:
+    if not wanted.sources:
         return []
+    return [
+        alert
+        for provider in pricing.current_sources()
+        if (alert := _source_alert(session, actor, provider, now))
+    ]
+
+
+def _source_alert(session: Session, actor: Actor, provider: str, now: datetime) -> Alert | None:
     last_seen = pricing.last_seen(session, provider)
     if last_seen is None or now - last_seen <= pricing.SILENT_AFTER:
-        return []
+        return None
     details = SilentSource(provider=provider, last_seen=last_seen)
     was_told = session.scalar(
         select(Alert.id)
@@ -182,7 +189,7 @@ def _source_alerts(
         )
         .limit(1)
     )
-    return [] if was_told else [_alert(actor, "source", details, now)]
+    return None if was_told else _alert(actor, "source", details, now)
 
 
 def settings_of(session: Session, actor: Actor) -> AlertSettings:

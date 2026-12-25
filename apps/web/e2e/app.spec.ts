@@ -264,6 +264,25 @@ test("work out whether grading a card pays off", async ({ page }) => {
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 
+  // Enough recorded sales take the place of a value that is not filled in.
+  await page.getByLabel("Value at PSA 10").fill("");
+  await expect(page.getByText("no expected result yet")).toBeVisible();
+  for (const price of ["290", "300", "320"]) {
+    await page.getByRole("button", { name: "Record a sale" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Price").fill(price);
+    await dialog.getByLabel("Date sold").fill(new Date().toISOString().slice(0, 10));
+    await dialog.getByLabel("Grading company").selectOption("PSA");
+    if (price === "290") await expectAccessible(page);
+    await dialog.getByRole("button", { name: "Save sale" }).click();
+    await expect(dialog).toBeHidden();
+  }
+  await expect(page.getByText("Median of 3 sales")).toBeVisible();
+  await expect(page.getByText("+$30.90", { exact: true })).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByLabel("Value at PSA 10").fill("300");
+
   await page.getByRole("button", { name: "Save for this card" }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();

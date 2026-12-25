@@ -65,8 +65,11 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
     save.reset();
     setForm((current) => ({ ...current, ...part }));
   };
+  // What is used when the field is empty: the estimate, or else recorded sales.
   const estimate =
-    assessment.estimate?.currency === form.currency ? assessment.estimate.amount : undefined;
+    assessment.estimate?.currency === form.currency
+      ? assessment.estimate.amount
+      : assessment.sales.find(({ condition }) => condition === "near_mint")?.value;
 
   const amount = (
     name: "raw_value" | "grading_fee" | "shipping" | "other_costs" | "selling_fixed",
@@ -111,7 +114,7 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
           ))}
         </SelectField>
         {amount("raw_value", {
-          placeholder: estimate,
+          placeholder: estimate ?? undefined,
           hint: t(estimate ? "grading.rawFromEstimate" : "grading.rawByHand"),
         })}
         {amount("grading_fee")}
@@ -173,6 +176,13 @@ function Outcomes({
     assessment.scenario.outcomes.length === form.outcomes.length
       ? assessment.result?.outcomes
       : undefined;
+  // What is used when the field is empty.
+  const standIn = (grade: string | null) =>
+    grade === null
+      ? assessment.raw_value
+      : assessment.sales.find(
+          (item) => item.grading_company === form.company && item.grade === grade,
+        )?.value;
   const total = assessment.result && Number(assessment.result.odds_total) * 100;
   const lowest = form.outcomes.findLast(({ grade }) => grade !== null)?.grade;
   return (
@@ -209,7 +219,7 @@ function Outcomes({
                     aria-label={t("valueOf", { grade: name })}
                     className={cell}
                     value={item.value}
-                    placeholder={item.grade ? undefined : (assessment.raw_value ?? undefined)}
+                    placeholder={standIn(item.grade) ?? undefined}
                     onChange={(event) => set(index, { value: event.target.value })}
                     inputMode="decimal"
                     dir="ltr"

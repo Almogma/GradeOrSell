@@ -1,0 +1,165 @@
+"""Completed sales that a user recorded, and what they say about a value."""
+
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
+from statistics import median
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from gradeorsell.core.errors import AppError, NotFoundError
+from gradeorsell.modules.audit import service as audit
+from gradeorsell.modules.catalog.models import CardVariant
+from gradeorsell.modules.identity.service import Actor
+from gradeorsell.modules.pricing.models import Sale
+
+# Fewer sales than this say too little for a value.
+ENOUGH_SALES = 3
+# Older sales stay in the list, but the market has moved since.
+RECENT = timedelta(days=365)
+
+
+class SaleExistsError(AppError):
+    status = 409
+    code = "sale_exists"
+    message = "This link was already recorded for this printing."
+
+
+@dataclass(frozen=True)
+class Bucket:
+    """Sales that can be compared. Another grade, company or currency is another bucket."""
+
+    grading_company: str | None
+    grade: Decimal | None
+    condition: str | None
+    currency: str
+
+
+@dataclass(frozen=True)
+class SaleDetails:
+    kind: str
+    sold_on: date
+    amount: Decimal
+    bucket: Bucket
+    marketplace: str = ""
+    url: str = ""
+
+
+@dataclass(frozen=True)
+class Summary:
+    bucket: Bucket
+    value: Decimal | None
+    """The median of the recent sales, or None when they are too few."""
+    recent: int
+    low: Decimal
+    high: Decimal
+    newest: date
+    """The range and the newest date are of all sales, also the older ones."""
+
+
+def summarize(sales: Iterable[tuple[Bucket, date, Decimal]], today: date) -> list[Summary]:
+    groups: dict[Bucket, list[tuple[date, Decimal]]] = {}
+    for bucket, sold_on, amount in sales:
+        groups.setdefault(bucket, []).append((sold_on, amount))
+    summaries = []
+    for bucket, found in groups.items():
+        recent = [amount for sold_on, amount in found if sold_on >= today - RECENT]
+        amounts = [amount for _, amount in found]
+        summaries.append(
+            Summary(
+                bucket=bucket,
+                value=median(recent) if len(recent) >= ENOUGH_SALES else None,
+                recent=len(recent),
+                low=min(amounts),
+                high=max(amounts),
+                newest=max(sold_on for sold_on, _ in found),
+            )
+        )
+    # Raw first, then each company from the highest grade down.
+    return sorted(
+        summaries,
+        key=lambda item: (
+            item.bucket.grading_company or "",
+            -(item.bucket.grade or 0),
+            item.bucket.condition or "",
+            item.bucket.currency,
+        ),
+    )
+
+
+def bucket_of(sale: Sale) -> Bucket:
+    return Bucket(sale.grading_company, sale.grade, sale.condition, sale.currency)
+
+
+def of_printing(session: Session, actor: Actor, variant_id: UUID) -> Sequence[Sale]:
+    return session.scalars(
+        select(Sale)
+        .where(Sale.workspace_id == actor.workspace_id, Sale.variant_id == variant_id)
+        .order_by(Sale.sold_on.desc(), Sale.created_at.desc())
+    ).all()
+
+
+def summaries(session: Session, actor: Actor, variant_id: UUID, today: date) -> list[Summary]:
+    found = of_printing(session, actor, variant_id)
+    return summarize(((bucket_of(sale), sale.sold_on, sale.amount) for sale in found), today)
+
+
+def record(session: Session, actor: Actor, variant: CardVariant, details: SaleDetails) -> Sale:
+    actor.require_editor()
+    bucket = details.bucket
+    sale = Sale(
+        workspace_id=actor.workspace_id,
+        variant_id=variant.id,
+        kind=details.kind,
+        sold_on=details.sold_on,
+        amount=details.amount,
+        currency=bucket.currency,
+        condition=bucket.condition,
+        grading_company=bucket.grading_company,
+        grade=bucket.grade,
+        marketplace=details.marketplace,
+        url=details.url,
+    )
+    session.add(sale)
+    try:
+        session.flush()
+    except IntegrityError as error:
+        raise SaleExistsError from error
+    _audit(session, actor, "sale.recorded", sale)
+    return sale
+
+
+def remove(session: Session, actor: Actor, variant_id: UUID, sale_id: UUID) -> None:
+    actor.require_editor()
+    sale = session.scalar(
+        select(Sale).where(
+            Sale.id == sale_id,
+            Sale.workspace_id == actor.workspace_id,
+            Sale.variant_id == variant_id,
+        )
+    )
+    if sale is None:
+        raise NotFoundError
+    _audit(session, actor, "sale.removed", sale)
+    session.delete(sale)
+
+
+def _audit(session: Session, actor: Actor, action: str, sale: Sale) -> None:
+    audit.record(
+        session,
+        action,
+        actor_user_id=actor.user.id,
+        subject_type="sale",
+        subject_id=sale.id,
+        details={
+            "variant_id": str(sale.variant_id),
+            "sold_on": str(sale.sold_on),
+            "amount": str(sale.amount),
+            "currency": sale.currency,
+            "url": sale.url,
+        },
+    )

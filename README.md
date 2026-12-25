@@ -9,7 +9,8 @@ their cards raw, using verified completed sales and transparent grading maths.
 background jobs and the interface in English and Hebrew. You can keep
 your cards and sealed products, import them from a spreadsheet, and see estimated prices
 for ungraded items once you [turn on a source](docs/DEPLOYMENT.md#prices). A simulator shows whether grading a card pays off with
-your own costs and odds. Completed sales and recommendations are not built yet. See the
+your own costs and odds. You can record completed sales, and
+recommendations are not built yet. See the
 [roadmap](docs/ROADMAP.md).
 
 ## Run it

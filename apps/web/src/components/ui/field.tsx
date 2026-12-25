@@ -2,7 +2,7 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 const control =
-  "min-h-11 w-full rounded-md border border-control bg-surface px-3 text-base text-ink aria-invalid:border-danger aria-invalid:outline-danger";
+  "min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base text-ink aria-invalid:border-danger aria-invalid:outline-danger";
 
 type FieldProps = { label: ReactNode; hint?: string; error?: string };
 
@@ -14,7 +14,7 @@ function Field({
   children,
 }: FieldProps & { id: string; children: ReactNode }) {
   return (
-    <div className="grid content-start gap-1.5">
+    <div className="grid min-w-0 content-start gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
       </label>

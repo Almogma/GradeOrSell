@@ -328,6 +328,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cards/{card_id}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sales */
+        get: operations["list_sales_api_v1_cards__card_id__sales_get"];
+        put?: never;
+        /** Record Sale */
+        post: operations["record_sale_api_v1_cards__card_id__sales_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{card_id}/sales/{sale_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Sale */
+        delete: operations["remove_sale_api_v1_cards__card_id__sales__sale_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cards/{card_id}/grading": {
         parameters: {
             query?: never;
@@ -977,6 +1012,8 @@ export interface components {
             estimate: components["schemas"]["RawEstimate"] | null;
             /** Raw Value */
             raw_value: string | null;
+            /** Sales */
+            sales: components["schemas"]["SaleSummary"][];
             /** Acquisition Cost */
             acquisition_cost: string | null;
             result: components["schemas"]["EvaluationResult"] | null;
@@ -1168,6 +1205,49 @@ export interface components {
              * @default 1
              */
             quantity?: number;
+        };
+        /**
+         * NewSale
+         * @description A sale that really happened, at a price that is known.
+         */
+        NewSale: {
+            /**
+             * Kind
+             * @default completed_sale
+             * @enum {string}
+             */
+            kind?: "completed_sale" | "auction_result" | "best_offer_confirmed";
+            /**
+             * Sold On
+             * Format: date
+             */
+            sold_on: string;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Condition */
+            condition?: ("near_mint" | "lightly_played" | "moderately_played" | "heavily_played" | "damaged") | null;
+            /** Grading Company */
+            grading_company?: ("PSA" | "BGS" | "CGC" | "SGC" | "TAG" | "ACE" | "Other") | null;
+            /** Grade */
+            grade?: string | null;
+            /**
+             * Marketplace
+             * @default
+             */
+            marketplace?: string;
+            /**
+             * Url
+             * @default
+             */
+            url?: string;
         };
         /** PasswordChange */
         PasswordChange: {
@@ -1390,6 +1470,87 @@ export interface components {
         RemoveCards: {
             /** Ids */
             ids: string[];
+        };
+        /** SaleOut */
+        SaleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "completed_sale" | "auction_result" | "best_offer_confirmed";
+            /**
+             * Sold On
+             * Format: date
+             */
+            sold_on: string;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Condition */
+            condition: ("near_mint" | "lightly_played" | "moderately_played" | "heavily_played" | "damaged") | null;
+            /** Grading Company */
+            grading_company: ("PSA" | "BGS" | "CGC" | "SGC" | "TAG" | "ACE" | "Other") | null;
+            /** Grade */
+            grade: string | null;
+            /** Marketplace */
+            marketplace: string;
+            /** Url */
+            url: string;
+        };
+        /** SaleSummary */
+        SaleSummary: {
+            /** Grading Company */
+            grading_company: ("PSA" | "BGS" | "CGC" | "SGC" | "TAG" | "ACE" | "Other") | null;
+            /** Grade */
+            grade: string | null;
+            /** Condition */
+            condition: ("near_mint" | "lightly_played" | "moderately_played" | "heavily_played" | "damaged") | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Value */
+            value: string | null;
+            /** Recent */
+            recent: number;
+            /**
+             * Low
+             * @example 129.90
+             */
+            low: string;
+            /**
+             * High
+             * @example 129.90
+             */
+            high: string;
+            /**
+             * Newest
+             * Format: date
+             */
+            newest: string;
+        };
+        /**
+         * SalesOut
+         * @description Sales of exactly this printing.
+         */
+        SalesOut: {
+            /** Items */
+            items: components["schemas"]["SaleOut"][];
+            /** Summaries */
+            summaries: components["schemas"]["SaleSummary"][];
         };
         /** SampleRow */
         SampleRow: {
@@ -2282,6 +2443,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Portfolio"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sales_api_v1_cards__card_id__sales_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_sale_api_v1_cards__card_id__sales_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSale"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_sale_api_v1_cards__card_id__sales__sale_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOut"];
                 };
             };
             /** @description Client Error */

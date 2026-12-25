@@ -26,6 +26,7 @@ from gradeorsell.modules.inventory.api import router as cards_router
 from gradeorsell.modules.marketplaces.registry import check_providers
 from gradeorsell.modules.pricing.api import portfolio_router
 from gradeorsell.modules.pricing.api import router as pricing_router
+from gradeorsell.modules.pricing.sales_api import router as sales_router
 from gradeorsell.modules.system.api import admin_router, health_router
 
 log = structlog.get_logger("gradeorsell")
@@ -135,6 +136,7 @@ def create_app() -> FastAPI:
         cards_router,
         pricing_router,
         portfolio_router,
+        sales_router,
         grading_router,
         imports_router,
         admin_router,

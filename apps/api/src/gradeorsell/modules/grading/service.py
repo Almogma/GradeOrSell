@@ -1,6 +1,6 @@
 """Grading scenarios of a user's own cards."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from uuid import UUID
 
@@ -17,8 +17,13 @@ from gradeorsell.modules.grading.scenario import Scenario, blank, with_costs_of
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.models import OwnedCard
+from gradeorsell.modules.pricing import sales
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceProduct
+from gradeorsell.modules.pricing.sales import Summary
+
+# Estimates and grading both assume a card in this condition.
+RAW = "near_mint"
 
 
 class NotGradableError(AppError):
@@ -33,7 +38,9 @@ class Assessment:
     scenario: Scenario
     estimate: PriceProduct | None
     raw_value: Decimal | None
-    """The one that was used: the user's, else the estimate."""
+    """The one that was used: the user's, else the estimate, else recorded sales."""
+    sales: list[Summary]
+    """Recorded sales in the scenario's currency that are enough for a value."""
     acquisition_cost: Decimal | None
     result: Evaluation | None
     """None until the grading fee is known."""
@@ -98,11 +105,29 @@ def _assess(
     # No exchange rates yet, so an estimate in another currency cannot be used.
     if raw_value is None and product and product.currency == scenario.currency:
         raw_value = product.amount
+    known = [
+        item
+        for item in sales.summaries(session, actor, card.variant_id, utcnow().date())
+        if item.value is not None and item.bucket.currency == scenario.currency
+    ]
+    if raw_value is None:
+        raw_value = next((item.value for item in known if item.bucket.condition == RAW), None)
+    by_grade = {
+        item.bucket.grade: item.value
+        for item in known
+        if item.bucket.grading_company == scenario.company
+    }
     paid = card.acquisition
     acquisition_cost = None
     if paid.price is not None and paid.currency == scenario.currency:
         acquisition_cost = paid.price + (paid.expenses or 0)
-    costs, outcomes = scenario.costs(), scenario.possible()
+    costs = scenario.costs()
+    outcomes = [
+        replace(item, value=by_grade.get(item.grade))
+        if item.value is None and item.grade is not None
+        else item
+        for item in scenario.possible()
+    ]
     result, moved = None, []
     if costs is not None:
         result = evaluate(raw_value, outcomes, costs, acquisition_cost=acquisition_cost)
@@ -113,6 +138,7 @@ def _assess(
         scenario=scenario,
         estimate=product if product and product.amount is not None else None,
         raw_value=raw_value,
+        sales=known,
         acquisition_cost=acquisition_cost,
         result=result,
         sensitivity=moved,

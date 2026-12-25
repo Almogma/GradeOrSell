@@ -15,13 +15,12 @@ from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.importing.exporting import write_xlsx
 from gradeorsell.modules.inventory import service
 from gradeorsell.modules.inventory.models import OwnedCard
-from gradeorsell.modules.inventory.values import Grade, GradingCompany
+from gradeorsell.modules.inventory.values import Condition, Grade, GradingCompany
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceProduct
 
 router = APIRouter(prefix="/cards", tags=["cards"])
 
-Condition = Literal["near_mint", "lightly_played", "moderately_played", "heavily_played", "damaged"]
 Language = Literal["en", "ja", "zh-Hans", "zh-Hant", "ko", "fr", "de", "it", "es", "pt", "th", "id"]
 
 

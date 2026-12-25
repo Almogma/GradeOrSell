@@ -11,6 +11,7 @@ from gradeorsell.modules.grading import service
 from gradeorsell.modules.grading.economics import BreakEven, Factor, Status
 from gradeorsell.modules.grading.scenario import Scenario
 from gradeorsell.modules.inventory.values import Grade
+from gradeorsell.modules.pricing.sales_api import SaleSummary
 
 router = APIRouter(prefix="/cards/{card_id}/grading", tags=["grading"])
 
@@ -74,6 +75,8 @@ class GradingAssessment(BaseModel):
     scenario: Scenario
     estimate: RawEstimate | None
     raw_value: Amount | None
+    sales: list[SaleSummary]
+    """Recorded sales that stand in for values that are not filled in."""
     acquisition_cost: Amount | None
     result: EvaluationResult | None
     """Null until the grading fee is filled in."""
@@ -89,6 +92,7 @@ class GradingAssessment(BaseModel):
             if estimate
             else None,
             raw_value=found.raw_value,
+            sales=[SaleSummary.of(item) for item in found.sales],
             acquisition_cost=found.acquisition_cost,
             result=EvaluationResult.model_validate(found.result) if found.result else None,
             sensitivity=[SensitivityResult.model_validate(item) for item in found.sensitivity],

@@ -22,7 +22,7 @@ from gradeorsell.modules.collections import service as collections
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
 from gradeorsell.modules.pricing import service as pricing
-from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
+from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, Sale
 
 SortKey = Literal["added", "name", "set", "price", "acquired", "value"]
 State = Literal["raw", "graded", "sealed"]
@@ -286,7 +286,12 @@ def start_change(session: Session, actor: Actor) -> None:
 
 
 def forget_unused_catalog(session: Session, actor: Actor) -> None:
-    forget_unused(session, actor, exists().where(OwnedCard.variant_id == CardVariant.id))
+    # A recorded sale keeps its printing, also when the last copy is gone.
+    is_used = or_(
+        exists().where(OwnedCard.variant_id == CardVariant.id),
+        exists().where(Sale.variant_id == CardVariant.id),
+    )
+    forget_unused(session, actor, is_used)
 
 
 def _apply(copy: OwnedCard, details: CopyDetails) -> None:

@@ -50,7 +50,7 @@ Known limits:
 
 ## Phase 3: Market intelligence (in progress)
 
-1. **Sales ledger.** Completed sales entered by hand or from CSV. Needs no provider.
+1. **Sales ledger.** Completed sales entered by hand (*built*) or from CSV.
 2. **Provider interface** with usage rights and purge, and the first source of estimates.
    *Built:* TCGCSV.
 3. **Matching** and the review queue. *Built.*

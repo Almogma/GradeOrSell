@@ -39,6 +39,13 @@ export const cardPrice = (id: string) =>
       unwrap(api.GET("/api/v1/cards/{card_id}/price", { params: { path: { card_id: id } } })),
   });
 
+export const cardSales = (id: string) =>
+  queryOptions({
+    queryKey: [...cardsKey, "sales", id],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/cards/{card_id}/sales", { params: { path: { card_id: id } } })),
+  });
+
 export const portfolio = queryOptions({
   queryKey: [...cardsKey, "portfolio"],
   queryFn: () => unwrap(api.GET("/api/v1/portfolio")),

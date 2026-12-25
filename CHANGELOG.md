@@ -17,6 +17,8 @@
 - Estimated prices for raw cards and sealed products from TCGplayer's market price, matched
   to the exact printing, with history, a review list and totals. Off by default.
 - Price chart on each card since March 2024, with changes over 7 to 365 days.
+- Completed sales by printing and grade, with a median from three recent sales, which the
+  grading simulator uses.
 - Grading simulator for each raw card: expected gain, chance of loss, break-even points,
   best and worst case, and what changes when a number is wrong.
 - Audit log, job history, health checks and a system status page.

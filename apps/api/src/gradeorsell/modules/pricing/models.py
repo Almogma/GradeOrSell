@@ -1,6 +1,6 @@
 """Prices from outside sources, and which of our cards they belong to."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -85,3 +85,44 @@ class PriceMatch(Base):
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 
     product: Mapped[PriceProduct | None] = relationship()
+
+
+class Sale(Base):
+    """A completed sale that a user found and checked. Never an asking price or an estimate."""
+
+    __tablename__ = "sales"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="amount"),
+        CheckConstraint(
+            "CASE WHEN grading_company IS NULL THEN grade IS NULL AND condition IS NOT NULL "
+            "ELSE grade IS NOT NULL AND condition IS NULL END",
+            name="raw_or_graded",
+        ),
+        CheckConstraint(
+            "kind IN ('completed_sale', 'auction_result', 'best_offer_confirmed')", name="kind"
+        ),
+        # The same page twice is the same sale.
+        Index(
+            "uq_sales_url",
+            "workspace_id",
+            "variant_id",
+            "url",
+            unique=True,
+            postgresql_where="url <> ''",
+        ),
+        Index(None, "variant_id", "sold_on"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    variant_id: Mapped[UUID] = mapped_column(ForeignKey("card_variants.id"))
+    kind: Mapped[str] = mapped_column(String(24))
+    sold_on: Mapped[date]
+    amount: Mapped[Decimal] = mapped_column(Numeric(19, 4))
+    currency: Mapped[str] = mapped_column(String(3))
+    condition: Mapped[str | None] = mapped_column(String(20))
+    grading_company: Mapped[str | None] = mapped_column(String(20))
+    grade: Mapped[Decimal | None] = mapped_column(Numeric(3, 1))
+    marketplace: Mapped[str] = mapped_column(String(80), default="")
+    url: Mapped[str] = mapped_column(String(1000), default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)

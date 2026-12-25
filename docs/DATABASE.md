@@ -99,7 +99,13 @@ statistics PostgreSQL plans for almost empty tables and a search takes seconds.
 [ADR 0014](adr/0014-estimated-prices.md) explains the matching. `refresh_price_statistics()`
 runs after a sync, for the same reason as after an import.
 
-## Sales and valuations (planned)
+## Recorded sales (built, private)
+
+`sales` holds completed sales that a user found, for one printing and either a raw
+condition or a grade. A check constraint allows only finished sales. Values are not
+stored. See [ADR 0016](adr/0016-recorded-sales.md).
+
+## Provider sales and valuations (planned)
 
 | Table | Notes |
 | --- | --- |

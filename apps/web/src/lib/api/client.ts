@@ -13,9 +13,12 @@ export type GradingAssessment = components["schemas"]["GradingAssessment"];
 export type ImportJob = components["schemas"]["ImportOut"];
 export type ImportPlan = components["schemas"]["ImportPlan"];
 export type ImportReview = components["schemas"]["ImportReview"];
+export type NewSale = components["schemas"]["NewSale"];
 export type Portfolio = components["schemas"]["Portfolio"];
 export type Preferences = components["schemas"]["Preferences"];
 export type PriceProduct = components["schemas"]["Product"];
+export type Sales = components["schemas"]["SalesOut"];
+export type SaleSummary = components["schemas"]["SaleSummary"];
 export type Scenario = components["schemas"]["Scenario"];
 export type SystemStatus = components["schemas"]["SystemStatus"];
 

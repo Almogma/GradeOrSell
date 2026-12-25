@@ -13,6 +13,7 @@ import { api, unwrap } from "@/lib/api/client";
 import { CardForm } from "./card-form";
 import { useCopyState } from "./describe";
 import { PricePanel } from "./price-panel";
+import { SalesPanel } from "./sales-panel";
 import { cardDetails, cardsKey, collectionList, gameList } from "./queries";
 
 export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurrency: string }) {
@@ -54,6 +55,7 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
         </p>
       </div>
       <PricePanel cardId={id} isGraded={isGraded} />
+      <SalesPanel cardId={id} isSealed={kind === "sealed"} currency={defaultCurrency} />
       {kind === "card" && !isGraded && <GradingPanel cardId={id} />}
       <CardForm
         card={card.data.card}

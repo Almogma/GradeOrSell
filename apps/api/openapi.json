@@ -1111,6 +1111,153 @@
         }
       }
     },
+    "/api/v1/cards/{card_id}/sales": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "List Sales",
+        "operationId": "list_sales_api_v1_cards__card_id__sales_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Record Sale",
+        "operationId": "record_sale_api_v1_cards__card_id__sales_post",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSale"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}/sales/{sale_id}": {
+      "delete": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Remove Sale",
+        "operationId": "remove_sale_api_v1_cards__card_id__sales__sale_id__delete",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          },
+          {
+            "name": "sale_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sale Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/cards/{card_id}/grading": {
       "get": {
         "tags": [
@@ -2863,6 +3010,13 @@
             ],
             "title": "Raw Value"
           },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/SaleSummary"
+            },
+            "type": "array",
+            "title": "Sales"
+          },
           "acquisition_cost": {
             "anyOf": [
               {
@@ -2901,6 +3055,7 @@
           "scenario",
           "estimate",
           "raw_value",
+          "sales",
           "acquisition_cost",
           "result",
           "sensitivity"
@@ -3464,6 +3619,119 @@
           "copy_info"
         ],
         "title": "NewCard"
+      },
+      "NewSale": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "completed_sale",
+              "auction_result",
+              "best_offer_confirmed"
+            ],
+            "title": "Kind",
+            "default": "completed_sale"
+          },
+          "sold_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Sold On"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "near_mint",
+                  "lightly_played",
+                  "moderately_played",
+                  "heavily_played",
+                  "damaged"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "grading_company": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PSA",
+                  "BGS",
+                  "CGC",
+                  "SGC",
+                  "TAG",
+                  "ACE",
+                  "Other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grading Company"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "marketplace": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Marketplace",
+            "default": ""
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 1000,
+            "pattern": "^(https?://\\S+)?$",
+            "title": "Url",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "sold_on",
+          "amount",
+          "currency"
+        ],
+        "title": "NewSale",
+        "description": "A sale that really happened, at a price that is known."
       },
       "PasswordChange": {
         "properties": {
@@ -4070,6 +4338,269 @@
           "ids"
         ],
         "title": "RemoveCards"
+      },
+      "SaleOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "completed_sale",
+              "auction_result",
+              "best_offer_confirmed"
+            ],
+            "title": "Kind"
+          },
+          "sold_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Sold On"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "near_mint",
+                  "lightly_played",
+                  "moderately_played",
+                  "heavily_played",
+                  "damaged"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "grading_company": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PSA",
+                  "BGS",
+                  "CGC",
+                  "SGC",
+                  "TAG",
+                  "ACE",
+                  "Other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grading Company"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "marketplace": {
+            "type": "string",
+            "title": "Marketplace"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "sold_on",
+          "amount",
+          "currency",
+          "condition",
+          "grading_company",
+          "grade",
+          "marketplace",
+          "url"
+        ],
+        "title": "SaleOut"
+      },
+      "SaleSummary": {
+        "properties": {
+          "grading_company": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PSA",
+                  "BGS",
+                  "CGC",
+                  "SGC",
+                  "TAG",
+                  "ACE",
+                  "Other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grading Company"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "near_mint",
+                  "lightly_played",
+                  "moderately_played",
+                  "heavily_played",
+                  "damaged"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "recent": {
+            "type": "integer",
+            "title": "Recent"
+          },
+          "low": {
+            "type": "string",
+            "title": "Low",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "high": {
+            "type": "string",
+            "title": "High",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "newest": {
+            "type": "string",
+            "format": "date",
+            "title": "Newest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grading_company",
+          "grade",
+          "condition",
+          "currency",
+          "value",
+          "recent",
+          "low",
+          "high",
+          "newest"
+        ],
+        "title": "SaleSummary"
+      },
+      "SalesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SaleOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "summaries": {
+            "items": {
+              "$ref": "#/components/schemas/SaleSummary"
+            },
+            "type": "array",
+            "title": "Summaries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "summaries"
+        ],
+        "title": "SalesOut",
+        "description": "Sales of exactly this printing."
       },
       "SampleRow": {
         "properties": {

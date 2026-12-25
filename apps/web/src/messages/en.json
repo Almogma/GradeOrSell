@@ -114,7 +114,8 @@
     "import_changed": "Your collection changed since this preview, so nothing was saved. Check the new numbers.",
     "no_price_source": "No price source is turned on.",
     "wrong_product": "That product is for another game or language.",
-    "not_gradable": "Only an ungraded card can be graded."
+    "not_gradable": "Only an ungraded card can be graded.",
+    "sale_exists": "This link was already recorded for this printing."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",
@@ -346,7 +347,7 @@
     "intro": "Compares selling the card raw now with grading it first. The odds are your own assumption, not a prediction.",
     "costs": "Costs",
     "raw_value": "Raw value",
-    "rawFromEstimate": "Empty: the current estimate is used.",
+    "rawFromEstimate": "Empty: the estimate or your recorded sales are used.",
     "rawByHand": "There is no estimate in this currency. Fill in what it sells for.",
     "grading_fee": "Grading fee",
     "shipping": "Shipping",
@@ -358,7 +359,7 @@
     "selling_fixed": "Cost per sale",
     "sellingFixedHint": "Such as shipping to the buyer",
     "outcomes": "Possible grades",
-    "outcomesHint": "Fill in what the card sells for at each grade, from sales you have checked, and how likely you think each grade is.",
+    "outcomesHint": "Fill in what the card sells for at each grade, from sales you have checked, and how likely you think each grade is. An empty value uses your recorded sales, if there are enough.",
     "grade": "Grade",
     "value": "Value",
     "probability": "Chance, %",
@@ -397,5 +398,28 @@
     "save": "Save for this card",
     "upcharges": "Extra charges by grade",
     "upchargesHint": "Some companies charge more when a card turns out to be worth more."
+  },
+  "sales": {
+    "title": "Completed sales",
+    "intro": "Sales of exactly this printing that you found and checked. Three from the last year make a value.",
+    "record": "Record a sale",
+    "what": "Grade",
+    "value": "Value",
+    "rangeAndNewest": "Range, newest",
+    "medianOf": "Median of {count} sales",
+    "tooFew": "{count, plural, =0 {No sale in the last year} one {# recent sale, not enough} other {# recent sales, not enough}}",
+    "all": "{count, plural, one {The recorded sale} other {All # sales}}",
+    "remove": "Remove the sale of {amount}, {date}",
+    "completed_sale": "Completed sale",
+    "auction_result": "Auction",
+    "best_offer_confirmed": "Accepted offer, price known",
+    "onlyReal": "Only sales that went through at a price you know. Not asking prices.",
+    "amount": "Price",
+    "soldOn": "Date sold",
+    "kind": "How it was sold",
+    "marketplace": "Where",
+    "url": "Link",
+    "urlHint": "Stops the same sale from being recorded twice.",
+    "save": "Save sale"
   }
 }

@@ -59,6 +59,7 @@ While developing, browse it at `/api/docs`.
 | `GET, PUT /cards/{id}/price` | The estimate, its history and other candidates; choose the right product |
 | `GET, PUT, DELETE /cards/{id}/grading` | The grading scenario of an ungraded card, with its result |
 | `POST /cards/{id}/grading/preview` | Calculate a scenario without saving it |
+| `GET, POST /cards/{id}/sales`, `DELETE /cards/{id}/sales/{sale}` | Completed sales of the printing, and what they say about its value |
 | `GET /portfolio` | Totals, and what is missing from them |
 | `POST /cards/move`, `/cards/remove` | Many copies, all or none |
 | `GET /cards/export` | Everything as XLSX, which can be imported again |

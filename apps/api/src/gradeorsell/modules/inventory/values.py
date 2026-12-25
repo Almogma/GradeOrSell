@@ -7,6 +7,7 @@ from pydantic import AfterValidator, Field
 
 from gradeorsell.core.money import Amount
 
+Condition = Literal["near_mint", "lightly_played", "moderately_played", "heavily_played", "damaged"]
 GradingCompany = Literal["PSA", "BGS", "CGC", "SGC", "TAG", "ACE", "Other"]
 
 

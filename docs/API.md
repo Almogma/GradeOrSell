@@ -50,6 +50,8 @@ While developing, browse it at `/api/docs`.
 | `POST /auth/register`, `/auth/login`, `/auth/logout` | Sessions |
 | `GET /me/two-factor` | Whether two-step sign-in is on |
 | `POST /me/two-factor/setup`, `/confirm`, `/recovery-codes`, `/turn-off` | Turn it on with a first code, renew the recovery codes, turn it off |
+| `GET /me/data` | Every record and photo of the account as a ZIP file |
+| `POST /me/delete` | Delete the account with everything in it |
 | `GET /me` | The signed-in user |
 | `PATCH /me/preferences` | Change some preferences |
 | `POST /me/password` | Change password and end other sessions |

@@ -62,7 +62,8 @@
     "newPassword": "New password",
     "changePassword": "Change password",
     "passwordChanged": "Password changed. Other devices are signed out.",
-    "twoFactor": "Two-step sign-in"
+    "twoFactor": "Two-step sign-in",
+    "ownData": "Your data"
   },
   "twoFactor": {
     "setup": "Set up two-step sign-in",
@@ -90,6 +91,14 @@
     "copy": "Copy",
     "copied": "Copied",
     "saved": "I saved them"
+  },
+  "ownData": {
+    "downloadBody": "One file with all your cards, costs, sales, submissions, scans and photos. Large collections take a while to start.",
+    "download": "Download my data",
+    "deleteBody": "Deletes your account with everything in it. Download your data first if you may need it.",
+    "delete": "Delete my account",
+    "deleteWarning": "All your cards, sales, submissions and scans are deleted now, and your photos within two days. Backups of the server still hold them until they expire. This cannot be undone.",
+    "deleteForever": "Delete everything"
   },
   "system": {
     "title": "System",
@@ -187,7 +196,8 @@
     "second_factor_rejected": "The code is wrong, too old or already used. Wait for the next one.",
     "wrong_code": "The code is wrong, too old or already used. Wait for the next one.",
     "two_factor_on": "Two-step sign-in is already on. Reload the page.",
-    "two_factor_off": "Two-step sign-in is not on. Reload the page."
+    "two_factor_off": "Two-step sign-in is not on. Reload the page.",
+    "last_administrator": "Other users still need an administrator. Create another one first."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",

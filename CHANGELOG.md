@@ -8,6 +8,7 @@
   decision records.
 - Accounts with server-side sessions, preferences and command-line administration.
 - Optional two-step sign-in with an authenticator app and recovery codes.
+- Download of every record and photo in one file, and deleting an account.
 - Private workspaces enforced by PostgreSQL row-level security.
 - Collections: create, edit and delete.
 - Card catalog for One Piece, Pokémon, Naruto and other games, with every printing apart.

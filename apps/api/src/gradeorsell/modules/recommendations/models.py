@@ -22,7 +22,9 @@ class PastAdvice(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
     workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
-    variant_id: Mapped[UUID] = mapped_column(ForeignKey("card_variants.id", ondelete="CASCADE"))
+    variant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("card_variants.id", ondelete="CASCADE"), index=True
+    )
     # Null for the advice that copies of a printing share.
     owned_card_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("owned_cards.id", ondelete="CASCADE"), index=True

@@ -73,7 +73,7 @@ class PriceMatch(Base):
         ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True
     )
     variant_id: Mapped[UUID] = mapped_column(
-        ForeignKey("card_variants.id", ondelete="CASCADE"), primary_key=True
+        ForeignKey("card_variants.id", ondelete="CASCADE"), primary_key=True, index=True
     )
     # Each printing has one source, so it can never count twice.
     provider: Mapped[str] = mapped_column(String(20))

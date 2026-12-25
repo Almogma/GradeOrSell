@@ -55,6 +55,7 @@ def owner_engine() -> Iterator[Engine]:
 def clean_state(owner_engine: Engine) -> None:
     with owner_engine.begin() as connection:
         connection.execute(text("TRUNCATE users, workspaces, job_runs CASCADE"))
+        connection.execute(text("DELETE FROM plans WHERE NOT is_default"))
     get_redis().flushdb()
 
 

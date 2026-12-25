@@ -16,6 +16,7 @@
   name, and the dashboard for one collection, game or type.
 - The System page shows storage, starts background work on request, and administrators get an
   alert when backups stop.
+- Plans with limits and feature switches for accounts, without payments.
 - Physical copies of cards and sealed products: condition or grade, cost, search,
   filters, and moving or removing many at once.
 - Import from CSV and XLSX with preview, corrections, safe repeats and undo, and export

@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { Plans } from "@/features/plans/plans";
 import { useSize } from "@/features/system/size";
 import { Sources } from "@/features/system/sources";
 import { Storage } from "@/features/system/storage";
@@ -89,6 +90,7 @@ function Status({ status }: { status: SystemStatus }) {
       <Sources />
       <Storage />
       <RunButtons />
+      <Plans />
 
       {status.failed_jobs.length > 0 && (
         <Jobs title={t("failedJobs")} jobs={status.failed_jobs} canRepeat />

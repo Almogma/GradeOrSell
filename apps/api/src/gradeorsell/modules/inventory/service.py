@@ -22,6 +22,7 @@ from gradeorsell.modules.catalog.service import forget_unused, resolve_variant
 from gradeorsell.modules.collections import service as collections
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
+from gradeorsell.modules.plans import service as plans
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, Sale
 from gradeorsell.modules.submissions.models import SubmissionItem
@@ -250,6 +251,7 @@ def add(
 ) -> list[UUID]:
     """Add identical copies. Each is its own row from the start."""
     start_change(session, actor)
+    require_room(session, actor, quantity)
     collections.get(session, actor, details.collection_id)
     variant = resolve_variant(session, actor, card)
     copies = [
@@ -379,6 +381,17 @@ def remove(session: Session, actor: Actor, card_ids: set[UUID]) -> None:
         _audit(session, actor, "card.removed", card.id, _snapshot(card))
     session.execute(delete(OwnedCard).where(OwnedCard.id.in_(card_ids)))
     forget_unused_catalog(session, actor)
+
+
+def count_copies(session: Session, actor: Actor) -> int:
+    mine = OwnedCard.workspace_id == actor.workspace_id
+    return session.scalar(select(func.count()).select_from(OwnedCard).where(mine)) or 0
+
+
+def require_room(session: Session, actor: Actor, adding: int) -> None:
+    limit = plans.plan_of(session, actor.workspace_id).most_copies
+    if limit is not None and adding:
+        plans.require_room(limit, count_copies(session, actor) + adding)
 
 
 def start_change(session: Session, actor: Actor) -> None:

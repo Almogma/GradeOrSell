@@ -19,6 +19,7 @@ from gradeorsell.modules.inspection.models import AssessedSide, CardImage, Condi
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
 from gradeorsell.modules.messaging.models import Destination
 from gradeorsell.modules.notifications.models import Alert, AlertPreferences
+from gradeorsell.modules.plans.models import Plan
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, PriceSnapshot, Sale
 from gradeorsell.modules.recommendations.models import PastAdvice
 from gradeorsell.modules.saved_filters.models import SavedFilter
@@ -49,6 +50,7 @@ __all__ = [
     "JobRun",
     "OwnedCard",
     "PastAdvice",
+    "Plan",
     "PriceMatch",
     "PriceProduct",
     "PriceSnapshot",

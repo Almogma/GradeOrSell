@@ -10,6 +10,7 @@ from gradeorsell.core.queue import Enqueue, get_queue
 from gradeorsell.modules.assistant import service
 from gradeorsell.modules.assistant.lookups import LookupName
 from gradeorsell.modules.assistant.models import AssistantQuestion
+from gradeorsell.modules.plans import service as plans
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
@@ -71,7 +72,7 @@ class NewQuestion(BaseModel):
 @router.get("")
 def get_assistant(actor: CurrentActor, db: Db, settings: Config) -> Assistant:
     return Assistant(
-        is_on=settings.has_assistant,
+        is_on=settings.has_assistant and plans.includes(db, actor.workspace_id, "assistant"),
         conversations=[
             ConversationOut(
                 id=item.conversation_id, first_question=item.question, created_at=item.created_at

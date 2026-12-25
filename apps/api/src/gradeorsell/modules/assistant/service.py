@@ -32,6 +32,8 @@ from gradeorsell.modules.assistant.model import (
 )
 from gradeorsell.modules.assistant.models import AssistantQuestion
 from gradeorsell.modules.identity.service import Actor, member_of
+from gradeorsell.modules.plans import service as plans
+from gradeorsell.modules.plans.models import Plan
 
 log = structlog.get_logger("gradeorsell.assistant")
 
@@ -74,6 +76,7 @@ def ask(
 ) -> AssistantQuestion:
     if not settings.has_assistant:
         raise AssistantOffError
+    plans.require_feature(session, actor, "assistant")
     session.execute(_ONE_AT_A_TIME, {"key": f"assistant:{actor.user.id}"})
     if conversation_id is not None:
         conversation(session, actor, conversation_id)
@@ -86,14 +89,8 @@ def ask(
         )
     ):
         raise StillAnsweringError
-    if (
-        session.scalar(
-            select(func.count()).where(
-                *mine, AssistantQuestion.created_at > now - timedelta(days=1)
-            )
-        )
-        or 0
-    ) >= settings.assistant_questions_per_day:
+    plan = plans.plan_of(session, actor.workspace_id)
+    if asked_today(session, actor) >= questions_per_day(settings, plan):
         raise TooManyQuestionsError
     asked = AssistantQuestion(
         workspace_id=actor.workspace_id,
@@ -111,6 +108,19 @@ def ask(
         session.commit()
         raise ServiceUnavailableError from error
     return asked
+
+
+def asked_today(session: Session, actor: Actor) -> int:
+    """In the last 24 hours."""
+    since = utcnow() - timedelta(days=1)
+    recent = select(func.count()).where(*_mine(actor), AssistantQuestion.created_at > since)
+    return session.scalar(recent) or 0
+
+
+def questions_per_day(settings: Settings, plan: Plan) -> int:
+    """A plan can allow less than the server does, but not more."""
+    limit = settings.assistant_questions_per_day
+    return limit if plan.questions_per_day is None else min(limit, plan.questions_per_day)
 
 
 def _mine(actor: Actor) -> tuple[ColumnElement[bool], ...]:

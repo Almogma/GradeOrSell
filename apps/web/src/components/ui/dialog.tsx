@@ -18,9 +18,9 @@ export function Dialog({ open, onOpenChange, title, description, children }: Dia
   return (
     <Primitive.Root open={open} onOpenChange={onOpenChange}>
       <Primitive.Portal>
-        <Primitive.Overlay className="fixed inset-0 bg-[#0c0f15]/60" />
+        <Primitive.Overlay className="fixed inset-0 z-20 bg-[#0c0f15]/60" />
         <Primitive.Content
-          className="fixed inset-x-4 top-1/2 mx-auto max-h-[calc(100dvh-2rem)] max-w-md -translate-y-1/2 overflow-y-auto rounded-xl border border-line bg-surface p-6 shadow-2xl"
+          className="fixed inset-x-4 top-1/2 z-20 mx-auto max-h-[calc(100dvh-2rem)] max-w-md -translate-y-1/2 overflow-y-auto rounded-xl border border-line bg-surface p-6 shadow-2xl"
           {...(description ? {} : { "aria-describedby": undefined })}
         >
           <div className="mb-5 flex items-start justify-between gap-4">

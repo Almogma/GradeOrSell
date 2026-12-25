@@ -128,11 +128,12 @@ Done:
   Administrators get an alert when backups stop.
 - Optional two-step sign-in with an authenticator app.
 - Download of all own data, and deleting an account.
+- Plans with limits and feature switches for accounts, without payments.
 - Encrypted copies of backups away from the server, and photos in a bucket.
 
 Still open:
 
-- An external security review, a staging server, and plans and limits for commercial use.
+- An external security review, a staging server, and payments if this becomes a product.
 
 ## Risks
 

@@ -39,6 +39,8 @@ class SystemStatus(BaseModel):
     schema_revision: str | None
     redis_ready: bool
     worker_last_seen: datetime | None
+    failed_jobs: list[JobRunOut]
+    """Of the last week, without those that succeeded later."""
     recent_jobs: list[JobRunOut]
 
 
@@ -65,5 +67,6 @@ def system_status(_: AdminActor, db: Db, redis: RedisClient) -> SystemStatus:
         schema_revision=service.current_revision(db),
         redis_ready=service.redis_is_ready(redis),
         worker_last_seen=service.last_heartbeat(redis),
+        failed_jobs=[JobRunOut.model_validate(run) for run in service.failed_jobs(db)],
         recent_jobs=[JobRunOut.model_validate(run) for run in service.recent_jobs(db)],
     )

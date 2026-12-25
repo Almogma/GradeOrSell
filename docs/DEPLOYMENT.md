@@ -108,7 +108,8 @@ server every few months too.
 
 - Point an external uptime check at `https://<domain>/api/health/ready`. Nothing on
   the server can report that the server is down.
-- The System page shows the worker heartbeat, database size and recent jobs.
+- The System page shows the worker heartbeat, database size and recent jobs. It also shows
+  whether each data source works, and the jobs that failed in the last week.
 - Set `GOS_SENTRY_DSN` for error alerts and `GOS_OTLP_ENDPOINT` for traces.
 - `gos logs --follow api` shows JSON logs. Search by `request_id`.
 - Watch free disk space and `docker stats`.

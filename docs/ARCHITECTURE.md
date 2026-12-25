@@ -43,6 +43,7 @@ apps/api/src/gradeorsell/
     audit/         append-only audit trail                       built
     inspection/    card photos and condition assessments         built
     system/        health, job history, admin status             built
+    integrations/  state of each outside source, coverage        built
   worker/          Celery application and scheduled tasks        built
 apps/web/src/
   app/             routes

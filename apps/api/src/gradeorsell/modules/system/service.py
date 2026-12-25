@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from alembic.config import Config as AlembicConfig
@@ -7,7 +7,8 @@ from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from redis import Redis
 from redis.exceptions import RedisError
-from sqlalchemy import BigInteger, func, select
+from sqlalchemy import BigInteger, ColumnElement, func, literal_column, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -72,3 +73,48 @@ def database_bytes(session: Session) -> int:
 
 def recent_jobs(session: Session, limit: int = 20) -> Sequence[JobRun]:
     return session.scalars(select(JobRun).order_by(JobRun.started_at.desc()).limit(limit)).all()
+
+
+def failed_jobs(session: Session, *, days: int = 7, limit: int = 20) -> Sequence[JobRun]:
+    """Work that failed and has not succeeded since. A retry replaces its earlier run."""
+    return session.scalars(
+        select(JobRun)
+        .where(JobRun.status == "failed", JobRun.started_at > utcnow() - timedelta(days=days))
+        .order_by(JobRun.started_at.desc())
+        .limit(limit)
+    ).all()
+
+
+def _is_of(job: str, subject: str) -> ColumnElement[bool]:
+    key = f"{job}:{subject}:" if subject else f"{job}:"
+    return JobRun.idempotency_key.startswith(key, autoescape=True)
+
+
+def current_errors(session: Session, job: str, subject: str = "") -> list[str]:
+    """The errors of parts whose newest run failed.
+
+    Keys are `job:when`, or `job:subject:part:when` for work that is done in parts.
+    """
+    # Written out, because DISTINCT ON and ORDER BY must be the same to PostgreSQL.
+    part = func.split_part(JobRun.idempotency_key, literal_column("':'"), literal_column("3"))
+    newest = (
+        select(JobRun.status, JobRun.summary)
+        .where(JobRun.job == job, _is_of(job, subject))
+        .ext(distinct_on(part))
+        .order_by(part, JobRun.started_at.desc())
+        .subquery()
+    )
+    return [
+        error or ""
+        for error in session.scalars(
+            select(newest.c.summary).where(newest.c.status == "failed").distinct()
+        )
+    ]
+
+
+def succeeded(session: Session, job: str, subject: str) -> int:
+    return session.scalars(
+        select(func.count())
+        .select_from(JobRun)
+        .where(JobRun.job == job, _is_of(job, subject), JobRun.status == "succeeded")
+    ).one()

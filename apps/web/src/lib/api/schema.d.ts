@@ -989,6 +989,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Integrations */
+        get: operations["get_integrations_api_v1_admin_integrations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health/live": {
         parameters: {
             query?: never;
@@ -1466,6 +1483,22 @@ export interface components {
              */
             source?: string;
         };
+        /**
+         * CoverageOut
+         * @description Ungraded copies of one game and language, by what the price source knows of them.
+         */
+        CoverageOut: {
+            /** Game */
+            game: string;
+            /** Language */
+            language: string;
+            /** Copies */
+            copies: number;
+            /** Priced */
+            priced: number;
+            /** Review */
+            review: number;
+        };
         /** CurrentUser */
         CurrentUser: {
             /**
@@ -1868,6 +1901,13 @@ export interface components {
             /** Imported Before At */
             imported_before_at: string | null;
         };
+        /** Integrations */
+        Integrations: {
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+            /** Coverage */
+            coverage: components["schemas"]["CoverageOut"][];
+        };
         /** ItemOut */
         ItemOut: {
             /**
@@ -2195,6 +2235,13 @@ export interface components {
             /** Raw Value */
             raw_value: string | null;
             advice: components["schemas"]["AdviceOut"];
+        };
+        /** PastDays */
+        PastDays: {
+            /** Filled */
+            filled: number;
+            /** Wanted */
+            wanted: number;
         };
         /** PhotoFinding */
         PhotoFinding: {
@@ -2732,6 +2779,27 @@ export interface components {
             /** Amount */
             amount: string | null;
         };
+        /** SourceOut */
+        SourceOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "off" | "waiting" | "working" | "late" | "failing";
+            /** Delivered At */
+            delivered_at: string | null;
+            /** Records */
+            records: number;
+            /** Errors */
+            errors: string[];
+            past_days: components["schemas"]["PastDays"] | null;
+        };
         /** SubmissionInput */
         SubmissionInput: {
             /** Name */
@@ -2859,6 +2927,8 @@ export interface components {
             redis_ready: boolean;
             /** Worker Last Seen */
             worker_last_seen: string | null;
+            /** Failed Jobs */
+            failed_jobs: components["schemas"]["JobRunOut"][];
             /** Recent Jobs */
             recent_jobs: components["schemas"]["JobRunOut"][];
         };
@@ -5228,6 +5298,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemStatus"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_integrations_api_v1_admin_integrations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Integrations"];
                 };
             };
             /** @description Client Error */

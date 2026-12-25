@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, and_, delete, exists, func, select
@@ -13,7 +13,7 @@ from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import get_settings
 from gradeorsell.core.errors import AppError
 from gradeorsell.modules.audit import service as audit
-from gradeorsell.modules.catalog.models import CardDefinition, CardVariant
+from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.pricing.matching import (
@@ -28,6 +28,8 @@ from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, PriceSn
 from gradeorsell.modules.system.jobs import forget_runs
 
 SYNC_JOB, HISTORY_JOB = "pricing.sync", "pricing.history"
+# Sources publish every day. After this long, something is wrong.
+SILENT_AFTER = timedelta(days=3)
 
 
 class NoPriceSourceError(AppError):
@@ -168,6 +170,48 @@ def last_seen(session: Session, provider: str) -> datetime | None:
     return session.scalar(
         select(func.max(PriceProduct.seen_at)).where(PriceProduct.provider == provider)
     )
+
+
+def count_products(session: Session, provider: str) -> int:
+    return session.scalars(
+        select(func.count()).select_from(PriceProduct).where(PriceProduct.provider == provider)
+    ).one()
+
+
+@dataclass(frozen=True)
+class Coverage:
+    game: str
+    language: str
+    copies: int
+    priced: int
+    review: int
+
+
+def coverage(session: Session, actor: Actor) -> list[Coverage]:
+    """How many ungraded copies the current source has a price for, the largest group first."""
+    if current_source() is None:
+        return []
+    copies = func.count()
+    rows = session.execute(
+        select(
+            Game.name,
+            CardVariant.language,
+            copies,
+            func.count(PriceProduct.amount),
+            copies.filter(PriceMatch.status == "review"),
+        )
+        .select_from(OwnedCard)
+        .join(OwnedCard.variant)
+        .join(CardVariant.definition)
+        .join(CardDefinition.card_set)
+        .join(Game, Game.slug == CardSet.game_slug)
+        .outerjoin(PriceMatch, is_match_of_copy())
+        .outerjoin(PriceMatch.product)
+        .where(OwnedCard.workspace_id == actor.workspace_id, OwnedCard.grading_company.is_(None))
+        .group_by(Game.name, CardVariant.language)
+        .order_by(copies.desc(), Game.name, CardVariant.language)
+    )
+    return [Coverage(*row) for row in rows]
 
 
 def is_match_of_copy() -> ColumnElement[bool]:

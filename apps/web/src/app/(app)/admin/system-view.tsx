@@ -5,6 +5,7 @@ import { CircleCheck, CircleX } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { Sources } from "@/features/system/sources";
 import { api, unwrap, type SystemStatus } from "@/lib/api/client";
 
 export function SystemView() {
@@ -24,11 +25,16 @@ export function SystemView() {
   );
 }
 
+function useTime() {
+  const format = useFormatter();
+  return (value: string) =>
+    format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" });
+}
+
 function Status({ status }: { status: SystemStatus }) {
   const t = useTranslations("system");
   const format = useFormatter();
-  const time = (value: string) =>
-    format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" });
+  const time = useTime();
   return (
     <>
       <dl className="grid overflow-hidden rounded-xl border border-line bg-surface sm:grid-cols-2">
@@ -58,13 +64,26 @@ function Status({ status }: { status: SystemStatus }) {
         <Row label={t("schema")}>{status.schema_revision}</Row>
       </dl>
 
-      <h2 className="label-type mt-12 mb-4 text-xl">{t("jobs")}</h2>
-      {status.recent_jobs.length === 0 ? (
+      <Sources />
+
+      {status.failed_jobs.length > 0 && <Jobs title={t("failedJobs")} jobs={status.failed_jobs} />}
+      <Jobs title={t("jobs")} jobs={status.recent_jobs} />
+    </>
+  );
+}
+
+function Jobs({ title, jobs }: { title: string; jobs: SystemStatus["recent_jobs"] }) {
+  const t = useTranslations("system");
+  const time = useTime();
+  return (
+    <section>
+      <h2 className="label-type mt-12 mb-4 text-xl">{title}</h2>
+      {jobs.length === 0 ? (
         <p className="text-muted">{t("noJobs")}</p>
       ) : (
         <div
           role="region"
-          aria-label={t("jobs")}
+          aria-label={title}
           tabIndex={0}
           className="overflow-x-auto rounded-xl border border-line bg-surface"
         >
@@ -79,7 +98,7 @@ function Status({ status }: { status: SystemStatus }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {status.recent_jobs.map((job) => (
+              {jobs.map((job) => (
                 <tr key={job.id} className="whitespace-nowrap">
                   <td className="px-4 py-3">
                     <bdi>{job.job}</bdi>
@@ -98,7 +117,7 @@ function Status({ status }: { status: SystemStatus }) {
           </table>
         </div>
       )}
-    </>
+    </section>
   );
 }
 

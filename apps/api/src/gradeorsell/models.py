@@ -13,7 +13,7 @@ from gradeorsell.modules.identity.models import (
     Workspace,
     WorkspaceMember,
 )
-from gradeorsell.modules.importing.models import ImportJob, ImportRow
+from gradeorsell.modules.importing.models import ImportJob, ImportRow, SaleImport
 from gradeorsell.modules.inspection.models import AssessedSide, CardImage, ConditionAssessment
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
 from gradeorsell.modules.notifications.models import Alert, AlertPreferences
@@ -48,6 +48,7 @@ __all__ = [
     "PriceProduct",
     "PriceSnapshot",
     "Sale",
+    "SaleImport",
     "Submission",
     "SubmissionItem",
     "User",

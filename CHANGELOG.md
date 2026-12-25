@@ -31,6 +31,8 @@
 - Advice to grade, hold or sell for each ungraded card, with reasons, and a ranked list.
 - Completed sales by printing and grade, with a median from three recent sales, which the
   grading simulator uses.
+- Import of completed sales from CSV and XLSX, with a file of your own cards to fill in, a
+  preview, safe repeats and undo. Asking prices are refused.
 - Grading simulator for each raw card: expected gain, chance of loss, break-even points,
   best and worst case, and what changes when a number is wrong.
 - Audit log, job history, health checks and a system status page.

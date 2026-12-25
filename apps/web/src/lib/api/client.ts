@@ -39,6 +39,8 @@ export type Observations = Pick<
 >;
 export type Preferences = components["schemas"]["Preferences"];
 export type PriceProduct = components["schemas"]["Product"];
+export type PastSaleImport = components["schemas"]["PastSaleImport"];
+export type SalesPreview = components["schemas"]["SalesPreview"];
 export type Sales = components["schemas"]["SalesOut"];
 export type SaleSummary = components["schemas"]["SaleSummary"];
 export type Scenario = components["schemas"]["Scenario"];

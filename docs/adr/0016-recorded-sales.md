@@ -30,4 +30,4 @@ Status: accepted, 2026-12-25
 
 - The same link is refused twice for one printing. Sales without a link can be recorded
   twice, and the user has to notice.
-- Import of sales from a file comes later.
+- Sales can also come from a file: see [ADR 0023](0023-sales-from-a-file.md).

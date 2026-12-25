@@ -3386,6 +3386,185 @@
         }
       }
     },
+    "/api/v1/sales/imports": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "List Sale Imports",
+        "operationId": "list_sale_imports_api_v1_sales_imports_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PastSaleImport"
+                  },
+                  "type": "array",
+                  "title": "Response List Sale Imports Api V1 Sales Imports Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Import Sales",
+        "description": "Record the new sales. `expected` is the number that the preview showed.",
+        "operationId": "import_sales_api_v1_sales_imports_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_sales_api_v1_sales_imports_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleImportOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/imports/template": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Get Template",
+        "description": "A spreadsheet with every printing in the collection, to fill in sales.",
+        "operationId": "get_template_api_v1_sales_imports_template_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/imports/preview": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Preview Sales",
+        "description": "Read a file with completed sales and say what recording it would do. Saves nothing.",
+        "operationId": "preview_sales_api_v1_sales_imports_preview_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_sales_api_v1_sales_imports_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesPreview"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/imports/{import_id}": {
+      "delete": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Undo Sale Import",
+        "description": "Remove the sales that this file added.",
+        "operationId": "undo_sale_import_api_v1_sales_imports__import_id__delete",
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/admin/system": {
       "get": {
         "tags": [
@@ -3969,6 +4148,52 @@
           "registration_open"
         ],
         "title": "AuthOptions"
+      },
+      "Body_import_sales_api_v1_sales_imports_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "expected": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected"
+          },
+          "are_all_sales": {
+            "type": "boolean",
+            "title": "Are All Sales",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "expected"
+        ],
+        "title": "Body_import_sales_api_v1_sales_imports_post"
+      },
+      "Body_preview_sales_api_v1_sales_imports_preview_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "are_all_sales": {
+            "type": "boolean",
+            "title": "Are All Sales",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_sales_api_v1_sales_imports_preview_post"
       },
       "Body_upload_file_api_v1_imports_post": {
         "properties": {
@@ -6845,6 +7070,41 @@
         ],
         "title": "PastDays"
       },
+      "PastSaleImport": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "filename",
+          "added",
+          "created_at",
+          "remaining"
+        ],
+        "title": "PastSaleImport"
+      },
       "PhotoFinding": {
         "properties": {
           "check": {
@@ -7739,6 +7999,36 @@
         ],
         "title": "Results"
       },
+      "SaleImportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "filename",
+          "added",
+          "created_at"
+        ],
+        "title": "SaleImportOut"
+      },
       "SaleOut": {
         "properties": {
           "id": {
@@ -7856,6 +8146,149 @@
           "url"
         ],
         "title": "SaleOut"
+      },
+      "SaleProblem": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "issues": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "unknown_card",
+                "unclear_card",
+                "not_a_sale",
+                "unknown_kind",
+                "sale_not_confirmed",
+                "no_date",
+                "bad_date",
+                "future_date",
+                "no_amount",
+                "bad_amount",
+                "unknown_currency",
+                "unknown_condition",
+                "unknown_grade",
+                "bad_link",
+                "too_long",
+                "link_conflict"
+              ]
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "issues",
+          "description"
+        ],
+        "title": "SaleProblem"
+      },
+      "SaleSample": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "set_name": {
+            "type": "string",
+            "title": "Set Name"
+          },
+          "artwork": {
+            "type": "string",
+            "title": "Artwork"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "is_sealed": {
+            "type": "boolean",
+            "title": "Is Sealed"
+          },
+          "sold_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Sold On"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "grading_company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grading Company"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "name",
+          "number",
+          "set_name",
+          "artwork",
+          "detail",
+          "is_sealed",
+          "sold_on",
+          "amount",
+          "currency",
+          "grading_company",
+          "grade"
+        ],
+        "title": "SaleSample"
       },
       "SaleSummary": {
         "properties": {
@@ -8001,6 +8434,55 @@
         ],
         "title": "SalesOut",
         "description": "Sales of exactly this printing."
+      },
+      "SalesPreview": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "present": {
+            "type": "integer",
+            "title": "Present"
+          },
+          "empty": {
+            "type": "integer",
+            "title": "Empty"
+          },
+          "problems": {
+            "type": "integer",
+            "title": "Problems"
+          },
+          "unconfirmed": {
+            "type": "integer",
+            "title": "Unconfirmed"
+          },
+          "problem_rows": {
+            "items": {
+              "$ref": "#/components/schemas/SaleProblem"
+            },
+            "type": "array",
+            "title": "Problem Rows"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/SaleSample"
+            },
+            "type": "array",
+            "title": "Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "present",
+          "empty",
+          "problems",
+          "unconfirmed",
+          "problem_rows",
+          "samples"
+        ],
+        "title": "SalesPreview"
       },
       "SampleRow": {
         "properties": {

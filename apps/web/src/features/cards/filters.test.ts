@@ -8,6 +8,7 @@ describe("card filters", () => {
       q: "luffy & zoro",
       state: "raw",
       sort: "price",
+      view: "grid",
       page: 3,
     } as const;
     expect(parseFilters(new URL(toAddress(filters), "http://x").searchParams)).toEqual(filters);
@@ -15,7 +16,7 @@ describe("card filters", () => {
   });
 
   it("ignore values that do not exist", () => {
-    const params = new URLSearchParams("language=xx&state=mint&sort=luck&page=-2");
+    const params = new URLSearchParams("language=xx&state=mint&sort=luck&view=map&page=-2");
     expect(parseFilters(params)).toEqual(noFilters);
   });
 

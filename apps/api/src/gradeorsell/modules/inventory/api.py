@@ -15,6 +15,7 @@ from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.importing.exporting import write_xlsx
+from gradeorsell.modules.inspection import photos
 from gradeorsell.modules.inventory import service
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.inventory.values import Condition, Grade, GradingCompany
@@ -91,13 +92,17 @@ class CopyInfo(BaseModel):
                 continue
             if self.currency is None:
                 raise ValueError("an amount needs a currency")
-        # One day of slack, because the user can be ahead of UTC.
-        if self.acquired_on and (self.acquired_on - utcnow().date()).days > 1:
-            raise ValueError("the purchase date is in the future")
+        _check_past(self.acquired_on)
         return self
 
     def details(self) -> service.CopyDetails:
         return service.CopyDetails(**{name: getattr(self, name) for name in CopyInfo.model_fields})
+
+
+def _check_past(acquired_on: date | None) -> None:
+    # One day of slack, because the user can be ahead of UTC.
+    if acquired_on and (acquired_on - utcnow().date()).days > 1:
+        raise ValueError("the purchase date is in the future")
 
 
 def _check_sealed(card: CardInfo, copy: CopyInfo) -> None:
@@ -145,6 +150,8 @@ class CardOut(BaseModel):
     copy_info: CopyInfo
     estimate: Estimate | None = None
     """Only for ungraded cards and sealed products that match a product with a price."""
+    photo_id: UUID | None = None
+    """The last photo of its front. Only in the list of cards."""
     created_at: datetime
     updated_at: datetime
 
@@ -199,25 +206,65 @@ class CardPage(BaseModel):
     total: int
 
 
-class CardQuery(BaseModel):
+class WhichCards(BaseModel):
     q: Annotated[str, _line(100)] = ""
     collection: UUID | None = None
     game: str | None = None
     language: Language | None = None
     state: service.State | None = None
     price: service.PriceState | None = None
+
+    def filter(self) -> service.CardFilter:
+        return service.CardFilter(
+            search=self.q,
+            collection_id=self.collection,
+            game=self.game,
+            language=self.language,
+            state=self.state,
+            price=self.price,
+        )
+
+
+class CardQuery(WhichCards):
     sort: service.SortKey = "added"
     descending: bool = True
     limit: Annotated[int, Field(ge=1, le=100)] = 50
     offset: Annotated[int, Field(ge=0)] = 0
 
 
-CardIds = Annotated[set[UUID], Field(min_length=1, max_length=500)]
+MOST_AT_ONCE = 500
+CardIds = Annotated[set[UUID], Field(min_length=1, max_length=MOST_AT_ONCE)]
 
 
 class MoveCards(BaseModel):
     ids: CardIds
     collection_id: UUID
+
+
+class SharedValues(BaseModel):
+    """What several copies can have in common. A field that is left out stays as it is.
+
+    Null and an empty text take the value away.
+    """
+
+    condition: Condition | None = None
+    acquired_on: date | None = None
+    price: Amount | None = None
+    expenses: Amount | None = None
+    currency: Currency | None = None
+    source: Annotated[str, _line(160)] = ""
+
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("nothing to change")
+        _check_past(self.acquired_on)
+        return self
+
+
+class ChangeCards(BaseModel):
+    ids: CardIds
+    change: SharedValues
 
 
 class RemoveCards(BaseModel):
@@ -229,20 +276,23 @@ def list_cards(query: Annotated[CardQuery, Query()], actor: CurrentActor, db: Db
     cards, total = service.search(
         db,
         actor,
-        service.CardFilter(
-            search=query.q,
-            collection_id=query.collection,
-            game=query.game,
-            language=query.language,
-            state=query.state,
-            price=query.price,
-        ),
+        query.filter(),
         sort=query.sort,
         descending=query.descending,
         limit=query.limit,
         offset=query.offset,
     )
-    return CardPage.model_construct(items=with_estimates(db, actor, cards), total=total)
+    items = with_estimates(db, actor, cards)
+    fronts = photos.newest_fronts(db, actor, [card.id for card in cards])
+    for item in items:
+        item.photo_id = fronts.get(item.id)
+    return CardPage.model_construct(items=items, total=total)
+
+
+@router.get("/ids")
+def list_ids(query: Annotated[WhichCards, Query()], actor: CurrentActor, db: Db) -> list[UUID]:
+    """Of the cards that fit, as many as can be changed at once."""
+    return list(service.ids_of(db, actor, query.filter(), MOST_AT_ONCE))
 
 
 @router.get("/export", response_class=Response)
@@ -288,6 +338,12 @@ def add_cards(body: NewCard, actor: CurrentActor, db: Db) -> list[UUID]:
 @router.post("/move", status_code=status.HTTP_204_NO_CONTENT)
 def move_cards(body: MoveCards, actor: CurrentActor, db: Db) -> None:
     service.move(db, actor, body.ids, body.collection_id)
+
+
+@router.post("/change", status_code=status.HTTP_204_NO_CONTENT)
+def change_cards(body: ChangeCards, actor: CurrentActor, db: Db) -> None:
+    """All of them, or none."""
+    service.change_many(db, actor, body.ids, body.change.model_dump(exclude_unset=True))
 
 
 @router.post("/remove", status_code=status.HTTP_204_NO_CONTENT)

@@ -22,6 +22,7 @@ from gradeorsell.modules.grading.service import NotGradableError
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.api import CardOut, CardQuery, get_card, list_cards
+from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.notifications.api import AlertQuery, list_alerts
 from gradeorsell.modules.pricing.api import (
     get_movers,
@@ -198,11 +199,11 @@ def _opportunity(found: OpportunityOut) -> dict[str, Any]:
 
 
 def _overview(session: Session, actor: Actor, _: Nothing) -> Any:
-    return _dump(get_portfolio(actor, session))
+    return _dump(get_portfolio(actor, session, CardFilter()))
 
 
 def _value_over_time(session: Session, actor: Actor, wanted: Period) -> Any:
-    found = get_value_over_time(actor, session, wanted.days)
+    found = get_value_over_time(actor, session, CardFilter(), wanted.days)
     first, last = (found.points[0], found.points[-1]) if found.points else (None, None)
     return _dump(found, "points") | {
         "start": _dump(first) if first else None,
@@ -218,7 +219,7 @@ def _signed(amount: Result) -> str:
 
 
 def _price_changes(session: Session, actor: Actor, wanted: Period) -> Any:
-    return _dump(get_movers(actor, session, wanted.days))
+    return _dump(get_movers(actor, session, CardFilter(), wanted.days))
 
 
 def _find_cards(session: Session, actor: Actor, wanted: FindCards) -> Any:

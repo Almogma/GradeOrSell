@@ -16,6 +16,9 @@ const orders = {
   price: true,
   acquired: true,
 } as const satisfies Record<NonNullable<Query["sort"]>, boolean>;
+/** Rows with details, or pictures. */
+export const views = ["list", "grid"] as const;
+export type View = (typeof views)[number];
 export type Sort = keyof typeof orders;
 export const sorts = Object.keys(orders) as Sort[];
 
@@ -28,6 +31,7 @@ export type CardFilters = {
   state: (typeof states)[number] | "";
   price: (typeof priceStates)[number] | "";
   sort: Sort;
+  view: View;
   page: number;
 };
 
@@ -39,6 +43,7 @@ export const noFilters: CardFilters = {
   state: "",
   price: "",
   sort: "added",
+  view: "list",
   page: 1,
 };
 
@@ -56,6 +61,7 @@ export function parseFilters(params: Pick<URLSearchParams, "get">): CardFilters 
     state: oneOf(states, params.get("state")) ?? "",
     price: oneOf(priceStates, params.get("price")) ?? "",
     sort: oneOf(sorts, params.get("sort")) ?? "added",
+    view: oneOf(views, params.get("view")) ?? "list",
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
 }
@@ -70,7 +76,8 @@ export function toAddress(filters: CardFilters): string {
   return text ? `/cards?${text}` : "/cards";
 }
 
-export function toQuery({ q, collection, game, language, state, price, sort }: CardFilters): Query {
+/** Which cards are shown, without their order. */
+export function toConditions({ q, collection, game, language, state, price }: CardFilters) {
   return {
     q,
     collection: collection || undefined,
@@ -78,9 +85,12 @@ export function toQuery({ q, collection, game, language, state, price, sort }: C
     language: language || undefined,
     state: state || undefined,
     price: price || undefined,
-    sort,
-    descending: orders[sort],
   };
+}
+
+export function toQuery(filters: CardFilters): Query {
+  const { sort } = filters;
+  return { ...toConditions(filters), sort, descending: orders[sort] };
 }
 
 export function isFiltered(filters: CardFilters): boolean {

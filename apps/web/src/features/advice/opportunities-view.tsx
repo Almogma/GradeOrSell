@@ -14,6 +14,7 @@ import { Pager } from "@/components/ui/pager";
 import { printing, setLabel, useMoney } from "@/features/cards/describe";
 import { collectionList, gameList } from "@/features/cards/queries";
 import { useSignedMoney } from "@/features/grading/result";
+import { queryOf, SavedFilters } from "@/features/saved-filters/saved-filters";
 import type { Opportunity } from "@/lib/api/client";
 import { compareAddress, MOST_COMPARED } from "./comparison";
 import { CostsForm } from "./costs-form";
@@ -78,6 +79,11 @@ export function OpportunitiesView() {
               <Button onClick={() => setEditing(true)}>{t("enterCosts")}</Button>
             </div>
           )}
+          <SavedFilters
+            list="opportunities"
+            current={queryOf(toAddress({ ...filters, page: 1 }))}
+            onOpen={(query) => show(parseFilters(new URLSearchParams(query)))}
+          />
           <Filters
             key={limits.map((name) => filters[name]).join("/")}
             filters={filters}

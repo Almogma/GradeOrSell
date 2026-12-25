@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Annotated, Literal, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, BeforeValidator, ConfigDict
 from sqlalchemy.orm import Session
 
@@ -234,12 +234,23 @@ class Portfolio(BaseModel):
     gain: Gain | None
 
 
+def _part(
+    collection: UUID | None = None,
+    game: str | None = None,
+    language: str | None = None,
+    state: inventory.State | None = None,
+) -> inventory.CardFilter:
+    """Which cards to look at. All of them without any of these."""
+    return inventory.CardFilter(collection_id=collection, game=game, language=language, state=state)
+
+
+Part = Annotated[inventory.CardFilter, Depends(_part)]
+
+
 @portfolio_router.get("")
-def get_portfolio(
-    actor: CurrentActor, db: Db, collection: Annotated[UUID | None, Query()] = None
-) -> Portfolio:
+def get_portfolio(actor: CurrentActor, db: Db, part: Part) -> Portfolio:
     currency = actor.user.preferences.currency
-    result = portfolio.summarize(db, actor, collection, currency)
+    result = portfolio.summarize(db, actor, part, currency)
     sources = [PROVIDERS[key]().name for key in service.current_sources()]
 
     def slices(items: list[portfolio.Slice]) -> list[Slice]:
@@ -294,8 +305,8 @@ class ValueOverTime(BaseModel):
 
 
 @portfolio_router.get("/history")
-def get_value_over_time(actor: CurrentActor, db: Db, days: Days = 90) -> ValueOverTime:
-    found = trends.value_over_time(db, actor, days, actor.user.preferences.currency, utcnow())
+def get_value_over_time(actor: CurrentActor, db: Db, part: Part, days: Days = 90) -> ValueOverTime:
+    found = trends.value_over_time(db, actor, part, days, actor.user.preferences.currency, utcnow())
     return ValueOverTime.model_validate(found, from_attributes=True)
 
 
@@ -317,9 +328,9 @@ class MoversOut(BaseModel):
 
 
 @portfolio_router.get("/movers")
-def get_movers(actor: CurrentActor, db: Db, days: Days = 30) -> MoversOut:
+def get_movers(actor: CurrentActor, db: Db, part: Part, days: Days = 30) -> MoversOut:
     """The largest price changes of cards that are owned today."""
-    found = trends.movers(db, actor, days, actor.user.preferences.currency, utcnow())
+    found = trends.movers(db, actor, part, days, actor.user.preferences.currency, utcnow())
     ids = [item.card_id for item in (*found.up, *found.down)]
     cards = {card.id: card.variant.definition for card in inventory.get_many(db, actor, ids)}
 

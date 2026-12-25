@@ -17,6 +17,7 @@ from gradeorsell.core.config import get_settings
 from gradeorsell.core.storage import FileStorage, get_storage
 from gradeorsell.modules.inspection import service
 from gradeorsell.modules.inspection.images import UnusablePhotoError, clean_photo
+from test_cards import add, make_collection
 
 
 def photo(width: int = 630, height: int = 880, *, format: str = "JPEG", **options: Any) -> bytes:
@@ -307,3 +308,13 @@ def test_storage_stays_inside_its_directory(tmp_path: Path) -> None:
     for key in ("../outside.jpg", "/etc/passwd", ""):
         with pytest.raises(ValueError, match="leaves the storage"):
             storage.put(key, b"x")
+
+
+def test_the_list_shows_the_last_front(register: Register) -> None:
+    ada = register("ada@example.com")
+    [with_photo, without] = add(ada, make_collection(ada), quantity=2).json()
+    upload(ada, with_photo)
+    last = upload(ada, with_photo).json()["id"]
+    upload(ada, with_photo, "back")
+    shown = {item["id"]: item["photo_id"] for item in ada.get("/api/v1/cards").json()["items"]}
+    assert shown == {with_photo: last, without: None}

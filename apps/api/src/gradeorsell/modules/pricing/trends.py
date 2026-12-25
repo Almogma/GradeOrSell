@@ -9,9 +9,11 @@ from uuid import UUID
 from sqlalchemy import ARRAY, DateTime, Integer, Uuid, bindparam, func, select, text
 from sqlalchemy.orm import Session
 
+from gradeorsell.modules.catalog.models import CardDefinition, CardVariant
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import OwnedCard
+from gradeorsell.modules.inventory.service import CardFilter, conditions_of
 from gradeorsell.modules.pricing.history import recent_changes
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 from gradeorsell.modules.pricing.service import is_match_of_copy
@@ -62,15 +64,18 @@ class _Held:
     copies: int
 
 
-def _held(session: Session, actor: Actor) -> list[_Held]:
+def _held(session: Session, actor: Actor, wanted: CardFilter) -> list[_Held]:
     """Every product with a price that belongs to an ungraded copy."""
     # PostgreSQL has no min() for UUIDs, and the first copy is as good as any.
     first = func.array_agg(OwnedCard.id).label("cards")
     counted = (
         select(PriceMatch.product_id.label("product_id"), first, func.count().label("copies"))
         .select_from(OwnedCard)
+        .join(OwnedCard.variant)
+        .join(CardVariant.definition)
+        .join(CardDefinition.card_set)
         .join(PriceMatch, is_match_of_copy())
-        .where(OwnedCard.workspace_id == actor.workspace_id, OwnedCard.grading_company.is_(None))
+        .where(*conditions_of(actor, wanted), OwnedCard.grading_company.is_(None))
         .group_by(PriceMatch.product_id)
         .subquery()
     )
@@ -111,13 +116,13 @@ _VALUES = text(
 
 
 def value_over_time(
-    session: Session, actor: Actor, days: int, currency: str, now: datetime
+    session: Session, actor: Actor, wanted: CardFilter, days: int, currency: str, now: datetime
 ) -> Trend:
     """What today's cards were worth before, all at today's exchange rate.
 
     So the line shows what the market did, not purchases, sales or a moving currency.
     """
-    held = _held(session, actor)
+    held = _held(session, actor, wanted)
     priced = sum(item.copies for item in held)
     source = next((item.product.currency for item in held if item.product.currency), currency)
     rates = currencies.latest(session)
@@ -144,9 +149,11 @@ def value_over_time(
     )
 
 
-def movers(session: Session, actor: Actor, days: int, currency: str, now: datetime) -> Movers:
+def movers(
+    session: Session, actor: Actor, wanted: CardFilter, days: int, currency: str, now: datetime
+) -> Movers:
     """The largest changes of the price of one copy, in money. Percentages favor cheap cards."""
-    held = _held(session, actor)
+    held = _held(session, actor, wanted)
     changes = recent_changes(session, [item.product for item in held], [days], now)
     source = next((item.product.currency for item in held if item.product.currency), currency)
     rates = currencies.latest(session)

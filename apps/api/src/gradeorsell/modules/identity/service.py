@@ -257,6 +257,13 @@ def change_password(session: Session, actor: Actor, *, current: str, new: str) -
     audit.record(session, "user.password_changed", actor_user_id=actor.user.id)
 
 
+def set_password(session: Session, user: User, new: str) -> None:
+    """For whoever proved in another way that the account is theirs. Ends all sessions."""
+    user.password_hash = hash_password(new)
+    session.execute(delete(UserSession).where(UserSession.user_id == user.id))
+    audit.record(session, "user.password_reset", subject_type="user", subject_id=user.id)
+
+
 def user_with_email(session: Session, email: str) -> User:
     user = _find_by_email(session, email)
     if user is None:
@@ -265,11 +272,8 @@ def user_with_email(session: Session, email: str) -> User:
 
 
 def reset_password(session: Session, *, email: str, new: str) -> None:
-    """For administrators at the command line. Ends all of the user's sessions."""
-    user = user_with_email(session, email)
-    user.password_hash = hash_password(new)
-    session.execute(delete(UserSession).where(UserSession.user_id == user.id))
-    audit.record(session, "user.password_reset", subject_type="user", subject_id=user.id)
+    """For administrators at the command line."""
+    set_password(session, user_with_email(session, email), new)
 
 
 def purge_expired_sessions(session: Session, settings: Settings) -> int:

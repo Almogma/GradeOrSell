@@ -44,3 +44,8 @@ class ServiceUnavailableError(AppError):
     status = 503
     code = "service_unavailable"
     message = "A required service is not reachable."
+
+
+class LinkExpiredError(AppError):
+    code = "link_expired"
+    message = "This link was used already or is too old. Ask for a new one."

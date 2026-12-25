@@ -90,6 +90,26 @@ certification numbers, purchase sources and tracking numbers are not sent. The d
 needs 30 days of data retention at Anthropic. See
 [ADR 0024](adr/0024-assistant-over-real-records.md).
 
+## Alerts outside the application
+
+Notifications on phones and computers work without any setting, over HTTPS. Users turn them on
+in Settings. On an iPhone, the application must first be added to the home screen.
+
+**Telegram.** Open @BotFather in Telegram, send `/newbot` and choose a name. Put the token it
+gives into `.env` as `GOS_TELEGRAM_BOT_TOKEN`. Whoever has the token controls the bot. One bot
+belongs to one server.
+
+**Email.** Any mail provider works that gives a server name, a user name and a password for
+SMTP. Many personal accounts want an "app password" for this. Set `GOS_SMTP_HOST`,
+`GOS_SMTP_USER`, `GOS_SMTP_PASSWORD` and `GOS_EMAIL_FROM`. On port 465 also set
+`GOS_SMTP_PORT=465` and `GOS_SMTP_SECURITY=tls`. This also turns on "Forgot your password?".
+
+After a change in `.env`, start the application again (`gos up -d`). Then use "Send a test" in
+Settings.
+
+What leaves the server: the names of the cards in an alert, their prices and a link. Telegram
+and the mail provider can read that. Push services cannot.
+
 ## Updating
 
 ```sh

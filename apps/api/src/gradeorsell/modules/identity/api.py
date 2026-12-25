@@ -2,15 +2,17 @@ from typing import Annotated, Literal, Self
 from uuid import UUID
 from zoneinfo import available_timezones
 
-from fastapi import APIRouter, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, SecretStr, StringConstraints
 
 from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient, SessionToken, client_ip
 from gradeorsell.core.config import Settings
+from gradeorsell.core.errors import NotFoundError
 from gradeorsell.core.money import Currency
+from gradeorsell.core.queue import Enqueue, get_queue
 from gradeorsell.core.rate_limit import Limit, enforce
 from gradeorsell.modules.audit import service as audit
-from gradeorsell.modules.identity import service, two_factor
+from gradeorsell.modules.identity import password_links, service, two_factor
 from gradeorsell.modules.identity.models import User
 from gradeorsell.modules.identity.two_factor_api import CODES_PER_USER, Code
 
@@ -21,6 +23,8 @@ router = APIRouter(tags=["identity"])
 LOGIN_PER_IP = Limit("login-ip", 50, 900)
 LOGIN_PER_IP_AND_EMAIL = Limit("login-ip-email", 10, 900)
 LOGIN_PER_EMAIL = Limit("login-email", 100, 900)
+FORGOT_PER_IP = Limit("forgot-ip", 20, 3600)
+FORGOT_PER_EMAIL = Limit("forgot-email", 3, 3600)
 PASSWORD_PER_USER = Limit("password-user", 10, 900)
 
 _TIME_ZONES = available_timezones()
@@ -33,6 +37,7 @@ def _known_time_zone(value: str) -> str:
 
 
 NewPassword = Annotated[SecretStr, Field(min_length=12, max_length=128)]
+LinkToken = Annotated[SecretStr, Field(min_length=1, max_length=100)]
 OldPassword = Annotated[SecretStr, Field(min_length=1, max_length=128)]
 
 
@@ -86,6 +91,17 @@ class PasswordChange(BaseModel):
 
 class AuthOptions(BaseModel):
     registration_open: bool
+    password_links: bool
+    """Whether a forgotten password can be replaced through a link by email."""
+
+
+class ForgottenPassword(BaseModel):
+    email: EmailStr
+
+
+class PasswordFromLink(BaseModel):
+    token: LinkToken
+    new_password: NewPassword
 
 
 def _set_cookie(response: Response, settings: Settings, token: str) -> None:
@@ -102,7 +118,10 @@ def _set_cookie(response: Response, settings: Settings, token: str) -> None:
 
 @router.get("/auth/options")
 def auth_options(db: Db, settings: Config) -> AuthOptions:
-    return AuthOptions(registration_open=service.registration_is_open(db, settings))
+    return AuthOptions(
+        registration_open=service.registration_is_open(db, settings),
+        password_links=settings.has_email,
+    )
 
 
 @router.post("/auth/register", status_code=status.HTTP_201_CREATED)
@@ -146,6 +165,33 @@ def log_in(
     two_factor.check_sign_in(db, settings, user, code)
     _set_cookie(response, settings, service.start_session(db, settings, user))
     return CurrentUser.of(user)
+
+
+@router.post("/auth/password/forgot", status_code=status.HTTP_202_ACCEPTED)
+def forgot_password(
+    body: ForgottenPassword,
+    request: Request,
+    settings: Config,
+    redis: RedisClient,
+    enqueue: Annotated[Enqueue, Depends(get_queue)],
+) -> None:
+    """The answer is the same whether or not there is such an account."""
+    if not settings.has_email:
+        raise NotFoundError
+    enforce(redis, FORGOT_PER_IP, client_ip(request))
+    enforce(redis, FORGOT_PER_EMAIL, body.email.lower())
+    enqueue(password_links.SEND_TASK, body.email)
+
+
+@router.post("/auth/password/reset", status_code=status.HTTP_204_NO_CONTENT)
+def reset_password(
+    body: PasswordFromLink, request: Request, db: Db, settings: Config, redis: RedisClient
+) -> None:
+    """Ends every session. Signing in asks for the second step as usual."""
+    enforce(redis, LOGIN_PER_IP, client_ip(request))
+    password_links.use(
+        db, redis, body.token.get_secret_value(), body.new_password.get_secret_value()
+    )
 
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)

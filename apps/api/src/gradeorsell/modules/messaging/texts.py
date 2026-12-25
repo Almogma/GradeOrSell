@@ -1,0 +1,156 @@
+"""What messages outside the application say, in the language of the user.
+
+The web application has its own texts. These are here because no browser is involved.
+"""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Literal
+
+from gradeorsell.core.money import Currency
+from gradeorsell.modules.messaging.channels import Message
+from gradeorsell.modules.notifications.values import AdviceChange, PriceMove, SilentSource
+from gradeorsell.modules.recommendations.rules import Category
+
+MOST_LINES = 10
+
+Locale = Literal["en", "he"]
+News = PriceMove | AdviceChange | SilentSource
+
+
+@dataclass(frozen=True)
+class _Texts:
+    one_alert: str
+    alerts: str
+    more: str
+    price_up: str
+    price_down: str
+    advice: str
+    source: str
+    test_title: str
+    test_body: str
+    password_title: str
+    password_body: str
+    email_title: str
+    email_body: str
+    categories: Mapping[Category, str]
+
+
+_TEXTS: dict[Locale, _Texts] = {
+    "en": _Texts(
+        one_alert="GradeOrSell: 1 new alert",
+        alerts="GradeOrSell: {count} new alerts",
+        more="And {count} more.",
+        price_up="{card}: raw price up {change}, from {before} to {now}.",
+        price_down="{card}: raw price down {change}, from {before} to {now}.",
+        advice="{card}: the advice changed from “{before}” to “{now}”.",
+        source="{name} has sent no prices since {date}. Values can be out of date.",
+        test_title="GradeOrSell: it works",
+        test_body="Alerts about your cards will arrive here.",
+        password_title="GradeOrSell: choose a new password",  # noqa: S106
+        password_body=(  # noqa: S106
+            "Someone asked for a new password for your account. If it was you, follow this link "
+            "within an hour. If not, ignore this message: nothing changes."
+        ),
+        email_title="GradeOrSell: confirm your email",
+        email_body="Follow this link within a day to get alerts about your cards by email.",
+        categories={
+            "strong_grade": "Strong candidate to grade",
+            "grade": "Worth grading",
+            "conditional_grade": "Grade only if it is clean",
+            "inspect": "Inspect the card",
+            "monitor": "Watch the price",
+            "hold": "Hold",
+            "sell_raw": "Sell raw",
+            "insufficient_data": "Not enough data",
+        },
+    ),
+    "he": _Texts(
+        one_alert="GradeOrSell: התראה חדשה",
+        alerts="GradeOrSell: {count} התראות חדשות",
+        more="ועוד {count}.",
+        price_up="{card}: מחיר ה־RAW עלה ב־{change}, מ־{before} ל־{now}.",
+        price_down="{card}: מחיר ה־RAW ירד ב־{change}, מ־{before} ל־{now}.",
+        advice='{card}: ההמלצה השתנתה מ"{before}" ל"{now}".',
+        source="לא הגיעו מחירים מ־{name} מאז {date}. ייתכן שהשווי לא מעודכן.",
+        test_title="GradeOrSell: זה עובד",
+        test_body="ההתראות על הקלפים שלך יגיעו לכאן.",
+        password_title="GradeOrSell: בחירת סיסמה חדשה",  # noqa: S106
+        password_body=(  # noqa: S106
+            "התבקשה סיסמה חדשה לחשבון שלך. אם הבקשה שלך, יש לפתוח את הקישור בתוך שעה. "
+            "אם לא, אפשר להתעלם מההודעה: שום דבר לא משתנה."
+        ),
+        email_title="GradeOrSell: אישור כתובת האימייל",
+        email_body="כדי לקבל באימייל התראות על הקלפים שלך, יש לפתוח את הקישור בתוך יממה.",
+        categories={
+            "strong_grade": "מועמד חזק לדירוג",
+            "grade": "כדאי לדרג",
+            "conditional_grade": "לדרג רק אם הקלף נקי",
+            "inspect": "לבדוק את הקלף",
+            "monitor": "לעקוב אחרי המחיר",
+            "hold": "להחזיק",
+            "sell_raw": "למכור RAW",
+            "insufficient_data": "אין מספיק נתונים",
+        },
+    ),
+}
+
+
+def alerts(locale: str, news: Sequence[tuple[str, News]], total: int, url: str) -> Message:
+    """Each item has the name of its card. The total can be more than what is listed."""
+    texts = _of(locale)
+    title = texts.one_alert if total == 1 else texts.alerts.format(count=total)
+    lines = [_line(texts, card, item) for card, item in news]
+    if total > len(news):
+        lines.append(texts.more.format(count=total - len(news)))
+    return Message(title, "\n".join(lines), url)
+
+
+def test(locale: str, url: str) -> Message:
+    texts = _of(locale)
+    return Message(texts.test_title, texts.test_body, url)
+
+
+def new_password(locale: str, url: str) -> Message:
+    texts = _of(locale)
+    return Message(texts.password_title, texts.password_body, url)
+
+
+def confirm_email(locale: str, url: str) -> Message:
+    texts = _of(locale)
+    return Message(texts.email_title, texts.email_body, url)
+
+
+def _of(locale: str) -> _Texts:
+    return _TEXTS["he" if locale == "he" else "en"]
+
+
+def _line(texts: _Texts, card: str, item: News) -> str:
+    match item:
+        case PriceMove():
+            text = texts.price_up if item.fraction > 0 else texts.price_down
+            return text.format(
+                card=_ltr(card),
+                change=_ltr(f"{abs(item.fraction):.0%}"),
+                before=_money(item.before, item.currency),
+                now=_money(item.amount, item.currency),
+            )
+        case AdviceChange():
+            names = texts.categories
+            return texts.advice.format(
+                card=_ltr(card), before=names[item.before], now=names[item.now]
+            )
+        case SilentSource():
+            return texts.source.format(
+                name=_ltr(item.provider.upper()), date=_ltr(item.last_seen.date().isoformat())
+            )
+
+
+def _money(amount: Decimal, currency: Currency) -> str:
+    return _ltr(f"{amount:,.2f} {currency}")
+
+
+def _ltr(text: str) -> str:
+    """Keeps its order inside a sentence that runs from right to left."""
+    return f"\N{LEFT-TO-RIGHT ISOLATE}{text}\N{POP DIRECTIONAL ISOLATE}"

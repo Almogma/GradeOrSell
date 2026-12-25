@@ -18,9 +18,12 @@ from gradeorsell.core.storage import get_storage
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
 from gradeorsell.modules.assistant import service as assistant
 from gradeorsell.modules.currencies import sync as currencies
+from gradeorsell.modules.identity import password_links
 from gradeorsell.modules.identity.service import purge_expired_sessions, workspace_ids
 from gradeorsell.modules.inspection.service import remove_unclaimed_files
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
+from gradeorsell.modules.messaging import service as messaging
+from gradeorsell.modules.messaging.channels import ChannelError
 from gradeorsell.modules.notifications.service import check
 from gradeorsell.modules.pricing.history import fill, has_products
 from gradeorsell.modules.pricing.service import SYNC_JOB
@@ -29,6 +32,14 @@ from gradeorsell.modules.system import service as system
 from gradeorsell.modules.system.jobs import run_once
 
 PAST_DAYS_PER_RUN = 5
+
+# Somebody is waiting for these, so a mail server gets a few chances within minutes.
+_SEND_AGAIN: dict[str, Any] = {
+    "autoretry_for": (ChannelError,),
+    "retry_backoff": 10,
+    "retry_backoff_max": 120,
+    "max_retries": 4,
+}
 
 app = Celery("gradeorsell", broker=get_settings().redis_url.get_secret_value())
 app.conf.update(
@@ -180,6 +191,18 @@ def check_alerts() -> None:
 @app.task(name="notifications.check_workspace")
 def check_workspace_alerts(workspace_id: str) -> None:
     check(UUID(workspace_id))
+    # Also when nothing is new: an earlier message may have failed.
+    messaging.send_alerts(UUID(workspace_id), get_settings())
+
+
+@app.task(name=messaging.CONFIRM_EMAIL_TASK, **_SEND_AGAIN)
+def send_email_confirmation(workspace_id: str, user_id: str) -> None:
+    messaging.send_email_link(get_settings(), get_redis(), UUID(workspace_id), UUID(user_id))
+
+
+@app.task(name=password_links.SEND_TASK, **_SEND_AGAIN)
+def send_password_link(email: str) -> None:
+    password_links.send(get_settings(), get_redis(), email)
 
 
 @app.task(

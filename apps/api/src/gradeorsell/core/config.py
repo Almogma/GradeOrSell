@@ -28,6 +28,15 @@ class RegistrationMode(StrEnum):
     """Accounts are created from the command line only."""
 
 
+class SmtpSecurity(StrEnum):
+    starttls = "starttls"
+    """Encryption starts after the greeting. Usual on port 587."""
+    tls = "tls"
+    """Encrypted from the start. Usual on port 465."""
+    none = "none"
+    """For a mail server on the same machine only."""
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="GOS_", extra="ignore")
 
@@ -59,6 +68,16 @@ class Settings(BaseSettings):
     assistant_model: str = "claude-opus-5-6"
     assistant_questions_per_day: int = Field(default=50, ge=1)
     """For each user. Every question costs money."""
+    smtp_host: str = ""
+    """The mail server. With it and `email_from`, alerts and password links go out by email."""
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_security: SmtpSecurity = SmtpSecurity.starttls
+    email_from: str = ""
+    """Such as `GradeOrSell <cards@example.com>`."""
+    telegram_bot_token: SecretStr = SecretStr("")
+    """Lets users get alerts from a Telegram bot. BotFather gives one for free."""
     log_level: str = "INFO"
     log_json: bool = True
     otlp_endpoint: str | None = None
@@ -77,6 +96,14 @@ class Settings(BaseSettings):
         return bool(self.assistant_api_key.get_secret_value())
 
     @property
+    def has_email(self) -> bool:
+        return bool(self.smtp_host and self.email_from)
+
+    @property
+    def has_telegram(self) -> bool:
+        return bool(self.telegram_bot_token.get_secret_value())
+
+    @property
     def session_cookie_name(self) -> str:
         # Browsers accept a __Host- cookie only when it is Secure, has no Domain and
         # covers the whole site, so a subdomain cannot plant one.
@@ -86,6 +113,8 @@ class Settings(BaseSettings):
     def refuse_unsafe_deployment(self) -> Self:
         if self.public_origin.endswith("/"):
             raise ValueError("GOS_PUBLIC_ORIGIN must not end with a slash")
+        if bool(self.smtp_host) != bool(self.email_from):
+            raise ValueError("GOS_SMTP_HOST and GOS_EMAIL_FROM belong together")
         if self.is_deployed:
             if not self.public_origin.startswith("https://"):
                 raise ValueError("GOS_PUBLIC_ORIGIN must use https outside development")

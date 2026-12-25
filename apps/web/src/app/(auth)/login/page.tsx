@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { registrationOpen } from "@/lib/api/server";
+import { authOptions } from "@/lib/api/server";
 import { AuthForm } from "../auth-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -9,16 +9,23 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LoginPage() {
-  const t = await getTranslations("auth");
+  const [t, options] = await Promise.all([getTranslations(), authOptions()]);
   return (
     <>
-      <h1 className="label-type mb-8 text-3xl">{t("signIn")}</h1>
+      <h1 className="label-type mb-8 text-3xl">{t("auth.signIn")}</h1>
       <AuthForm mode="login" />
-      {(await registrationOpen()) && (
+      {options.password_links && (
+        <p className="mt-5 text-sm">
+          <Link href="/forgot-password" className="text-action underline underline-offset-4">
+            {t("links.forgot")}
+          </Link>
+        </p>
+      )}
+      {options.registration_open && (
         <p className="mt-8 text-sm text-muted">
-          {t("noAccount")}{" "}
+          {t("auth.noAccount")}{" "}
           <Link href="/register" className="font-semibold text-action underline underline-offset-4">
-            {t("createAccount")}
+            {t("auth.createAccount")}
           </Link>
         </p>
       )}

@@ -13,6 +13,7 @@ from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from sentry_sdk.types import Breadcrumb, BreadcrumbHint
 from structlog.typing import Processor
 
 from gradeorsell.core.config import Settings
@@ -55,11 +56,17 @@ def configure_logging(settings: Settings) -> None:
     )
 
 
+def _without_requests(crumb: Breadcrumb, _: BreadcrumbHint) -> Breadcrumb | None:
+    """The address of a request can contain a key, such as that of the Telegram bot."""
+    return None if crumb.get("type") == "http" else crumb
+
+
 def configure_telemetry(settings: Settings, service: str, app: FastAPI | None = None) -> None:
     if settings.sentry_dsn:
         sentry_sdk.init(
             dsn=settings.sentry_dsn.get_secret_value(),
             environment=settings.environment,
+            before_breadcrumb=_without_requests,
             # Version 3 collects almost everything unless told otherwise.
             data_collection={
                 "user_info": False,

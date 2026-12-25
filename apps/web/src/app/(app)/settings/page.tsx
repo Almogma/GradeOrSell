@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { MessagesSettings } from "@/features/messages/messages-settings";
 import { OwnData } from "@/features/own-data/own-data";
 import { TwoFactor } from "@/features/two-factor/two-factor";
 import { requireUser } from "@/lib/api/server";
@@ -22,6 +23,12 @@ export default async function SettingsPage() {
           preferences={user.preferences}
           timeZones={Intl.supportedValuesOf("timeZone")}
         />
+      </section>
+      <section aria-labelledby="messages" className="border-t border-line py-8">
+        <h2 id="messages" className="label-type mb-6 text-xl">
+          {t("messages")}
+        </h2>
+        <MessagesSettings email={user.email} />
       </section>
       <section aria-labelledby="security" className="border-t border-line py-8">
         <h2 id="security" className="label-type mb-6 text-xl">

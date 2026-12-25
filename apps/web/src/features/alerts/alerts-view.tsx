@@ -47,7 +47,15 @@ export function AlertsView() {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl min-w-0">
           <h1 className="label-type text-3xl">{t("alerts.title")}</h1>
-          <p className="mt-2 text-muted">{t("alerts.intro")}</p>
+          <p className="mt-2 text-muted">
+            {t("alerts.intro")}{" "}
+            <Link
+              href="/settings#messages"
+              className="font-semibold text-action underline underline-offset-4"
+            >
+              {t("alerts.outside")}
+            </Link>
+          </p>
         </div>
         <div className="flex flex-wrap gap-3">
           {Boolean(unread.data?.count) && (

@@ -78,6 +78,9 @@ While developing, browse it at `/api/docs`.
 | `GET /cards/{id}/advice/history` | How the advice for a card changed |
 | `GET /alerts`, `GET /alerts/unread`, `POST /alerts/read` | What changed in the market |
 | `GET, PUT /alerts/settings` | What to alert about |
+| `GET /messages`, `DELETE /messages/{id}`, `POST /messages/{id}/test` | Where alerts go outside the application |
+| `POST /messages/browsers`, `/messages/telegram`, `/messages/email` | Add a browser, or start with Telegram or email |
+| `POST /auth/password/forgot`, `/auth/password/reset` | A new password through a link by email |
 | `GET /assistant`, `POST /assistant/questions` | Whether the assistant is on, and earlier conversations; ask something. The answer comes later |
 | `GET, DELETE /assistant/conversations/{id}` | Questions with their answers, and which records they came from |
 | `GET /admin/integrations` | State of each data source, and what has a price. Administrators only |

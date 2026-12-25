@@ -126,15 +126,20 @@ def test_a_missing_backup_is_visible(
     finished = utcnow() - timedelta(hours=hours)
     with owner_engine.begin() as connection:
         connection.execute(text("UPDATE users SET role = 'admin'"))
-        connection.execute(
-            text(
-                "INSERT INTO job_runs "
-                "(id, job, idempotency_key, status, attempts, started_at, finished_at) "
-                "VALUES (:id, 'system.backup', 'system.backup:x', :status, 1, :at, :at)"
-            ),
-            {"id": uuid7(), "status": status, "at": finished},
-        )
+    assert browser.get("/api/v1/admin/system").json()["offsite"] is None
+    with owner_engine.begin() as connection:
+        for job in ("system.backup", "system.offsite_backup"):
+            connection.execute(
+                text(
+                    "INSERT INTO job_runs "
+                    "(id, job, idempotency_key, status, attempts, started_at, finished_at) "
+                    "VALUES (:id, :job, :key, :status, 1, :at, :at)"
+                ),
+                {"id": uuid7(), "job": job, "key": job, "status": status, "at": finished},
+            )
     result = browser.get("/api/v1/admin/system").json()
+    assert (result["offsite"]["last"] is not None) is shown
+    assert result["offsite"]["is_recent"] is recent
     assert (result["last_backup"] is not None) is shown
     assert result["backup_is_recent"] is recent
 

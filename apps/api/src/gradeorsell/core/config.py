@@ -49,6 +49,14 @@ class Settings(BaseSettings):
     photo_directory: Path = Path("photos")
     """Uploaded photos. Every API and worker process must see the same directory."""
 
+    photo_bucket: str = ""
+    """Keeps photos in this bucket of an S3-compatible service instead of the directory."""
+    s3_endpoint: str = ""
+    """Empty means Amazon's own."""
+    s3_region: str = "auto"
+    s3_key_id: str = ""
+    s3_key: SecretStr = SecretStr("")
+
     public_origin: str = "http://localhost:3000"
     registration_mode: RegistrationMode = RegistrationMode.first_user
     registrations_per_hour: int = Field(default=10, ge=1)

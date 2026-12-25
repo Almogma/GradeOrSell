@@ -46,7 +46,8 @@ services:
     logging: *logging
 
   backup:
-    image: postgres:17-alpine
+    build: infrastructure/docker/backup
+    image: gradeorsell-backup
     entrypoint: [/bin/sh, /backup-loop.sh]
     environment:
       PGHOST: postgres
@@ -54,6 +55,12 @@ services:
       PGPASSWORD: ${GOS_OWNER_DB_PASSWORD:?}
       PGDATABASE: gradeorsell
       KEEP_DAYS: ${GOS_BACKUP_KEEP_DAYS:-14}
+      # The copy away from the server. Nothing is sent without a repository.
+      RESTIC_REPOSITORY: ${GOS_OFFSITE_REPOSITORY:-}
+      RESTIC_PASSWORD: ${GOS_OFFSITE_PASSWORD:-}
+      RESTIC_CACHE_DIR: /tmp/restic
+      AWS_ACCESS_KEY_ID: ${GOS_OFFSITE_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${GOS_OFFSITE_KEY:-}
     volumes:
       # Paths are relative to the repository root, where the main file is.
       - ./scripts/backup-loop.sh:/backup-loop.sh:ro

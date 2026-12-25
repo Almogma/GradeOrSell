@@ -144,7 +144,9 @@
     "coverageNote": "קלפי RAW ומוצרים סגורים באוספים שלך, לפי משחק ושפה.",
     "covered": "{priced, number} מתוך {copies, number}",
     "toReview": "{count, plural, one {לפריט אחד} two {לשני פריטים} other {ל־# פריטים}} צריך לבחור את המוצר הנכון.",
-    "failedJobs": "נכשלו בשבוע האחרון"
+    "failedJobs": "נכשלו בשבוע האחרון",
+    "offsite": "עותק מוצפן במקום אחר",
+    "offsiteOff": "לא הוגדר"
   },
   "common": {
     "save": "שמירת שינויים",

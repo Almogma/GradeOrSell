@@ -10,6 +10,11 @@ x-backend: &backend
     GOS_DATABASE_URL: postgresql+psycopg://gradeorsell_app:app@postgres:5432/gradeorsell
     GOS_REDIS_URL: redis://redis:6379/0
     GOS_PHOTO_DIRECTORY: /var/lib/gradeorsell/photos
+    GOS_PHOTO_BUCKET: ${GOS_PHOTO_BUCKET:-}
+    GOS_S3_ENDPOINT: ${GOS_S3_ENDPOINT:-}
+    GOS_S3_REGION: ${GOS_S3_REGION:-auto}
+    GOS_S3_KEY_ID: ${GOS_S3_KEY_ID:-}
+    GOS_S3_KEY: ${GOS_S3_KEY:-}
     GOS_PUBLIC_ORIGIN: http://localhost:${GOS_PORT:-8080}
     GOS_REGISTRATION_MODE: ${GOS_REGISTRATION_MODE:-first_user}
     GOS_REGISTRATIONS_PER_HOUR: ${GOS_REGISTRATIONS_PER_HOUR:-10}

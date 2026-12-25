@@ -127,10 +127,10 @@ Done:
 - The System page warns when a backup is missing.
 - Optional two-step sign-in with an authenticator app.
 - Download of all own data, and deleting an account.
+- Encrypted copies of backups away from the server, and photos in a bucket.
 
 Still open:
 
-- Encrypted copies of backups away from the server.
 - An external security review, a staging server, and plans and limits for commercial use.
 
 ## Risks

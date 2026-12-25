@@ -133,9 +133,10 @@ write_settings() {
     fail "There is a database, but its passwords in $DIRECTORY/.env are gone. Restore that file."
   fi
   install -d -m 700 "$BACKUPS"
-  (
-    umask 077
-    cat > "$DIRECTORY/.env.partial" << SETTINGS
+  # Set before any secret goes in. A umask is not enough: some servers have default access
+  # rules on /opt that override it.
+  install -m 600 /dev/null "$DIRECTORY/.env.partial"
+  cat > "$DIRECTORY/.env.partial" << SETTINGS
 GOS_DOMAIN=$DOMAIN
 GOS_REGISTRATION_MODE=closed
 GOS_PRICE_PROVIDERS=$PRICES
@@ -144,7 +145,6 @@ GOS_APP_DB_PASSWORD=$(openssl rand -hex 32)
 GOS_SECRETS_KEY=$(openssl rand -hex 32)
 GOS_BACKUP_DIR=$BACKUPS
 SETTINGS
-  )
   mv "$DIRECTORY/.env.partial" "$DIRECTORY/.env"
 }
 
@@ -211,7 +211,8 @@ main() {
   write_settings
   add_command
   step "Building and starting. This takes several minutes."
-  gos up --build --detach --wait
+  # A download or a port can fail for a moment. A second failure is a real one.
+  gos up --build --detach --wait || { sleep 10 && gos up --build --detach --wait; }
   create_account
   step "Checking https://$DOMAIN"
   if wait_for_https; then

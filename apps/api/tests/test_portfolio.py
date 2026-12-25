@@ -138,3 +138,25 @@ def test_small_sets_are_counted_together(ada: TestClient) -> None:
     assert (len(by_set), by_set[-1]["key"], by_set[-1]["copies"]) == (9, None, 2)
     assert [item["name"] for item in get(ada)["by_rarity"]] == ["R"]
     assert ada.get(URL).json()["total"] == 10
+
+
+def test_a_part_of_the_collection(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    later: Later,  # noqa: F811
+) -> None:
+    publish(replace(PLAIN, quote=usd("10")), replace(ZORO, quote=usd("50")))
+    binder, box = make_collection(ada), make_collection(ada, "Box")
+    add(ada, binder, quantity=2)
+    add(ada, box, {"number": "OP01-001", "name": "Zoro"})
+    add(ada, box, {"kind": "sealed", "number": "", "name": "Booster Box", "rarity": ""})
+    later(10)
+    publish(replace(PLAIN, quote=usd("15")), replace(ZORO, quote=usd("40")))
+
+    assert get(ada, collection=box)["estimate_total"] == "40"
+    assert get(ada, collection=box, state="sealed")["copies"] == 1
+    assert get(ada, game="pokemon")["copies"] == 0
+    assert get(ada, "/history", days=7, collection=binder)["points"][-1]["amount"] == "30"
+    found = get(ada, "/movers", days=7, collection=box)
+    assert (found["up"], [item["name"] for item in found["down"]]) == ([], ["Zoro"])
+    assert ada.get(PORTFOLIO, params={"state": "lost"}).status_code == 422

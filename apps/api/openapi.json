@@ -860,6 +860,116 @@
         }
       }
     },
+    "/api/v1/saved-filters": {
+      "get": {
+        "tags": [
+          "saved filters"
+        ],
+        "summary": "List Filters",
+        "operationId": "list_filters_api_v1_saved_filters_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedFilterOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Filters Api V1 Saved Filters Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "saved filters"
+        ],
+        "summary": "Save Filter",
+        "operationId": "save_filter_api_v1_saved_filters_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewFilter"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFilterOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/saved-filters/{filter_id}": {
+      "delete": {
+        "tags": [
+          "saved filters"
+        ],
+        "summary": "Delete Filter",
+        "operationId": "delete_filter_api_v1_saved_filters__filter_id__delete",
+        "parameters": [
+          {
+            "name": "filter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Filter Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/cards": {
       "get": {
         "tags": [
@@ -1107,6 +1217,163 @@
         }
       }
     },
+    "/api/v1/cards/ids": {
+      "get": {
+        "tags": [
+          "cards"
+        ],
+        "summary": "List Ids",
+        "description": "Of the cards that fit, as many as can be changed at once.",
+        "operationId": "list_ids_api_v1_cards_ids_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 100,
+              "pattern": "^[^\\n\\r\\t]*$",
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Collection"
+            }
+          },
+          {
+            "name": "game",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Game"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "en",
+                    "ja",
+                    "zh-Hans",
+                    "zh-Hant",
+                    "ko",
+                    "fr",
+                    "de",
+                    "it",
+                    "es",
+                    "pt",
+                    "th",
+                    "id"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "raw",
+                    "graded",
+                    "sealed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "price",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "priced",
+                    "review",
+                    "missing"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "title": "Response List Ids Api V1 Cards Ids Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/cards/export": {
       "get": {
         "tags": [
@@ -1144,6 +1411,41 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MoveCards"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cards/change": {
+      "post": {
+        "tags": [
+          "cards"
+        ],
+        "summary": "Change Cards",
+        "description": "All of them, or none.",
+        "operationId": "change_cards_api_v1_cards_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCards"
               }
             }
           },
@@ -1414,6 +1716,59 @@
               ],
               "title": "Collection"
             }
+          },
+          {
+            "name": "game",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Game"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "raw",
+                    "graded",
+                    "sealed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
           }
         ],
         "responses": {
@@ -1462,6 +1817,76 @@
               "type": "integer",
               "default": 90,
               "title": "Days"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Collection"
+            }
+          },
+          {
+            "name": "game",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Game"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "raw",
+                    "graded",
+                    "sealed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
             }
           }
         ],
@@ -1512,6 +1937,76 @@
               "type": "integer",
               "default": 30,
               "title": "Days"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Collection"
+            }
+          },
+          {
+            "name": "game",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Game"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "raw",
+                    "graded",
+                    "sealed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
             }
           }
         ],
@@ -5528,6 +6023,18 @@
               }
             ]
           },
+          "photo_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Id"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -5688,6 +6195,30 @@
           "name"
         ],
         "title": "CardSetOut"
+      },
+      "ChangeCards": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "uniqueItems": true,
+            "title": "Ids"
+          },
+          "change": {
+            "$ref": "#/components/schemas/SharedValues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids",
+          "change"
+        ],
+        "title": "ChangeCards"
       },
       "CollectionInput": {
         "properties": {
@@ -8053,6 +8584,38 @@
         ],
         "title": "NewCard"
       },
+      "NewFilter": {
+        "properties": {
+          "list": {
+            "type": "string",
+            "enum": [
+              "cards",
+              "opportunities"
+            ],
+            "title": "List"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "pattern": "^\\S+$",
+            "title": "Query"
+          }
+        },
+        "type": "object",
+        "required": [
+          "list",
+          "name",
+          "query"
+        ],
+        "title": "NewFilter"
+      },
       "NewQuestion": {
         "properties": {
           "question": {
@@ -10267,6 +10830,44 @@
         ],
         "title": "SampleRow"
       },
+      "SavedFilterOut": {
+        "properties": {
+          "list": {
+            "type": "string",
+            "enum": [
+              "cards",
+              "opportunities"
+            ],
+            "title": "List"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "pattern": "^\\S+$",
+            "title": "Query"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "list",
+          "name",
+          "query",
+          "id"
+        ],
+        "title": "SavedFilterOut"
+      },
       "Scenario": {
         "properties": {
           "company": {
@@ -10476,6 +11077,100 @@
           "sales"
         ],
         "title": "SeveralSales"
+      },
+      "SharedValues": {
+        "properties": {
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "near_mint",
+                  "lightly_played",
+                  "moderately_played",
+                  "heavily_played",
+                  "damaged"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "acquired_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquired On"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "expenses": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expenses"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "USD",
+                  "EUR",
+                  "GBP",
+                  "ILS",
+                  "JPY",
+                  "AUD",
+                  "CAD",
+                  "CHF"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 0,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Source",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "SharedValues",
+        "description": "What several copies can have in common. A field that is left out stays as it is.\n\nNull and an empty text take the value away."
       },
       "SideOut": {
         "properties": {

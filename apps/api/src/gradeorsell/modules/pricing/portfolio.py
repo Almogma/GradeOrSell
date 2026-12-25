@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
 
 from sqlalchemy import ColumnElement, and_, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
@@ -16,6 +15,7 @@ from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies.service import NO_RATES
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
+from gradeorsell.modules.inventory.service import CardFilter, conditions_of
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 from gradeorsell.modules.pricing.service import is_match_of_copy
 
@@ -90,10 +90,8 @@ def _largest(slices: list[Slice]) -> list[Slice]:
     return [*slices[:LARGEST], others]
 
 
-def summarize(session: Session, actor: Actor, collection_id: UUID | None, currency: str) -> Summary:
-    conditions = [OwnedCard.workspace_id == actor.workspace_id]
-    if collection_id is not None:
-        conditions.append(OwnedCard.collection_id == collection_id)
+def summarize(session: Session, actor: Actor, wanted: CardFilter, currency: str) -> Summary:
+    conditions = conditions_of(actor, wanted)
     is_ungraded = OwnedCard.grading_company.is_(None)
     has_estimate = and_(is_ungraded, PriceProduct.amount.is_not(None))
     priced = func.count().filter(has_estimate)

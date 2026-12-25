@@ -205,7 +205,11 @@
     "link_expired": "This link was used already or is too old. Ask for a new one.",
     "unusable_subscription": "This browser could not turn on notifications. Try another browser, such as Chrome or Safari.",
     "too_many_destinations": "Alerts already go to 20 places. Remove one first.",
-    "not_delivered": "The message could not be sent. Try again in a few minutes."
+    "not_delivered": "The message could not be sent. Try again in a few minutes.",
+    "currency_missing": "Choose the currency of the amount.",
+    "filter_name_taken": "You already saved filters with this name.",
+    "too_many_filters": "You can save up to 50 filters. Delete one first.",
+    "no_condition": "Graded cards and sealed products have no condition. Take them out of the selection."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",
@@ -312,7 +316,18 @@
     "price_review": "Needs your choice",
     "price_missing": "No estimate",
     "sort_value": "Highest estimate",
-    "paid": "Paid {amount}"
+    "paid": "Paid {amount}",
+    "view": "View",
+    "view_list": "List",
+    "view_grid": "Pictures",
+    "selectEvery": "Select all {count}",
+    "selectMost": "Select the newest {count}",
+    "bulkEdit": "Edit",
+    "bulkTitle": "{count, plural, one {Edit 1 card} other {Edit # cards}}",
+    "bulkIntro": "Only what you fill in changes, and it changes for every selected copy.",
+    "unchanged": "Do not change",
+    "eachCopy": "For each copy",
+    "bulkSave": "{count, plural, one {Change 1 card} other {Change # cards}}"
   },
   "imports": {
     "title": "Import a spreadsheet",
@@ -1056,5 +1071,12 @@
     "lastQuarter": "Raw price, 90 days",
     "weekly": "Usual move in a week",
     "confidence": "Trust in the raw value"
+  },
+  "savedFilters": {
+    "title": "Saved filters",
+    "save": "Save these filters",
+    "name": "Name",
+    "confirm": "Save",
+    "delete": "Delete the filters “{name}”"
   }
 }

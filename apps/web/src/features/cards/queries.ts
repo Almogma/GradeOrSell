@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "@/lib/api/client";
+import type { paths } from "@/lib/api/schema";
 import type { CardFilters } from "./filters";
 import { PAGE_SIZE, toQuery } from "./filters";
 
@@ -46,10 +47,15 @@ export const cardSales = (id: string) =>
       unwrap(api.GET("/api/v1/cards/{card_id}/sales", { params: { path: { card_id: id } } })),
   });
 
-export const portfolio = queryOptions({
-  queryKey: [...cardsKey, "portfolio"],
-  queryFn: () => unwrap(api.GET("/api/v1/portfolio")),
-});
+/** Which part of the collection the dashboard looks at. */
+export type Part = NonNullable<paths["/api/v1/portfolio"]["get"]["parameters"]["query"]>;
+
+export const portfolio = (part: Part = {}) =>
+  queryOptions({
+    queryKey: [...cardsKey, "portfolio", part],
+    queryFn: () => unwrap(api.GET("/api/v1/portfolio", { params: { query: part } })),
+    placeholderData: (previous) => previous,
+  });
 
 export const collectionList = queryOptions({
   queryKey: ["collections"],

@@ -368,6 +368,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/saved-filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Filters */
+        get: operations["list_filters_api_v1_saved_filters_get"];
+        put?: never;
+        /** Save Filter */
+        post: operations["save_filter_api_v1_saved_filters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/saved-filters/{filter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Filter */
+        delete: operations["delete_filter_api_v1_saved_filters__filter_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cards": {
         parameters: {
             query?: never;
@@ -383,6 +418,26 @@ export interface paths {
          * @description Add one or more identical copies and return their IDs.
          */
         post: operations["add_cards_api_v1_cards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Ids
+         * @description Of the cards that fit, as many as can be changed at once.
+         */
+        get: operations["list_ids_api_v1_cards_ids_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -420,6 +475,26 @@ export interface paths {
         put?: never;
         /** Move Cards */
         post: operations["move_cards_api_v1_cards_move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Cards
+         * @description All of them, or none.
+         */
+        post: operations["change_cards_api_v1_cards_change_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1882,6 +1957,8 @@ export interface components {
             card: components["schemas"]["CardInfo"];
             copy_info: components["schemas"]["CopyInfo"];
             estimate?: components["schemas"]["Estimate"] | null;
+            /** Photo Id */
+            photo_id?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -1932,6 +2009,12 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+        };
+        /** ChangeCards */
+        ChangeCards: {
+            /** Ids */
+            ids: string[];
+            change: components["schemas"]["SharedValues"];
         };
         /** CollectionInput */
         CollectionInput: {
@@ -2801,6 +2884,18 @@ export interface components {
              */
             quantity?: number;
         };
+        /** NewFilter */
+        NewFilter: {
+            /**
+             * List
+             * @enum {string}
+             */
+            list: "cards" | "opportunities";
+            /** Name */
+            name: string;
+            /** Query */
+            query: string;
+        };
         /** NewQuestion */
         NewQuestion: {
             /** Question */
@@ -3593,6 +3688,23 @@ export interface components {
             /** Grade Label */
             grade_label: string;
         };
+        /** SavedFilterOut */
+        SavedFilterOut: {
+            /**
+             * List
+             * @enum {string}
+             */
+            list: "cards" | "opportunities";
+            /** Name */
+            name: string;
+            /** Query */
+            query: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
         /** Scenario */
         Scenario: {
             /**
@@ -3676,6 +3788,29 @@ export interface components {
         SeveralSales: {
             /** Sales */
             sales: components["schemas"]["NewSale"][];
+        };
+        /**
+         * SharedValues
+         * @description What several copies can have in common. A field that is left out stays as it is.
+         *
+         *     Null and an empty text take the value away.
+         */
+        SharedValues: {
+            /** Condition */
+            condition?: ("near_mint" | "lightly_played" | "moderately_played" | "heavily_played" | "damaged") | null;
+            /** Acquired On */
+            acquired_on?: string | null;
+            /** Price */
+            price?: string | null;
+            /** Expenses */
+            expenses?: string | null;
+            /** Currency */
+            currency?: ("USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF") | null;
+            /**
+             * Source
+             * @default
+             */
+            source?: string;
         };
         /** SideOut */
         SideOut: {
@@ -4742,6 +4877,97 @@ export interface operations {
             };
         };
     };
+    list_filters_api_v1_saved_filters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFilterOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_filter_api_v1_saved_filters_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFilter"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFilterOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_filter_api_v1_saved_filters__filter_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                filter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_cards_api_v1_cards_get: {
         parameters: {
             query?: {
@@ -4815,6 +5041,42 @@ export interface operations {
             };
         };
     };
+    list_ids_api_v1_cards_ids_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                collection?: string | null;
+                game?: string | null;
+                language?: ("en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id") | null;
+                state?: ("raw" | "graded" | "sealed") | null;
+                price?: ("priced" | "review" | "missing") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     export_cards_api_v1_cards_export_get: {
         parameters: {
             query?: never;
@@ -4852,6 +5114,37 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MoveCards"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_cards_api_v1_cards_change_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeCards"];
             };
         };
         responses: {
@@ -5040,6 +5333,9 @@ export interface operations {
         parameters: {
             query?: {
                 collection?: string | null;
+                game?: string | null;
+                language?: string | null;
+                state?: ("raw" | "graded" | "sealed") | null;
             };
             header?: never;
             path?: never;
@@ -5071,6 +5367,10 @@ export interface operations {
         parameters: {
             query?: {
                 days?: 7 | 30 | 90 | 365;
+                collection?: string | null;
+                game?: string | null;
+                language?: string | null;
+                state?: ("raw" | "graded" | "sealed") | null;
             };
             header?: never;
             path?: never;
@@ -5102,6 +5402,10 @@ export interface operations {
         parameters: {
             query?: {
                 days?: 7 | 30 | 90 | 365;
+                collection?: string | null;
+                game?: string | null;
+                language?: string | null;
+                state?: ("raw" | "graded" | "sealed") | null;
             };
             header?: never;
             path?: never;

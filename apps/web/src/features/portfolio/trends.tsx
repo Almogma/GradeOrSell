@@ -9,6 +9,7 @@ import { SelectField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { useMoney } from "@/features/cards/describe";
 import { PriceChart } from "@/features/cards/price-chart";
+import type { Part } from "@/features/cards/queries";
 import { useSignedMoney } from "@/features/grading/result";
 import type { Mover, ValueOverTime } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
@@ -18,11 +19,11 @@ import { movers, periods, valueOverTime, type Period } from "./queries";
 const panel = "min-w-0 rounded-xl border border-line bg-surface p-5";
 
 /** What the market did to the cards that are owned today. */
-export function Trends() {
+export function Trends({ part }: { part: Part }) {
   const t = useTranslations("portfolio");
   const [days, setDays] = useState<Period>(30);
-  const value = useQuery(valueOverTime(days));
-  const moved = useQuery(movers(days));
+  const value = useQuery(valueOverTime(days, part));
+  const moved = useQuery(movers(days, part));
   return (
     <section aria-labelledby="trends-title" className="mb-8">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">

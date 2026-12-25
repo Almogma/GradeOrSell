@@ -4,17 +4,17 @@ from typing import Annotated, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, BeforeValidator
 from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.money import Amount, Ratio
+from gradeorsell.core.money import Amount, Ratio, Result
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.marketplaces.registry import PROVIDERS
-from gradeorsell.modules.pricing import portfolio, service
+from gradeorsell.modules.pricing import portfolio, service, trends
 from gradeorsell.modules.pricing.history import changes
 from gradeorsell.modules.pricing.models import PriceProduct
 
@@ -135,11 +135,20 @@ class Total(BaseModel):
 
 
 class Slice(BaseModel):
-    key: str
+    key: str | None
+    """Null: everything that is not among the largest."""
     name: str
     copies: int
     priced: int
     amount: Amount | None
+
+
+class Gain(BaseModel):
+    """Of the copies that have both a known cost and an estimate. Nothing was sold."""
+
+    amount: Result
+    cost: Result
+    copies: int
 
 
 class Portfolio(BaseModel):
@@ -165,6 +174,12 @@ class Portfolio(BaseModel):
     without_cost: int
     by_game: list[Slice]
     by_collection: list[Slice]
+    by_set: list[Slice]
+    """The largest by estimate, and then the others together."""
+    by_rarity: list[Slice]
+    """Of cards only, because sealed products have none."""
+    by_kind: list[Slice]
+    gain: Gain | None
 
 
 @portfolio_router.get("")
@@ -198,4 +213,73 @@ def get_portfolio(
         without_cost=result.without_cost,
         by_game=slices(result.by_game),
         by_collection=slices(result.by_collection),
+        by_set=slices(result.by_set),
+        by_rarity=slices(result.by_rarity),
+        by_kind=slices(result.by_kind),
+        gain=Gain.model_validate(result.gain, from_attributes=True) if result.gain else None,
     )
+
+
+# A query holds text, which is not one of these numbers yet.
+Days = Annotated[Literal[7, 30, 90, 365], BeforeValidator(int), Query()]
+
+
+class ValuePoint(BaseModel):
+    at: datetime
+    amount: Result
+
+
+class ValueOverTime(BaseModel):
+    """What the cards that are owned today were worth before."""
+
+    copies: int
+    """Those with a price at the start and now. Only they are in the points."""
+    priced: int
+    currency: str
+    rate_day: date | None
+    """Of the one exchange rate that is used for all points."""
+    points: list[ValuePoint]
+
+
+@portfolio_router.get("/history")
+def get_value_over_time(actor: CurrentActor, db: Db, days: Days = 90) -> ValueOverTime:
+    found = trends.value_over_time(db, actor, days, actor.user.preferences.currency, utcnow())
+    return ValueOverTime.model_validate(found, from_attributes=True)
+
+
+class MoverOut(BaseModel):
+    card_id: UUID
+    name: str
+    number: str
+    set_name: str
+    copies: int
+    before: Result
+    amount: Result
+    fraction: Ratio
+
+
+class MoversOut(BaseModel):
+    currency: str
+    up: list[MoverOut]
+    down: list[MoverOut]
+
+
+@portfolio_router.get("/movers")
+def get_movers(actor: CurrentActor, db: Db, days: Days = 30) -> MoversOut:
+    """The largest price changes of cards that are owned today."""
+    found = trends.movers(db, actor, days, actor.user.preferences.currency, utcnow())
+    ids = [item.card_id for item in (*found.up, *found.down)]
+    cards = {card.id: card.variant.definition for card in inventory.get_many(db, actor, ids)}
+
+    def shown(items: list[trends.Mover]) -> list[MoverOut]:
+        return [
+            MoverOut(
+                name=cards[item.card_id].name,
+                number=cards[item.card_id].number,
+                set_name=cards[item.card_id].card_set.name,
+                **vars(item),
+            )
+            for item in items
+        ]
+
+    return MoversOut(currency=found.currency, up=shown(found.up), down=shown(found.down))

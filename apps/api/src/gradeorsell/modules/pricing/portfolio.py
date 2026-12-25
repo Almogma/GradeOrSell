@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import ColumnElement, and_, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
@@ -19,15 +19,27 @@ from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 from gradeorsell.modules.pricing.service import is_match_of_copy
 
+LARGEST = 8
+
 
 @dataclass(frozen=True)
 class Slice:
-    key: str
+    key: str | None
+    """None: everything that is not among the largest."""
     name: str
     copies: int
     priced: int
     amount: Decimal | None
     """In the wanted currency. None when it cannot be converted."""
+
+
+@dataclass(frozen=True)
+class Gain:
+    """Of the copies that have both a known cost and an estimate. Nothing was sold."""
+
+    amount: Decimal
+    cost: Decimal
+    copies: int
 
 
 @dataclass(frozen=True)
@@ -48,6 +60,10 @@ class Summary:
     without_cost: int
     by_game: list[Slice]
     by_collection: list[Slice]
+    by_set: list[Slice]
+    by_rarity: list[Slice]
+    by_kind: list[Slice]
+    gain: Gain | None
 
 
 def _total(parts: Iterable[Decimal | None]) -> Decimal | None:
@@ -60,6 +76,20 @@ def _total(parts: Iterable[Decimal | None]) -> Decimal | None:
     return total
 
 
+def _largest(slices: list[Slice]) -> list[Slice]:
+    if len(slices) <= LARGEST:
+        return slices
+    rest = slices[LARGEST:]
+    others = Slice(
+        key=None,
+        name="",
+        copies=sum(item.copies for item in rest),
+        priced=sum(item.priced for item in rest),
+        amount=_total(item.amount for item in rest),
+    )
+    return [*slices[:LARGEST], others]
+
+
 def summarize(session: Session, actor: Actor, collection_id: UUID | None, currency: str) -> Summary:
     conditions = [OwnedCard.workspace_id == actor.workspace_id]
     if collection_id is not None:
@@ -68,7 +98,9 @@ def summarize(session: Session, actor: Actor, collection_id: UUID | None, curren
     has_estimate = and_(is_ungraded, PriceProduct.amount.is_not(None))
     priced = func.count().filter(has_estimate)
 
-    def grouped(columns: Sequence[Any], *figures: Any) -> Sequence[Any]:
+    def grouped(
+        columns: Sequence[Any], *figures: Any, only: Sequence[ColumnElement[bool]] = ()
+    ) -> Sequence[Any]:
         query = (
             select(*columns, *figures)
             .select_from(OwnedCard)
@@ -78,7 +110,7 @@ def summarize(session: Session, actor: Actor, collection_id: UUID | None, curren
             .join(OwnedCard.acquisition)
             .outerjoin(PriceMatch, is_match_of_copy())
             .outerjoin(PriceMatch.product)
-            .where(*conditions)
+            .where(*conditions, *only)
         )
         return session.execute(query.group_by(*columns)).all()
 
@@ -102,15 +134,19 @@ def summarize(session: Session, actor: Actor, collection_id: UUID | None, curren
         if row[0] and row[1] is not None
     }
 
-    def slices(key: InstrumentedAttribute[Any], names: dict[Any, str]) -> list[Slice]:
+    def slices(
+        key: InstrumentedAttribute[Any],
+        names: dict[Any, str] | None = None,
+        *only: ColumnElement[bool],
+    ) -> list[Slice]:
         # A source has one currency, so its amounts can be added.
         amount = func.coalesce(func.sum(PriceProduct.amount).filter(has_estimate), 0)
-        rows = grouped((key,), func.count(), priced, amount)
+        rows = grouped((key,), func.count(), priced, amount, only=only)
         source = next(iter(estimates), currency)
         found = [
             Slice(
                 str(row[0]),
-                names[row[0]],
+                names[row[0]] if names else str(row[0]),
                 row[1],
                 row[2],
                 rates.convert(row[3], source, currency),
@@ -136,10 +172,33 @@ def summarize(session: Session, actor: Actor, collection_id: UUID | None, curren
         )
         if row[0]
     ]
+    both = and_(has_estimate, CardAcquisition.price.is_not(None))
+    compared = [
+        tuple(row)
+        for row in grouped(
+            (CardAcquisition.currency, CardAcquisition.acquired_on, PriceProduct.currency),
+            func.count().filter(both),
+            func.sum(CardAcquisition.price + func.coalesce(CardAcquisition.expenses, 0)).filter(
+                both
+            ),
+            func.sum(PriceProduct.amount).filter(both),
+        )
+        if row[3]
+    ]
     invested: dict[str, Decimal] = {}
     for paid_in, _, amount in costs:
         invested[paid_in] = invested.get(paid_in, Decimal(0)) + amount
     then = currencies.on_days(session, {day for _, day, _ in costs if day is not None})
+
+    def gain() -> Gain | None:
+        cost, value, counted = Decimal(0), Decimal(0), 0
+        for paid_in, day, source, count, paid, estimate in compared:
+            paid_then = then.get(day, NO_RATES).convert(paid, paid_in, currency)
+            worth_now = rates.convert(estimate, source, currency)
+            if paid_then is not None and worth_now is not None:
+                cost, value, counted = cost + paid_then, value + worth_now, counted + count
+        return Gain(value - cost, cost, counted) if counted else None
+
     games = {row[0]: row[1] for row in session.execute(select(Game.slug, Game.name))}
     return Summary(
         estimates=estimates,
@@ -161,4 +220,8 @@ def summarize(session: Session, actor: Actor, collection_id: UUID | None, curren
         without_cost=without_cost,
         by_game=slices(CardSet.game_slug, games),
         by_collection=slices(OwnedCard.collection_id, collections),
+        by_set=_largest(slices(CardSet.name)),
+        by_rarity=_largest(slices(CardVariant.rarity, None, CardDefinition.kind == "card")),
+        by_kind=slices(CardDefinition.kind, None, is_ungraded),
+        gain=gain(),
     )

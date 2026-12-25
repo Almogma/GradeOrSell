@@ -39,7 +39,9 @@ Order of work, each a usable slice:
    *Accept:* importing the same file twice changes nothing; nothing is overwritten
    without a choice; export then import gives the same collection.
 4. [ ] **Card images** in object storage. Built together with camera scanning.
-5. [ ] **Portfolio foundation.** Invested capital and composition from real records only.
+5. [x] **Portfolio foundation.** Invested capital and composition from real records only,
+   value over time and the largest moves
+   ([ADR 0021](adr/0021-value-over-time.md)).
 
 Known limits:
 

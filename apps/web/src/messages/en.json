@@ -144,7 +144,9 @@
     "coverageNote": "Raw cards and sealed products in your collections, by game and language.",
     "covered": "{priced, number} of {copies, number}",
     "toReview": "{count, plural, one {# item needs} other {# items need}} you to choose the right product.",
-    "failedJobs": "Failed in the last week"
+    "failedJobs": "Failed in the last week",
+    "offsite": "Encrypted copy elsewhere",
+    "offsiteOff": "Not set up"
   },
   "common": {
     "save": "Save changes",

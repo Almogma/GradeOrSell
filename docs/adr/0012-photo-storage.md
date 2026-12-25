@@ -19,6 +19,6 @@ Status: accepted, 2026-12-25
 ## Consequences
 
 - One server needs no storage service to run, secure and update.
-- Several API servers need a shared volume or the S3 implementation, which is planned with
-  the rest of that work in Phase 7.
+- Several API servers need a shared volume or a bucket. The S3 implementation was added on
+  2026-12-25 with Amazon's own library, which is loaded only when a bucket is set.
 - The backup service mirrors the directory beside the database dumps.

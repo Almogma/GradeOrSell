@@ -8,11 +8,19 @@ database="restore_test_$$"
 sql() { docker compose exec -T postgres psql -U gradeorsell_owner -At -d "$1" -c "$2"; }
 trap 'sql gradeorsell "DROP DATABASE IF EXISTS $database" > /dev/null; rm -rf "$directory"' EXIT
 
-docker compose run --rm --no-deps -T -v "$directory:/backups" \
+docker build --quiet --tag gradeorsell-backup infrastructure/docker/backup
+network=$(docker inspect "$(docker compose ps -q postgres)" \
+  --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{end}}')
+# The copy away from the server goes into another directory here. Then the dump that is
+# restored below is the one that came back from that copy.
+docker run --rm --network "$network" -v "$directory:/test" \
   -v "$PWD/scripts/backup-loop.sh:/backup-loop.sh:ro" --entrypoint /bin/sh \
   -e PGHOST=postgres -e PGUSER=gradeorsell_owner -e PGPASSWORD=owner \
-  -e PGDATABASE=gradeorsell -e KEEP_DAYS=1 postgres \
-  -c "sh /backup-loop.sh once && chown $(id -u) /backups/*.dump" # dumps are readable by root only
+  -e PGDATABASE=gradeorsell -e KEEP_DAYS=1 \
+  -e RESTIC_REPOSITORY=/test/offsite -e RESTIC_PASSWORD=only-for-this-test gradeorsell-backup \
+  -c "mkdir /backups && sh /backup-loop.sh once && restic restore latest --target /test/back &&
+    cmp /backups/*.dump /test/back/backups/*.dump && mv /test/back/backups/*.dump /test &&
+    rm -r /test/offsite /test/back && chown $(id -u) /test/*.dump" # readable by root only
 scripts/restore.sh "$directory"/gradeorsell-*.dump "$database"
 
 facts="SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM audit_logs),
@@ -25,7 +33,8 @@ echo "original: $original"
 echo "restored: $restored"
 [ "$original" = "$restored" ]
 
-recorded=$(sql gradeorsell "SELECT count(*) FROM job_runs WHERE job = 'system.backup'
+recorded=$(sql gradeorsell "SELECT count(*) FROM job_runs
+  WHERE job IN ('system.backup', 'system.offsite_backup')
   AND status = 'succeeded' AND finished_at > now() - interval '10 minutes'")
 echo "recorded in the job history: $recorded"
-[ "$recorded" = 1 ]
+[ "$recorded" = 2 ]

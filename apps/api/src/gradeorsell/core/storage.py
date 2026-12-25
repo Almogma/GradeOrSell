@@ -6,10 +6,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import uuid4
 
-from gradeorsell.core.config import get_settings
+from gradeorsell.core.config import Settings, get_settings
 
 
 @dataclass(frozen=True)
@@ -77,6 +77,66 @@ class FileStorage:
         return path
 
 
+class BucketStorage:
+    """A bucket of any service that speaks Amazon's S3 protocol."""
+
+    def __init__(self, settings: Settings) -> None:
+        # Loaded only where it is used, because it takes tens of megabytes of memory.
+        import boto3
+        from botocore.config import Config
+
+        self._bucket = settings.photo_bucket
+        self._client: Any = boto3.client(
+            "s3",
+            endpoint_url=settings.s3_endpoint or None,
+            region_name=settings.s3_region,
+            aws_access_key_id=settings.s3_key_id,
+            aws_secret_access_key=settings.s3_key.get_secret_value(),
+            config=Config(
+                connect_timeout=5,
+                read_timeout=30,
+                retries={"mode": "standard", "max_attempts": 3},
+                # Newer checksums that only Amazon's own service understands.
+                request_checksum_calculation="when_required",
+                response_checksum_validation="when_required",
+            ),
+        )
+
+    def put(self, key: str, content: bytes) -> None:
+        self._client.put_object(Bucket=self._bucket, Key=key, Body=content)
+
+    def get(self, key: str) -> bytes | None:
+        try:
+            answer = self._client.get_object(Bucket=self._bucket, Key=key)
+        except self._client.exceptions.NoSuchKey:
+            return None
+        content: bytes = answer["Body"].read()
+        return content
+
+    def delete(self, key: str) -> None:
+        self._client.delete_object(Bucket=self._bucket, Key=key)
+
+    def list(self) -> Iterator[StoredObject]:
+        for page in self._client.get_paginator("list_objects_v2").paginate(Bucket=self._bucket):
+            for found in page.get("Contents", []):
+                yield StoredObject(found["Key"], found["LastModified"])
+
+
+def copy_missing(source: ObjectStorage, target: ObjectStorage) -> int:
+    """Can be repeated: objects never change, so what is there already is right."""
+    there = {found.key for found in target.list()}
+    copied = 0
+    for found in source.list():
+        content = None if found.key in there else source.get(found.key)
+        if content is not None:
+            target.put(found.key, content)
+            copied += 1
+    return copied
+
+
 @lru_cache
 def get_storage() -> ObjectStorage:
-    return FileStorage(get_settings().photo_directory)
+    settings = get_settings()
+    return (
+        BucketStorage(settings) if settings.photo_bucket else FileStorage(settings.photo_directory)
+    )

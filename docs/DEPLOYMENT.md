@@ -144,8 +144,26 @@ The `backup` service writes a verified dump each day to `GOS_BACKUP_DIR` and kee
 days. Card photos are mirrored to `photos` in the same directory. The System page shows when
 the last backup was made and warns after 36 hours without one.
 
-**Backups are on the same server as the database.** Copy them elsewhere, encrypted, for
-example with restic to object storage. They contain all private data.
+**Those backups are on the same server as the database.** For a copy that survives the server,
+make a bucket at any provider of S3-compatible storage, with a key that may only use that
+bucket, and set in `.env`:
+
+```sh
+GOS_OFFSITE_REPOSITORY=s3:https://<address of the provider>/<bucket>
+GOS_OFFSITE_KEY_ID=...
+GOS_OFFSITE_KEY=...
+GOS_OFFSITE_PASSWORD=...   # the install script made one already
+```
+
+Then `gos up -d`, and `gos exec backup sh /backup-loop.sh offsite` to copy at once. From then on
+it happens after each daily backup. The copy is encrypted on the server with restic, so the
+provider cannot read it. It keeps 14 days, 8 weeks and 12 months, sends only what is new, and
+reads a part back each day to check it. The System page shows when it last worked.
+
+**Keep `GOS_OFFSITE_PASSWORD` away from the server too.** Without it the copy cannot be read by
+anyone. To get the files back on any machine that has restic, set the same repository, password
+and keys as `RESTIC_REPOSITORY`, `RESTIC_PASSWORD`, `AWS_ACCESS_KEY_ID` and
+`AWS_SECRET_ACCESS_KEY`, and run `restic restore latest --target <directory>`.
 
 An account that its user deleted stays in the backups until they expire. After restoring one,
 delete such accounts again: the audit log of the damaged database lists them as `user.deleted`.
@@ -162,7 +180,13 @@ Check the restored data. To switch, stop `api`, `worker` and `scheduler`, then r
 both databases with `ALTER DATABASE ... RENAME TO ...` and start them again. The
 damaged database stays available under its new name.
 
-Photos are matched by name, so to restore them copy the files from `backups/photos` back
+**Photos in a bucket.** With `GOS_PHOTO_BUCKET`, `GOS_S3_ENDPOINT`, `GOS_S3_KEY_ID` and `GOS_S3_KEY`
+set, photos are kept there instead of on the server. Use another bucket than for backups. Copy
+the photos that are already on the server with `gos exec api python -m gradeorsell.cli
+copy-photos`, right after the start. The daily backup does not include a bucket, so turn on
+versioning at its provider.
+
+Photos on the server are matched by name, so to restore them copy the files from `backups/photos` back
 into the `photos` volume, owned by user 10001.
 
 CI restores a backup on every change (`scripts/test-backup.sh`). Rehearse on the real

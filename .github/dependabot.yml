@@ -12,5 +12,5 @@ updates:
     directory: /
     schedule: { interval: weekly }
   - package-ecosystem: docker
-    directories: [/apps/api, /apps/web]
+    directories: [/apps/api, /apps/web, /infrastructure/docker/backup]
     schedule: { interval: weekly }

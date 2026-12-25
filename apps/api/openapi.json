@@ -7952,6 +7952,32 @@
         ],
         "title": "NewSide"
       },
+      "OffsiteCopy": {
+        "properties": {
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "is_recent": {
+            "type": "boolean",
+            "title": "Is Recent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last",
+          "is_recent"
+        ],
+        "title": "OffsiteCopy"
+      },
       "OpportunityOut": {
         "properties": {
           "card": {
@@ -10649,6 +10675,16 @@
             "type": "boolean",
             "title": "Backup Is Recent"
           },
+          "offsite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsiteCopy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "failed_jobs": {
             "items": {
               "$ref": "#/components/schemas/JobRunOut"
@@ -10673,6 +10709,7 @@
           "worker_last_seen",
           "last_backup",
           "backup_is_recent",
+          "offsite",
           "failed_jobs",
           "recent_jobs"
         ],

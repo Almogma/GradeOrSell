@@ -2782,6 +2782,13 @@ export interface components {
              */
             image_id: string;
         };
+        /** OffsiteCopy */
+        OffsiteCopy: {
+            /** Last */
+            last: string | null;
+            /** Is Recent */
+            is_recent: boolean;
+        };
         /** OpportunityOut */
         OpportunityOut: {
             card: components["schemas"]["CardOut"];
@@ -3743,6 +3750,7 @@ export interface components {
             last_backup: string | null;
             /** Backup Is Recent */
             backup_is_recent: boolean;
+            offsite: components["schemas"]["OffsiteCopy"] | null;
             /** Failed Jobs */
             failed_jobs: components["schemas"]["JobRunOut"][];
             /** Recent Jobs */

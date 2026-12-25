@@ -64,6 +64,20 @@ function Status({ status }: { status: SystemStatus }) {
             }
           />
         </Row>
+        <Row label={t("offsite")}>
+          {status.offsite ? (
+            <Health
+              ok={status.offsite.is_recent}
+              detail={
+                status.offsite.last
+                  ? t("backupMade", { time: time(status.offsite.last) })
+                  : t("backupMissing")
+              }
+            />
+          ) : (
+            <span className="text-muted">{t("offsiteOff")}</span>
+          )}
+        </Row>
         <Row label={t("databaseSize")}>
           {format.number(status.database_bytes / 1_000_000, {
             style: "unit",

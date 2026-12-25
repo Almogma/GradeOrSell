@@ -9,6 +9,7 @@ from gradeorsell import models  # noqa: F401
 from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import session_scope
 from gradeorsell.core.errors import AppError
+from gradeorsell.core.storage import BucketStorage, FileStorage, copy_missing
 from gradeorsell.main import create_app
 from gradeorsell.modules.identity import service, two_factor
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
@@ -47,6 +48,9 @@ def main() -> None:
     history.add_argument("--days", type=int, default=100, help="at most this many files")
     purge = commands.add_parser("purge-prices", help="delete everything from one price source")
     purge.add_argument("provider", choices=sorted(PROVIDERS))
+    commands.add_parser(
+        "copy-photos", help="copy the photos of this server into the bucket, which stays in use"
+    )
     args = parser.parse_args()
 
     if args.command == "export-openapi":
@@ -61,6 +65,13 @@ def main() -> None:
     if args.command == "fill-price-history":
         for provider in enabled_providers(get_settings()):
             print(f"{provider.name}: {fill(provider, limit=args.days)} days added.")
+        return
+    if args.command == "copy-photos":
+        settings = get_settings()
+        if not settings.photo_bucket:
+            raise SystemExit("Set GOS_PHOTO_BUCKET first.")
+        copied = copy_missing(FileStorage(settings.photo_directory), BucketStorage(settings))
+        print(f"Copied {copied} photos.")
         return
     if args.command == "purge-prices":
         with session_scope() as session:

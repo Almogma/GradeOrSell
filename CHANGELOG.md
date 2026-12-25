@@ -56,6 +56,7 @@
 - Comparison of saved scans with the official grades that cards received later.
 - Docker setup for local use and a single server, with daily backups.
 - Continuous integration.
+- Encrypted copies of the daily backups in another place, and photos in S3-compatible storage.
 - One script that installs everything on a new server, and `gos update` to update it.
 
 ### Fixed

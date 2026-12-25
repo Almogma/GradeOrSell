@@ -33,6 +33,6 @@ vulnerability". Please do not open a public issue.
   this needs email verification. Registration is closed by default in production.
 - **Two-step sign-in is optional**, also for administrators, and does not stop a fake website
   that passes a code on at once. See [ADR 0025](docs/adr/0025-two-step-sign-in.md).
-- **Backups are not encrypted or copied off the server** by the application. See
-  [DEPLOYMENT.md](docs/DEPLOYMENT.md#backups).
+- **Backups on the server itself are not encrypted**, only readable by root. The copy elsewhere
+  is encrypted, and off until it is set up. See [DEPLOYMENT.md](docs/DEPLOYMENT.md#backups).
 - **No independent security review yet.**

@@ -1,0 +1,85 @@
+name: Server installation
+
+# Runs scripts/install-server.sh as an owner would, on real Ubuntu servers of both processor
+# types. It is slow, so it runs only when a file that decides how a server starts changes.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/install.yml
+      - scripts/install-server.sh
+      - docker-compose.yml
+      - infrastructure/**
+      - apps/*/Dockerfile
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      # Always leads to the server itself. Caddy signs its certificate, so curl needs -k.
+      SITE: https://cards.localhost
+    steps:
+      - uses: actions/checkout@v7
+      - name: Remove what a fresh server does not have
+        run: |
+          sudo apt-get update -q
+          sudo apt-get purge -y -q '^docker-.*' '^moby-.*' containerd.io || true
+          sudo rm -rf /usr/libexec/docker /usr/local/lib/docker ~/.docker
+          sudo apt-get install -y -q expect
+          ! docker compose version
+      - name: Install
+        run: |
+          git checkout -q -B install-test
+          sudo git config --system --add safe.directory '*'
+          sudo --preserve-env=GOS_REPOSITORY,GOS_BRANCH expect <<'EXPECT'
+          set timeout 1500
+          spawn bash scripts/install-server.sh
+          expect "Address of the site" { send "not-a-domain\r" }
+          expect "not a valid address"
+          expect "Address of the site" { send "https://cards.localhost/\r" }
+          expect "estimated prices" { send "n\r" }
+          expect "Email: " { send "owner@example.com\r" }
+          expect "Your name: " { send "Owner\r" }
+          expect "Password: " { send "short\r" }
+          expect "Try again"
+          expect "Email: " { send "owner@example.com\r" }
+          expect "Your name: " { send "Owner\r" }
+          expect "Password: " { send "only-for-this-test\r" }
+          expect {
+            "To update later" {}
+            timeout { exit 1 }
+          }
+          expect eof
+          exit [lindex [wait] 3]
+          EXPECT
+        env:
+          GOS_REPOSITORY: ${{ github.workspace }}
+          GOS_BRANCH: install-test
+      - name: Check the running server
+        run: |
+          curl -fsSk "$SITE/api/health/ready"
+          curl -fsSk -o /dev/null "$SITE/login"
+          # The account works, and a stranger cannot make one.
+          sign_in='{"email":"owner@example.com","password":"only-for-this-test"}'
+          curl -fsSk -o /dev/null -H "Origin: $SITE" --json "$sign_in" "$SITE/api/v1/auth/login"
+          stranger='{"email":"stranger@example.com","password":"only-for-this-test","display_name":"S"}'
+          status=$(curl -sk -o /dev/null -w '%{http_code}' -H "Origin: $SITE" --json "$stranger" "$SITE/api/v1/auth/register")
+          test "$status" = 403
+          sudo ufw status | grep -q '^22/tcp .*ALLOW'
+          test "$(sudo stat -c %a /opt/gradeorsell/.env)" = 600
+      - name: Update, then install again
+        run: |
+          sudo gos update
+          sudo ls /srv/gradeorsell/backups | grep -q '\.dump$'
+          sudo expect -c 'set timeout 900; spawn bash scripts/install-server.sh; expect "Keeping the existing"; expect eof; exit [lindex [wait] 3]'
+          curl -fsSk "$SITE/api/health/ready"
+      - if: failure()
+        run: sudo gos logs --tail 100

@@ -1,7 +1,8 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, text
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, String, text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gradeorsell.core.clock import utcnow
@@ -54,6 +55,20 @@ class UserSession(Base):
     expires_at: Mapped[datetime] = mapped_column(index=True)
 
     user: Mapped[User] = relationship()
+
+
+class TwoFactor(Base):
+    """Two-step sign-in of a user. It is on once `confirmed_at` is set."""
+
+    __tablename__ = "two_factor"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    encrypted_secret: Mapped[str]
+    confirmed_at: Mapped[datetime | None]
+    last_used_step: Mapped[int] = mapped_column(BigInteger, default=0)
+    recovery_code_hashes: Mapped[list[str]] = mapped_column(ARRAY(String(64)), default=list)
 
 
 class Workspace(Base):

@@ -34,6 +34,18 @@ when the volume is first created; changing them later also needs `ALTER ROLE`.
 Browsers open the live camera of the card scanner only over HTTPS or on `localhost`.
 Over plain HTTP, scanning still works by choosing a photo.
 
+## Two-step sign-in
+
+Each user can turn it on in Settings. `GOS_SECRETS_KEY` encrypts the secrets of their
+authenticator apps. Keep a copy of it apart from the backups: after it is lost or changed,
+codes from the apps stop working and only recovery codes do.
+
+For a user who lost the phone and the recovery codes, make sure who is asking, then run:
+
+```sh
+gos exec api python -m gradeorsell.cli turn-off-two-factor them@example.com
+```
+
 ## Prices
 
 No price source is on by default. To see estimated prices, set `GOS_PRICE_PROVIDERS` and

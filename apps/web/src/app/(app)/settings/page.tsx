@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { TwoFactor } from "@/features/two-factor/two-factor";
 import { requireUser } from "@/lib/api/server";
 import { DisplayForm, PasswordForm } from "./forms";
 
@@ -26,6 +27,12 @@ export default async function SettingsPage() {
           {t("security")}
         </h2>
         <PasswordForm email={user.email} />
+      </section>
+      <section aria-labelledby="two-factor" className="border-t border-line py-8">
+        <h2 id="two-factor" className="label-type mb-6 text-xl">
+          {t("twoFactor")}
+        </h2>
+        <TwoFactor />
       </section>
     </div>
   );

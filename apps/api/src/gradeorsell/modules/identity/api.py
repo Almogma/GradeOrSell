@@ -10,8 +10,9 @@ from gradeorsell.core.config import Settings
 from gradeorsell.core.money import Currency
 from gradeorsell.core.rate_limit import Limit, enforce
 from gradeorsell.modules.audit import service as audit
-from gradeorsell.modules.identity import service
+from gradeorsell.modules.identity import service, two_factor
 from gradeorsell.modules.identity.models import User
+from gradeorsell.modules.identity.two_factor_api import CODES_PER_USER, Code
 
 router = APIRouter(tags=["identity"])
 
@@ -74,6 +75,8 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: OldPassword
+    code: Code | None = None
+    """For accounts with two-step sign-in: from the app, or a recovery code."""
 
 
 class PasswordChange(BaseModel):
@@ -137,6 +140,10 @@ def log_in(
     enforce(redis, LOGIN_PER_IP_AND_EMAIL, f"{ip}|{email}")
     enforce(redis, LOGIN_PER_EMAIL, email)
     user = service.log_in(db, email=body.email, password=body.password.get_secret_value())
+    if body.code:
+        enforce(redis, CODES_PER_USER, str(user.id))
+    code = body.code.get_secret_value() if body.code else None
+    two_factor.check_sign_in(db, settings, user, code)
     _set_cookie(response, settings, service.start_session(db, settings, user))
     return CurrentUser.of(user)
 

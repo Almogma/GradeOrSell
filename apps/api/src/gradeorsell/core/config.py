@@ -8,6 +8,9 @@ from typing import Self
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+_DEVELOPMENT_KEY = "development-only"
+_SHORTEST_KEY = 32
+
 
 class Environment(StrEnum):
     development = "development"
@@ -43,6 +46,9 @@ class Settings(BaseSettings):
     """For each network address."""
     session_absolute_days: int = Field(default=30, ge=1)
     session_idle_days: int = Field(default=7, ge=1)
+    secrets_key: SecretStr = SecretStr(_DEVELOPMENT_KEY)
+    """Encrypts what must be readable again, such as the secrets of two-step sign-in. Users
+    who have it on cannot sign in with a code from their app after this is lost or changed."""
     price_providers: str = ""
     """Price sources to use, separated by commas. The first one is shown. Off by default,
     because each source has its own terms: see docs/DEPLOYMENT.md."""
@@ -85,6 +91,8 @@ class Settings(BaseSettings):
                 raise ValueError("GOS_PUBLIC_ORIGIN must use https outside development")
             if ":app@" in self.database_url.get_secret_value():
                 raise ValueError("GOS_DATABASE_URL still uses the development password")
+            if len(self.secrets_key.get_secret_value()) < _SHORTEST_KEY:
+                raise ValueError(f"GOS_SECRETS_KEY needs at least {_SHORTEST_KEY} characters")
         return self
 
 

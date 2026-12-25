@@ -4,6 +4,7 @@ x-backend: &backend
   environment: &backend-environment
     GOS_ENVIRONMENT: ${GOS_ENVIRONMENT:-production}
     GOS_DATABASE_URL: postgresql+psycopg://gradeorsell_app:${GOS_APP_DB_PASSWORD:?}@postgres:5432/gradeorsell
+    GOS_SECRETS_KEY: ${GOS_SECRETS_KEY:?}
     GOS_PUBLIC_ORIGIN: https://${GOS_DOMAIN:?}
     GOS_REGISTRATION_MODE: ${GOS_REGISTRATION_MODE:-closed}
   logging: &logging

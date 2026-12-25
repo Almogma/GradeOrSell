@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import {
   expectAccessible,
@@ -458,6 +459,60 @@ test("settings switch to Hebrew, right to left, and dark", async ({ page }) => {
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "he");
   await expect(page.locator("select[name=currency]")).toHaveValue("ILS");
+});
+
+/** What an authenticator app shows for this key. */
+function codeFor(secret: string, moment: number): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = [...secret].map((x) => alphabet.indexOf(x).toString(2).padStart(5, "0")).join("");
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((byte) => parseInt(byte, 2)));
+  const step = Buffer.alloc(8);
+  step.writeBigUInt64BE(BigInt(Math.floor(moment / 30_000)));
+  const digest = createHmac("sha1", key).update(step).digest();
+  const number = digest.readUInt32BE(digest[digest.length - 1]! & 15) & 0x7fffffff;
+  return String(number % 1_000_000).padStart(6, "0");
+}
+
+test("sign in with a second step, and turn it off with a recovery code", async ({ page }) => {
+  const email = await register(page);
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Set it up" }).click();
+  await page.getByLabel("Your password").fill(password);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("img", { name: "QR code" })).toBeVisible();
+  await expectAccessible(page);
+  const secret = await page.getByLabel("type this key").inputValue();
+  await page.getByLabel("6-digit code").fill(codeFor(secret, Date.now()));
+  await page.getByRole("button", { name: "Turn on" }).click();
+
+  const codes = page.getByRole("list", { name: "Recovery codes" }).locator("li");
+  await expect(codes).toHaveCount(10);
+  const recoveryCode = await codes.first().innerText();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "I saved them" }).click();
+  await expect(page.getByText("Two-step sign-in is on")).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByLabel("Code from your authenticator app")).toBeFocused();
+  await expectAccessible(page);
+  await page.getByLabel("Code from your authenticator app").fill("000000");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("The code is wrong")).toBeVisible();
+  // The server accepts the next code already, so there is no need to wait for it.
+  const next = codeFor(secret, Date.now() + 30_000);
+  await page.getByLabel("Code from your authenticator app").fill(next);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Start with one collection" })).toBeVisible();
+
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Turn off" }).click();
+  await page.getByLabel("Your password").fill(password);
+  await page.getByLabel("Code from your authenticator app").fill(recoveryCode);
+  await page.getByRole("dialog").getByRole("button", { name: "Turn off" }).click();
+  await expect(page.getByText("Two-step sign-in is off")).toBeVisible();
 });
 
 test("system status is hidden from ordinary users", async ({ page }) => {

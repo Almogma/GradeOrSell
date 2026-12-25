@@ -4,7 +4,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
-from statistics import median
+from statistics import mean, median
 from uuid import UUID
 
 from sqlalchemy import select
@@ -22,6 +22,7 @@ from gradeorsell.modules.pricing.models import Sale
 ENOUGH_SALES = 3
 # Older sales stay in the list, but the market has moved since.
 RECENT = timedelta(days=365)
+_CENT = Decimal("0.01")
 
 
 class SaleExistsError(AppError):
@@ -60,6 +61,8 @@ class Summary:
     high: Decimal
     newest: date
     """The range and the newest date are of all sales, also the older ones."""
+    average: Decimal | None = None
+    """Of the same sales as the value. Shown beside it: one unusual sale moves it a lot."""
 
 
 def summarize(sales: Iterable[tuple[Bucket, date, Decimal]], today: date) -> list[Summary]:
@@ -70,14 +73,16 @@ def summarize(sales: Iterable[tuple[Bucket, date, Decimal]], today: date) -> lis
     for bucket, found in groups.items():
         recent = [amount for sold_on, amount in found if sold_on >= today - RECENT]
         amounts = [amount for _, amount in found]
+        is_enough = len(recent) >= ENOUGH_SALES
         summaries.append(
             Summary(
                 bucket=bucket,
-                value=median(recent) if len(recent) >= ENOUGH_SALES else None,
+                value=median(recent) if is_enough else None,
                 recent=len(recent),
                 low=min(amounts),
                 high=max(amounts),
                 newest=max(sold_on for sold_on, _ in found),
+                average=mean(recent).quantize(_CENT) if is_enough else None,
             )
         )
     # Raw first, then each company from the highest grade down.
@@ -107,7 +112,10 @@ def in_currency(found: Iterable[Summary], currency: str, rates: Rates) -> list[S
         low, high = converted(item.low), converted(item.high)
         value = None if item.value is None else converted(item.value)
         if value is not None and low is not None and high is not None and bucket not in known:
-            known[bucket] = replace(item, bucket=bucket, value=value, low=low, high=high)
+            average = None if item.average is None else converted(item.average)
+            known[bucket] = replace(
+                item, bucket=bucket, value=value, low=low, high=high, average=average
+            )
     return list(known.values())
 
 

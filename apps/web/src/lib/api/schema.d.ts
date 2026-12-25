@@ -517,6 +517,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cards/{card_id}/sales/several": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Several
+         * @description All of them, or none if one was recorded before.
+         */
+        post: operations["record_several_api_v1_cards__card_id__sales_several_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cards/{card_id}/sales/{sale_id}": {
         parameters: {
             query?: never;
@@ -3101,6 +3121,8 @@ export interface components {
             currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
             /** Value */
             value: string | null;
+            /** Average */
+            average: string | null;
             /** Recent */
             recent: number;
             /**
@@ -3256,6 +3278,11 @@ export interface components {
              * @example -12.5
              */
             higher: string;
+        };
+        /** SeveralSales */
+        SeveralSales: {
+            /** Sales */
+            sales: components["schemas"]["NewSale"][];
         };
         /** SideOut */
         SideOut: {
@@ -4669,6 +4696,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NewSale"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_several_api_v1_cards__card_id__sales_several_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeveralSales"];
             };
         };
         responses: {

@@ -30,4 +30,9 @@ Status: accepted, 2026-12-25
 
 - The same link is refused twice for one printing. Sales without a link can be recorded
   twice, and the user has to notice.
+- The page opens eBay's own search for sold items, filled in for PSA 10, PSA 9 and ungraded, and
+  the form beside it takes several sales at once. The application does not read eBay's pages:
+  eBay gives sales data only to partners it selects, and its rules forbid collecting it.
+- The average is shown beside the median, because people know it from eBay. The calculations use
+  the median.
 - Sales can also come from a file: see [ADR 0023](0023-sales-from-a-file.md).

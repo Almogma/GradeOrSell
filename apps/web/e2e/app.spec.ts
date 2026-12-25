@@ -350,16 +350,25 @@ test("work out whether grading a card pays off", async ({ page }) => {
   // Enough recorded sales take the place of a value that is not filled in.
   await page.getByLabel("Value at PSA 10").fill("");
   await expect(page.getByText("no expected result yet")).toBeVisible();
-  for (const price of ["290", "300", "320"]) {
-    await page.getByRole("button", { name: "Record a sale" }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Price").fill(price);
-    await dialog.getByLabel("Date sold").fill(new Date().toISOString().slice(0, 10));
-    await dialog.getByLabel("Grading company").selectOption("PSA");
-    if (price === "290") await expectAccessible(page);
-    await dialog.getByRole("button", { name: "Save sale" }).click();
-    await expect(dialog).toBeHidden();
+  // The search opens on eBay's site, which the tests must not visit.
+  await page.context().route("https://www.ebay.com/**", (route) => route.fulfill({ body: "" }));
+  const [ebay] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.getByRole("link", { name: "PSA 10" }).click(),
+  ]);
+  expect(new URL(ebay.url()).searchParams.get("LH_Sold")).toBe("1");
+  await ebay.close();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Grading company")).toHaveValue("PSA");
+  for (const [row, price] of ["290", "300", "340"].entries()) {
+    const sale = dialog.getByRole("group", { name: `Sale ${row + 1}` });
+    await sale.getByLabel("Price").fill(price);
+    await sale.getByLabel("Date sold").fill(new Date().toISOString().slice(0, 10));
   }
+  await expectAccessible(page);
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Average $310.00")).toBeVisible();
   await expect(page.getByText("Median of 3 sales")).toBeVisible();
   await expect(page.getByText("+$30.90", { exact: true })).toBeVisible();
   await expectAccessible(page);

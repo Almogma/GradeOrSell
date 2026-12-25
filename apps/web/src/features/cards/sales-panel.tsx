@@ -1,33 +1,45 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
-import { api, unwrap, type NewSale, type Sales, type SaleSummary } from "@/lib/api/client";
+import {
+  api,
+  unwrap,
+  type CardInfo,
+  type NewSale,
+  type Sales,
+  type SaleSummary,
+} from "@/lib/api/client";
 import { useMoney } from "./describe";
+import { soldSearchUrl, type SoldGrade } from "./ebay";
 import { conditions, currencies, grades, gradingCompanies } from "./options";
 import { cardSales, cardsKey } from "./queries";
 
 type Bucket = Pick<SaleSummary, "grading_company" | "grade" | "condition">;
 
+/** How the form starts, so that only prices and dates are left to fill in. */
+type Start = { currency: string; grade: SoldGrade; marketplace: string; rows: number };
+
 /** Completed sales of exactly this printing, recorded by the user. */
 export function SalesPanel({
   cardId,
-  isSealed,
+  card,
   currency,
 }: {
   cardId: string;
-  isSealed: boolean;
+  card: CardInfo;
   currency: string;
 }) {
+  const isSealed = card.kind === "sealed";
   const t = useTranslations("sales");
   const sales = useQuery(cardSales(cardId));
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<Start | null>(null);
   return (
     <section
       aria-labelledby="sales-title"
@@ -40,10 +52,20 @@ export function SalesPanel({
           </h2>
           <p className="mt-1 text-sm text-muted">{t("intro")}</p>
         </div>
-        <Button variant="secondary" onClick={() => setAdding(true)}>
+        <Button
+          variant="secondary"
+          onClick={() => setAdding({ currency, grade: null, marketplace: "", rows: 1 })}
+        >
           {t("record")}
         </Button>
       </div>
+      <EbayLinks
+        card={card}
+        onOpen={(grade) =>
+          // Three sales are the fewest that make a value. eBay.com sells in dollars.
+          setAdding({ currency: "USD", grade, marketplace: "eBay", rows: 3 })
+        }
+      />
       {sales.isPending && <Skeleton className="mt-4 h-16" />}
       {sales.isError && <ErrorNotice error={sales.error} />}
       {sales.data && sales.data.items.length > 0 && (
@@ -52,15 +74,46 @@ export function SalesPanel({
           <SaleList cardId={cardId} sales={sales.data} isSealed={isSealed} />
         </>
       )}
-      <Dialog open={adding} onOpenChange={setAdding} title={t("record")}>
-        <SaleForm
-          cardId={cardId}
-          isSealed={isSealed}
-          currency={currency}
-          onDone={() => setAdding(false)}
-        />
+      <Dialog
+        open={adding !== null}
+        onOpenChange={(open) => !open && setAdding(null)}
+        title={t("record")}
+      >
+        {adding && (
+          <SaleForm cardId={cardId} card={card} start={adding} onDone={() => setAdding(null)} />
+        )}
       </Dialog>
     </section>
+  );
+}
+
+const searches: { label: string; grade: SoldGrade }[] = [
+  { label: "PSA 10", grade: { company: "PSA", grade: "10" } },
+  { label: "PSA 9", grade: { company: "PSA", grade: "9" } },
+  { label: "RAW", grade: null },
+];
+
+/** Opens the search in a new tab, and the form that waits for its results in this one. */
+function EbayLinks({ card, onOpen }: { card: CardInfo; onOpen: (grade: SoldGrade) => void }) {
+  const t = useTranslations("sales");
+  const shown = card.kind === "sealed" ? [{ label: t("soldItems"), grade: null }] : searches;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+      <span className="text-muted">{t("onEbay")}</span>
+      {shown.map(({ label, grade }) => (
+        <a
+          key={label}
+          href={soldSearchUrl(card, grade)}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => onOpen(grade)}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-control px-3 font-semibold hover:bg-raised"
+        >
+          <bdi>{label}</bdi>
+          <ExternalLink size={15} aria-hidden="true" />
+        </a>
+      ))}
+    </div>
   );
 }
 
@@ -107,6 +160,13 @@ function Summaries({ sales, isSealed }: { sales: Sales; isSealed: boolean }) {
                 <>
                   <bdi className="font-semibold">{money(item.value, item.currency)}</bdi>{" "}
                   <span className="block text-muted">{t("medianOf", { count: item.recent })}</span>
+                  {item.average && (
+                    <span className="block text-muted">
+                      {t.rich("average", {
+                        amount: () => <bdi>{money(item.average, item.currency)}</bdi>,
+                      })}
+                    </span>
+                  )}
                 </>
               ) : (
                 <span className="text-muted">{t("tooFew", { count: item.recent })}</span>
@@ -220,24 +280,64 @@ function useRefresh(cardId: string) {
 
 const kinds = ["completed_sale", "auction_result", "best_offer_confirmed"] as const;
 
+const MOST_AT_ONCE = 20;
+
+/** One sale. After the first, a row without a price is left out. */
+function SaleRow({ number }: { number: number }) {
+  const t = useTranslations("sales");
+  const [amount, setAmount] = useState("");
+  const isNeeded = number === 1 || amount !== "";
+  return (
+    <fieldset className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3">
+      <legend className="sr-only">{t("saleNumber", { number })}</legend>
+      <TextField
+        label={t("amount")}
+        name="amount"
+        inputMode="decimal"
+        pattern="\d{1,11}([.,]\d{1,4})?"
+        dir="ltr"
+        value={amount}
+        onChange={(event) => setAmount(event.target.value)}
+        required={isNeeded}
+      />
+      <TextField label={t("soldOn")} name="sold_on" type="date" required={isNeeded} />
+      <div className="col-span-2">
+        <TextField
+          label={t("url")}
+          name="url"
+          type="url"
+          pattern="https?://.*"
+          maxLength={1000}
+          dir="ltr"
+        />
+      </div>
+    </fieldset>
+  );
+}
+
 function SaleForm({
   cardId,
-  isSealed,
-  currency,
+  card,
+  start,
   onDone,
 }: {
   cardId: string;
-  isSealed: boolean;
-  currency: string;
+  card: CardInfo;
+  start: Start;
   onDone: () => void;
 }) {
+  const isSealed = card.kind === "sealed";
   const t = useTranslations();
   const refresh = useRefresh(cardId);
-  const [company, setCompany] = useState("");
+  const [company, setCompany] = useState(start.grade?.company ?? "");
+  const [rows, setRows] = useState(start.rows);
   const save = useMutation({
-    mutationFn: (body: NewSale) =>
+    mutationFn: (sales: NewSale[]) =>
       unwrap(
-        api.POST("/api/v1/cards/{card_id}/sales", { params: { path: { card_id: cardId } }, body }),
+        api.POST("/api/v1/cards/{card_id}/sales/several", {
+          params: { path: { card_id: cardId } },
+          body: { sales },
+        }),
       ),
     onSuccess: async (sales) => {
       await refresh(sales);
@@ -248,11 +348,10 @@ function SaleForm({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? "").trim();
+    const all = (name: string) => form.getAll(name).map((value) => String(value).trim());
     // Every list value comes from the options, and the API checks it again.
-    save.mutate({
+    const shared = {
       kind: text("kind") as NonNullable<NewSale["kind"]>,
-      sold_on: text("sold_on"),
-      amount: text("amount").replace(",", "."),
       currency: text("currency") as NewSale["currency"],
       grading_company: (company || null) as NonNullable<NewSale["grading_company"]> | null,
       grade: company ? text("grade") : null,
@@ -260,27 +359,43 @@ function SaleForm({
         ? null
         : ((text("condition") || "near_mint") as NonNullable<NewSale["condition"]>),
       marketplace: text("marketplace"),
-      url: text("url"),
-    });
+    };
+    const [dates, links] = [all("sold_on"), all("url")];
+    save.mutate(
+      all("amount").flatMap((amount, row) =>
+        amount
+          ? [
+              {
+                ...shared,
+                amount: amount.replace(",", "."),
+                sold_on: dates[row] ?? "",
+                url: links[row] ?? "",
+              },
+            ]
+          : [],
+      ),
+    );
   };
   return (
     <form onSubmit={onSubmit} className="grid gap-4" autoComplete="off">
       <p className="text-sm text-muted">{t("sales.onlyReal")}</p>
+      {start.marketplace === "eBay" && (
+        <p className="text-sm text-muted">
+          {t("sales.ebayHint")}
+          {card.artwork && card.artwork !== "Standard" && (
+            <>
+              {" "}
+              {t("sales.sameArtwork")} <bdi className="font-semibold text-ink">{card.artwork}</bdi>
+            </>
+          )}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-4">
-        <TextField
-          label={t("sales.amount")}
-          name="amount"
-          inputMode="decimal"
-          pattern="\d{1,11}([.,]\d{1,4})?"
-          dir="ltr"
-          required
-        />
-        <SelectField label={t("cards.currency")} name="currency" defaultValue={currency}>
+        <SelectField label={t("cards.currency")} name="currency" defaultValue={start.currency}>
           {currencies.map((code) => (
             <option key={code}>{code}</option>
           ))}
         </SelectField>
-        <TextField label={t("sales.soldOn")} name="sold_on" type="date" required />
         <SelectField label={t("sales.kind")} name="kind">
           {kinds.map((kind) => (
             <option key={kind} value={kind}>
@@ -301,7 +416,7 @@ function SaleForm({
           </SelectField>
         )}
         {!isSealed && company && (
-          <SelectField label={t("cards.grade")} name="grade">
+          <SelectField label={t("cards.grade")} name="grade" defaultValue={start.grade?.grade}>
             {grades.map((grade) => (
               <option key={grade}>{grade}</option>
             ))}
@@ -317,16 +432,22 @@ function SaleForm({
           </SelectField>
         )}
       </div>
-      <TextField label={t("sales.marketplace")} name="marketplace" maxLength={80} />
       <TextField
-        label={t("sales.url")}
-        name="url"
-        type="url"
-        pattern="https?://.*"
-        maxLength={1000}
-        dir="ltr"
-        hint={t("sales.urlHint")}
+        label={t("sales.marketplace")}
+        name="marketplace"
+        maxLength={80}
+        defaultValue={start.marketplace}
       />
+      {Array.from({ length: rows }, (_, row) => (
+        <SaleRow key={row} number={row + 1} />
+      ))}
+      <p className="text-sm text-muted">{t("sales.urlHint")}</p>
+      {rows < MOST_AT_ONCE && (
+        <Button variant="quiet" className="justify-self-start" onClick={() => setRows(rows + 1)}>
+          <Plus size={17} aria-hidden="true" />
+          {t("sales.another")}
+        </Button>
+      )}
       <ErrorNotice error={save.error} />
       <Button type="submit" busy={save.isPending}>
         {t("sales.save")}

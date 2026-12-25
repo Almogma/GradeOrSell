@@ -1558,6 +1558,60 @@
         }
       }
     },
+    "/api/v1/cards/{card_id}/sales/several": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Record Several",
+        "description": "All of them, or none if one was recorded before.",
+        "operationId": "record_several_api_v1_cards__card_id__sales_several_post",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeveralSales"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/cards/{card_id}/sales/{sale_id}": {
       "delete": {
         "tags": [
@@ -9088,6 +9142,20 @@
             ],
             "title": "Value"
           },
+          "average": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
           "recent": {
             "type": "integer",
             "title": "Recent"
@@ -9119,6 +9187,7 @@
           "condition",
           "currency",
           "value",
+          "average",
           "recent",
           "low",
           "high",
@@ -9489,6 +9558,24 @@
         ],
         "title": "SensitivityResult",
         "description": "The expected gain over selling raw when one input is 20% lower or higher."
+      },
+      "SeveralSales": {
+        "properties": {
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/NewSale"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Sales"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sales"
+        ],
+        "title": "SeveralSales"
       },
       "SideOut": {
         "properties": {

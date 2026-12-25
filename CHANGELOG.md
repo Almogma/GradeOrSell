@@ -38,6 +38,8 @@
   are not in the records. Off until an administrator adds a key from Anthropic.
 - Import of completed sales from CSV and XLSX, with a file of your own cards to fill in, a
   preview, safe repeats and undo. Asking prices are refused.
+- Links from each card to what sold on eBay as PSA 10, PSA 9 and ungraded, a form that records
+  several of those sales at once, and their average beside the median.
 - Grading simulator for each raw card: expected gain, chance of loss, break-even points,
   best and worst case, and what changes when a number is wrong.
 - Audit log, job history, health checks and a system status page, which warns when the daily

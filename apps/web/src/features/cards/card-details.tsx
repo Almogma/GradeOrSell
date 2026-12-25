@@ -58,7 +58,7 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
       </div>
       <PricePanel cardId={id} isGraded={isGraded} />
       {kind === "card" && !isGraded && <AdvicePanel cardId={id} />}
-      <SalesPanel cardId={id} isSealed={kind === "sealed"} currency={defaultCurrency} />
+      <SalesPanel cardId={id} card={card.data.card} currency={defaultCurrency} />
       {kind === "card" && !isGraded && <GradingPanel cardId={id} />}
       <CardForm
         card={card.data.card}

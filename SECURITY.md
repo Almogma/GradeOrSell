@@ -18,7 +18,7 @@ vulnerability". Please do not open a public issue.
 | Injection | Parameterized queries, validated input, escaped output |
 | Leaks through logs and errors | No request bodies, queries or emails logged; validation errors do not repeat input; error reports exclude personal data |
 | Rewriting history | The application role can add to the audit log but not change or delete it |
-| Vulnerable dependencies | Locked versions, audits in CI and weekly, Dependabot |
+| Vulnerable dependencies | Locked versions, audits in CI and weekly, Dependabot. An exception names one flaw, and why it cannot be reached |
 | Compromised container | Unprivileged users, no Linux capabilities, read-only backend containers |
 
 ## Known gaps

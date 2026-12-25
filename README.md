@@ -7,8 +7,9 @@ their cards raw, using verified completed sales and transparent grading maths.
 
 **Status:** the foundation is in place: accounts, private workspaces, collections,
 background jobs and the interface in English and Hebrew. You can keep
-your cards and sealed products, and import them from a spreadsheet. Market prices and
-grading analysis are not built yet. See the
+your cards and sealed products, import them from a spreadsheet, and see estimated prices
+for ungraded items once you [turn on a source](docs/DEPLOYMENT.md#prices). Completed sales
+and grading analysis are not built yet. See the
 [roadmap](docs/ROADMAP.md).
 
 ## Run it

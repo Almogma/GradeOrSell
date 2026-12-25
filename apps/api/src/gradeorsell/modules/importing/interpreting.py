@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.catalog.identity import STANDARD_ARTWORK, CardIdentity, Kind, normalize
+from gradeorsell.modules.catalog.naming import SplitName, split_name
 
 FieldName = Literal[
     "collection",
@@ -176,22 +177,6 @@ _CONDITIONS = {
 
 COMPANIES = {name.casefold(): name for name in ("PSA", "BGS", "CGC", "SGC", "TAG", "ACE", "Other")}
 
-_ARTWORKS = {
-    normalize(name)
-    for name in (
-        "Alternate Art",
-        "Alternate Full Art",
-        "Alternate Art Secret",
-        "Full Art",
-        "Manga",
-        "Manga Alternate Art",
-        "Parallel",
-        "SP",
-        "Special Alternate Art",
-        "Wanted Poster",
-    )
-}
-
 Issue = Literal[
     "no_name",
     "no_set",
@@ -348,54 +333,6 @@ def copy_key(
     return hashlib.sha256("\0".join(parts).encode()).hexdigest()
 
 
-_BRACKETS = re.compile(r"\s*(?:\(([^()]*)\)|\[([^\[\]]*)\])")
-
-
-@dataclass
-class _Name:
-    name: str
-    language: Language | None = None
-    artwork: str = ""
-    detail: str = ""
-    is_reprint: bool = False
-
-
-def split_name(text: str, number: str) -> _Name:
-    """Take "Nami (016) (Alternate Art) (JP)" apart.
-
-    Nothing is dropped except a repeated card number. What is not understood stays
-    as detail, which is part of the card's identity, so two printings are never merged.
-    """
-    if text.startswith('"') and '""' in text:
-        # Quoted twice by the exporting app.
-        text = text.replace('""', '"').replace('" (', " (").removeprefix('"')
-    printed = {normalize(number), normalize(number.rsplit("-", 1)[-1])} - {""}
-    result = _Name(name="")
-    details: list[str] = []
-    artworks: list[str] = []
-    for match in _BRACKETS.finditer(text):
-        part = (match[1] if match[1] is not None else match[2]).strip()
-        key = normalize(part)
-        if not key or key in printed:
-            continue
-        if key in ("jp", "japanese"):
-            result.language = "ja"
-        elif key in _ARTWORKS:
-            artworks.append(part)
-        elif key == "reprint":
-            result.is_reprint = True
-        else:
-            details.append(part)
-    name = " ".join(_BRACKETS.sub(" ", text).split())
-    before, dash, last = name.rpartition(" - ")
-    if dash and normalize(last) in printed:
-        name = before
-    result.name = name
-    result.artwork = ", ".join(artworks)
-    result.detail = ", ".join(details)
-    return result
-
-
 _GRADE = re.compile(r"(?:([A-Za-z]+)\s+)?(\d{1,2}(?:\.\d)?)(?:\s+(.*))?")
 _PSA_LABELS = {
     "gemmt",
@@ -501,7 +438,7 @@ def read_row(row: Sequence[str], plan: ImportPlan, line: int = 0) -> Reading:
 
     number = cell("number")
     is_own = is_own_export(plan.mapping)
-    parts = _Name(cell("name")) if is_own else split_name(cell("name"), number)
+    parts = SplitName(cell("name")) if is_own else split_name(cell("name"), number)
     if kind == "sealed" and not is_own:
         # "[Set of 4]" is part of a product's name, not a printing.
         parts.name = " ".join(re.sub(r"\s*[(\[](JP|Japanese)[)\]]", "", cell("name")).split())
@@ -516,7 +453,7 @@ def read_row(row: Sequence[str], plan: ImportPlan, line: int = 0) -> Reading:
     if game is None:
         issues.append("unknown_game")
 
-    language = parts.language or plan.default_language
+    language: Language = "ja" if parts.is_japanese else plan.default_language
     if cell("language"):
         named = _LANGUAGES.get(normalize(cell("language")))
         if named is None:

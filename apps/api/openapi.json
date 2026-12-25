@@ -637,6 +637,27 @@
             }
           },
           {
+            "name": "price",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "priced",
+                    "review",
+                    "missing"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price"
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -646,7 +667,8 @@
                 "name",
                 "set",
                 "price",
-                "acquired"
+                "acquired",
+                "value"
               ],
               "type": "string",
               "default": "added",
@@ -752,45 +774,6 @@
               }
             },
             "description": "Client Error"
-          }
-        }
-      }
-    },
-    "/api/v1/cards/counts": {
-      "get": {
-        "tags": [
-          "cards"
-        ],
-        "summary": "Count Cards",
-        "description": "The number of cards in each collection that has any.",
-        "operationId": "count_cards_api_v1_cards_counts_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "integer"
-                  },
-                  "propertyNames": {
-                    "format": "uuid"
-                  },
-                  "type": "object",
-                  "title": "Response Count Cards Api V1 Cards Counts Get"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "Client Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -965,6 +948,152 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CardOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}/price": {
+      "get": {
+        "tags": [
+          "prices"
+        ],
+        "summary": "Get Price",
+        "description": "The estimate for this printing, its history, and products it could be instead.",
+        "operationId": "get_price_api_v1_cards__card_id__price_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardPrice"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "prices"
+        ],
+        "summary": "Choose Price",
+        "description": "Decide which product this printing is. Counts for all copies of the printing.",
+        "operationId": "choose_price_api_v1_cards__card_id__price_put",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardPrice"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/portfolio": {
+      "get": {
+        "tags": [
+          "prices"
+        ],
+        "summary": "Get Portfolio",
+        "operationId": "get_portfolio_api_v1_portfolio_get",
+        "parameters": [
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Collection"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Portfolio"
                 }
               }
             }
@@ -1713,6 +1842,16 @@
           "copy_info": {
             "$ref": "#/components/schemas/CopyInfo"
           },
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Estimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -1756,6 +1895,64 @@
           "total"
         ],
         "title": "CardPage"
+      },
+      "CardPrice": {
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "review",
+              "confirmed",
+              "none"
+            ],
+            "title": "Status"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Product"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/PricePoint"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            },
+            "type": "array",
+            "title": "Candidates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "status",
+          "product",
+          "history",
+          "candidates"
+        ],
+        "title": "CardPrice"
       },
       "CardSetOut": {
         "properties": {
@@ -2092,6 +2289,34 @@
           "error"
         ],
         "title": "ErrorResponse"
+      },
+      "Estimate": {
+        "properties": {
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Seen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "currency",
+          "seen_at"
+        ],
+        "title": "Estimate",
+        "description": "What the price source thinks an ungraded Near Mint copy is worth. Not a sale."
       },
       "FieldProblem": {
         "properties": {
@@ -2736,6 +2961,93 @@
         ],
         "title": "PasswordChange"
       },
+      "Portfolio": {
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "estimates": {
+            "items": {
+              "$ref": "#/components/schemas/Total"
+            },
+            "type": "array",
+            "title": "Estimates"
+          },
+          "invested": {
+            "items": {
+              "$ref": "#/components/schemas/Total"
+            },
+            "type": "array",
+            "title": "Invested"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          },
+          "raw": {
+            "type": "integer",
+            "title": "Raw"
+          },
+          "graded": {
+            "type": "integer",
+            "title": "Graded"
+          },
+          "sealed": {
+            "type": "integer",
+            "title": "Sealed"
+          },
+          "priced": {
+            "type": "integer",
+            "title": "Priced"
+          },
+          "review": {
+            "type": "integer",
+            "title": "Review"
+          },
+          "without_cost": {
+            "type": "integer",
+            "title": "Without Cost"
+          },
+          "by_game": {
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            },
+            "type": "array",
+            "title": "By Game"
+          },
+          "by_collection": {
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            },
+            "type": "array",
+            "title": "By Collection"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "estimates",
+          "invested",
+          "copies",
+          "raw",
+          "graded",
+          "sealed",
+          "priced",
+          "review",
+          "without_cost",
+          "by_game",
+          "by_collection"
+        ],
+        "title": "Portfolio"
+      },
       "Preferences": {
         "properties": {
           "currency": {
@@ -2829,6 +3141,56 @@
         "title": "PreferencesUpdate",
         "description": "Omitted fields keep their value."
       },
+      "PriceChoice": {
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id"
+        ],
+        "title": "PriceChoice"
+      },
+      "PricePoint": {
+        "properties": {
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observed_at",
+          "amount"
+        ],
+        "title": "PricePoint"
+      },
       "ProblemRow": {
         "properties": {
           "line": {
@@ -2914,6 +3276,93 @@
           "values"
         ],
         "title": "ProblemRow"
+      },
+      "Product": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "set_name": {
+            "type": "string",
+            "title": "Set Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "finish": {
+            "type": "string",
+            "title": "Finish"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Seen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "set_name",
+          "number",
+          "finish",
+          "url",
+          "amount",
+          "low",
+          "currency",
+          "seen_at"
+        ],
+        "title": "Product"
       },
       "Ready": {
         "properties": {
@@ -3081,6 +3530,42 @@
         ],
         "title": "SampleRow"
       },
+      "Slice": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          },
+          "priced": {
+            "type": "integer",
+            "title": "Priced"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "copies",
+          "priced",
+          "amount"
+        ],
+        "title": "Slice"
+      },
       "SystemStatus": {
         "properties": {
           "database_ready": {
@@ -3136,6 +3621,27 @@
           "recent_jobs"
         ],
         "title": "SystemStatus"
+      },
+      "Total": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "amount"
+        ],
+        "title": "Total"
       }
     }
   }

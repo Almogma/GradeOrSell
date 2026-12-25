@@ -17,6 +17,7 @@ import {
   noFilters,
   PAGE_SIZE,
   parseFilters,
+  priceStates,
   sorts,
   states,
   toAddress,
@@ -205,7 +206,21 @@ function Filters({
           </option>
         ))}
       </SelectField>
-      <div className="col-span-2 lg:col-span-2 lg:col-start-5">
+      <div className="lg:col-start-5">
+        <SelectField
+          label={t("estimate")}
+          value={filters.price}
+          onChange={(event) => onChange({ price: event.target.value as CardFilters["price"] })}
+        >
+          <option value="">{t("allStates")}</option>
+          {priceStates.map((state) => (
+            <option key={state} value={state}>
+              {t(`price_${state}`)}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <div>
         <SelectField
           label={t("sort")}
           value={filters.sort}
@@ -285,10 +300,18 @@ function CardList({
                   {languageName(card.language)} · <bdi>{item.collection_name}</bdi>
                 </span>
                 <span className="flex flex-wrap justify-between gap-x-3 text-sm sm:block sm:text-end">
-                  <bdi className="font-semibold">{copyState(item)}</bdi>
-                  <span className="text-muted sm:block">
-                    {money(copy.price, copy.currency) ?? ""}
-                  </span>
+                  <bdi>{copyState(item)}</bdi>
+                  {item.estimate && (
+                    <span className="font-semibold sm:block">
+                      <span className="sr-only">{t("estimate")}: </span>
+                      <bdi>{money(item.estimate.amount, item.estimate.currency)}</bdi>
+                    </span>
+                  )}
+                  {copy.price && (
+                    <span className="text-muted sm:block">
+                      {t("paid", { amount: money(copy.price, copy.currency) ?? "" })}
+                    </span>
+                  )}
                 </span>
               </Link>
             </li>

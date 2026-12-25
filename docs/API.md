@@ -56,8 +56,9 @@ While developing, browse it at `/api/docs`.
 | `GET /catalog/games`, `/catalog/sets?game=` | Choices for the card form |
 | `GET, POST /cards` | Search, filter and sort; add identical copies |
 | `GET, PUT /cards/{id}` | One copy |
+| `GET, PUT /cards/{id}/price` | The estimate, its history and other candidates; choose the right product |
+| `GET /portfolio` | Totals, and what is missing from them |
 | `POST /cards/move`, `/cards/remove` | Many copies, all or none |
-| `GET /cards/counts` | Copies per collection |
 | `GET /cards/export` | Everything as XLSX, which can be imported again |
 | `GET, POST /imports` | Earlier imports; upload a CSV or XLSX file |
 | `GET /imports/{id}/review`, `PUT /imports/{id}/plan` | Preview, and change how the file is read |

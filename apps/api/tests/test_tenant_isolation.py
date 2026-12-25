@@ -17,6 +17,8 @@ COLLECTIONS = "/api/v1/collections"
 NOT_ISOLATED = {
     "users",
     "games",
+    "price_products",
+    "price_snapshots",
     "user_sessions",
     "user_preferences",
     "workspace_members",

@@ -6,10 +6,14 @@ import json
 import sys
 
 from gradeorsell import models  # noqa: F401
+from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import session_scope
 from gradeorsell.core.errors import AppError
 from gradeorsell.main import create_app
 from gradeorsell.modules.identity import service
+from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
+from gradeorsell.modules.pricing import service as pricing
+from gradeorsell.modules.pricing.sync import match_all_workspaces, sync
 
 
 def _read_password() -> str:
@@ -32,10 +36,24 @@ def main() -> None:
     create.add_argument("--admin", action="store_true")
     reset = commands.add_parser("reset-password", help="set a new password and end all sessions")
     reset.add_argument("email")
+    prices = commands.add_parser("sync-prices", help="fetch prices from the enabled sources now")
+    prices.add_argument("--part", action="append", help="only this part of the source")
+    purge = commands.add_parser("purge-prices", help="delete everything from one price source")
+    purge.add_argument("provider", choices=sorted(PROVIDERS))
     args = parser.parse_args()
 
     if args.command == "export-openapi":
         print(json.dumps(create_app().openapi(), indent=2, ensure_ascii=False))
+        return
+    if args.command == "sync-prices":
+        for provider in enabled_providers(get_settings()):
+            for part in args.part or provider.parts():
+                print(f"{provider.name}, part {part}: {sync(provider, part)}", flush=True)
+        print(f"Matched the cards of {match_all_workspaces()} users.")
+        return
+    if args.command == "purge-prices":
+        with session_scope() as session:
+            print(f"Deleted {pricing.purge(session, args.provider)} products.")
         return
     password = _read_password()
     try:

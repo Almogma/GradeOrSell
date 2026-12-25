@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import Select, delete, exists, func, or_, select, update
+from sqlalchemy import Select, case, delete, exists, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
@@ -21,9 +21,12 @@ from gradeorsell.modules.catalog.service import forget_unused, resolve_variant
 from gradeorsell.modules.collections import service as collections
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
+from gradeorsell.modules.pricing import service as pricing
+from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 
-SortKey = Literal["added", "name", "set", "price", "acquired"]
+SortKey = Literal["added", "name", "set", "price", "acquired", "value"]
 State = Literal["raw", "graded", "sealed"]
+PriceState = Literal["priced", "review", "missing"]
 
 
 class CertificationTakenError(AppError):
@@ -57,6 +60,7 @@ class CardFilter:
     game: str | None = None
     language: str | None = None
     state: State | None = None
+    price: PriceState | None = None
 
 
 def _with_everything(query: Select[OwnedCard]) -> Select[OwnedCard]:
@@ -93,6 +97,19 @@ def _conditions(actor: Actor, wanted: CardFilter) -> list[Any]:
             conditions.append(OwnedCard.grading_company.is_not(None))
         case "raw":
             conditions += [CardDefinition.kind == "card", OwnedCard.grading_company.is_(None)]
+    # An estimate is for an ungraded copy, so a graded one never has any of these.
+    is_raw = OwnedCard.grading_company.is_(None)
+    match wanted.price:
+        case "priced":
+            conditions += [is_raw, PriceProduct.amount.is_not(None)]
+        case "review":
+            conditions += [is_raw, PriceMatch.status == "review"]
+        case "missing":
+            conditions += [
+                is_raw,
+                PriceProduct.amount.is_(None),
+                PriceMatch.status.is_distinct_from("review"),
+            ]
     # Every word must appear somewhere: "luffy op05" finds Luffy in OP05.
     conditions.extend(
         or_(
@@ -122,6 +139,7 @@ _SORT_COLUMNS: dict[SortKey, Sequence[Any]] = {
     # Amounts in different currencies cannot be ordered, so each currency is a group.
     "price": (CardAcquisition.currency, CardAcquisition.price),
     "acquired": (CardAcquisition.acquired_on,),
+    "value": (case((OwnedCard.grading_company.is_(None), PriceProduct.amount)),),
 }
 
 
@@ -136,7 +154,12 @@ def search(
     offset: int,
 ) -> tuple[Sequence[OwnedCard], int]:
     conditions = _conditions(actor, wanted)
-    query = _with_everything(select(OwnedCard)).where(*conditions)
+    query = (
+        _with_everything(select(OwnedCard))
+        .outerjoin(PriceMatch, pricing.is_match_of_copy())
+        .outerjoin(PriceMatch.product)
+        .where(*conditions)
+    )
     total = session.scalars(
         select(func.count()).select_from(query.with_only_columns(OwnedCard.id).subquery())
     ).one()
@@ -186,6 +209,7 @@ def add(
     _save(session)
     for copy in copies:
         _audit(session, actor, "card.added", copy.id, {"variant_id": str(variant.id)})
+    pricing.match_cards(session, actor.workspace_id, only_new=True)
     return [copy.id for copy in copies]
 
 
@@ -202,6 +226,7 @@ def change(
     copy.updated_at = utcnow()
     _save(session)
     forget_unused_catalog(session, actor)
+    pricing.match_cards(session, actor.workspace_id, only_new=True)
     after = _snapshot(copy)
     changed = {key: [before[key], after[key]] for key in after if before[key] != after[key]}
     if changed:
@@ -262,15 +287,6 @@ def start_change(session: Session, actor: Actor) -> None:
 
 def forget_unused_catalog(session: Session, actor: Actor) -> None:
     forget_unused(session, actor, exists().where(OwnedCard.variant_id == CardVariant.id))
-
-
-def count_by_collection(session: Session, actor: Actor) -> dict[UUID, int]:
-    rows = session.execute(
-        select(OwnedCard.collection_id, func.count())
-        .where(OwnedCard.workspace_id == actor.workspace_id)
-        .group_by(OwnedCard.collection_id)
-    )
-    return {row[0]: row[1] for row in rows}
 
 
 def _apply(copy: OwnedCard, details: CopyDetails) -> None:

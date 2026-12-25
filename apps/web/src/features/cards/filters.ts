@@ -5,10 +5,12 @@ type Query = NonNullable<paths["/api/v1/cards"]["get"]["parameters"]["query"]>;
 
 export const PAGE_SIZE = 50;
 export const states = ["raw", "graded", "sealed"] as const;
+export const priceStates = ["priced", "review", "missing"] as const;
 
 /** Each order has one useful direction, so the user picks a meaning and not a direction. */
 const orders = {
   added: true,
+  value: true,
   name: false,
   set: false,
   price: true,
@@ -24,6 +26,7 @@ export type CardFilters = {
   game: string;
   language: (typeof languages)[number] | "";
   state: (typeof states)[number] | "";
+  price: (typeof priceStates)[number] | "";
   sort: Sort;
   page: number;
 };
@@ -34,6 +37,7 @@ export const noFilters: CardFilters = {
   game: "",
   language: "",
   state: "",
+  price: "",
   sort: "added",
   page: 1,
 };
@@ -50,6 +54,7 @@ export function parseFilters(params: Pick<URLSearchParams, "get">): CardFilters 
     game: params.get("game") ?? "",
     language: oneOf(languages, params.get("language")) ?? "",
     state: oneOf(states, params.get("state")) ?? "",
+    price: oneOf(priceStates, params.get("price")) ?? "",
     sort: oneOf(sorts, params.get("sort")) ?? "added",
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
@@ -65,20 +70,20 @@ export function toAddress(filters: CardFilters): string {
   return text ? `/cards?${text}` : "/cards";
 }
 
-export function toQuery({ q, collection, game, language, state, sort }: CardFilters): Query {
+export function toQuery({ q, collection, game, language, state, price, sort }: CardFilters): Query {
   return {
     q,
     collection: collection || undefined,
     game: game || undefined,
     language: language || undefined,
     state: state || undefined,
+    price: price || undefined,
     sort,
     descending: orders[sort],
   };
 }
 
 export function isFiltered(filters: CardFilters): boolean {
-  return [filters.q, filters.collection, filters.game, filters.language, filters.state].some(
-    Boolean,
-  );
+  const { q, collection, game, language, state, price } = filters;
+  return [q, collection, game, language, state, price].some(Boolean);
 }

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal, Self, cast
@@ -5,14 +6,18 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query, Response, status
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
+from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.money import Amount, Currency
 from gradeorsell.modules.catalog.identity import STANDARD_ARTWORK, CardIdentity, Kind
+from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.importing.exporting import write_xlsx
 from gradeorsell.modules.inventory import service
 from gradeorsell.modules.inventory.models import OwnedCard
+from gradeorsell.modules.pricing import service as pricing
+from gradeorsell.modules.pricing.models import PriceProduct
 
 router = APIRouter(prefix="/cards", tags=["cards"])
 
@@ -132,21 +137,36 @@ class CardChange(BaseModel):
         return self
 
 
+class Estimate(BaseModel):
+    """What the price source thinks an ungraded Near Mint copy is worth. Not a sale."""
+
+    amount: Amount
+    currency: str
+    seen_at: datetime
+
+
 class CardOut(BaseModel):
     id: UUID
     game_name: str
     collection_name: str
     card: CardInfo
     copy_info: CopyInfo
+    estimate: Estimate | None = None
+    """Only for ungraded cards and sealed products that match a product with a price."""
     created_at: datetime
     updated_at: datetime
 
     @classmethod
-    def of(cls, copy: OwnedCard) -> "CardOut":
+    def of(cls, copy: OwnedCard, product: PriceProduct | None = None) -> "CardOut":
         # Stored rows were checked on the way in, so they are not validated again.
         variant, paid = copy.variant, copy.acquisition
         definition = variant.definition
         card_set = definition.card_set
+        estimate = None
+        if copy.grading_company is None and product and product.amount and product.currency:
+            estimate = Estimate.model_construct(
+                amount=product.amount, currency=product.currency, seen_at=product.seen_at
+            )
         return cls.model_construct(
             id=copy.id,
             game_name=card_set.game.name,
@@ -181,6 +201,7 @@ class CardOut(BaseModel):
                 currency=cast(Currency | None, paid.currency),
                 source=paid.source,
             ),
+            estimate=estimate,
             created_at=copy.created_at,
             updated_at=copy.updated_at,
         )
@@ -197,6 +218,7 @@ class CardQuery(BaseModel):
     game: str | None = None
     language: Language | None = None
     state: service.State | None = None
+    price: service.PriceState | None = None
     sort: service.SortKey = "added"
     descending: bool = True
     limit: Annotated[int, Field(ge=1, le=100)] = 50
@@ -226,19 +248,14 @@ def list_cards(query: Annotated[CardQuery, Query()], actor: CurrentActor, db: Db
             game=query.game,
             language=query.language,
             state=query.state,
+            price=query.price,
         ),
         sort=query.sort,
         descending=query.descending,
         limit=query.limit,
         offset=query.offset,
     )
-    return CardPage.model_construct(items=[CardOut.of(card) for card in cards], total=total)
-
-
-@router.get("/counts")
-def count_cards(actor: CurrentActor, db: Db) -> dict[UUID, int]:
-    """The number of cards in each collection that has any."""
-    return service.count_by_collection(db, actor)
+    return CardPage.model_construct(items=_with_estimates(db, actor, cards), total=total)
 
 
 @router.get("/export", response_class=Response)
@@ -250,6 +267,11 @@ def export_cards(actor: CurrentActor, db: Db) -> Response:
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": 'attachment; filename="gradeorsell-cards.xlsx"'},
     )
+
+
+def _with_estimates(db: Session, actor: Actor, cards: Sequence[OwnedCard]) -> list[CardOut]:
+    matches = pricing.matches(db, actor, [card.variant_id for card in cards])
+    return [CardOut.of(card, matches.get(card.variant_id, (None, None))[1]) for card in cards]
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -272,11 +294,10 @@ def remove_cards(body: RemoveCards, actor: CurrentActor, db: Db) -> None:
 
 @router.get("/{card_id}")
 def get_card(card_id: UUID, actor: CurrentActor, db: Db) -> CardOut:
-    return CardOut.of(service.get(db, actor, card_id))
+    return _with_estimates(db, actor, [service.get(db, actor, card_id)])[0]
 
 
 @router.put("/{card_id}")
 def change_card(card_id: UUID, body: CardChange, actor: CurrentActor, db: Db) -> CardOut:
-    return CardOut.of(
-        service.change(db, actor, card_id, body.card.identity(), body.copy_info.details())
-    )
+    card = service.change(db, actor, card_id, body.card.identity(), body.copy_info.details())
+    return _with_estimates(db, actor, [card])[0]

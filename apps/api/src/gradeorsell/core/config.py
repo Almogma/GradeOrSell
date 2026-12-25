@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     """For each network address."""
     session_absolute_days: int = Field(default=30, ge=1)
     session_idle_days: int = Field(default=7, ge=1)
+    price_providers: str = ""
+    """Price sources to use, separated by commas. The first one is shown. Off by default,
+    because each source has its own terms: see docs/DEPLOYMENT.md."""
     log_level: str = "INFO"
     log_json: bool = True
     otlp_endpoint: str | None = None
@@ -47,6 +50,10 @@ class Settings(BaseSettings):
     @property
     def is_deployed(self) -> bool:
         return self.environment in (Environment.staging, Environment.production)
+
+    @property
+    def enabled_price_providers(self) -> list[str]:
+        return [key.strip() for key in self.price_providers.split(",") if key.strip()]
 
     @property
     def session_cookie_name(self) -> str:

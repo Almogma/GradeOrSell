@@ -48,21 +48,22 @@ Known limits:
 - An import reads the first sheet of a workbook.
 - A card that was removed here is added again when an old file still lists it.
 
-## Phase 3: Market intelligence
+## Phase 3: Market intelligence (in progress)
 
 1. **Sales ledger.** Completed sales entered by hand or from CSV. Needs no provider.
-2. **Provider interface** with usage rights and purge, then the first approved provider.
-3. **Matching** and the review queue.
-4. **Exchange rates, valuations with confidence, price history.** Daily snapshots start
-   on the first day, because no recommended source supplies past prices.
+2. **Provider interface** with usage rights and purge, and the first source of estimates.
+   *Built:* TCGCSV.
+3. **Matching** and the review queue. *Built.*
+4. **Price history.** *Built* from the first sync on. Older days can be filled in from
+   TCGCSV's archive, which starts on 2024-02-08.
+5. **More sources**, first for Japanese One Piece cards.
+6. **Exchange rates, and valuations with confidence.**
 
 *Accept:* asking prices cannot enter a valuation, by test; replaying a sync
 creates no duplicates; purging a provider leaves the ledger intact; a labelled matching set shows zero cross-language or
 cross-variant automatic matches.
 
-The owner prefers free sources. Order: sales ledger, TCGdex (Pokémon), the daily
-Cardmarket files (One Piece), then TCGCSV (English prices, personal use only). None has
-prices for graded cards.
+The owner prefers free sources. None of them has prices for graded cards.
 
 ## Phase 4: Grading intelligence
 

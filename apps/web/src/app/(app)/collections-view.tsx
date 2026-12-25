@@ -10,8 +10,10 @@ import { Dialog } from "@/components/ui/dialog";
 import { TextAreaField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { noFilters, toAddress } from "@/features/cards/filters";
-import { cardCounts, collectionList } from "@/features/cards/queries";
-import { api, unwrap, type Collection } from "@/lib/api/client";
+import { useMoney } from "@/features/cards/describe";
+import { collectionList, portfolio } from "@/features/cards/queries";
+import { PortfolioSummary } from "@/features/portfolio/summary";
+import { api, unwrap, type Collection, type Portfolio } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
 export function CollectionsView() {
@@ -19,7 +21,7 @@ export function CollectionsView() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Collection | null>(null);
   const collections = useQuery(collectionList);
-  const counts = useQuery(cardCounts);
+  const summary = useQuery(portfolio);
 
   return (
     <>
@@ -50,16 +52,19 @@ export function CollectionsView() {
         </section>
       )}
       {collections.data && collections.data.length > 0 && (
-        <ul className={grid}>
-          {collections.data.map((collection) => (
-            <CollectionTile
-              key={collection.id}
-              collection={collection}
-              cards={counts.data && (counts.data[collection.id] ?? 0)}
-              onEdit={() => setEditing(collection)}
-            />
-          ))}
-        </ul>
+        <>
+          {summary.data && summary.data.copies > 0 && <PortfolioSummary portfolio={summary.data} />}
+          <ul className={grid}>
+            {collections.data.map((collection) => (
+              <CollectionTile
+                key={collection.id}
+                collection={collection}
+                portfolio={summary.data}
+                onEdit={() => setEditing(collection)}
+              />
+            ))}
+          </ul>
+        </>
       )}
 
       <Dialog open={creating} onOpenChange={setCreating} title={t("new")}>
@@ -81,15 +86,18 @@ const grid = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
 /** Shaped like a grading holder: the label band carries the identity. */
 function CollectionTile({
   collection,
-  cards,
+  portfolio,
   onEdit,
 }: {
   collection: Collection;
-  cards: number | undefined;
+  portfolio: Portfolio | undefined;
   onEdit: () => void;
 }) {
   const t = useTranslations("collections");
   const format = useFormatter();
+  const money = useMoney();
+  const part = portfolio?.by_collection.find(({ key }) => key === collection.id);
+  const currency = portfolio?.estimates[0]?.currency;
   return (
     <li className="flex flex-col rounded-xl border border-line bg-surface p-2">
       <div className="flex items-start justify-between gap-2 rounded-md bg-raised py-1 ps-4 pe-1">
@@ -114,8 +122,13 @@ function CollectionTile({
         <bdi>{collection.description}</bdi>
       </p>
       <p className="px-4 pt-6 font-semibold">
-        {cards === undefined ? "\u00a0" : t("cardCount", { count: cards })}
+        {portfolio ? t("cardCount", { count: part?.copies ?? 0 }) : "\u00a0"}
       </p>
+      {part && part.priced > 0 && (
+        <p className="px-4 pt-1 text-sm">
+          {t("estimate", { amount: money(part.amount, currency) ?? "", priced: part.priced })}
+        </p>
+      )}
       <p className="px-4 pt-1 pb-3 text-sm text-muted">
         {t("updated", {
           date: format.dateTime(new Date(collection.updated_at), { dateStyle: "medium" }),

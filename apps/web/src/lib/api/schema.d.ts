@@ -2098,7 +2098,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "raw_value_missing" | "costs_missing" | "top_value_missing" | "graded_values_missing" | "odds_missing" | "top_grade_does_not_pay" | "grading_gains" | "grading_loses" | "risk_outweighs_gain" | "chance_of_loss" | "selling_costs_more" | "price_rising" | "price_falling" | "price_unstable" | "price_stale";
+            code: "raw_value_missing" | "costs_missing" | "top_value_missing" | "graded_values_missing" | "odds_missing" | "major_defect" | "top_grade_does_not_pay" | "grading_gains" | "grading_loses" | "risk_outweighs_gain" | "chance_of_loss" | "selling_costs_more" | "price_rising" | "price_falling" | "price_unstable" | "price_stale";
             /** Amount */
             amount: string | null;
             /** Fraction */

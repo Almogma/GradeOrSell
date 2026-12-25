@@ -7,9 +7,10 @@ import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { cardsKey } from "@/features/cards/queries";
 import { api, unwrap, type Assessment } from "@/lib/api/client";
 import { CenteringSummary } from "./centering-summary";
-import { assessmentsKey, cardAssessments } from "./queries";
+import { cardAssessments } from "./queries";
 import { SeenOnCard } from "./seen-on-card";
 import { centeringFrom } from "./vision/centering";
 
@@ -28,7 +29,7 @@ export function CardAssessments({ cardId, canAdd }: { cardId: string; canAdd: bo
       ),
     onSuccess: async () => {
       setRemoving(null);
-      await client.invalidateQueries({ queryKey: assessmentsKey(cardId) });
+      await client.invalidateQueries({ queryKey: cardsKey });
     },
   });
   if (!canAdd && !found.data?.length) return null;

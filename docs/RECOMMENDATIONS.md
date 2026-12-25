@@ -5,7 +5,7 @@ How GradeOrSell decides between grading, holding and selling an ungraded card. T
 [GRADING_ECONOMICS.md](GRADING_ECONOMICS.md).
 
 These are fixed rules, not a prediction. The odds are the user's own. Every answer carries
-the version of the method, and this page describes version **1**.
+the version of the method, and this page describes version **2**.
 
 ## Inputs
 
@@ -14,6 +14,7 @@ the version of the method, and this page describes version **1**.
 - Values by grade: the user's own, else the median of recorded sales.
 - Odds: only from the card's own scenario.
 - The change of the estimate over 30 and 90 days.
+- The last scan of this copy: what was checked, and whether its owner marked a major defect.
 
 Nothing else is used, and a missing input is never replaced by a guess.
 
@@ -40,6 +41,10 @@ a raw value.
 **Do not grade** becomes *hold* when selling raw costs more than it brings, or when the
 estimate rose at least 10% in 90 days. Otherwise it becomes *sell raw*.
 
+**Inspect the card** replaces any advice to grade when the owner marked a major defect on it.
+The rules do not say what the defect does to the grade. They ask for another look at the
+odds.
+
 **Watch the price** replaces any advice to grade or sell when the estimate moved at least
 25% in 30 days, or was not confirmed by its source for more than 14 days.
 
@@ -50,13 +55,15 @@ Each is from 0 to 100, and "not known" when nothing supports it.
 - **Profit from grading**: 50 is break-even after risk. Each unit of risk-adjusted gain
   per unit of grading cost adds 50.
 - **Market trend**: 50 is a steady price. A change of 50% in 90 days moves it to 0 or 100.
-- **Condition**: not known until condition assessments are connected.
+- **Condition checked**: how much of the card its owner examined: corners, edges, surface and
+  the centering of each side, 20 each. It says how sure one can be, not how good the card is.
 - **Data quality**: up to 30 for the raw value (15 if typed in or old), up to 50 for the
   values of the grades (full for recorded sales, half for typed in), 20 for a price
   history of 90 days.
 
 The opportunity score is 70% profit and 30% market, and never higher than the data
-quality. It exists only when there is an expected result. Equal scores are ordered by profit.
+quality. The condition is shown beside it and not mixed in. The score exists only when
+there is an expected result. Equal scores are ordered by profit.
 
 ## Limits
 

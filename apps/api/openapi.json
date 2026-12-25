@@ -6529,6 +6529,7 @@
               "top_value_missing",
               "graded_values_missing",
               "odds_missing",
+              "major_defect",
               "top_grade_does_not_pay",
               "grading_gains",
               "grading_loses",

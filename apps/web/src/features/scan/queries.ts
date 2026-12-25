@@ -2,11 +2,9 @@ import { queryOptions } from "@tanstack/react-query";
 import { cardsKey } from "@/features/cards/queries";
 import { api, unwrap } from "@/lib/api/client";
 
-export const assessmentsKey = (cardId: string) => [...cardsKey, "assessments", cardId] as const;
-
 export const cardAssessments = (cardId: string) =>
   queryOptions({
-    queryKey: assessmentsKey(cardId),
+    queryKey: [...cardsKey, "assessments", cardId],
     queryFn: () =>
       unwrap(
         api.GET("/api/v1/cards/{card_id}/assessments", { params: { path: { card_id: cardId } } }),

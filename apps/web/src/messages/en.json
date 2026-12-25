@@ -488,14 +488,15 @@
     "scoreShort": "score {score}",
     "score_profitability": "Profit from grading",
     "score_market": "Market trend",
-    "score_condition": "Condition",
+    "score_condition": "Condition checked",
     "score_data_quality": "Data quality",
     "unknown": "Not known",
     "outOf": "{value} of 100",
     "scoresNote": "The total combines profit and market, and is never higher than the data quality.",
     "notPrediction": "Fixed rules on your numbers. Not a prediction, and the decision is yours.",
     "gain": "Expected gain",
-    "raw": "{amount} raw"
+    "raw": "{amount} raw",
+    "why_major_defect": "You marked a major defect on this card. Check that your odds take it into account."
   },
   "submissions": {
     "title": "Grading submissions",

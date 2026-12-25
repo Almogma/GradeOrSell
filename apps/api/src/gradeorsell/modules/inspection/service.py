@@ -1,6 +1,6 @@
 """Keep photos and assessments of a user's physical cards."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -196,6 +196,40 @@ def list_assessments(
         )
         .order_by(ConditionAssessment.id.desc())
     ).all()
+
+
+@dataclass(frozen=True)
+class Examination:
+    """How thoroughly a copy was looked at, and the worst that its owner saw."""
+
+    checked: int
+    """Of the five things to check: corners, edges, surface, and the centering of each side."""
+    has_major_defect: bool
+
+
+THINGS_TO_CHECK = 5
+
+
+def last_examinations(
+    session: Session, actor: Actor, card_ids: Collection[UUID]
+) -> dict[UUID, Examination]:
+    """From the last assessment of each copy that has one."""
+    assessments = session.scalars(
+        select(ConditionAssessment)
+        .options(selectinload(ConditionAssessment.sides))
+        .where(
+            ConditionAssessment.workspace_id == actor.workspace_id,
+            ConditionAssessment.owned_card_id.in_(card_ids),
+        )
+        .ext(distinct_on(ConditionAssessment.owned_card_id))
+        .order_by(ConditionAssessment.owned_card_id, ConditionAssessment.id.desc())
+    )
+    found = {}
+    for item in assessments:
+        seen = [value for value in (item.corners, item.edges, item.surface) if value is not None]
+        measured = sum(side.border_top is not None for side in item.sides)
+        found[item.owned_card_id] = Examination(len(seen) + measured, "major" in seen)
+    return found
 
 
 def list_outcomes(

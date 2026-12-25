@@ -9,7 +9,8 @@ import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
 import { CardLine } from "@/features/cards/card-line";
 import { cardDetails } from "@/features/cards/queries";
-import { assessmentsKey, rawCards } from "./queries";
+import { cardsKey } from "@/features/cards/queries";
+import { rawCards } from "./queries";
 import { useCardNumbers } from "./identify/use-card-numbers";
 import { ScanSaver, type SideToSave } from "./save";
 import type { Reading } from "./use-scan";
@@ -42,7 +43,7 @@ export function SavePanel({
         notes: String(form.get("notes")),
       });
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: assessmentsKey(cardId!) }),
+    onSuccess: () => client.invalidateQueries({ queryKey: cardsKey }),
   });
 
   if (save.isSuccess) {

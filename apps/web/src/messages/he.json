@@ -488,14 +488,15 @@
     "scoreShort": "ציון המלצה {score}",
     "score_profitability": "רווח מדירוג",
     "score_market": "מגמת השוק",
-    "score_condition": "מצב הקלף",
+    "score_condition": "כמה מהקלף נבדק",
     "score_data_quality": "איכות הנתונים",
     "unknown": "לא ידוע",
     "outOf": "{value} מתוך 100",
     "scoresNote": "הציון הכולל משלב רווח ושוק, ואף פעם לא גבוה מאיכות הנתונים.",
     "notPrediction": "כללים קבועים על המספרים שלך. זו לא תחזית, וההחלטה שלך.",
     "gain": "רווח צפוי",
-    "raw": "{amount} כ־RAW"
+    "raw": "{amount} כ־RAW",
+    "why_major_defect": "סימנת פגם משמעותי בקלף הזה. כדאי לוודא שהסיכויים שמילאת מתחשבים בו."
   },
   "submissions": {
     "title": "משלוחים לדירוג",

@@ -1,6 +1,7 @@
 """Where uploaded files live. The database holds their keys; this holds their bytes."""
 
 import os
+import shutil
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -16,6 +17,7 @@ from gradeorsell.core.config import Settings, get_settings
 class StoredObject:
     key: str
     modified_at: datetime
+    byte_size: int
 
 
 class ObjectStorage(Protocol):
@@ -31,6 +33,9 @@ class ObjectStorage(Protocol):
 
     def delete(self, key: str) -> None:
         """Deleting an object that is not there is not an error."""
+
+    def free_bytes(self) -> int | None:
+        """None when there is no fixed limit."""
 
     def list(self) -> Iterator[StoredObject]: ...
 
@@ -64,11 +69,18 @@ class FileStorage:
     def delete(self, key: str) -> None:
         self._path(key).unlink(missing_ok=True)
 
+    def free_bytes(self) -> int | None:
+        # The directory is made with the first file.
+        there = next(path for path in (self._root, *self._root.parents) if path.exists())
+        return shutil.disk_usage(there).free
+
     def list(self) -> Iterator[StoredObject]:
         for path in self._root.rglob("*"):
             if path.is_file():
-                modified = datetime.fromtimestamp(path.stat().st_mtime, UTC)
-                yield StoredObject(path.relative_to(self._root).as_posix(), modified)
+                found = path.stat()
+                modified = datetime.fromtimestamp(found.st_mtime, UTC)
+                key = path.relative_to(self._root).as_posix()
+                yield StoredObject(key, modified, found.st_size)
 
     def _path(self, key: str) -> Path:
         path = (self._root / key).resolve()
@@ -116,10 +128,13 @@ class BucketStorage:
     def delete(self, key: str) -> None:
         self._client.delete_object(Bucket=self._bucket, Key=key)
 
+    def free_bytes(self) -> int | None:
+        return None
+
     def list(self) -> Iterator[StoredObject]:
         for page in self._client.get_paginator("list_objects_v2").paginate(Bucket=self._bucket):
             for found in page.get("Contents", []):
-                yield StoredObject(found["Key"], found["LastModified"])
+                yield StoredObject(found["Key"], found["LastModified"], found["Size"])
 
 
 def copy_missing(source: ObjectStorage, target: ObjectStorage) -> int:

@@ -1,11 +1,14 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Depends, Response, status
 from pydantic import BaseModel, ConfigDict
 
 from gradeorsell.api_deps import AdminActor, Db, RedisClient
+from gradeorsell.core.queue import Enqueue, get_queue
+from gradeorsell.core.storage import ObjectStorage, get_storage
+from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.system import service
 
 health_router = APIRouter(prefix="/health", tags=["health"])
@@ -53,6 +56,36 @@ class SystemStatus(BaseModel):
     recent_jobs: list[JobRunOut]
 
 
+class TableSize(BaseModel):
+    name: str
+    bytes: int
+
+
+class StorageUse(BaseModel):
+    tables: list[TableSize]
+    """The largest ones."""
+    photos: int
+    photo_bytes: int
+    free_bytes: int | None
+    """On the server's disk. Null when photos are in a bucket."""
+
+
+Runnable = Literal[
+    "pricing.sync",
+    "pricing.history",
+    "pricing.match",
+    "currencies.sync",
+    "notifications.check",
+    "identity.purge_expired_sessions",
+    "inspection.remove_unclaimed_photos",
+]
+"""Tasks that are safe to start at any time: what is already done is not done again."""
+
+
+class RunInput(BaseModel):
+    job: Runnable
+
+
 @health_router.get("/live")
 def live() -> Live:
     """The process is running. Restart the container when this fails."""
@@ -86,3 +119,26 @@ def system_status(_: AdminActor, db: Db, redis: RedisClient) -> SystemStatus:
         failed_jobs=[JobRunOut.model_validate(run) for run in service.failed_jobs(db)],
         recent_jobs=[JobRunOut.model_validate(run) for run in service.recent_jobs(db)],
     )
+
+
+@admin_router.get("/storage")
+def storage_use(
+    _: AdminActor, db: Db, storage: Annotated[ObjectStorage, Depends(get_storage)]
+) -> StorageUse:
+    """Apart from the status, because counting the files takes longer."""
+    photos, photo_bytes = service.stored_files(storage)
+    return StorageUse(
+        tables=[TableSize(name=name, bytes=size) for name, size in service.largest_tables(db)],
+        photos=photos,
+        photo_bytes=photo_bytes,
+        free_bytes=storage.free_bytes(),
+    )
+
+
+@admin_router.post("/jobs", status_code=status.HTTP_202_ACCEPTED)
+def run_job(
+    body: RunInput, actor: AdminActor, db: Db, queue: Annotated[Enqueue, Depends(get_queue)]
+) -> None:
+    """Start work now instead of at its next time. The result appears in the job history."""
+    audit.record(db, "job.started", actor_user_id=actor.user.id, details={"job": body.job})
+    queue(body.job)

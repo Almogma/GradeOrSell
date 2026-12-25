@@ -1484,6 +1484,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Storage Use
+         * @description Apart from the status, because counting the files takes longer.
+         */
+        get: operations["storage_use_api_v1_admin_storage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Job
+         * @description Start work now instead of at its next time. The result appears in the job history.
+         */
+        post: operations["run_job_api_v1_admin_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/integrations": {
         parameters: {
             query?: never;
@@ -1658,7 +1698,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "price" | "graded" | "gain" | "advice" | "source";
+            kind: "price" | "graded" | "gain" | "advice" | "source" | "server";
             /**
              * Created At
              * Format: date-time
@@ -1672,6 +1712,7 @@ export interface components {
             gain: components["schemas"]["GainMove"] | null;
             advice: components["schemas"]["AdviceChange"] | null;
             source: components["schemas"]["SilentSource"] | null;
+            server: components["schemas"]["LateBackup"] | null;
         };
         /** AlertPage */
         AlertPage: {
@@ -1725,6 +1766,11 @@ export interface components {
              * @default true
              */
             sources?: boolean;
+            /**
+             * Server
+             * @default true
+             */
+            server?: boolean;
         };
         /** AssessmentOut */
         AssessmentOut: {
@@ -2725,6 +2771,16 @@ export interface components {
             /** Summary */
             summary: string | null;
         };
+        /** LateBackup */
+        LateBackup: {
+            /**
+             * Copy Kind
+             * @enum {string}
+             */
+            copy_kind: "here" | "elsewhere";
+            /** Last */
+            last: string | null;
+        };
         /**
          * LightSpot
          * @description Millimetres along the edge from its top or left end.
@@ -3489,6 +3545,14 @@ export interface components {
             /** Results */
             results: components["schemas"]["ResultInput"][];
         };
+        /** RunInput */
+        RunInput: {
+            /**
+             * Job
+             * @enum {string}
+             */
+            job: "pricing.sync" | "pricing.history" | "pricing.match" | "currencies.sync" | "notifications.check" | "identity.purge_expired_sessions" | "inspection.remove_unclaimed_photos";
+        };
         /** SaleImportOut */
         SaleImportOut: {
             /**
@@ -3873,6 +3937,17 @@ export interface components {
             errors: string[];
             past_days: components["schemas"]["PastDays"] | null;
         };
+        /** StorageUse */
+        StorageUse: {
+            /** Tables */
+            tables: components["schemas"]["TableSize"][];
+            /** Photos */
+            photos: number;
+            /** Photo Bytes */
+            photo_bytes: number;
+            /** Free Bytes */
+            free_bytes: number | null;
+        };
         /** SubmissionInput */
         SubmissionInput: {
             /** Name */
@@ -4009,6 +4084,13 @@ export interface components {
             failed_jobs: components["schemas"]["JobRunOut"][];
             /** Recent Jobs */
             recent_jobs: components["schemas"]["JobRunOut"][];
+        };
+        /** TableSize */
+        TableSize: {
+            /** Name */
+            name: string;
+            /** Bytes */
+            bytes: number;
         };
         /** TelegramLink */
         TelegramLink: {
@@ -6188,7 +6270,7 @@ export interface operations {
     list_alerts_api_v1_alerts_get: {
         parameters: {
             query?: {
-                kind?: ("price" | "graded" | "gain" | "advice" | "source") | null;
+                kind?: ("price" | "graded" | "gain" | "advice" | "source" | "server") | null;
                 unread?: boolean;
                 limit?: number;
                 offset?: number;
@@ -7284,6 +7366,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemStatus"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storage_use_api_v1_admin_storage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageUse"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    run_job_api_v1_admin_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Client Error */

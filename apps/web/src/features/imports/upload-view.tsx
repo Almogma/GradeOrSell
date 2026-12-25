@@ -68,6 +68,11 @@ function History() {
             >
               <bdi className="font-semibold break-all">{job.filename}</bdi>
               <span className="text-sm text-muted">
+                {job.status === "committed" && Boolean(job.report?.rows.problem) && (
+                  <span className="text-danger">
+                    {t("notImportedCount", { count: job.report?.rows.problem ?? 0 })} ·{" "}
+                  </span>
+                )}
                 {t(job.status)} ·{" "}
                 {format.dateTime(new Date(job.created_at), {
                   dateStyle: "medium",

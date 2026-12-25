@@ -288,3 +288,30 @@ def test_background_work_acts_as_the_owner(ada: TestClient) -> None:
         [workspace_id] = workspace_ids(session)
     assert isinstance(workspace_id, UUID)
     assert service.check(workspace_id, now=utcnow() + timedelta(days=1)) == 0
+
+
+def test_administrators_are_told_once_about_a_late_backup(
+    ada: TestClient, owner_engine: Engine
+) -> None:
+    def finished(days: int) -> None:
+        with owner_engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO job_runs "
+                    "(id, job, idempotency_key, status, attempts, started_at, finished_at) "
+                    "SELECT gen_random_uuid(), 'system.backup', gen_random_uuid(), 'succeeded', 1, "
+                    "moment, moment FROM (SELECT now() - make_interval(days => :days)) t (moment)"
+                ),
+                {"days": days},
+            )
+
+    finished(5)
+    assert check() == 0
+    with owner_engine.begin() as connection:
+        connection.execute(text("UPDATE users SET role = 'admin'"))
+    assert check() == 1
+    assert check() == 0
+    [alert] = alerts(ada, kind="server")
+    assert (alert["server"]["copy_kind"], alert["card"]) == ("here", None)
+    finished(0)
+    assert check() == 0

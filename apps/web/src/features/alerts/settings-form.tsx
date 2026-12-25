@@ -12,9 +12,11 @@ import { alertSettings } from "./queries";
 
 export function SettingsForm({
   settings,
+  isAdmin,
   onDone,
 }: {
   settings: AlertSettings;
+  isAdmin: boolean;
   onDone: () => void;
 }) {
   const t = useTranslations();
@@ -40,6 +42,7 @@ export function SettingsForm({
       min_gain: amount("min_gain"),
       advice: form.has("advice"),
       sources: form.has("sources"),
+      server: isAdmin ? form.has("server") : settings.server,
     });
   };
   return (
@@ -100,6 +103,14 @@ export function SettingsForm({
         name="sources"
         defaultChecked={settings.sources}
       />
+      {isAdmin && (
+        <CheckField
+          label={t("alerts.server")}
+          hint={t("alerts.serverHint")}
+          name="server"
+          defaultChecked={settings.server}
+        />
+      )}
       <ErrorNotice error={save.error} />
       <Button type="submit" busy={save.isPending}>
         {t("common.save")}

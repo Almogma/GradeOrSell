@@ -3332,7 +3332,8 @@
                     "graded",
                     "gain",
                     "advice",
-                    "source"
+                    "source",
+                    "server"
                   ],
                   "type": "string"
                 },
@@ -4811,6 +4812,78 @@
         }
       }
     },
+    "/api/v1/admin/storage": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Storage Use",
+        "description": "Apart from the status, because counting the files takes longer.",
+        "operationId": "storage_use_api_v1_admin_storage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageUse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs": {
+      "post": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Run Job",
+        "description": "Start work now instead of at its next time. The result appears in the job history.",
+        "operationId": "run_job_api_v1_admin_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/integrations": {
       "get": {
         "tags": [
@@ -5293,7 +5366,8 @@
               "graded",
               "gain",
               "advice",
-              "source"
+              "source",
+              "server"
             ],
             "title": "Kind"
           },
@@ -5365,6 +5439,16 @@
                 "type": "null"
               }
             ]
+          },
+          "server": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LateBackup"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -5378,7 +5462,8 @@
           "graded",
           "gain",
           "advice",
-          "source"
+          "source",
+          "server"
         ],
         "title": "AlertOut",
         "description": "The field with the name of the kind has the details. The others are null."
@@ -5453,6 +5538,11 @@
           "sources": {
             "type": "boolean",
             "title": "Sources",
+            "default": true
+          },
+          "server": {
+            "type": "boolean",
+            "title": "Server",
             "default": true
           }
         },
@@ -8138,6 +8228,36 @@
         ],
         "title": "JobRunOut"
       },
+      "LateBackup": {
+        "properties": {
+          "copy_kind": {
+            "type": "string",
+            "enum": [
+              "here",
+              "elsewhere"
+            ],
+            "title": "Copy Kind"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          }
+        },
+        "type": "object",
+        "required": [
+          "copy_kind",
+          "last"
+        ],
+        "title": "LateBackup"
+      },
       "LightSpot": {
         "properties": {
           "edge": {
@@ -10211,6 +10331,28 @@
         ],
         "title": "Results"
       },
+      "RunInput": {
+        "properties": {
+          "job": {
+            "type": "string",
+            "enum": [
+              "pricing.sync",
+              "pricing.history",
+              "pricing.match",
+              "currencies.sync",
+              "notifications.check",
+              "identity.purge_expired_sessions",
+              "inspection.remove_unclaimed_photos"
+            ],
+            "title": "Job"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job"
+        ],
+        "title": "RunInput"
+      },
       "SaleImportOut": {
         "properties": {
           "id": {
@@ -11367,6 +11509,44 @@
         ],
         "title": "SourceOut"
       },
+      "StorageUse": {
+        "properties": {
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/TableSize"
+            },
+            "type": "array",
+            "title": "Tables"
+          },
+          "photos": {
+            "type": "integer",
+            "title": "Photos"
+          },
+          "photo_bytes": {
+            "type": "integer",
+            "title": "Photo Bytes"
+          },
+          "free_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tables",
+          "photos",
+          "photo_bytes",
+          "free_bytes"
+        ],
+        "title": "StorageUse"
+      },
       "SubmissionInput": {
         "properties": {
           "name": {
@@ -11759,6 +11939,24 @@
           "recent_jobs"
         ],
         "title": "SystemStatus"
+      },
+      "TableSize": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "bytes"
+        ],
+        "title": "TableSize"
       },
       "TelegramLink": {
         "properties": {

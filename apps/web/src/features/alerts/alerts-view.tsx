@@ -23,10 +23,10 @@ import {
 } from "./queries";
 import { SettingsForm } from "./settings-form";
 
-const kinds = ["price", "graded", "gain", "advice", "source"] as const;
+const kinds = ["price", "graded", "gain", "advice", "source", "server"] as const;
 
 /** What changed in the market since the last visit, from the newest. */
-export function AlertsView() {
+export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
   const t = useTranslations();
   const client = useQueryClient();
   const [filters, setFilters] = useState<AlertFilters>({ kind: "", unread: false, page: 1 });
@@ -40,6 +40,7 @@ export function AlertsView() {
     onSuccess: () => client.invalidateQueries({ queryKey: alertsKey }),
   });
   const show = (change: Partial<AlertFilters>) => setFilters({ ...filters, page: 1, ...change });
+  const shownKinds = kinds.filter((kind) => isAdmin || kind !== "server");
   const total = found.data?.total ?? 0;
 
   return (
@@ -74,7 +75,11 @@ export function AlertsView() {
       </div>
       {settings.data && (
         <Dialog open={editing} onOpenChange={setEditing} title={t("alerts.settings")}>
-          <SettingsForm settings={settings.data} onDone={() => setEditing(false)} />
+          <SettingsForm
+            settings={settings.data}
+            isAdmin={isAdmin}
+            onDone={() => setEditing(false)}
+          />
         </Dialog>
       )}
 
@@ -85,7 +90,7 @@ export function AlertsView() {
           onChange={(event) => show({ kind: event.target.value as AlertFilters["kind"] })}
         >
           <option value="">{t("cards.allStates")}</option>
-          {kinds.map((kind) => (
+          {shownKinds.map((kind) => (
             <option key={kind} value={kind}>
               {t(`alerts.kind_${kind}`)}
             </option>
@@ -176,7 +181,7 @@ function useSentence() {
       format.number(Number(amount), { style: "currency", currency: move.currency });
     return { before: money(move.before), now: money(move.amount) };
   };
-  return ({ price, graded, gain, advice: change, source }: Alert) => {
+  return ({ price, graded, gain, advice: change, source, server }: Alert) => {
     const move = price ?? graded;
     if (move) {
       const fraction = Number(move.fraction);
@@ -192,6 +197,14 @@ function useSentence() {
     if (gain) return t("gainUp", amounts(gain));
     if (change) {
       return t("adviceChanged", { before: advice(change.before), now: advice(change.now) });
+    }
+    if (server) {
+      const isHere = server.copy_kind === "here";
+      return server.last
+        ? t(isHere ? "backupLate" : "offsiteLate", {
+            date: format.dateTime(new Date(server.last), { dateStyle: "medium" }),
+          })
+        : t(isHere ? "backupNever" : "offsiteNever");
     }
     return source
       ? t("sourceSilent", {

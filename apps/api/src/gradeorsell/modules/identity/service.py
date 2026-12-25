@@ -70,8 +70,12 @@ class Actor:
         if self.workspace_role not in ("owner", "editor"):
             raise ForbiddenError
 
+    @property
+    def is_admin(self) -> bool:
+        return self.user.role == "admin"
+
     def require_admin(self) -> None:
-        if self.user.role != "admin":
+        if not self.is_admin:
             raise ForbiddenError
 
 

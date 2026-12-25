@@ -146,7 +146,22 @@
     "toReview": "{count, plural, one {# item needs} other {# items need}} you to choose the right product.",
     "failedJobs": "Failed in the last week",
     "offsite": "Encrypted copy elsewhere",
-    "offsiteOff": "Not set up"
+    "offsiteOff": "Not set up",
+    "storage": "Storage",
+    "photos": "Photos of cards",
+    "photoUse": "{count, plural, one {# photo} other {# photos}}, {size}",
+    "freeSpace": "Free space on the server",
+    "freeBucket": "Photos are in cloud storage, without a fixed limit.",
+    "largestTables": "Largest parts of the database",
+    "runNow": "Start work now",
+    "runNowNote": "All of this also happens by itself. What is already done is not done again.",
+    "runStarted": "Started. The result appears below in a moment.",
+    "runAgain": "Run again",
+    "run_pricing_sync": "Fetch new prices",
+    "run_pricing_history": "Fetch past prices",
+    "run_pricing_match": "Match cards with prices",
+    "run_currencies_sync": "Fetch exchange rates",
+    "run_notifications_check": "Check for alerts"
   },
   "common": {
     "save": "Save changes",
@@ -373,7 +388,8 @@
     "marketNote": "Market prices in the file are that app’s estimates, not sales. They are kept with the original rows and are not used as prices here.",
     "conflict": "This number is already “{name}”",
     "added": "Added",
-    "salesInstead": "Import completed sales instead"
+    "salesInstead": "Import completed sales instead",
+    "notImportedCount": "{count, plural, one {# row} other {# rows}} not imported"
   },
   "issues": {
     "no_name": "The name is missing",
@@ -909,7 +925,14 @@
     "gradedHint": "The top grade, from recorded sales. With the same limits.",
     "gains": "Grading that pays off more than before",
     "gainsHint": "Only for cards with your odds.",
-    "minGain": "Only when it brings more by at least"
+    "minGain": "Only when it brings more by at least",
+    "kind_server": "The server",
+    "backupLate": "The server has made no backup since {date}.",
+    "backupNever": "The server has not made a backup yet.",
+    "offsiteLate": "The encrypted copy of the backups elsewhere has not worked since {date}.",
+    "offsiteNever": "The encrypted copy of the backups elsewhere has not worked yet.",
+    "server": "Backups that stop",
+    "serverHint": "Only for administrators, after a day and a half."
   },
   "saleImports": {
     "title": "Import completed sales",

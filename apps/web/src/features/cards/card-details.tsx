@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { AdvicePanel } from "@/features/advice/advice-panel";
 import { GradingPanel } from "@/features/grading/grading-panel";
 import { api, unwrap } from "@/lib/api/client";
 import { CardForm } from "./card-form";
@@ -55,6 +56,7 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
         </p>
       </div>
       <PricePanel cardId={id} isGraded={isGraded} />
+      {kind === "card" && !isGraded && <AdvicePanel cardId={id} />}
       <SalesPanel cardId={id} isSealed={kind === "sealed"} currency={defaultCurrency} />
       {kind === "card" && !isGraded && <GradingPanel cardId={id} />}
       <CardForm

@@ -1,7 +1,9 @@
 """Grading scenarios of a user's own cards."""
 
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, replace
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import delete, select
@@ -11,9 +13,15 @@ from sqlalchemy.orm import Session
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.errors import AppError
 from gradeorsell.core.money import Currency
-from gradeorsell.modules.grading.economics import Evaluation, Sensitivity, evaluate, sensitivity
-from gradeorsell.modules.grading.models import GradingScenario
-from gradeorsell.modules.grading.scenario import Scenario, blank, with_costs_of
+from gradeorsell.modules.grading.economics import (
+    Evaluation,
+    Outcome,
+    Sensitivity,
+    evaluate,
+    sensitivity,
+)
+from gradeorsell.modules.grading.models import GradingCosts, GradingScenario
+from gradeorsell.modules.grading.scenario import Scenario, UsualCosts, new_scenario
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.models import OwnedCard
@@ -24,6 +32,8 @@ from gradeorsell.modules.pricing.sales import Summary
 
 # Estimates and grading both assume a card in this condition.
 RAW = "near_mint"
+
+RawSource = Literal["user", "estimate", "sales"]
 
 
 class NotGradableError(AppError):
@@ -39,6 +49,9 @@ class Assessment:
     estimate: PriceProduct | None
     raw_value: Decimal | None
     """The one that was used: the user's, else the estimate, else recorded sales."""
+    raw_source: RawSource | None
+    outcomes: list[Outcome]
+    """The possible grades, with the values that were used."""
     sales: list[Summary]
     """Recorded sales in the scenario's currency that are enough for a value."""
     acquisition_cost: Decimal | None
@@ -47,21 +60,51 @@ class Assessment:
     sensitivity: list[Sensitivity]
 
 
-def current(session: Session, actor: Actor, card_id: UUID, currency: Currency) -> Assessment:
-    """The saved scenario, or a new one with the costs of the last one."""
-    card = _ungraded(session, actor, card_id)
-    saved = session.get(GradingScenario, card_id)
-    if saved is not None:
-        return _assess(session, actor, card, Scenario.model_validate(saved.inputs), is_saved=True)
+def usual_costs(session: Session, actor: Actor, currency: Currency) -> UsualCosts:
+    """What the user filled in, else the costs of the last scenario, else nothing yet."""
+    usual = session.get(GradingCosts, actor.workspace_id)
+    if usual is not None:
+        return UsualCosts.model_validate(usual.inputs)
     previous = session.scalar(
         select(GradingScenario)
         .where(GradingScenario.workspace_id == actor.workspace_id)
         .order_by(GradingScenario.updated_at.desc())
         .limit(1)
     )
-    scenario = (
-        with_costs_of(Scenario.model_validate(previous.inputs)) if previous else blank(currency)
+    return UsualCosts.model_validate(previous.inputs) if previous else UsualCosts(currency=currency)
+
+
+def save_usual_costs(session: Session, actor: Actor, costs: UsualCosts) -> None:
+    actor.require_editor()
+    values = {"inputs": costs.model_dump(mode="json"), "updated_at": utcnow()}
+    session.execute(
+        insert(GradingCosts)
+        .values(workspace_id=actor.workspace_id, **values)
+        .on_conflict_do_update(index_elements=["workspace_id"], set_=values)
     )
+
+
+def saved_scenarios(
+    session: Session, actor: Actor, card_ids: Collection[UUID]
+) -> dict[UUID, Scenario]:
+    return {
+        row.owned_card_id: Scenario.model_validate(row.inputs)
+        for row in session.scalars(
+            select(GradingScenario).where(
+                GradingScenario.workspace_id == actor.workspace_id,
+                GradingScenario.owned_card_id.in_(card_ids),
+            )
+        )
+    }
+
+
+def current(session: Session, actor: Actor, card_id: UUID, currency: Currency) -> Assessment:
+    """The saved scenario, or a new one with the usual costs."""
+    card = _ungraded(session, actor, card_id)
+    saved = session.get(GradingScenario, card_id)
+    if saved is not None:
+        return _assess(session, actor, card, Scenario.model_validate(saved.inputs), is_saved=True)
+    scenario = new_scenario(usual_costs(session, actor, currency))
     return _assess(session, actor, card, scenario, is_saved=False)
 
 
@@ -101,26 +144,44 @@ def _assess(
     _, product = pricing.matches(session, actor, [card.variant_id]).get(
         card.variant_id, (None, None)
     )
+    summaries = sales.summaries(session, actor, card.variant_id, utcnow().date())
+    paid = card.acquisition
+    acquisition_cost = None
+    if paid.price is not None and paid.currency == scenario.currency:
+        acquisition_cost = paid.price + (paid.expenses or 0)
+    return assess(
+        scenario, product, summaries, acquisition_cost=acquisition_cost, is_saved=is_saved
+    )
+
+
+def assess(
+    scenario: Scenario,
+    product: PriceProduct | None,
+    summaries: Iterable[Summary],
+    *,
+    acquisition_cost: Decimal | None = None,
+    is_saved: bool = False,
+) -> Assessment:
+    """Fill in what the user left empty from estimates and recorded sales, and evaluate."""
+    estimate = product if product and product.amount is not None else None
     raw_value = scenario.raw_value
+    source: RawSource | None = None if raw_value is None else "user"
     # No exchange rates yet, so an estimate in another currency cannot be used.
-    if raw_value is None and product and product.currency == scenario.currency:
-        raw_value = product.amount
+    if raw_value is None and estimate and estimate.currency == scenario.currency:
+        raw_value, source = estimate.amount, "estimate"
     known = [
         item
-        for item in sales.summaries(session, actor, card.variant_id, utcnow().date())
+        for item in summaries
         if item.value is not None and item.bucket.currency == scenario.currency
     ]
     if raw_value is None:
         raw_value = next((item.value for item in known if item.bucket.condition == RAW), None)
+        source = None if raw_value is None else "sales"
     by_grade = {
         item.bucket.grade: item.value
         for item in known
         if item.bucket.grading_company == scenario.company
     }
-    paid = card.acquisition
-    acquisition_cost = None
-    if paid.price is not None and paid.currency == scenario.currency:
-        acquisition_cost = paid.price + (paid.expenses or 0)
     costs = scenario.costs()
     outcomes = [
         replace(item, value=by_grade.get(item.grade))
@@ -136,8 +197,10 @@ def _assess(
     return Assessment(
         is_saved=is_saved,
         scenario=scenario,
-        estimate=product if product and product.amount is not None else None,
+        estimate=estimate,
         raw_value=raw_value,
+        raw_source=source,
+        outcomes=outcomes,
         sales=known,
         acquisition_cost=acquisition_cost,
         result=result,

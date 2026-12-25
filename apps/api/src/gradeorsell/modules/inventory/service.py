@@ -1,7 +1,7 @@
 """Add, find, change and remove physical copies."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from typing import Any, Literal
@@ -189,6 +189,32 @@ def get(session: Session, actor: Actor, card_id: UUID) -> OwnedCard:
     if card is None:
         raise NotFoundError
     return card
+
+
+def ungraded_cards(session: Session, actor: Actor, wanted: CardFilter) -> list[tuple[UUID, UUID]]:
+    """The copies that could be graded, each with its printing, from the newest."""
+    rows = session.execute(
+        select(OwnedCard.id, OwnedCard.variant_id)
+        .join(OwnedCard.variant)
+        .join(CardVariant.definition)
+        .join(CardDefinition.card_set)
+        .where(*_conditions(actor, replace(wanted, state="raw")))
+        .order_by(OwnedCard.created_at.desc(), OwnedCard.id)
+    )
+    return [(row[0], row[1]) for row in rows]
+
+
+def get_many(session: Session, actor: Actor, card_ids: Sequence[UUID]) -> list[OwnedCard]:
+    """In the given order."""
+    found = {
+        card.id: card
+        for card in session.scalars(
+            _with_everything(select(OwnedCard)).where(
+                OwnedCard.id.in_(card_ids), OwnedCard.workspace_id == actor.workspace_id
+            )
+        )
+    }
+    return [found[card_id] for card_id in card_ids if card_id in found]
 
 
 def add(

@@ -244,7 +244,7 @@ def list_cards(query: Annotated[CardQuery, Query()], actor: CurrentActor, db: Db
         limit=query.limit,
         offset=query.offset,
     )
-    return CardPage.model_construct(items=_with_estimates(db, actor, cards), total=total)
+    return CardPage.model_construct(items=with_estimates(db, actor, cards), total=total)
 
 
 @router.get("/export", response_class=Response)
@@ -258,7 +258,7 @@ def export_cards(actor: CurrentActor, db: Db) -> Response:
     )
 
 
-def _with_estimates(db: Session, actor: Actor, cards: Sequence[OwnedCard]) -> list[CardOut]:
+def with_estimates(db: Session, actor: Actor, cards: Sequence[OwnedCard]) -> list[CardOut]:
     matches = pricing.matches(db, actor, [card.variant_id for card in cards])
     return [CardOut.of(card, matches.get(card.variant_id, (None, None))[1]) for card in cards]
 
@@ -283,10 +283,10 @@ def remove_cards(body: RemoveCards, actor: CurrentActor, db: Db) -> None:
 
 @router.get("/{card_id}")
 def get_card(card_id: UUID, actor: CurrentActor, db: Db) -> CardOut:
-    return _with_estimates(db, actor, [service.get(db, actor, card_id)])[0]
+    return with_estimates(db, actor, [service.get(db, actor, card_id)])[0]
 
 
 @router.put("/{card_id}")
 def change_card(card_id: UUID, body: CardChange, actor: CurrentActor, db: Db) -> CardOut:
     card = service.change(db, actor, card_id, body.card.identity(), body.copy_info.details())
-    return _with_estimates(db, actor, [card])[0]
+    return with_estimates(db, actor, [card])[0]

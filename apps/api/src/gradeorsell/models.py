@@ -4,7 +4,7 @@ from gradeorsell.core.db import Base
 from gradeorsell.modules.audit.models import AuditLog
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
 from gradeorsell.modules.collections.models import Collection
-from gradeorsell.modules.grading.models import GradingScenario
+from gradeorsell.modules.grading.models import GradingCosts, GradingScenario
 from gradeorsell.modules.identity.models import (
     User,
     UserPreferences,
@@ -26,6 +26,7 @@ __all__ = [
     "CardVariant",
     "Collection",
     "Game",
+    "GradingCosts",
     "GradingScenario",
     "ImportJob",
     "ImportRow",

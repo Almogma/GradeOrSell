@@ -1441,6 +1441,302 @@
         }
       }
     },
+    "/api/v1/grading-costs": {
+      "get": {
+        "tags": [
+          "grading"
+        ],
+        "summary": "Get Usual Costs",
+        "description": "What the user usually pays, for cards without a scenario of their own.",
+        "operationId": "get_usual_costs_api_v1_grading_costs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsualCosts"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "grading"
+        ],
+        "summary": "Save Usual Costs",
+        "operationId": "save_usual_costs_api_v1_grading_costs_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsualCosts"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsualCosts"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/opportunities": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "List Opportunities",
+        "description": "Ungraded cards, with what the rules say about each. Nothing here is a prediction.",
+        "operationId": "list_opportunities_api_v1_opportunities_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Collection"
+            }
+          },
+          {
+            "name": "game",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Game"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "strong_grade",
+                    "grade",
+                    "conditional_grade",
+                    "inspect",
+                    "monitor",
+                    "hold",
+                    "sell_raw",
+                    "insufficient_data"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "min_gain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "examples": [
+                    "129.90"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Gain"
+            }
+          },
+          {
+            "name": "max_loss",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "examples": [
+                    "129.90"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Loss"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "score",
+                "gain",
+                "return",
+                "needed",
+                "value"
+              ],
+              "type": "string",
+              "default": "score",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}/advice": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Get Advice",
+        "operationId": "get_advice_api_v1_cards__card_id__advice_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardAdvice"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/imports": {
       "get": {
         "tags": [
@@ -1983,6 +2279,154 @@
   },
   "components": {
     "schemas": {
+      "AdviceOut": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "strong_grade",
+              "grade",
+              "conditional_grade",
+              "inspect",
+              "monitor",
+              "hold",
+              "sell_raw",
+              "insufficient_data"
+            ],
+            "title": "Category"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonOut"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "scores": {
+            "$ref": "#/components/schemas/ScoresOut"
+          },
+          "raw_net": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Net"
+          },
+          "grading_cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grading Cost"
+          },
+          "needed_top_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed Top Value"
+          },
+          "top_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Value"
+          },
+          "upside": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upside"
+          },
+          "downside": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downside"
+          },
+          "expectation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExpectedResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "reasons",
+          "score",
+          "scores",
+          "raw_net",
+          "grading_cost",
+          "needed_top_value",
+          "top_value",
+          "upside",
+          "downside",
+          "expectation"
+        ],
+        "title": "AdviceOut"
+      },
       "AuthOptions": {
         "properties": {
           "registration_open": {
@@ -2010,6 +2454,58 @@
           "file"
         ],
         "title": "Body_upload_file_api_v1_imports_post"
+      },
+      "CardAdvice": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "raw_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Value"
+          },
+          "is_own_scenario": {
+            "type": "boolean",
+            "title": "Is Own Scenario"
+          },
+          "advice": {
+            "$ref": "#/components/schemas/AdviceOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "currency",
+          "raw_value",
+          "is_own_scenario",
+          "advice"
+        ],
+        "title": "CardAdvice"
       },
       "CardChange": {
         "properties": {
@@ -3733,6 +4229,68 @@
         "title": "NewSale",
         "description": "A sale that really happened, at a price that is known."
       },
+      "OpportunityOut": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CardOut"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          },
+          "result": {
+            "$ref": "#/components/schemas/CardAdvice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card",
+          "copies",
+          "result"
+        ],
+        "title": "OpportunityOut"
+      },
+      "OpportunityPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OpportunityOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "strong_grade",
+                "grade",
+                "conditional_grade",
+                "inspect",
+                "monitor",
+                "hold",
+                "sell_raw",
+                "insufficient_data"
+              ]
+            },
+            "type": "object",
+            "title": "Counts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "counts"
+        ],
+        "title": "OpportunityPage"
+      },
       "PasswordChange": {
         "properties": {
           "current_password": {
@@ -4289,6 +4847,78 @@
         ],
         "title": "Ready"
       },
+      "ReasonOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "raw_value_missing",
+              "costs_missing",
+              "top_value_missing",
+              "graded_values_missing",
+              "odds_missing",
+              "top_grade_does_not_pay",
+              "grading_gains",
+              "grading_loses",
+              "risk_outweighs_gain",
+              "chance_of_loss",
+              "selling_costs_more",
+              "price_rising",
+              "price_falling",
+              "price_unstable",
+              "price_stale"
+            ],
+            "title": "Code"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "fraction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fraction"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "amount",
+          "fraction",
+          "days"
+        ],
+        "title": "ReasonOut"
+      },
       "RegisterRequest": {
         "properties": {
           "email": {
@@ -4730,20 +5360,6 @@
             ],
             "title": "Currency"
           },
-          "raw_value": {
-            "anyOf": [
-              {
-                "type": "string",
-                "examples": [
-                  "129.90"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Raw Value"
-          },
           "grading_fee": {
             "anyOf": [
               {
@@ -4790,6 +5406,20 @@
               "129.90"
             ]
           },
+          "raw_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Value"
+          },
           "outcomes": {
             "items": {
               "$ref": "#/components/schemas/PossibleGrade"
@@ -4806,6 +5436,56 @@
           "outcomes"
         ],
         "title": "Scenario"
+      },
+      "ScoresOut": {
+        "properties": {
+          "profitability": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profitability"
+          },
+          "market": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "data_quality": {
+            "type": "integer",
+            "title": "Data Quality"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profitability",
+          "market",
+          "condition",
+          "data_quality"
+        ],
+        "title": "ScoresOut",
+        "description": "Each from 0 to 100, or null when nothing is known about it."
       },
       "SensitivityResult": {
         "properties": {
@@ -4954,6 +5634,90 @@
           "amount"
         ],
         "title": "Total"
+      },
+      "UsualCosts": {
+        "properties": {
+          "company": {
+            "type": "string",
+            "enum": [
+              "PSA",
+              "BGS",
+              "CGC",
+              "SGC",
+              "TAG",
+              "ACE",
+              "Other"
+            ],
+            "title": "Company",
+            "default": "PSA"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "grading_fee": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grading Fee"
+          },
+          "shipping": {
+            "type": "string",
+            "title": "Shipping",
+            "default": "0",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "other_costs": {
+            "type": "string",
+            "title": "Other Costs",
+            "default": "0",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "selling_rate": {
+            "type": "string",
+            "title": "Selling Rate",
+            "default": "0",
+            "examples": [
+              "0.13"
+            ]
+          },
+          "selling_fixed": {
+            "type": "string",
+            "title": "Selling Fixed",
+            "default": "0",
+            "examples": [
+              "129.90"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency"
+        ],
+        "title": "UsualCosts",
+        "description": "What grading and selling cost. The same from card to card."
       }
     }
   }

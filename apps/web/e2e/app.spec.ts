@@ -288,6 +288,24 @@ test("work out whether grading a card pays off", async ({ page }) => {
   await page.reload();
   await expect(page.getByLabel("Value at PSA 10")).toHaveValue("300");
   await expect(page.getByText("+$30.90", { exact: true })).toBeVisible();
+
+  // The same numbers give the advice, here and in the list.
+  const advice = page.getByRole("region", { name: "Grade, hold or sell?" });
+  await expect(advice.getByText("Worth grading")).toBeVisible();
+  await expect(advice.getByText("Grading brings $30.90 more on average")).toBeVisible();
+  await expect(advice.getByText("$145.98")).toBeVisible();
+  await page.getByRole("link", { name: "Advice" }).click();
+  await expect(page.getByRole("link", { name: /Test Pirate/ })).toContainText("Worth grading");
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByLabel("Advice").selectOption("sell_raw");
+  await expect(page.getByText("No cards match these filters.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await page.getByRole("button", { name: "Usual costs" }).click();
+  await expect(page.getByLabel("Grading fee")).toHaveValue("25");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
 });
 
 test("settings switch to Hebrew, right to left, and dark", async ({ page }) => {

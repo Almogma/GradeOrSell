@@ -1,0 +1,67 @@
+# Recommendations
+
+How GradeOrSell decides between grading, holding and selling an ungraded card. The code is
+`modules/recommendations/rules.py`. The formulas for gains and risk are in
+[GRADING_ECONOMICS.md](GRADING_ECONOMICS.md).
+
+These are fixed rules, not a prediction. The odds are the user's own. Every answer carries
+the version of the method, and this page describes version **1**.
+
+## Inputs
+
+- Raw value: the user's own, else the estimate, else the median of recorded sales.
+- Costs: of the card's own scenario, else the usual costs.
+- Values by grade: the user's own, else the median of recorded sales.
+- Odds: only from the card's own scenario.
+- The change of the estimate over 30 and 90 days.
+
+Nothing else is used, and a missing input is never replaced by a guess.
+
+## What the top grade must sell for
+
+`V* = R + (G + u) / (1 - f)`, where `R` is the raw value, `G` the grading costs, `u` the
+extra charge at the top grade and `f` the selling fees. Above `V*` a top grade brings more
+than selling raw. It needs no odds and no graded prices, so it is there for every card with
+a raw value.
+
+## Rules, in this order
+
+| Situation | Advice |
+| --- | --- |
+| No raw value, costs or value at the top grade | Not enough data |
+| The value at the top grade is not above `V*` | Do not grade (see below) |
+| A lower grade has a chance and no value | Not enough data |
+| The top grade pays off, and there are no complete odds | Inspect the card |
+| The expected gain is zero or less | Do not grade |
+| The expected shortfall is at least the expected gain | Grade only if it looks perfect |
+| Return on grading ≥ 50%, chance of loss ≤ 25%, data quality ≥ 70 | Strong candidate |
+| Otherwise | Worth grading |
+
+**Do not grade** becomes *hold* when selling raw costs more than it brings, or when the
+estimate rose at least 10% in 90 days. Otherwise it becomes *sell raw*.
+
+**Watch the price** replaces any advice to grade or sell when the estimate moved at least
+25% in 30 days, or was not confirmed by its source for more than 14 days.
+
+## Scores
+
+Each is from 0 to 100, and "not known" when nothing supports it.
+
+- **Profit from grading**: 50 is break-even after risk. Each unit of risk-adjusted gain
+  per unit of grading cost adds 50.
+- **Market trend**: 50 is a steady price. A change of 50% in 90 days moves it to 0 or 100.
+- **Condition**: not known until condition assessments are connected.
+- **Data quality**: up to 30 for the raw value (15 if typed in or old), up to 50 for the
+  values of the grades (full for recorded sales, half for typed in), 20 for a price
+  history of 90 days.
+
+The opportunity score is 70% profit and 30% market, and never higher than the data
+quality. It exists only when there is an expected result. Equal scores are ordered by profit.
+
+## Limits
+
+- The limits above are judgement, not fitted to results. Submission results can test them
+  later.
+- A trend says what happened, not what comes next.
+- Liquidity is not scored: only sales that the user recorded are known, and their number
+  says little about the market.

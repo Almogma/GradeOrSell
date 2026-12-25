@@ -19,6 +19,7 @@ from gradeorsell.core.middleware import RequestContextMiddleware, SameOriginMidd
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
 from gradeorsell.modules.catalog.api import router as catalog_router
 from gradeorsell.modules.collections.api import router as collections_router
+from gradeorsell.modules.grading.api import costs_router as grading_costs_router
 from gradeorsell.modules.grading.api import router as grading_router
 from gradeorsell.modules.identity.api import router as identity_router
 from gradeorsell.modules.importing.api import router as imports_router
@@ -27,6 +28,7 @@ from gradeorsell.modules.marketplaces.registry import check_providers
 from gradeorsell.modules.pricing.api import portfolio_router
 from gradeorsell.modules.pricing.api import router as pricing_router
 from gradeorsell.modules.pricing.sales_api import router as sales_router
+from gradeorsell.modules.recommendations.api import router as recommendations_router
 from gradeorsell.modules.system.api import admin_router, health_router
 
 log = structlog.get_logger("gradeorsell")
@@ -138,6 +140,8 @@ def create_app() -> FastAPI:
         portfolio_router,
         sales_router,
         grading_router,
+        grading_costs_router,
+        recommendations_router,
         imports_router,
         admin_router,
     ):

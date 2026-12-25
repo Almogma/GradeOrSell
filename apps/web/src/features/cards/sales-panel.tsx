@@ -205,12 +205,16 @@ function SaleList({
   );
 }
 
-/** Sales can stand in for values in the grading scenario, so that is worked out again too. */
+/** Sales can stand in for graded values, so everything that uses those is stale too. */
 function useRefresh(cardId: string) {
   const client = useQueryClient();
   return async (sales: Sales) => {
     client.setQueryData(cardSales(cardId).queryKey, sales);
-    await client.invalidateQueries({ queryKey: [...cardsKey, "grading"] });
+    await Promise.all(
+      ["grading", "advice", "opportunities"].map((part) =>
+        client.invalidateQueries({ queryKey: [...cardsKey, part] }),
+      ),
+    );
   };
 }
 

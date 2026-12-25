@@ -108,6 +108,16 @@ def summaries(session: Session, actor: Actor, variant_id: UUID, today: date) -> 
     return summarize(((bucket_of(sale), sale.sold_on, sale.amount) for sale in found), today)
 
 
+def all_summaries(session: Session, actor: Actor, today: date) -> dict[UUID, list[Summary]]:
+    """The same for every printing that has recorded sales."""
+    printings: dict[UUID, list[tuple[Bucket, date, Decimal]]] = {}
+    for sale in session.scalars(select(Sale).where(Sale.workspace_id == actor.workspace_id)):
+        printings.setdefault(sale.variant_id, []).append(
+            (bucket_of(sale), sale.sold_on, sale.amount)
+        )
+    return {variant_id: summarize(found, today) for variant_id, found in printings.items()}
+
+
 def record(session: Session, actor: Actor, variant: CardVariant, details: SaleDetails) -> Sale:
     actor.require_editor()
     bucket = details.bucket

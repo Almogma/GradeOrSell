@@ -60,6 +60,9 @@ While developing, browse it at `/api/docs`.
 | `GET, PUT, DELETE /cards/{id}/grading` | The grading scenario of an ungraded card, with its result |
 | `POST /cards/{id}/grading/preview` | Calculate a scenario without saving it |
 | `GET, POST /cards/{id}/sales`, `DELETE /cards/{id}/sales/{sale}` | Completed sales of the printing, and what they say about its value |
+| `GET /opportunities` | Ungraded cards with advice, filtered and ranked |
+| `GET /cards/{id}/advice` | The advice for one card, with its reasons |
+| `GET, PUT /grading-costs` | What grading and selling usually cost |
 | `GET /portfolio` | Totals, and what is missing from them |
 | `POST /cards/move`, `/cards/remove` | Many copies, all or none |
 | `GET /cards/export` | Everything as XLSX, which can be imported again |

@@ -1,7 +1,14 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Activity, GalleryVerticalEnd, Library, LogOut, SlidersHorizontal } from "lucide-react";
+import {
+  Activity,
+  GalleryVerticalEnd,
+  Library,
+  LogOut,
+  Scale,
+  SlidersHorizontal,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -13,6 +20,7 @@ import { cn } from "@/lib/cn";
 const pages = [
   { href: "/", label: "collections", icon: Library, adminOnly: false },
   { href: "/cards", label: "cards", icon: GalleryVerticalEnd, adminOnly: false },
+  { href: "/opportunities", label: "advice", icon: Scale, adminOnly: false },
   { href: "/settings", label: "settings", icon: SlidersHorizontal, adminOnly: false },
   { href: "/admin", label: "system", icon: Activity, adminOnly: true },
 ] as const;

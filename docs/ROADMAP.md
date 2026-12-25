@@ -67,7 +67,8 @@ The owner prefers free sources. None of them has prices for graded cards.
 ## Phase 4: Grading intelligence (in progress)
 
 1. **Calculation engine and simulator.** *Built.*
-2. **Recommendations** with reasons, and the opportunities page.
+2. **Recommendations** with reasons, and the opportunities page. *Built*; past advice is
+   stored from Phase 5 on.
 3. **Submissions**, with expected and actual results.
 
 *Accept:* the worked example in the spec passes exactly; property tests cover

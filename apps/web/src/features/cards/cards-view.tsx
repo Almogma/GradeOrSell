@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Download, FileUp, Plus } from "lucide-react";
+import { Download, FileUp, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,6 +10,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { Pager } from "@/components/ui/pager";
 import { api, unwrap, type Card } from "@/lib/api/client";
 import { printing, setLabel, useCopyState, useLanguageName, useMoney } from "./describe";
 import {
@@ -98,30 +99,7 @@ export function CardsView() {
                 </p>
               )}
               <CardList cards={cards.data.items} selected={selected} onSelect={setSelected} />
-              {pages > 1 && (
-                <nav
-                  aria-label={t("page", { page: filters.page, pages })}
-                  className="mt-5 flex items-center justify-center gap-4"
-                >
-                  <Button
-                    variant="secondary"
-                    disabled={filters.page <= 1}
-                    onClick={() => show({ page: filters.page - 1 })}
-                  >
-                    <ChevronLeft size={18} className="rtl:-scale-x-100" aria-hidden="true" />
-                    {t("previous")}
-                  </Button>
-                  <span className="text-sm">{t("page", { page: filters.page, pages })}</span>
-                  <Button
-                    variant="secondary"
-                    disabled={filters.page >= pages}
-                    onClick={() => show({ page: filters.page + 1 })}
-                  >
-                    {t("next")}
-                    <ChevronRight size={18} className="rtl:-scale-x-100" aria-hidden="true" />
-                  </Button>
-                </nav>
-              )}
+              <Pager page={filters.page} pages={pages} onChange={(page) => show({ page })} />
             </>
           )}
         </>

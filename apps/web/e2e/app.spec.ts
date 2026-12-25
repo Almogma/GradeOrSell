@@ -370,6 +370,8 @@ test("work out whether grading a card pays off", async ({ page }) => {
   await expect(dialog).toBeHidden();
   await expect(page.getByText("Average $310.00")).toBeVisible();
   await expect(page.getByText("Median of 3 sales")).toBeVisible();
+  await expect(page.getByText("Medium confidence · fewer than 5 sales")).toBeVisible();
+  await expect(page.getByRole("img", { name: /3 sales between \$290.00 and/ })).toBeVisible();
   await expect(page.getByText("+$30.90", { exact: true })).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);

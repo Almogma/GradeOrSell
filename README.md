@@ -40,6 +40,7 @@ You need [uv](https://docs.astral.sh/uv/) and Node.js 26. See
 | [Database](docs/DATABASE.md) | Schema and conventions |
 | [Grading economics](docs/GRADING_ECONOMICS.md) | Formulas with a worked example |
 | [Recommendations](docs/RECOMMENDATIONS.md) | The rules behind grade, hold or sell |
+| [Market analysis](docs/MARKET_ANALYSIS.md) | Ranges, volatility, unusual sales and confidence |
 | [Roadmap](docs/ROADMAP.md) | Phases, acceptance criteria, risks |
 | [API](docs/API.md) | Conventions and errors |
 | [Deployment](docs/DEPLOYMENT.md) | Server setup, updates, backup, rollback |

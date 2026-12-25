@@ -19,6 +19,9 @@
 - Estimated prices for raw cards and sealed products from TCGplayer's market price, matched
   to the exact printing, with history, a review list and totals. Off by default.
 - Price chart on each card since March 2024, with changes over 7 to 365 days.
+- Market analysis on each card: lowest and highest prices, how much the price moves, how far
+  each value can be trusted and why, a chart of the recorded sales, and a mark on sales far
+  from the others.
 - Values, totals and grading in the currency you choose, at the European Central Bank's daily
   rates. What you paid is converted at the rate of the day you paid it.
 - Estimated prices for Japanese One Piece booster sets, from Cardmarket's price trend.

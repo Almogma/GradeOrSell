@@ -52,6 +52,8 @@ def test_three_recent_sales_make_a_value() -> None:
 
     [three] = summarize([*days, old, (TEN, TODAY, Decimal(20))], TODAY)
     assert (three.value, three.recent, three.newest) == (Decimal(20), 3, TODAY)
+    # The mean of 10, 90 and 20. The old sale does not count here either.
+    assert (three.average, still_two.average) == (Decimal(40), None)
 
 
 def test_only_equal_things_are_compared() -> None:
@@ -81,6 +83,19 @@ def test_record_and_remove(ada: TestClient) -> None:
 
     removed = ada.delete(f"{url}/{body['items'][0]['id']}").json()
     assert [item["amount"] for item in removed["items"]] == ["310"]
+
+
+def test_several_sales_are_recorded_together_or_not_at_all(ada: TestClient) -> None:
+    url = f"{own(ada)}/sales"
+    link = "https://example.com/sold/1"
+    three = [sale("290", url=link), sale("300"), sale("340")]
+    [summary] = ada.post(f"{url}/several", json={"sales": three}).json()["summaries"]
+    assert (summary["value"], summary["average"], summary["recent"]) == ("300", "310", 3)
+
+    again = ada.post(f"{url}/several", json={"sales": [sale("1"), sale("290", url=link)]})
+    assert again.json()["error"]["code"] == "sale_exists"
+    assert len(ada.get(url).json()["items"]) == 3
+    assert ada.post(f"{url}/several", json={"sales": []}).status_code == 422
 
 
 @pytest.mark.parametrize(

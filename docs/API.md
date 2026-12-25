@@ -63,6 +63,7 @@ While developing, browse it at `/api/docs`.
 | `GET, PUT /cards/{id}/price` | The estimate, its history and other candidates; choose the right product |
 | `GET, PUT, DELETE /cards/{id}/grading` | The grading scenario of an ungraded card, with its result |
 | `POST /cards/{id}/grading/preview` | Calculate a scenario without saving it |
+| `POST /cards/{id}/sales/several` | Record up to 20 sales, all or none |
 | `GET, POST /cards/{id}/sales`, `DELETE /cards/{id}/sales/{sale}` | Completed sales of the printing, and what they say about its value |
 | `GET /sales/imports/template`, `POST /sales/imports/preview` | A workbook with the owned printings to fill in; what a file with completed sales would add |
 | `GET, POST /sales/imports`, `DELETE /sales/imports/{id}` | Files that were read before; record the sales of a file; take them back |

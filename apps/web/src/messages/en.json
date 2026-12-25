@@ -527,8 +527,15 @@
     "kind": "How it was sold",
     "marketplace": "Where",
     "url": "Link",
-    "urlHint": "Stops the same sale from being recorded twice.",
-    "save": "Save sale"
+    "urlHint": "A link stops the same sale from being recorded twice.",
+    "save": "Save",
+    "onEbay": "See what sold on eBay:",
+    "soldItems": "Sold items",
+    "ebayHint": "Copy sales of exactly this card from the eBay tab. Skip those marked “best offer accepted”: eBay does not show what was paid.",
+    "sameArtwork": "Check that the artwork is:",
+    "average": "Average <amount></amount>",
+    "another": "Add another sale",
+    "saleNumber": "Sale {number}"
   },
   "advice": {
     "title": "Grade, hold or sell",

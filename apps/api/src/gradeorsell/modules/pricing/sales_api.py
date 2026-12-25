@@ -57,6 +57,10 @@ class NewSale(BaseModel):
         )
 
 
+class SeveralSales(BaseModel):
+    sales: Annotated[list[NewSale], Field(min_length=1, max_length=20)]
+
+
 class SaleOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -79,6 +83,8 @@ class SaleSummary(BaseModel):
     currency: Currency
     value: Amount | None
     """The median of the last year, or null with fewer than three sales."""
+    average: Amount | None
+    """Of the same sales as the value, which the calculations use."""
     recent: int
     low: Amount
     high: Amount
@@ -113,6 +119,15 @@ def list_sales(card_id: UUID, actor: CurrentActor, db: Db) -> SalesOut:
 def record_sale(card_id: UUID, body: NewSale, actor: CurrentActor, db: Db) -> SalesOut:
     variant = inventory.get(db, actor, card_id).variant
     sales.record(db, actor, variant, body.details())
+    return _sales(db, actor, variant.id)
+
+
+@router.post("/several", status_code=status.HTTP_201_CREATED)
+def record_several(card_id: UUID, body: SeveralSales, actor: CurrentActor, db: Db) -> SalesOut:
+    """All of them, or none if one was recorded before."""
+    variant = inventory.get(db, actor, card_id).variant
+    for sale in body.sales:
+        sales.record(db, actor, variant, sale.details())
     return _sales(db, actor, variant.id)
 
 

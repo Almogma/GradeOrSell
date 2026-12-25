@@ -13,6 +13,10 @@ class SourceUnavailableError(Exception):
     """The source did not answer properly, after several attempts."""
 
 
+class NotThereError(SourceUnavailableError):
+    """The source answered that it has no such file."""
+
+
 class PoliteClient:
     def __init__(
         self,
@@ -46,6 +50,9 @@ class PoliteClient:
     def text(self, path: str) -> str:
         return self._get(path).text
 
+    def content(self, path: str) -> bytes:
+        return self._get(path).content
+
     def json(self, path: str) -> Any:
         try:
             return self._get(path).json()
@@ -65,6 +72,8 @@ class PoliteClient:
             if response.is_success:
                 return response
             problem = str(response.status_code)
+            if response.status_code == httpx2.codes.NOT_FOUND:
+                raise NotThereError(f"{path}: {problem}")
             if response.status_code not in RETRY_STATUS:
                 break
         raise SourceUnavailableError(f"{path}: {problem}")

@@ -2,8 +2,9 @@
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import date, datetime
 from decimal import Decimal
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from gradeorsell.modules.catalog.identity import Kind
 
@@ -38,6 +39,14 @@ class ListedProduct:
 
 
 @dataclass(frozen=True)
+class PastPrices:
+    """What the source said on an earlier day, by external id. None: no price that day."""
+
+    observed_at: datetime
+    quotes: dict[str, Quote | None]
+
+
+@dataclass(frozen=True)
 class ProviderRights:
     """The licence terms that the application enforces."""
 
@@ -60,4 +69,17 @@ class PriceProvider(Protocol):
 
     def products(self, part: str) -> Iterator[list[ListedProduct]]:
         """Everything in one part, in batches."""
+        ...
+
+
+@runtime_checkable
+class HasPastPrices(Protocol):
+    """A source that also publishes its earlier prices."""
+
+    def past_days(self, today: date) -> list[date]:
+        """The days worth fetching, the oldest first."""
+        ...
+
+    def past_prices(self, day: date) -> PastPrices | None:
+        """None when the source has nothing for that day."""
         ...

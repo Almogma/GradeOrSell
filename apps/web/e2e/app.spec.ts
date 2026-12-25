@@ -202,7 +202,11 @@ test("choose the right product for a price", async ({ page }) => {
     source: "Invented source",
     status: "review",
     product: null,
-    history: [],
+    history: [
+      { observed_at: "2025-06-01T20:00:00Z", amount: "8" },
+      { observed_at: "2025-12-01T20:00:00Z", amount: "12.5" },
+    ],
+    changes: [{ days: 365, before: "10", fraction: "0.25" }],
     candidates: [product],
   };
   let answer: object = review;
@@ -221,6 +225,9 @@ test("choose the right product for a price", async ({ page }) => {
   await page.getByRole("button", { name: "Use this product" }).click();
   await expect(page.getByText("An estimate for an ungraded Near Mint card")).toBeVisible();
   await expect(page.getByText("$12.50").first()).toBeVisible();
+  await expect(page.getByRole("img", { name: /between \$8.00 and \$12.50/ })).toBeVisible();
+  await expect(page.getByText("+25%")).toBeVisible();
+  await expectAccessible(page);
 });
 
 test("work out whether grading a card pays off", async ({ page }) => {

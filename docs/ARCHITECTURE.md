@@ -141,7 +141,8 @@ and eBay Browse may follow.
 The consequence is that most values will first be `provider_estimate`. They are
 useful, and the simulator can start from them, but they are shown as "estimate" with
 the name of its source beside, never inside, our own sales-based value. Our own
-history starts with the first sync; TCGCSV also has an archive since 2024-02-08.
+history starts with the first sync, and TCGCSV's archive fills in the time since March
+2024.
 
 ## Valuation
 

@@ -17,9 +17,12 @@ Status: accepted, 2026-12-25
 - **A match needs every attribute to agree**: game, language, number, name, set, artwork,
   other details, reprint and finish. Language is a veto. Anything less goes to a person,
   with the similar products in order. A person's choice is never overwritten.
-- **History has one row per change**, from the first sync. TCGCSV also keeps a daily
-  archive since 2024-02-08, which can be added later. The product's own row says when
+- **History has one row per change**, from the first sync. The product's own row says when
   we last saw it, so an unchanged price is not an old one.
+- **Older prices come from the source's archive**, once: the first day of each month since
+  March 2024 and each Sunday of the last twelve weeks. That is about 45 files of a few
+  megabytes, five an hour. One person runs that site, so we do not take every day. A change
+  over 180 days can therefore compare with a price that is up to a month older.
 - A source can be removed with everything that came from it: `purge-prices`.
 
 ## Differences from the first design

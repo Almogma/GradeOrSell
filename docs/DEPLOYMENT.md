@@ -41,6 +41,9 @@ once: `gos exec api python -m gradeorsell.cli sync-prices`.
 | --- | --- | --- |
 | `tcgcsv` | TCGplayer market prices in US dollars: One Piece, Pokémon (English and Japanese), Dragon Ball, Lorcana | Treated as personal use only: see [ADR 0014](adr/0014-estimated-prices.md). The application refuses it where anyone can register |
 
+Past prices follow by themselves over the next hours. `fill-price-history` instead of
+`sync-prices` fetches them at once. They need about 300 MB in the database.
+
 To remove everything from a source, turn it off and run
 `gos exec api python -m gradeorsell.cli purge-prices tcgcsv`.
 

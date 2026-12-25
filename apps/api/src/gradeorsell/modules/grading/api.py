@@ -1,25 +1,18 @@
 from datetime import datetime
-from decimal import Decimal
-from typing import Annotated, cast
+from typing import cast
 from uuid import UUID
 
 from fastapi import APIRouter, status
-from pydantic import BaseModel, ConfigDict, PlainSerializer, WithJsonSchema
+from pydantic import BaseModel, ConfigDict
 
 from gradeorsell.api_deps import CurrentActor, Db
-from gradeorsell.core.money import Amount, Currency, Result, plain
+from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.modules.grading import service
 from gradeorsell.modules.grading.economics import BreakEven, Factor, Status
 from gradeorsell.modules.grading.scenario import Scenario
 from gradeorsell.modules.inventory.values import Grade
 
 router = APIRouter(prefix="/cards/{card_id}/grading", tags=["grading"])
-
-Ratio = Annotated[
-    Decimal,
-    PlainSerializer(lambda value: plain(value.quantize(Decimal("0.0001"))), return_type=str),
-    WithJsonSchema({"type": "string", "examples": ["0.7726"]}),
-]
 
 
 class _FromResult(BaseModel):

@@ -1,6 +1,6 @@
 from collections.abc import Callable, Iterator
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -11,7 +11,13 @@ from sqlalchemy import Engine, func, select, text
 from conftest import Register
 from gradeorsell.core.config import Settings
 from gradeorsell.core.db import session_scope
-from gradeorsell.modules.marketplaces.provider import ListedProduct, ProviderRights, Quote
+from gradeorsell.modules.marketplaces.provider import (
+    ListedProduct,
+    PastPrices,
+    ProviderRights,
+    Quote,
+)
+from gradeorsell.modules.pricing.history import Change, changes, fill
 from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
 from gradeorsell.modules.pricing.service import purge
 from gradeorsell.modules.pricing.sync import match_all_workspaces, sync
@@ -176,6 +182,7 @@ def test_a_product_in_another_language_cannot_be_chosen(ada: TestClient, publish
         "status": "none",
         "product": None,
         "history": [],
+        "changes": [],
         "candidates": [],
     }
     product = price_of(ada, english)["product"]["id"]
@@ -261,3 +268,76 @@ def test_observed_time_is_when_we_saw_it(publish: Sync) -> None:
     assert observed is not None
     assert before <= observed <= datetime.now(UTC)
     assert NAMI["number"] == PLAIN.number
+
+
+NOW = datetime.now(UTC)
+
+
+def snapshot(days_ago: int, amount: str | None) -> PriceSnapshot:
+    return PriceSnapshot(
+        observed_at=NOW - timedelta(days=days_ago), amount=amount and Decimal(amount)
+    )
+
+
+def test_changes_compare_with_the_price_that_was_valid_then() -> None:
+    history = [snapshot(100, "10"), snapshot(40, "8"), snapshot(3, "12")]
+    assert changes(history, Decimal(12), NOW) == [
+        Change(7, Decimal(8), Decimal("0.5")),
+        Change(30, Decimal(8), Decimal("0.5")),
+        Change(90, Decimal(10), Decimal("0.2")),
+    ]
+    assert changes(history, None, NOW) == []
+    assert changes([snapshot(10, None)], Decimal(12), NOW) == []
+
+
+class WithArchive(InventedSource):
+    def __init__(self, *products: ListedProduct, past: dict[int, str | None]) -> None:
+        super().__init__(*products)
+        self.past = past
+        self.asked: list[int] = []
+
+    def past_days(self, today: date) -> list[date]:
+        return [today - timedelta(days=days) for days in self.past]
+
+    def past_prices(self, day: date) -> PastPrices | None:
+        days = (datetime.now(UTC).date() - day).days
+        self.asked.append(days)
+        if (amount := self.past[days]) is None:
+            return None
+        observed = datetime.now(UTC) - timedelta(days=days)
+        return PastPrices(observed, {PLAIN.external_id: usd(amount), "unknown:Normal": usd("1")})
+
+
+def test_past_prices_are_filled_in_once(ada: TestClient, publish: Sync) -> None:
+    publish(PLAIN)
+    [card] = add(ada, make_collection(ada)).json()
+    source = WithArchive(PLAIN, past={400: "1", 100: "2", 60: "2", 40: None, 20: "2.5"})
+    assert fill(source, limit=2) == 2
+    assert fill(source, limit=10) == 3
+    assert fill(source, limit=10) == 0
+    assert source.asked == [400, 100, 60, 40, 20]
+
+    price = price_of(ada, card)
+    # The price did not change after 100 days, so 60 days ago has no row of its own.
+    assert [point["amount"] for point in price["history"]] == ["1", "2", "2.5", "2.5"]
+    assert [(item["days"], item["fraction"]) for item in price["changes"]] == [
+        (7, "0"),
+        (30, "0.25"),
+        (90, "0.25"),
+        (180, "1.5"),
+        (365, "1.5"),
+    ]
+
+
+def test_past_prices_come_back_after_a_purge(publish: Sync) -> None:
+    source = WithArchive(PLAIN, past={20: "2"})
+    publish(PLAIN)
+    fill(source, limit=10)
+    with session_scope() as session:
+        purge(session, "tcgcsv")
+    publish(PLAIN)
+    assert fill(source, limit=10) == 1
+
+
+def test_a_source_without_an_archive_is_left_alone() -> None:
+    assert fill(InventedSource(PLAIN), limit=10) == 0

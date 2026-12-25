@@ -8,11 +8,13 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import CurrentActor, Db
-from gradeorsell.core.money import Amount
+from gradeorsell.core.clock import utcnow
+from gradeorsell.core.money import Amount, Ratio
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.marketplaces.registry import PROVIDERS
 from gradeorsell.modules.pricing import portfolio, service
+from gradeorsell.modules.pricing.history import changes
 from gradeorsell.modules.pricing.models import PriceProduct
 
 router = APIRouter(prefix="/cards", tags=["prices"])
@@ -44,13 +46,22 @@ class PricePoint(BaseModel):
     amount: Amount | None
 
 
+class PriceChange(BaseModel):
+    days: int
+    before: Amount
+    fraction: Ratio
+    """0.1 is 10% more than before."""
+
+
 class CardPrice(BaseModel):
     source: str | None
     """Null when no price source is turned on."""
     status: Literal["automatic", "review", "confirmed", "none"]
     product: Product | None
     history: list[PricePoint]
-    """Each change since the first sync. A null amount means that there was no price."""
+    """Each change that we know of. A null amount means that there was no price."""
+    changes: list[PriceChange]
+    """Periods without a known earlier price are left out."""
     candidates: list[Product]
 
 
@@ -72,6 +83,12 @@ def _price(db: Session, actor: Actor, card_id: UUID) -> CardPrice:
         product=Product.of(found.product) if found.product else None,
         history=[
             PricePoint(observed_at=item.observed_at, amount=item.amount) for item in found.history
+        ],
+        changes=[
+            PriceChange.model_validate(item, from_attributes=True)
+            for item in changes(
+                found.history, found.product.amount if found.product else None, utcnow()
+            )
         ],
         candidates=[Product.of(item) for item in found.candidates[:MAX_CANDIDATES]],
     )

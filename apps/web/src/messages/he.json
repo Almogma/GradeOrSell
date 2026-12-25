@@ -324,7 +324,11 @@
     "choose": "איזה מוצר זה?",
     "change": "זה לא המוצר הנכון?",
     "noneOfThese": "אף אחד מאלה",
-    "confirm": "שימוש במוצר הזה"
+    "confirm": "שימוש במוצר הזה",
+    "range": "בין {low} ל־{high}",
+    "reading": "{date}: {amount}",
+    "chartLabel": "מחיר מאז {from}: בין {low} ל־{high}, כעת {now}",
+    "lastDays": "{days} ימים"
   },
   "portfolio": {
     "estimate": "שווי משוער",

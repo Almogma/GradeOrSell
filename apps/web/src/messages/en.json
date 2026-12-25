@@ -146,7 +146,8 @@
     "too_many_cards": "A submission can hold 500 cards.",
     "unusable_photo": "This photo cannot be saved. Take another one.",
     "too_many_photos": "This card already has the maximum number of photos.",
-    "not_assessable": "Only ungraded single cards can be assessed."
+    "not_assessable": "Only ungraded single cards can be assessed.",
+    "no_sold_price": "This file has no column with the price that cards were sold for. Name it “Sold price”. Asking prices and estimates are not accepted."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",
@@ -298,7 +299,8 @@
     "notImported": "Rows that were not imported",
     "marketNote": "Market prices in the file are that app’s estimates, not sales. They are kept with the original rows and are not used as prices here.",
     "conflict": "This number is already “{name}”",
-    "added": "Added"
+    "added": "Added",
+    "salesInstead": "Import completed sales instead"
   },
   "issues": {
     "no_name": "The name is missing",
@@ -795,5 +797,44 @@
     "adviceHint": "Not when you change your own numbers.",
     "sources": "A price source that stops",
     "sourcesHint": "After three days without new prices."
+  },
+  "saleImports": {
+    "title": "Import completed sales",
+    "intro": "Record many sales at once from a CSV or XLSX file. You see what will be saved before anything is.",
+    "onlyReal": "Only sales that went through at a price you know. Asking prices and estimates are refused.",
+    "template": "Download a file with your cards to fill in",
+    "templateNote": "One line for each printing you own. Fill in the lines you have a sale for, and copy a line for a second sale.",
+    "present": "Recorded already",
+    "empty": "Not filled in",
+    "refused": "Not accepted",
+    "refusedNote": "These rows are left out. Correct them in the file and choose it again. Sales that are already recorded are not added twice.",
+    "confirmSales": "Every row in this file is a completed sale",
+    "confirmSalesHint": "Some rows do not say how the card was sold. Rows marked as an asking price are still refused.",
+    "save": "{count, plural, =0 {Nothing to record} one {Record # sale} other {Record # sales}}",
+    "otherFile": "Choose another file",
+    "done": "{count, plural, one {# sale was recorded} other {# sales were recorded}}",
+    "history": "Earlier files",
+    "recorded": "{count, plural, =0 {No sales left} one {# sale} other {# sales}}",
+    "undo": "Undo",
+    "undoQuestion": "{count, plural, one {Remove the sale from this file?} other {Remove # sales from this file?}}",
+    "undoBody": "Sales you recorded by hand stay."
+  },
+  "saleIssues": {
+    "unknown_card": "This card is not in your collection.",
+    "unclear_card": "It is not clear which printing this is. Copy its line from the downloaded file.",
+    "not_a_sale": "This is not a completed sale.",
+    "unknown_kind": "This type of sale is not known. Use Sold, Auction or Accepted offer.",
+    "sale_not_confirmed": "It does not say how the card was sold.",
+    "no_date": "The date of the sale is missing.",
+    "bad_date": "The date is unclear. Write it like 2025-12-31.",
+    "future_date": "The date is in the future.",
+    "no_amount": "The price is missing.",
+    "bad_amount": "The price could not be read.",
+    "unknown_currency": "The currency is missing, or does not fit the price.",
+    "unknown_condition": "A raw card needs its condition.",
+    "unknown_grade": "This grade could not be understood.",
+    "bad_link": "The link must start with https://.",
+    "too_long": "A value in this row is too long.",
+    "link_conflict": "This link is already recorded with other details. Nothing was changed."
   }
 }

@@ -122,6 +122,10 @@ day. See [ADR 0020](adr/0020-exchange-rates.md).
 condition or a grade. A check constraint allows only finished sales. Values are not
 stored. See [ADR 0016](adr/0016-recorded-sales.md).
 
+`sale_imports` remembers the name of each file with sales. Its sales point to it, so
+removing it takes back exactly what the file added. The file itself is not kept. See
+[ADR 0023](adr/0023-sales-from-a-file.md).
+
 ## Provider sales and valuations (planned)
 
 | Table | Notes |

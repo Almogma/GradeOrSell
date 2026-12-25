@@ -98,7 +98,7 @@ HEADERS: dict[FieldName, tuple[str, ...]] = {
 
 Language = Literal["en", "ja", "zh-Hans", "zh-Hant", "ko", "fr", "de", "it", "es", "pt", "th", "id"]
 
-_LANGUAGES: dict[str, Language] = {
+LANGUAGES: dict[str, Language] = {
     "en": "en",
     "eng": "en",
     "english": "en",
@@ -156,7 +156,7 @@ GAMES = {
     "disney lorcana": "lorcana",
 }
 
-_CONDITIONS = {
+CONDITIONS = {
     "near mint": "near_mint",
     "nm": "near_mint",
     "mint": "near_mint",
@@ -348,10 +348,10 @@ _PSA_LABELS = {
     "fair",
     "pr",
 }
-_UNGRADED = {"", "ungraded", "raw", "none", "no", "לא מדורג"}
+UNGRADED = {"", "ungraded", "raw", "none", "no", "לא מדורג"}
 
 
-def _parse_grade(company: str, grade: str) -> tuple[str, Decimal | None, str] | None:
+def parse_grade(company: str, grade: str) -> tuple[str, Decimal | None, str] | None:
     """Return company, grade and label. None means that it could not be understood."""
     match = _GRADE.fullmatch(grade.strip())
     if match is None:
@@ -368,7 +368,7 @@ def _parse_grade(company: str, grade: str) -> tuple[str, Decimal | None, str] | 
     return known, value, "" if repeats else label
 
 
-def _parse_amount(text: str) -> Decimal | None:
+def parse_amount(text: str) -> Decimal | None:
     """Digits with an optional currency sign and thousands separators."""
     cleaned = re.sub(r"[\s$€£₪¥]", "", text)
     if re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d+)?", cleaned):
@@ -383,7 +383,7 @@ def _parse_amount(text: str) -> Decimal | None:
         return None
 
 
-def _parse_date(text: str) -> date | None:
+def parse_date(text: str) -> date | None:
     """Only formats that cannot be misread. 03/04/2025 is April or March, so it is refused."""
     try:
         return date.fromisoformat(text[:10])
@@ -455,15 +455,15 @@ def read_row(row: Sequence[str], plan: ImportPlan, line: int = 0) -> Reading:
 
     language: Language = "ja" if parts.is_japanese else plan.default_language
     if cell("language"):
-        named = _LANGUAGES.get(normalize(cell("language")))
+        named = LANGUAGES.get(normalize(cell("language")))
         if named is None:
             issues.append("unknown_language")
         else:
             language = named
 
     company, grade, label = None, None, ""
-    if normalize(cell("grade")) not in _UNGRADED or cell("grading_company"):
-        parsed = _parse_grade(cell("grading_company"), cell("grade"))
+    if normalize(cell("grade")) not in UNGRADED or cell("grading_company"):
+        parsed = parse_grade(cell("grading_company"), cell("grade"))
         if parsed is None or kind == "sealed":
             issues.append("unknown_grade")
         else:
@@ -472,7 +472,7 @@ def read_row(row: Sequence[str], plan: ImportPlan, line: int = 0) -> Reading:
     condition = None
     if cell("condition") and not plan.ignore_condition and kind == "card" and company is None:
         text = normalize(cell("condition")).replace("_", " ")
-        condition = _CONDITIONS.get(text)
+        condition = CONDITIONS.get(text)
         if condition is None:
             issues.append("unknown_condition")
 
@@ -487,7 +487,7 @@ def read_row(row: Sequence[str], plan: ImportPlan, line: int = 0) -> Reading:
     names: tuple[FieldName, ...] = ("price", "expenses")
     for name in names:
         text = cell(name)
-        amount = _parse_amount(text) if text else None
+        amount = parse_amount(text) if text else None
         if text and amount is None:
             issues.append("bad_amount")
         amounts[name] = None if amount == 0 and plan.zero_cost_is_unknown else amount
@@ -500,7 +500,7 @@ def read_row(row: Sequence[str], plan: ImportPlan, line: int = 0) -> Reading:
 
     acquired_on = None
     if cell("acquired_on"):
-        acquired_on = _parse_date(cell("acquired_on"))
+        acquired_on = parse_date(cell("acquired_on"))
         if acquired_on is None:
             issues.append("bad_date")
 

@@ -42,3 +42,17 @@ class ImportRow(Base):
     position: Mapped[int]
     cells: Mapped[list[str]] = mapped_column(JSONB)
     outcome: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+
+
+class SaleImport(Base):
+    """A file with completed sales that was recorded. Undoing removes it with its sales."""
+
+    __tablename__ = "sale_imports"
+    __table_args__ = (Index(None, "workspace_id", "created_at"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    filename: Mapped[str] = mapped_column(String(255))
+    checksum: Mapped[str] = mapped_column(String(64))
+    added: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)

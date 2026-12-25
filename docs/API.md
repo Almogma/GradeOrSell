@@ -60,6 +60,8 @@ While developing, browse it at `/api/docs`.
 | `GET, PUT, DELETE /cards/{id}/grading` | The grading scenario of an ungraded card, with its result |
 | `POST /cards/{id}/grading/preview` | Calculate a scenario without saving it |
 | `GET, POST /cards/{id}/sales`, `DELETE /cards/{id}/sales/{sale}` | Completed sales of the printing, and what they say about its value |
+| `GET /sales/imports/template`, `POST /sales/imports/preview` | A workbook with the owned printings to fill in; what a file with completed sales would add |
+| `GET, POST /sales/imports`, `DELETE /sales/imports/{id}` | Files that were read before; record the sales of a file; take them back |
 | `GET /opportunities` | Ungraded cards with advice, filtered and ranked |
 | `GET /cards/{id}/advice` | The advice for one card, with its reasons |
 | `GET, PUT /grading-costs` | What grading and selling usually cost |

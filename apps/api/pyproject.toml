@@ -64,6 +64,7 @@ extend-immutable-calls = ["fastapi.Depends"]
 "src/gradeorsell/cli.py" = ["T20"]
 # Hebrew letters that look like Latin ones.
 "src/gradeorsell/modules/importing/interpreting.py" = ["RUF001"]
+"src/gradeorsell/modules/importing/sales_reading.py" = ["RUF001"]
 "tests/*import*.py" = ["RUF001"]
 "tests/test_interpreting.py" = ["RUF001"]
 

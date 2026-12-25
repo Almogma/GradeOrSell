@@ -112,6 +112,7 @@ class Sale(Base):
             postgresql_where="url <> ''",
         ),
         Index(None, "variant_id", "sold_on"),
+        Index(None, "import_id"),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
@@ -126,4 +127,8 @@ class Sale(Base):
     grade: Mapped[Decimal | None] = mapped_column(Numeric(3, 1))
     marketplace: Mapped[str] = mapped_column(String(80), default="")
     url: Mapped[str] = mapped_column(String(1000), default="")
+    # The file that it came from. Null: recorded by hand.
+    import_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("sale_imports.id", ondelete="CASCADE")
+    )
     created_at: Mapped[datetime] = mapped_column(default=utcnow)

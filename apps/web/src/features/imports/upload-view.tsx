@@ -1,13 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileUp } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ErrorNotice } from "@/components/ui/notice";
 import { api, unwrap } from "@/lib/api/client";
-import { cn } from "@/lib/cn";
+import { FilePicker } from "./file-picker";
 import { importList, importReview, importsKey } from "./queries";
 
 export function UploadView() {
@@ -41,37 +40,12 @@ export function UploadView() {
         <p className="mt-2 text-muted">{t("intro")}</p>
       </div>
       <ErrorNotice error={upload.error} />
-      <label
-        className={cn(
-          "grid cursor-pointer place-items-center gap-3 rounded-xl border-2 border-dashed border-control bg-surface px-6 py-12 text-center focus-within:border-action hover:border-action",
-          upload.isPending && "pointer-events-none opacity-60",
-        )}
-        onDragOver={(event) => event.preventDefault()}
-        onDrop={(event) => {
-          event.preventDefault();
-          const file = event.dataTransfer.files[0];
-          if (file) upload.mutate(file);
-        }}
-      >
-        <FileUp size={32} className="text-action" aria-hidden="true" />
-        <span className="label-type text-lg" role="status">
-          {upload.isPending ? t("reading") : t("choose")}
-        </span>
-        <span className="text-sm text-muted">{t("limits")}</span>
-        <input
-          type="file"
-          aria-label={t("choose")}
-          accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          className="sr-only"
-          disabled={upload.isPending}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) upload.mutate(file);
-            // Choosing the same file again must count as a change.
-            event.target.value = "";
-          }}
-        />
-      </label>
+      <FilePicker busy={upload.isPending} onFile={(file) => upload.mutate(file)} />
+      <p>
+        <Link href="/import/sales" className="font-semibold text-action hover:underline">
+          {t("salesInstead")}
+        </Link>
+      </p>
       <History />
     </div>
   );

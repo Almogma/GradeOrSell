@@ -104,6 +104,40 @@ test("import a spreadsheet, fix a row, browse and undo", async ({ page }) => {
   await expect(page.getByText("6 removed. 0 stayed")).toBeVisible();
 });
 
+test("record completed sales from a file and take them back", async ({ page }) => {
+  await register(page);
+  await page.goto("/import");
+  await page
+    .getByLabel("Choose a file")
+    .setInputFiles({ name: "cards.csv", mimeType: "text/csv", buffer: Buffer.from(spreadsheet) });
+  await page.getByRole("button", { name: "Add 5 items" }).click();
+  await expect(page.getByRole("heading", { name: "5 items were added" })).toBeVisible();
+
+  await page.goto("/import");
+  await page.getByRole("link", { name: "Import completed sales instead" }).click();
+  await expect(page.getByRole("link", { name: /Download a file/ })).toBeVisible();
+  await expectAccessible(page);
+  const row = "Romance Dawn,OP01-016,Nami,2025-06-01,USD,PSA,10";
+  const sales = [
+    "Set,Number,Name,Date sold,Currency,Grading company,Grade,Sold price,Sale type",
+    `${row},120,`,
+    `${row},999,Asking price`,
+  ].join("\n");
+  await page
+    .getByLabel("Choose a file")
+    .setInputFiles({ name: "sales.csv", mimeType: "text/csv", buffer: Buffer.from(sales) });
+  await expect(page.getByText("This is not a completed sale.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nothing to record" })).toBeDisabled();
+  await page.getByLabel("Every row in this file is a completed sale").check();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("button", { name: "Record 1 sale" }).click();
+  await expect(page.getByText("1 sale was recorded")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Earlier files")).toBeHidden();
+});
+
 test("add, change, move and remove cards by hand", async ({ page }) => {
   await register(page);
   for (const name of ["Binder", "Box"]) {

@@ -972,6 +972,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sale Imports */
+        get: operations["list_sale_imports_api_v1_sales_imports_get"];
+        put?: never;
+        /**
+         * Import Sales
+         * @description Record the new sales. `expected` is the number that the preview showed.
+         */
+        post: operations["import_sales_api_v1_sales_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/imports/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Template
+         * @description A spreadsheet with every printing in the collection, to fill in sales.
+         */
+        get: operations["get_template_api_v1_sales_imports_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Sales
+         * @description Read a file with completed sales and say what recording it would do. Saves nothing.
+         */
+        post: operations["preview_sales_api_v1_sales_imports_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/imports/{import_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Undo Sale Import
+         * @description Remove the sales that this file added.
+         */
+        delete: operations["undo_sale_import_api_v1_sales_imports__import_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/system": {
         parameters: {
             query?: never;
@@ -1190,6 +1271,34 @@ export interface components {
         AuthOptions: {
             /** Registration Open */
             registration_open: boolean;
+        };
+        /** Body_import_sales_api_v1_sales_imports_post */
+        Body_import_sales_api_v1_sales_imports_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Expected */
+            expected: number;
+            /**
+             * Are All Sales
+             * @default false
+             */
+            are_all_sales?: boolean;
+        };
+        /** Body_preview_sales_api_v1_sales_imports_preview_post */
+        Body_preview_sales_api_v1_sales_imports_preview_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Are All Sales
+             * @default false
+             */
+            are_all_sales?: boolean;
         };
         /** Body_upload_file_api_v1_imports_post */
         Body_upload_file_api_v1_imports_post: {
@@ -2245,6 +2354,25 @@ export interface components {
             /** Wanted */
             wanted: number;
         };
+        /** PastSaleImport */
+        PastSaleImport: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Filename */
+            filename: string;
+            /** Added */
+            added: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Remaining */
+            remaining: number;
+        };
         /** PhotoFinding */
         PhotoFinding: {
             /** Check */
@@ -2549,6 +2677,23 @@ export interface components {
             /** Results */
             results: components["schemas"]["ResultInput"][];
         };
+        /** SaleImportOut */
+        SaleImportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Filename */
+            filename: string;
+            /** Added */
+            added: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** SaleOut */
         SaleOut: {
             /**
@@ -2586,6 +2731,51 @@ export interface components {
             marketplace: string;
             /** Url */
             url: string;
+        };
+        /** SaleProblem */
+        SaleProblem: {
+            /** Line */
+            line: number;
+            /** Issues */
+            issues: ("unknown_card" | "unclear_card" | "not_a_sale" | "unknown_kind" | "sale_not_confirmed" | "no_date" | "bad_date" | "future_date" | "no_amount" | "bad_amount" | "unknown_currency" | "unknown_condition" | "unknown_grade" | "bad_link" | "too_long" | "link_conflict")[];
+            /** Description */
+            description: string;
+        };
+        /** SaleSample */
+        SaleSample: {
+            /** Line */
+            line: number;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Set Name */
+            set_name: string;
+            /** Artwork */
+            artwork: string;
+            /** Detail */
+            detail: string;
+            /** Is Sealed */
+            is_sealed: boolean;
+            /**
+             * Sold On
+             * Format: date
+             */
+            sold_on: string;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Grading Company */
+            grading_company: string | null;
+            /** Grade */
+            grade: string | null;
         };
         /** SaleSummary */
         SaleSummary: {
@@ -2629,6 +2819,23 @@ export interface components {
             items: components["schemas"]["SaleOut"][];
             /** Summaries */
             summaries: components["schemas"]["SaleSummary"][];
+        };
+        /** SalesPreview */
+        SalesPreview: {
+            /** Added */
+            added: number;
+            /** Present */
+            present: number;
+            /** Empty */
+            empty: number;
+            /** Problems */
+            problems: number;
+            /** Unconfirmed */
+            unconfirmed: number;
+            /** Problem Rows */
+            problem_rows: components["schemas"]["SaleProblem"][];
+            /** Samples */
+            samples: components["schemas"]["SaleSample"][];
         };
         /** SampleRow */
         SampleRow: {
@@ -5272,6 +5479,157 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FinishedRow"][];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sale_imports_api_v1_sales_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastSaleImport"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_sales_api_v1_sales_imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_sales_api_v1_sales_imports_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleImportOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_template_api_v1_sales_imports_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preview_sales_api_v1_sales_imports_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_sales_api_v1_sales_imports_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesPreview"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    undo_sale_import_api_v1_sales_imports__import_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

@@ -38,15 +38,14 @@ Order of work, each a usable slice:
    duplicates, conflict resolution, report, undo, export.
    *Accept:* importing the same file twice changes nothing; nothing is overwritten
    without a choice; export then import gives the same collection.
-4. [ ] **Card images** in object storage. Built together with camera scanning.
+4. [x] **Card images.** Own photos from the scanner, shown on the card and in a picture view.
 5. [x] **Portfolio foundation.** Invested capital and composition from real records only,
    value over time and the largest moves
    ([ADR 0021](adr/0021-value-over-time.md)).
 
 Known limits:
 
-- Editing changes one card at a time. Moving and removing work on many.
-- A certification number is stored but not checked with the grading company.
+- A PSA certificate can be checked once the server has a token. Other companies' are only stored.
 - An import reads the first sheet of a workbook.
 - A card that was removed here is added again when an old file still lists it.
 
@@ -59,7 +58,10 @@ Known limits:
 4. **Price history.** *Built*, with past prices since March 2024.
 5. **Japanese One Piece cards.** *Built* for booster sets, from Cardmarket. Its promos,
    starter decks and box toppers have no price yet.
-6. **Exchange rates.** *Built.* Valuations with confidence follow.
+6. **Exchange rates.** *Built.*
+7. **Market analysis** of recorded sales, with confidence. *Built.*
+8. **Look-ups of single cards** at eBay, PSA and PriceCharting. *Built*, off without keys and
+   not tried with real ones yet ([ADR 0030](adr/0030-look-up-one-card-at-a-time.md)).
 
 *Accept:* asking prices cannot enter a valuation, by test; replaying a sync
 creates no duplicates; purging a provider leaves the ledger intact; a labelled matching set shows zero cross-language or
@@ -86,6 +88,7 @@ reproduced from its stored inputs.
    the server has a bot token and a mail account.
 4. **Scheduled syncs by card value and activity**, once a source needs to be asked card by
    card. The current one publishes everything once a day.
+5. **What needs attention** on the first page. *Built.*
 
 *Accept:* killing a worker mid-job loses and duplicates nothing.
 

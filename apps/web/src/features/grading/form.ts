@@ -1,0 +1,91 @@
+import type { Scenario } from "@/lib/api/client";
+
+/** What is in the fields: plain text, with rates in percent as people write them. */
+export type ScenarioForm = {
+  company: NonNullable<Scenario["company"]>;
+  currency: Scenario["currency"];
+  raw_value: string;
+  grading_fee: string;
+  shipping: string;
+  other_costs: string;
+  selling_rate: string;
+  selling_fixed: string;
+  outcomes: { grade: string | null; value: string; probability: string; upcharge: string }[];
+};
+
+/** Zero stands for "nothing filled in" in most fields, so it is shown as an empty field. */
+const orEmpty = (value: string | null | undefined) => (value === "0" ? "" : (value ?? ""));
+const toPercent = (fraction: string | undefined) =>
+  orEmpty(String(Number((Number(fraction ?? 0) * 100).toFixed(4))));
+
+const number = (text: string) => text.trim().replace(",", ".");
+// Six decimals are all that the API keeps, so nothing is lost on the way.
+const toFraction = (percent: string) =>
+  number(percent) === "" ? "0" : String(Number((Number(number(percent)) / 100).toFixed(6)));
+
+export function toForm(scenario: Scenario): ScenarioForm {
+  return {
+    company: scenario.company ?? "PSA",
+    currency: scenario.currency,
+    raw_value: scenario.raw_value ?? "",
+    grading_fee: scenario.grading_fee ?? "",
+    shipping: orEmpty(scenario.shipping),
+    other_costs: orEmpty(scenario.other_costs),
+    selling_rate: toPercent(scenario.selling_rate),
+    selling_fixed: orEmpty(scenario.selling_fixed),
+    outcomes: scenario.outcomes.map(({ grade, value, probability, upcharge }) => ({
+      grade,
+      value: value ?? "",
+      probability: toPercent(probability),
+      upcharge: orEmpty(upcharge),
+    })),
+  };
+}
+
+export function toScenario(form: ScenarioForm): Scenario {
+  return {
+    company: form.company,
+    currency: form.currency,
+    raw_value: number(form.raw_value) || null,
+    grading_fee: number(form.grading_fee) || null,
+    shipping: number(form.shipping) || "0",
+    other_costs: number(form.other_costs) || "0",
+    selling_rate: toFraction(form.selling_rate),
+    selling_fixed: number(form.selling_fixed) || "0",
+    outcomes: form.outcomes.map(({ grade, value, probability, upcharge }) => ({
+      grade,
+      value: number(value) || null,
+      probability: toFraction(probability),
+      upcharge: number(upcharge) || "0",
+    })),
+  };
+}
+
+const AMOUNT = /^\d{1,11}([.,]\d{1,4})?$/;
+
+/** False while someone is still typing, so that half a number is not an error. */
+export function isComplete(form: ScenarioForm): boolean {
+  const { raw_value, grading_fee, shipping, other_costs, selling_fixed, selling_rate } = form;
+  const amounts = [raw_value, grading_fee, shipping, other_costs, selling_fixed];
+  const rates = [selling_rate];
+  for (const { value, upcharge, probability } of form.outcomes) {
+    amounts.push(value, upcharge);
+    rates.push(probability);
+  }
+  const isAmount = (text: string) => text.trim() === "" || AMOUNT.test(text.trim());
+  return (
+    amounts.every(isAmount) &&
+    rates.every((text) => isAmount(text) && Number(number(text) || 0) <= 100)
+  );
+}
+
+/** Add the next whole grade below the lowest one, before "without a grade". */
+export function withLowerGrade(form: ScenarioForm): ScenarioForm {
+  const grades = form.outcomes.flatMap(({ grade }) => (grade === null ? [] : [Number(grade)]));
+  const next = Math.ceil(Math.min(...grades)) - 1;
+  if (next < 1) return form;
+  const added = { grade: String(next), value: "", probability: "", upcharge: "" };
+  const graded = form.outcomes.filter(({ grade }) => grade !== null);
+  const ungraded = form.outcomes.filter(({ grade }) => grade === null);
+  return { ...form, outcomes: [...graded, added, ...ungraded] };
+}

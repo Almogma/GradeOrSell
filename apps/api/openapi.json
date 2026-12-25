@@ -1111,6 +1111,189 @@
         }
       }
     },
+    "/api/v1/cards/{card_id}/grading": {
+      "get": {
+        "tags": [
+          "grading"
+        ],
+        "summary": "Get Grading",
+        "description": "The saved scenario of an ungraded card, or a new one to fill in.",
+        "operationId": "get_grading_api_v1_cards__card_id__grading_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradingAssessment"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "grading"
+        ],
+        "summary": "Save Grading",
+        "operationId": "save_grading_api_v1_cards__card_id__grading_put",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Scenario"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradingAssessment"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "grading"
+        ],
+        "summary": "Forget Grading",
+        "operationId": "forget_grading_api_v1_cards__card_id__grading_delete",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}/grading/preview": {
+      "post": {
+        "tags": [
+          "grading"
+        ],
+        "summary": "Preview Grading",
+        "description": "Calculate without saving.",
+        "operationId": "preview_grading_api_v1_cards__card_id__grading_preview_post",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Scenario"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradingAssessment"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/imports": {
       "get": {
         "tags": [
@@ -2318,6 +2501,215 @@
         "title": "Estimate",
         "description": "What the price source thinks an ungraded Near Mint copy is worth. Not a sale."
       },
+      "EvaluationResult": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "odds_incomplete",
+              "missing_value"
+            ],
+            "title": "Status"
+          },
+          "missing": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "examples": [
+                    "129.90"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "is_raw_value_missing": {
+            "type": "boolean",
+            "title": "Is Raw Value Missing"
+          },
+          "odds_total": {
+            "type": "string",
+            "title": "Odds Total",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "raw": {
+            "$ref": "#/components/schemas/NetResult"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/NetResult"
+            },
+            "type": "array",
+            "title": "Outcomes"
+          },
+          "expectation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExpectedResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "missing",
+          "is_raw_value_missing",
+          "odds_total",
+          "raw",
+          "outcomes",
+          "expectation"
+        ],
+        "title": "EvaluationResult"
+      },
+      "ExpectedResult": {
+        "properties": {
+          "proceeds": {
+            "type": "string",
+            "title": "Proceeds",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "versus_raw": {
+            "type": "string",
+            "title": "Versus Raw",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "return_on_grading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return On Grading"
+          },
+          "chance_of_loss": {
+            "type": "string",
+            "title": "Chance Of Loss",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "expected_shortfall": {
+            "type": "string",
+            "title": "Expected Shortfall",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "risk_adjusted": {
+            "type": "string",
+            "title": "Risk Adjusted",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "worst": {
+            "type": "string",
+            "title": "Worst",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "best": {
+            "type": "string",
+            "title": "Best",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "break_even_grading_cost": {
+            "type": "string",
+            "title": "Break Even Grading Cost",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "break_even": {
+            "type": "string",
+            "enum": [
+              "probability",
+              "never",
+              "without_top_grade",
+              "unknown"
+            ],
+            "title": "Break Even"
+          },
+          "break_even_probability": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even Probability"
+          },
+          "versus_raw_without_top_grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versus Raw Without Top Grade"
+          },
+          "versus_raw_with_top_grade": {
+            "type": "string",
+            "title": "Versus Raw With Top Grade",
+            "examples": [
+              "-12.5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "proceeds",
+          "versus_raw",
+          "return_on_grading",
+          "chance_of_loss",
+          "expected_shortfall",
+          "risk_adjusted",
+          "worst",
+          "best",
+          "break_even_grading_cost",
+          "break_even",
+          "break_even_probability",
+          "versus_raw_without_top_grade",
+          "versus_raw_with_top_grade"
+        ],
+        "title": "ExpectedResult",
+        "description": "Averages over the user's own odds. Not a prediction."
+      },
       "FieldProblem": {
         "properties": {
           "field": {
@@ -2429,6 +2821,83 @@
           "artworks"
         ],
         "title": "GameOut"
+      },
+      "GradingAssessment": {
+        "properties": {
+          "is_saved": {
+            "type": "boolean",
+            "title": "Is Saved"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/Scenario"
+          },
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RawEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "raw_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Value"
+          },
+          "acquisition_cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquisition Cost"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluationResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sensitivity": {
+            "items": {
+              "$ref": "#/components/schemas/SensitivityResult"
+            },
+            "type": "array",
+            "title": "Sensitivity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_saved",
+          "scenario",
+          "estimate",
+          "raw_value",
+          "acquisition_cost",
+          "result",
+          "sensitivity"
+        ],
+        "title": "GradingAssessment"
       },
       "ImportOut": {
         "properties": {
@@ -2912,6 +3381,59 @@
         ],
         "title": "MoveCards"
       },
+      "NetResult": {
+        "properties": {
+          "proceeds": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proceeds"
+          },
+          "versus_raw": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versus Raw"
+          },
+          "total_profit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Profit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "proceeds",
+          "versus_raw",
+          "total_profit"
+        ],
+        "title": "NetResult"
+      },
       "NewCard": {
         "properties": {
           "card": {
@@ -3047,6 +3569,59 @@
           "by_collection"
         ],
         "title": "Portfolio"
+      },
+      "PossibleGrade": {
+        "properties": {
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "probability": {
+            "type": "string",
+            "title": "Probability",
+            "default": "0",
+            "examples": [
+              "0.13"
+            ]
+          },
+          "upcharge": {
+            "type": "string",
+            "title": "Upcharge",
+            "default": "0",
+            "examples": [
+              "129.90"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "grade"
+        ],
+        "title": "PossibleGrade"
       },
       "Preferences": {
         "properties": {
@@ -3364,6 +3939,33 @@
         ],
         "title": "Product"
       },
+      "RawEstimate": {
+        "properties": {
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Seen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "currency",
+          "seen_at"
+        ],
+        "title": "RawEstimate"
+      },
       "Ready": {
         "properties": {
           "database": {
@@ -3529,6 +4131,148 @@
           "grade_label"
         ],
         "title": "SampleRow"
+      },
+      "Scenario": {
+        "properties": {
+          "company": {
+            "type": "string",
+            "enum": [
+              "PSA",
+              "BGS",
+              "CGC",
+              "SGC",
+              "TAG",
+              "ACE",
+              "Other"
+            ],
+            "title": "Company",
+            "default": "PSA"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "raw_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Value"
+          },
+          "grading_fee": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grading Fee"
+          },
+          "shipping": {
+            "type": "string",
+            "title": "Shipping",
+            "default": "0",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "other_costs": {
+            "type": "string",
+            "title": "Other Costs",
+            "default": "0",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "selling_rate": {
+            "type": "string",
+            "title": "Selling Rate",
+            "default": "0",
+            "examples": [
+              "0.13"
+            ]
+          },
+          "selling_fixed": {
+            "type": "string",
+            "title": "Selling Fixed",
+            "default": "0",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/PossibleGrade"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Outcomes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "outcomes"
+        ],
+        "title": "Scenario"
+      },
+      "SensitivityResult": {
+        "properties": {
+          "factor": {
+            "type": "string",
+            "enum": [
+              "raw_value",
+              "top_value",
+              "grading_cost"
+            ],
+            "title": "Factor"
+          },
+          "lower": {
+            "type": "string",
+            "title": "Lower",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "higher": {
+            "type": "string",
+            "title": "Higher",
+            "examples": [
+              "-12.5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "factor",
+          "lower",
+          "higher"
+        ],
+        "title": "SensitivityResult",
+        "description": "The expected gain over selling raw when one input is 20% lower or higher."
       },
       "Slice": {
         "properties": {

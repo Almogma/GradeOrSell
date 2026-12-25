@@ -223,6 +223,47 @@ test("choose the right product for a price", async ({ page }) => {
   await expect(page.getByText("$12.50").first()).toBeVisible();
 });
 
+test("work out whether grading a card pays off", async ({ page }) => {
+  await register(page);
+  await page.getByRole("button", { name: "Create collection" }).click();
+  await page.getByLabel("Name").fill("Binder");
+  await page.getByRole("button", { name: "Create collection" }).click();
+  await page.goto("/cards/new");
+  await page.getByLabel("Name", { exact: true }).fill("Test Pirate");
+  await page.getByLabel("Card number").fill("TS01-001");
+  await page.getByLabel("Set code").fill("TS01");
+  await page.getByRole("button", { name: "Add card" }).click();
+  await page.getByRole("link", { name: /Test Pirate/ }).click();
+
+  // The worked example of docs/GRADING_ECONOMICS.md. The numbers are invented.
+  await expect(page.getByText("Fill in the grading fee")).toBeVisible();
+  await page.getByLabel("Raw value").fill("100");
+  await page.getByLabel("Grading fee").fill("25");
+  await page.getByLabel("Shipping", { exact: true }).fill("15");
+  await page.getByLabel("Selling fees, %").fill("13");
+  await page.getByLabel("Cost per sale").fill("5");
+  await page.getByLabel("Chance of PSA 10, %").fill("40");
+  await expect(page.getByText("no expected result yet")).toBeVisible();
+  for (const [grade, value, chance] of [
+    ["10", "300", "40"],
+    ["9", "110", "45"],
+    ["8", "80", "15"],
+  ] as const) {
+    await page.getByLabel(`Value at PSA ${grade}`).fill(value);
+    await page.getByLabel(`Chance of PSA ${grade}, %`).fill(chance);
+  }
+  await expect(page.getByText("+$30.90", { exact: true })).toBeVisible();
+  await expect(page.getByText("when the chance of the top grade is 22%")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+
+  await page.getByRole("button", { name: "Save for this card" }).click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Value at PSA 10")).toHaveValue("300");
+  await expect(page.getByText("+$30.90", { exact: true })).toBeVisible();
+});
+
 test("settings switch to Hebrew, right to left, and dark", async ({ page }) => {
   await register(page);
   await page.goto("/settings");

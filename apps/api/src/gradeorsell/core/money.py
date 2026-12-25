@@ -28,3 +28,15 @@ Amount = Annotated[
     PlainSerializer(plain, return_type=str),
     WithJsonSchema({"type": "string", "examples": ["129.90"]}),
 ]
+
+
+def _rounded(amount: Decimal) -> str:
+    return plain(amount.quantize(Decimal("0.01")))
+
+
+Result = Annotated[
+    Decimal,
+    PlainSerializer(_rounded, return_type=str),
+    WithJsonSchema({"type": "string", "examples": ["-12.5"]}),
+]
+"""A calculated amount, rounded only when it is shown. It can be negative."""

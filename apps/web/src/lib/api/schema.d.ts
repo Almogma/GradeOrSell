@@ -328,6 +328,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cards/{card_id}/grading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Grading
+         * @description The saved scenario of an ungraded card, or a new one to fill in.
+         */
+        get: operations["get_grading_api_v1_cards__card_id__grading_get"];
+        /** Save Grading */
+        put: operations["save_grading_api_v1_cards__card_id__grading_put"];
+        post?: never;
+        /** Forget Grading */
+        delete: operations["forget_grading_api_v1_cards__card_id__grading_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{card_id}/grading/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Grading
+         * @description Calculate without saving.
+         */
+        post: operations["preview_grading_api_v1_cards__card_id__grading_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -811,6 +853,89 @@ export interface components {
              */
             seen_at: string;
         };
+        /** EvaluationResult */
+        EvaluationResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "odds_incomplete" | "missing_value";
+            /** Missing */
+            missing: (string | null)[];
+            /** Is Raw Value Missing */
+            is_raw_value_missing: boolean;
+            /**
+             * Odds Total
+             * @example 0.7726
+             */
+            odds_total: string;
+            raw: components["schemas"]["NetResult"];
+            /** Outcomes */
+            outcomes: components["schemas"]["NetResult"][];
+            expectation: components["schemas"]["ExpectedResult"] | null;
+        };
+        /**
+         * ExpectedResult
+         * @description Averages over the user's own odds. Not a prediction.
+         */
+        ExpectedResult: {
+            /**
+             * Proceeds
+             * @example -12.5
+             */
+            proceeds: string;
+            /**
+             * Versus Raw
+             * @example -12.5
+             */
+            versus_raw: string;
+            /** Return On Grading */
+            return_on_grading: string | null;
+            /**
+             * Chance Of Loss
+             * @example 0.7726
+             */
+            chance_of_loss: string;
+            /**
+             * Expected Shortfall
+             * @example -12.5
+             */
+            expected_shortfall: string;
+            /**
+             * Risk Adjusted
+             * @example -12.5
+             */
+            risk_adjusted: string;
+            /**
+             * Worst
+             * @example -12.5
+             */
+            worst: string;
+            /**
+             * Best
+             * @example -12.5
+             */
+            best: string;
+            /**
+             * Break Even Grading Cost
+             * @example -12.5
+             */
+            break_even_grading_cost: string;
+            /**
+             * Break Even
+             * @enum {string}
+             */
+            break_even: "probability" | "never" | "without_top_grade" | "unknown";
+            /** Break Even Probability */
+            break_even_probability: string | null;
+            /** Versus Raw Without Top Grade */
+            versus_raw_without_top_grade: string | null;
+            /**
+             * Versus Raw With Top Grade
+             * @example -12.5
+             */
+            versus_raw_with_top_grade: string;
+        };
         /** FieldProblem */
         FieldProblem: {
             /** Field */
@@ -841,6 +966,20 @@ export interface components {
             finishes: string[];
             /** Artworks */
             artworks: string[];
+        };
+        /** GradingAssessment */
+        GradingAssessment: {
+            /** Is Saved */
+            is_saved: boolean;
+            scenario: components["schemas"]["Scenario"];
+            estimate: components["schemas"]["RawEstimate"] | null;
+            /** Raw Value */
+            raw_value: string | null;
+            /** Acquisition Cost */
+            acquisition_cost: string | null;
+            result: components["schemas"]["EvaluationResult"] | null;
+            /** Sensitivity */
+            sensitivity: components["schemas"]["SensitivityResult"][];
         };
         /** ImportOut */
         ImportOut: {
@@ -1009,6 +1148,15 @@ export interface components {
              */
             collection_id: string;
         };
+        /** NetResult */
+        NetResult: {
+            /** Proceeds */
+            proceeds: string | null;
+            /** Versus Raw */
+            versus_raw: string | null;
+            /** Total Profit */
+            total_profit: string | null;
+        };
         /** NewCard */
         NewCard: {
             card: components["schemas"]["CardInfo"];
@@ -1058,6 +1206,25 @@ export interface components {
             by_game: components["schemas"]["Slice"][];
             /** By Collection */
             by_collection: components["schemas"]["Slice"][];
+        };
+        /** PossibleGrade */
+        PossibleGrade: {
+            /** Grade */
+            grade: string | null;
+            /** Value */
+            value?: string | null;
+            /**
+             * Probability
+             * @default 0
+             * @example 0.13
+             */
+            probability?: string;
+            /**
+             * Upcharge
+             * @default 0
+             * @example 129.90
+             */
+            upcharge?: string;
         };
         /** Preferences */
         Preferences: {
@@ -1165,6 +1332,21 @@ export interface components {
              */
             seen_at: string;
         };
+        /** RawEstimate */
+        RawEstimate: {
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
+        };
         /** Ready */
         Ready: {
             /** Database */
@@ -1223,6 +1405,71 @@ export interface components {
             grade: string | null;
             /** Grade Label */
             grade_label: string;
+        };
+        /** Scenario */
+        Scenario: {
+            /**
+             * Company
+             * @default PSA
+             * @enum {string}
+             */
+            company?: "PSA" | "BGS" | "CGC" | "SGC" | "TAG" | "ACE" | "Other";
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Raw Value */
+            raw_value?: string | null;
+            /** Grading Fee */
+            grading_fee?: string | null;
+            /**
+             * Shipping
+             * @default 0
+             * @example 129.90
+             */
+            shipping?: string;
+            /**
+             * Other Costs
+             * @default 0
+             * @example 129.90
+             */
+            other_costs?: string;
+            /**
+             * Selling Rate
+             * @default 0
+             * @example 0.13
+             */
+            selling_rate?: string;
+            /**
+             * Selling Fixed
+             * @default 0
+             * @example 129.90
+             */
+            selling_fixed?: string;
+            /** Outcomes */
+            outcomes: components["schemas"]["PossibleGrade"][];
+        };
+        /**
+         * SensitivityResult
+         * @description The expected gain over selling raw when one input is 20% lower or higher.
+         */
+        SensitivityResult: {
+            /**
+             * Factor
+             * @enum {string}
+             */
+            factor: "raw_value" | "top_value" | "grading_cost";
+            /**
+             * Lower
+             * @example -12.5
+             */
+            lower: string;
+            /**
+             * Higher
+             * @example -12.5
+             */
+            higher: string;
         };
         /** Slice */
         Slice: {
@@ -2018,6 +2265,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Portfolio"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_grading_api_v1_cards__card_id__grading_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradingAssessment"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_grading_api_v1_cards__card_id__grading_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Scenario"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradingAssessment"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    forget_grading_api_v1_cards__card_id__grading_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preview_grading_api_v1_cards__card_id__grading_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Scenario"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradingAssessment"];
                 };
             };
             /** @description Client Error */

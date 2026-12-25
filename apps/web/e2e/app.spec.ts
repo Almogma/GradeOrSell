@@ -677,4 +677,10 @@ test("change many cards at once, see them as pictures and keep the filters", asy
   );
   await page.getByRole("button", { name: /Delete the filters/ }).click();
   await expect(page.getByRole("button", { name: "Save these filters" })).toBeVisible();
+
+  await page.goto("/");
+  const attention = page.getByRole("region", { name: "What needs you now" });
+  await expectAccessible(page);
+  await attention.getByRole("link", { name: "1 card has not enough data for advice" }).click();
+  await expect(page).toHaveURL("/opportunities?category=insufficient_data");
 });

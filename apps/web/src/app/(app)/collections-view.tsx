@@ -12,6 +12,7 @@ import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { noFilters, toAddress } from "@/features/cards/filters";
 import { useMoney } from "@/features/cards/describe";
 import { collectionList, portfolio } from "@/features/cards/queries";
+import { Attention } from "@/features/portfolio/attention";
 import { Dashboard } from "@/features/portfolio/dashboard";
 import { PortfolioSummary } from "@/features/portfolio/summary";
 import { api, unwrap, type Collection, type Portfolio } from "@/lib/api/client";
@@ -55,6 +56,7 @@ export function CollectionsView() {
       {collections.data && collections.data.length > 0 && (
         <>
           {summary.data && summary.data.copies > 0 && <PortfolioSummary portfolio={summary.data} />}
+          {summary.data && summary.data.copies > 0 && <Attention />}
           <ul className={grid}>
             {collections.data.map((collection) => (
               <CollectionTile

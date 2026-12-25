@@ -1171,5 +1171,16 @@
     "sameGrade": "The same grade as recorded here.",
     "otherGrade": "This is not the grade that is recorded here.",
     "population": "{count, number} with this grade, {higher, number} with a higher one. Some may no longer exist."
+  },
+  "attention": {
+    "title": "What needs you now",
+    "alerts": "{count, plural, one {# new alert} other {# new alerts}}",
+    "candidates": "{count, plural, one {# card is} other {# cards are}} worth grading by your numbers",
+    "inspect": "{count, plural, one {# card needs} other {# cards need}} a close look before deciding",
+    "sell": "{count, plural, one {# card brings} other {# cards bring}} more when sold raw",
+    "missing": "{count, plural, one {# card has} other {# cards have}} not enough data for advice",
+    "away": "{count, plural, one {# submission is} other {# submissions are}} on the way or at the grading company",
+    "late": "{count, plural, one {# submission is} other {# submissions are}} later than expected",
+    "best": "Most promising to grade"
   }
 }

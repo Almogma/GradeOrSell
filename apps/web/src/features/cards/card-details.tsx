@@ -10,6 +10,7 @@ import { Confirm } from "@/components/ui/confirm";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { AdvicePanel } from "@/features/advice/advice-panel";
 import { GradingPanel } from "@/features/grading/grading-panel";
+import { CardAssessments } from "@/features/scan/card-assessments";
 import { api, unwrap } from "@/lib/api/client";
 import { CardForm } from "./card-form";
 import { useCopyState } from "./describe";
@@ -83,6 +84,10 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
           {t("remove")}
         </Button>
       </CardForm>
+      <CardAssessments
+        cardId={id}
+        canAdd={card.data.card.kind === "card" && !card.data.copy_info.grading_company}
+      />
       <Confirm
         open={confirming}
         onClose={() => setConfirming(false)}

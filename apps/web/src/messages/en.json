@@ -12,7 +12,8 @@
     "skip": "Skip to content",
     "cards": "Cards",
     "advice": "Advice",
-    "submissions": "Grading"
+    "submissions": "Grading",
+    "scan": "Scan"
   },
   "auth": {
     "signIn": "Sign in",
@@ -121,7 +122,10 @@
     "already_submitted": "This card is already in a submission that has not come back.",
     "submission_has_results": "This submission already has grades. Set them back to waiting first.",
     "card_changed": "This card was changed by hand after its grade was saved here, so nothing was saved. Check the card first.",
-    "too_many_cards": "A submission can hold 500 cards."
+    "too_many_cards": "A submission can hold 500 cards.",
+    "unusable_photo": "This photo cannot be saved. Take another one.",
+    "too_many_photos": "This card already has the maximum number of photos.",
+    "not_assessable": "Only ungraded single cards can be assessed."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",
@@ -564,5 +568,156 @@
     "by_game": "By game",
     "by_set": "By set",
     "by_rarity": "By rarity"
+  },
+  "scan": {
+    "title": "Scan a card",
+    "intro": "Photograph both sides to measure centering and look closely at the corners and edges.",
+    "size": "Card size",
+    "sizes": {
+      "standard": "Standard, 63 × 88 mm",
+      "small": "Japanese small, 59 × 86 mm (Yu-Gi-Oh!)"
+    },
+    "front": "Front",
+    "back": "Back",
+    "frontTip": "Take the card out of its sleeve. Lay it flat on a plain surface that differs from its border.",
+    "backTip": "Turn the card over. Whitening usually shows first on the edges of the back.",
+    "openCamera": "Open camera",
+    "choosePhoto": "Choose a photo",
+    "photoOfFront": "Photo of the front",
+    "photoOfBack": "Photo of the back",
+    "photographFront": "Photograph the front",
+    "photographBack": "Photograph the back",
+    "takePhoto": "Take photo",
+    "light": "Light",
+    "useFileInstead": "Go back and choose a photo",
+    "camera": {
+      "starting": "Starting the camera…",
+      "insecure": "The live camera only works over a secure (HTTPS) address. You can still take a photo with your phone's camera and choose it here.",
+      "denied": "The camera is blocked for this site. Allow it in the browser's site settings, or choose a photo instead.",
+      "missing": "No camera was found on this device. Choose a photo instead.",
+      "busy": "The camera did not start. Close other apps that use it, or choose a photo instead."
+    },
+    "advice": {
+      "findCard": "Place the whole card inside the frame",
+      "ready": "Hold still and take the photo",
+      "showWholeCard": "Move back until the whole card is in the photo",
+      "moveCloser": "Move closer, so the card fills most of the photo",
+      "holdParallel": "Hold the phone flat above the card, not at an angle",
+      "refocus": "Tap the card to focus and hold the phone steady",
+      "moreLight": "Add light",
+      "lessLight": "Too bright. Move away from the direct light",
+      "avoidGlare": "There is a reflection. Tilt the light, not the card, until it is gone"
+    },
+    "working": "Measuring…",
+    "unreadable": "This photo could not be opened. Try another one, in JPEG or PNG.",
+    "notFound": "The card's outline was not clear. Drag the corners onto it.",
+    "yourPhoto": "Your photo",
+    "flattened": "The card, flattened, with its border lines",
+    "cornerHelp": "Drag each corner to where the card's straight edges would meet. Arrow keys move a selected corner.",
+    "corners": {
+      "topLeft": "Top left corner",
+      "topRight": "Top right corner",
+      "bottomRight": "Bottom right corner",
+      "bottomLeft": "Bottom left corner"
+    },
+    "measure": "Measure",
+    "upsideDown": "Turn upside down",
+    "retake": "New photo",
+    "fixOutline": "Correct the outline",
+    "photoWarn": "The measurements would be better with another photo",
+    "photoBad": "Do not rely on this photo",
+    "checkOutline": "The outline is uncertain. Check that it follows the card.",
+    "centering": "Centering",
+    "noBorder": "No straight printed border was found, which is normal for full-art cards. If this card has a border, drag the four lines onto its inner edge.",
+    "borderLine": {
+      "top": "Top border line",
+      "right": "Right border line",
+      "bottom": "Bottom border line",
+      "left": "Left border line"
+    },
+    "millimetres": "{value} millimetres",
+    "leftRight": "Left / right",
+    "topBottom": "Top / bottom",
+    "sides": {
+      "top": "top",
+      "right": "right",
+      "bottom": "bottom",
+      "left": "left"
+    },
+    "sideWidth": "{side} {value} mm",
+    "verdict": {
+      "within": "Within",
+      "borderline": "Too close to call",
+      "outside": "Outside"
+    },
+    "limit": "the {company} centering limit, {limit}",
+    "centeringOnly": "This compares centering only. It is not a grade and says nothing about corners, edges or surface.",
+    "closeUps": "Corners and edges",
+    "marksFound": "{count, plural, one {# light spot to check} other {# light spots to check}}",
+    "marksMeaning": "These may be whitening, dust or a reflection. Look at the card itself.",
+    "markOn": "Light spot, {side} edge",
+    "noMarks": "No light spots stood out along the edges. Check the corners above yourself.",
+    "edgesNotChecked": "Not checked automatically: {sides}. Whitening is hard to tell from a light border, or the edge was unclear.",
+    "limitsTitle": "What a photo cannot show",
+    "limitsBody": "Dents, light creases, fine scratches and print lines often do not appear in a photo, and a sleeve can hide or imitate them. Inspect the card by hand under a strong light before you send it for grading. Only the grading company decides the grade.",
+    "privacy": "Photos are measured on this device. They leave it only when you save them to a card.",
+    "saveTitle": "Save to a card",
+    "findYourCard": "Find the card in your collection",
+    "findHint": "Name, number or set. Only ungraded single cards are shown.",
+    "moreFound": "{count} cards match. Add a word to narrow them down.",
+    "noneFound": "No ungraded card matches.",
+    "addCard": "Add a card",
+    "otherCard": "Other card",
+    "whatYouSee": "What do you see on the card itself?",
+    "whatYouSeeHint": "Look under a strong light, from several angles. Leave out what you did not check.",
+    "attributes": {
+      "corners": "Corners",
+      "edges": "Edges",
+      "surface": "Surface"
+    },
+    "observations": {
+      "none": "Not checked",
+      "clean": "Clean",
+      "minor": "Minor flaw",
+      "major": "Clear flaw"
+    },
+    "notes": "Notes",
+    "save": "Save scan",
+    "saving": "Saving…",
+    "saved": "The scan was saved.",
+    "openCard": "Open the card",
+    "history": "Scan history",
+    "scanThis": "Scan this card",
+    "noHistory": "No scans yet.",
+    "centeringNotMeasured": "Centering not measured",
+    "remove": "Delete scan",
+    "removeQuestion": "Delete this scan?",
+    "removeBody": "Its measurements and notes are deleted. This cannot be undone.",
+    "readingNumber": "Reading the card number…",
+    "numberRead": "The number looks like {number}. Check that the card below is yours, in the right version and language.",
+    "numberNotRead": "The card number could not be read. Search for the card instead.",
+    "outcomes": {
+      "title": "Scans and official grades",
+      "back": "Back to scanning",
+      "intro": "Each card that was scanned and later graded, with what the scan found and the grade it received.",
+      "empty": "No scanned card has a grade yet.",
+      "emptyHelp": "When a card comes back from grading, open that card and enter its company and grade. Do not add it as a new card, because its scans stay with the card you scanned.",
+      "summary": "Centering against the grades received",
+      "counts": {
+        "agrees": "Grade agrees with the measurement",
+        "contradicts": "Grade contradicts the measurement",
+        "undecided": "Cannot tell"
+      },
+      "tooFew": "Fewer than {count} cards could be checked, so this does not yet show how reliable the scanner is.",
+      "meaning": "A 10 must be within the company's published centering limit, so a 10 that was measured outside it points to a wrong measurement or a lenient grade. A lower grade can have many causes, so it is weaker evidence.",
+      "checks": {
+        "agrees": "The grade fits the centering that was measured.",
+        "contradicts": "Received a 10, but the centering was measured outside the limit for a 10.",
+        "borderline": "The centering was too close to the limit to compare.",
+        "otherReason": "Centering was measured within the limit for a 10. The grade came from something else, or the measurement missed it.",
+        "unmeasured": "Centering was not measured on both sides.",
+        "noLimit": "There is no published limit to compare with this grade."
+      }
+    }
   }
 }

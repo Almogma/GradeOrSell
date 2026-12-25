@@ -8,6 +8,7 @@ import {
   LogOut,
   PackageCheck,
   Scale,
+  ScanLine,
   SlidersHorizontal,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -23,6 +24,7 @@ const pages = [
   { href: "/cards", label: "cards", icon: GalleryVerticalEnd, adminOnly: false },
   { href: "/opportunities", label: "advice", icon: Scale, adminOnly: false },
   { href: "/submissions", label: "submissions", icon: PackageCheck, adminOnly: false },
+  { href: "/scan", label: "scan", icon: ScanLine, adminOnly: false },
   { href: "/settings", label: "settings", icon: SlidersHorizontal, adminOnly: false },
   { href: "/admin", label: "system", icon: Activity, adminOnly: true },
 ] as const;

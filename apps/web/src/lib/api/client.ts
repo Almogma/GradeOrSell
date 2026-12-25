@@ -25,6 +25,13 @@ export type SubmissionItem = components["schemas"]["ItemOut"];
 export type SubmissionPage = components["schemas"]["SubmissionPage"];
 export type UsualCosts = components["schemas"]["UsualCosts"];
 export type Portfolio = components["schemas"]["Portfolio"];
+export type Assessment = components["schemas"]["AssessmentOut"];
+export type AssessmentOutcome = components["schemas"]["OutcomeOut"];
+export type NewSide = components["schemas"]["NewSide"];
+export type Observations = Pick<
+  components["schemas"]["NewAssessment"],
+  "corners" | "edges" | "surface" | "notes"
+>;
 export type Preferences = components["schemas"]["Preferences"];
 export type PriceProduct = components["schemas"]["Product"];
 export type Sales = components["schemas"]["SalesOut"];

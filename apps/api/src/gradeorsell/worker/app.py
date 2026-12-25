@@ -11,8 +11,10 @@ from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
+from gradeorsell.core.storage import get_storage
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
 from gradeorsell.modules.identity.service import purge_expired_sessions
+from gradeorsell.modules.inspection.service import remove_unclaimed_files
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
 from gradeorsell.modules.pricing.history import fill, has_products
 from gradeorsell.modules.pricing.service import SYNC_JOB
@@ -55,6 +57,10 @@ app.conf.update(
         "purge-expired-sessions": {
             "task": "identity.purge_expired_sessions",
             "schedule": crontab(minute="17"),
+        },
+        "remove-unclaimed-photos": {
+            "task": "inspection.remove_unclaimed_photos",
+            "schedule": crontab(hour="3", minute="40"),
         },
     },
 )
@@ -127,3 +133,19 @@ def fill_price_history() -> None:
             is_ready = has_products(session, provider.key)
         if is_ready:
             fill(provider, limit=PAST_DAYS_PER_RUN)
+
+
+@app.task(
+    name="inspection.remove_unclaimed_photos",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_backoff_max=1800,
+    retry_jitter=True,
+    max_retries=5,
+)
+def remove_unclaimed_photos(day: str | None = None) -> None:
+    run_once(
+        "inspection.remove_unclaimed_photos",
+        day or utcnow().strftime("%Y-%m-%d"),
+        lambda _: f"removed {remove_unclaimed_files(get_storage(), utcnow())}",
+    )

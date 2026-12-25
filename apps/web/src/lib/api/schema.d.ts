@@ -594,6 +594,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cards/{card_id}/images/{side}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Image
+         * @description Add a JPEG photo. Location and other hidden details are removed from it.
+         */
+        post: operations["add_image_api_v1_cards__card_id__images__side__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{card_id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Images */
+        get: operations["list_images_api_v1_cards__card_id__images_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/card-images/{image_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Image */
+        get: operations["read_image_api_v1_card_images__image_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Image */
+        delete: operations["delete_image_api_v1_card_images__image_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{card_id}/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Assessments
+         * @description Newest first.
+         */
+        get: operations["list_assessments_api_v1_cards__card_id__assessments_get"];
+        put?: never;
+        /**
+         * Assess
+         * @description Record an assessment. It never changes the card's own condition.
+         */
+        post: operations["assess_api_v1_cards__card_id__assessments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessments/outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Outcomes
+         * @description The last assessment of every copy that has been graded since.
+         */
+        get: operations["list_outcomes_api_v1_assessments_outcomes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessments/{assessment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Assessment */
+        delete: operations["delete_assessment_api_v1_assessments__assessment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -819,6 +935,34 @@ export interface components {
             downside: string | null;
             expectation: components["schemas"]["ExpectedResult"] | null;
         };
+        /** AssessmentOut */
+        AssessmentOut: {
+            /** Method */
+            method: string;
+            /** Corners */
+            corners?: ("clean" | "minor" | "major") | null;
+            /** Edges */
+            edges?: ("clean" | "minor" | "major") | null;
+            /** Surface */
+            surface?: ("clean" | "minor" | "major") | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Sides */
+            sides: components["schemas"]["SideOut"][];
+        };
         /** AuthOptions */
         AuthOptions: {
             /** Registration Open */
@@ -831,6 +975,28 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** BordersMm */
+        "BordersMm-Input": {
+            /** Top */
+            top: number | string;
+            /** Right */
+            right: number | string;
+            /** Bottom */
+            bottom: number | string;
+            /** Left */
+            left: number | string;
+        };
+        /** BordersMm */
+        "BordersMm-Output": {
+            /** Top */
+            top: number;
+            /** Right */
+            right: number;
+            /** Bottom */
+            bottom: number;
+            /** Left */
+            left: number;
         };
         /** Candidates */
         Candidates: {
@@ -1159,6 +1325,68 @@ export interface components {
             expectation: components["schemas"]["ExpectedResult"] | null;
         };
         /**
+         * Evidence
+         * @description How a result came about, so that it can be repeated or questioned later.
+         */
+        "Evidence-Input": {
+            /** Outline */
+            outline: components["schemas"]["OutlinePoint"][];
+            /** Outline Confidence */
+            outline_confidence: number | null;
+            border_errors: components["schemas"]["BordersMm-Input"] | null;
+            /**
+             * Moved Borders
+             * @default []
+             */
+            moved_borders?: ("top" | "right" | "bottom" | "left")[];
+            /**
+             * Photo
+             * @default []
+             */
+            photo?: components["schemas"]["PhotoFinding"][];
+            /**
+             * Light Spots
+             * @default []
+             */
+            light_spots?: components["schemas"]["LightSpot"][];
+            /**
+             * Unchecked Edges
+             * @default []
+             */
+            unchecked_edges?: ("top" | "right" | "bottom" | "left")[];
+        };
+        /**
+         * Evidence
+         * @description How a result came about, so that it can be repeated or questioned later.
+         */
+        "Evidence-Output": {
+            /** Outline */
+            outline: components["schemas"]["OutlinePoint"][];
+            /** Outline Confidence */
+            outline_confidence: number | null;
+            border_errors: components["schemas"]["BordersMm-Output"] | null;
+            /**
+             * Moved Borders
+             * @default []
+             */
+            moved_borders?: ("top" | "right" | "bottom" | "left")[];
+            /**
+             * Photo
+             * @default []
+             */
+            photo?: components["schemas"]["PhotoFinding"][];
+            /**
+             * Light Spots
+             * @default []
+             */
+            light_spots?: components["schemas"]["LightSpot"][];
+            /**
+             * Unchecked Edges
+             * @default []
+             */
+            unchecked_edges?: ("top" | "right" | "bottom" | "left")[];
+        };
+        /**
          * ExpectedResult
          * @description Averages over the user's own odds. Not a prediction.
          */
@@ -1266,6 +1494,28 @@ export interface components {
             result: components["schemas"]["EvaluationResult"] | null;
             /** Sensitivity */
             sensitivity: components["schemas"]["SensitivityResult"][];
+        };
+        /** ImageOut */
+        ImageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "front" | "back";
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ImportOut */
         ImportOut: {
@@ -1428,6 +1678,21 @@ export interface components {
             /** Summary */
             summary: string | null;
         };
+        /**
+         * LightSpot
+         * @description Millimetres along the edge from its top or left end.
+         */
+        LightSpot: {
+            /**
+             * Edge
+             * @enum {string}
+             */
+            edge: "top" | "right" | "bottom" | "left";
+            /** Start */
+            start: number;
+            /** Length */
+            length: number;
+        };
         /** Live */
         Live: {
             /**
@@ -1468,6 +1733,24 @@ export interface components {
             versus_raw: string | null;
             /** Total Profit */
             total_profit: string | null;
+        };
+        /** NewAssessment */
+        NewAssessment: {
+            /** Method */
+            method: string;
+            /** Corners */
+            corners?: ("clean" | "minor" | "major") | null;
+            /** Edges */
+            edges?: ("clean" | "minor" | "major") | null;
+            /** Surface */
+            surface?: ("clean" | "minor" | "major") | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+            /** Sides */
+            sides: components["schemas"]["NewSide"][];
         };
         /** NewCard */
         NewCard: {
@@ -1522,6 +1805,26 @@ export interface components {
              */
             url?: string;
         };
+        /** NewSide */
+        NewSide: {
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "front" | "back";
+            /**
+             * Card Format
+             * @enum {string}
+             */
+            card_format: "standard" | "small";
+            borders: components["schemas"]["BordersMm-Input"] | null;
+            evidence: components["schemas"]["Evidence-Input"];
+            /**
+             * Image Id
+             * Format: uuid
+             */
+            image_id: string;
+        };
         /** OpportunityOut */
         OpportunityOut: {
             card: components["schemas"]["CardOut"];
@@ -1539,6 +1842,24 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
+        };
+        /**
+         * OutcomeOut
+         * @description What was found on a copy, and the copy as it is now, with its official grade.
+         */
+        OutcomeOut: {
+            card: components["schemas"]["CardOut"];
+            assessment: components["schemas"]["AssessmentOut"];
+        };
+        /**
+         * OutlinePoint
+         * @description A corner of the card in photo pixels.
+         */
+        OutlinePoint: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /** OwnResult */
         OwnResult: {
@@ -1571,6 +1892,16 @@ export interface components {
              * Format: password
              */
             new_password: string;
+        };
+        /** PhotoFinding */
+        PhotoFinding: {
+            /** Check */
+            check: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "good" | "warn" | "bad";
         };
         /** Portfolio */
         Portfolio: {
@@ -2016,6 +2347,23 @@ export interface components {
              * @example -12.5
              */
             higher: string;
+        };
+        /** SideOut */
+        SideOut: {
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "front" | "back";
+            /**
+             * Card Format
+             * @enum {string}
+             */
+            card_format: "standard" | "small";
+            borders: components["schemas"]["BordersMm-Output"] | null;
+            evidence: components["schemas"]["Evidence-Output"];
+            /** Image Id */
+            image_id: string | null;
         };
         /** Slice */
         Slice: {
@@ -3676,6 +4024,259 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SubmissionPage"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_image_api_v1_cards__card_id__images__side__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+                side: "front" | "back";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_images_api_v1_cards__card_id__images_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_image_api_v1_card_images__image_id__get: {
+        parameters: {
+            query?: {
+                small?: boolean;
+            };
+            header?: never;
+            path: {
+                image_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_image_api_v1_card_images__image_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                image_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_assessments_api_v1_cards__card_id__assessments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assess_api_v1_cards__card_id__assessments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAssessment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_outcomes_api_v1_assessments_outcomes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_assessment_api_v1_assessments__assessment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

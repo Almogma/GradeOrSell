@@ -82,8 +82,20 @@ A spreadsheet row with quantity 3 becomes three copies linked to one import row,
 because each may later be graded or sold separately.
 [ADR 0010](adr/0010-spreadsheet-import.md) explains what makes repeating an import safe.
 
-A null condition means that nobody assessed the card. Sales (Phase 3) and `card_images`
-(object storage key, side, checksum, dimensions) come later.
+A null condition means that nobody assessed the card. Sales arrive in Phase 3.
+
+## Inspection (built, private)
+
+| Table | Notes |
+| --- | --- |
+| `card_images` | One stored photo of a copy: side, storage key, checksum, size |
+| `condition_assessments` | One examination of a copy: method version, what the owner saw on corners, edges and surface, notes |
+| `assessed_sides` | Border widths of one side in millimetres, and the evidence behind them as JSON |
+
+An assessment is added, never changed, so the history can later be compared with the
+official grade of the same copy. It does not set `owned_cards.condition`; the owner does.
+Photo files live in the photo directory and are found through `storage_key`. A daily job
+removes files that no row refers to.
 
 After a large import the application calls `refresh_card_statistics()`. Without fresh
 statistics PostgreSQL plans for almost empty tables and a search takes seconds.
@@ -149,7 +161,7 @@ printing when the card is removed. See [ADR 0018](adr/0018-grading-submissions.m
 ## Later
 
 `alert_rules`, `notifications`, `notification_deliveries` (Phase 5) and
-`condition_assessments`, `condition_findings`, `model_versions` (Phase 6).
+`model_versions` (Phase 6).
 `feature_flags` arrives with the first feature that needs one, `plans` and
 `usage_counters` with commercial use (Phase 7).
 

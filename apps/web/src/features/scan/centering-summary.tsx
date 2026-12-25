@@ -1,0 +1,61 @@
+"use client";
+
+import { useFormatter, useTranslations } from "next-intl";
+import type { AxisCentering, Borders, Centering, Side } from "./vision/centering";
+
+export function CenteringSummary({ centering, widths }: { centering: Centering; widths: Borders }) {
+  const t = useTranslations("scan");
+  return (
+    <dl className="grid gap-3 sm:grid-cols-2">
+      <Axis
+        title={t("leftRight")}
+        axis={centering.horizontal}
+        sides={["left", "right"]}
+        widths={widths}
+      />
+      <Axis
+        title={t("topBottom")}
+        axis={centering.vertical}
+        sides={["top", "bottom"]}
+        widths={widths}
+      />
+    </dl>
+  );
+}
+
+function Axis({
+  title,
+  axis,
+  sides: [first, second],
+  widths,
+}: {
+  title: string;
+  axis: AxisCentering;
+  sides: [Side, Side];
+  widths: Borders;
+}) {
+  const t = useTranslations("scan");
+  const format = useFormatter();
+  const share = Math.round(axis.share);
+  const millimetres = (side: Side) =>
+    t("sideWidth", {
+      side: t(`sides.${side}`),
+      value: format.number(widths[side], { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    });
+  return (
+    <div className="rounded-md bg-raised p-4">
+      <dt className="text-sm text-muted">{title}</dt>
+      <dd>
+        <span className="label-type text-2xl" dir="ltr">
+          {share}/{100 - share}
+        </span>{" "}
+        <span className="text-sm text-muted" dir="ltr">
+          ±{format.number(axis.margin, { maximumFractionDigits: 1 })}
+        </span>
+        <span className="mt-1 block text-sm">
+          {millimetres(first)} · {millimetres(second)}
+        </span>
+      </dd>
+    </div>
+  );
+}

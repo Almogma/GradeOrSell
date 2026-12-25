@@ -21,7 +21,8 @@ flowchart LR
   R --> K[Workers: Celery]
   K --> PG
   K -.->|Phase 3| M[Marketplace providers]
-  A -.->|Phase 2| O[(S3-compatible storage)]
+  A --> O[(Photo directory)]
+  K --> O
 ```
 
 - The browser sees one origin, so session cookies stay first-party and no CORS
@@ -40,11 +41,13 @@ apps/api/src/gradeorsell/
     identity/      users, sessions, workspaces, preferences      built
     collections/   a user's collections                          built (basic)
     audit/         append-only audit trail                       built
+    inspection/    card photos and condition assessments         built
     system/        health, job history, admin status             built
   worker/          Celery application and scheduled tasks        built
 apps/web/src/
   app/             routes
   components/      interface components
+  features/scan/   camera, photo checks, centering             built
   lib/             typed API client, formatting
   messages/        English and Hebrew text
 ```
@@ -76,7 +79,7 @@ Rules:
 | `recommendations` | Explainable, versioned recommendations | 4 |
 | `portfolio` | Aggregated value and performance | 2, 3 |
 | `notifications` | Alert rules and delivery channels | 5 |
-| `inspection` | Card photos and condition assessment | 6 |
+| `inspection` | Saved card photos and condition assessments. Measuring runs in the browser, in `features/scan` ([ADR 0011](adr/0011-measure-card-photos-in-the-browser.md)) | 6, started early |
 | `assistant` | Conversational analysis over real records | 6 |
 
 ## Marketplace provider interface

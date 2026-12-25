@@ -49,7 +49,9 @@ jobs:
       - name: Check that the API description is current
         run: uv run python -m gradeorsell.cli export-openapi | diff openapi.json -
       - name: Check dependencies for known vulnerabilities
-        run: uv export --locked --no-emit-project --format requirements-txt -o /tmp/requirements.txt -q && uv run pip-audit -r /tmp/requirements.txt --disable-pip
+        # CVE-2026-137940 is a crash in Pillow's ImageMath, which Ruff bans here. No release
+        # fixes it yet. Remove the exception when one does.
+        run: uv export --locked --no-emit-project --format requirements-txt -o /tmp/requirements.txt -q && uv run pip-audit -r /tmp/requirements.txt --disable-pip --ignore-vuln CVE-2026-137940
 
   web:
     runs-on: ubuntu-latest

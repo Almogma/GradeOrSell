@@ -6,8 +6,9 @@ GradeOrSell helps trading card collectors decide whether to grade, hold or sell
 their cards raw, using verified completed sales and transparent grading maths.
 
 **Status:** the foundation is in place: accounts, private workspaces, collections,
-background jobs and the interface in English and Hebrew. Cards, spreadsheet import,
-market prices and grading analysis are not built yet. See the
+background jobs and the interface in English and Hebrew. You can keep
+your cards and sealed products, and import them from a spreadsheet. Market prices and
+grading analysis are not built yet. See the
 [roadmap](docs/ROADMAP.md).
 
 ## Run it

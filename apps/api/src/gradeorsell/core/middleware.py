@@ -78,6 +78,7 @@ class SameOriginMiddleware:
                             "code": "cross_origin",
                             "message": "This request came from another site.",
                             "fields": [],
+                            "context": {},
                         }
                     },
                     status_code=403,

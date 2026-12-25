@@ -14,7 +14,14 @@ from gradeorsell.modules.identity.models import Workspace
 COLLECTIONS = "/api/v1/collections"
 
 # Read before the workspace is known, or hold nothing private. See ADR 0002.
-NOT_ISOLATED = {"users", "user_sessions", "user_preferences", "workspace_members", "job_runs"}
+NOT_ISOLATED = {
+    "users",
+    "games",
+    "user_sessions",
+    "user_preferences",
+    "workspace_members",
+    "job_runs",
+}
 
 
 def test_api_hides_other_workspaces(register: Register) -> None:

@@ -2,6 +2,7 @@
 
 from gradeorsell.core.db import Base
 from gradeorsell.modules.audit.models import AuditLog
+from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
 from gradeorsell.modules.collections.models import Collection
 from gradeorsell.modules.identity.models import (
     User,
@@ -10,13 +11,23 @@ from gradeorsell.modules.identity.models import (
     Workspace,
     WorkspaceMember,
 )
+from gradeorsell.modules.importing.models import ImportJob, ImportRow
+from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
 from gradeorsell.modules.system.models import JobRun
 
 __all__ = [
     "AuditLog",
     "Base",
+    "CardAcquisition",
+    "CardDefinition",
+    "CardSet",
+    "CardVariant",
     "Collection",
+    "Game",
+    "ImportJob",
+    "ImportRow",
     "JobRun",
+    "OwnedCard",
     "User",
     "UserPreferences",
     "UserSession",

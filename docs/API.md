@@ -6,8 +6,9 @@ While developing, browse it at `/api/docs`.
 ## Conventions
 
 - Base path `/api/v1`. A breaking change gets a new version.
-- JSON in and out. Times are ISO 8601 in UTC. Money will be a decimal **string** with
-  a currency code, for example `{"amount": "129.90", "currency": "ILS"}`.
+- JSON in and out. Times are ISO 8601 in UTC. Money is a decimal **string**
+  such as `"129.90"`, next to a currency code. A JSON number is refused, because it may
+  already have been rounded. `null` means unknown, which is not zero.
 - Authentication is a session cookie set by `POST /auth/login`. Requests that change
   something must come from the application's own origin.
 - Something in another user's workspace answers `404`, not `403`, so its existence is
@@ -21,12 +22,14 @@ While developing, browse it at `/api/docs`.
   "error": {
     "code": "invalid_input",
     "message": "Some values are not valid.",
-    "fields": [{ "field": "password", "problem": "too_short" }]
+    "fields": [{ "field": "password", "problem": "too_short" }],
+    "context": {}
   }
 }
 ```
 
 `code` is stable and is what a client should test. `message` is for developers.
+`context` holds values an explanation can mention, such as the name already taken.
 
 | Status | Codes |
 | --- | --- |
@@ -34,8 +37,8 @@ While developing, browse it at `/api/docs`.
 | 401 | `not_authenticated`, `invalid_credentials` |
 | 403 | `forbidden`, `registration_closed`, `cross_origin` |
 | 404 | `not_found` |
-| 409 | `email_taken`, `collection_name_taken` |
-| 422 | `invalid_input` |
+| 409 | `email_taken`, `collection_name_taken`, `collection_not_empty`, `certification_taken`, `card_name_conflict`, `import_finished`, `import_changed` |
+| 422 | `invalid_input`, `unknown_game`, `unreadable_file`, `file_too_large` |
 | 429 | `rate_limited`, with `Retry-After` in seconds |
 | 503 | `service_unavailable` |
 
@@ -50,6 +53,16 @@ While developing, browse it at `/api/docs`.
 | `POST /me/password` | Change password and end other sessions |
 | `GET, POST /collections` | List and create |
 | `GET, PUT, DELETE /collections/{id}` | One collection |
+| `GET /catalog/games`, `/catalog/sets?game=` | Choices for the card form |
+| `GET, POST /cards` | Search, filter and sort; add identical copies |
+| `GET, PUT /cards/{id}` | One copy |
+| `POST /cards/move`, `/cards/remove` | Many copies, all or none |
+| `GET /cards/counts` | Copies per collection |
+| `GET /cards/export` | Everything as XLSX, which can be imported again |
+| `GET, POST /imports` | Earlier imports; upload a CSV or XLSX file |
+| `GET /imports/{id}/review`, `PUT /imports/{id}/plan` | Preview, and change how the file is read |
+| `POST /imports/{id}/commit`, `/imports/{id}/undo` | Save and undo |
+| `GET, DELETE /imports/{id}`, `GET /imports/{id}/rows` | Report, discard, and the original rows |
 | `GET /admin/system` | System status, administrators only |
 
 Outside the version prefix, `/api/health/live` says the process runs and

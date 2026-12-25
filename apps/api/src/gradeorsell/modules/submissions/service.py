@@ -1,0 +1,428 @@
+"""Put submissions together, follow them and record what came back."""
+
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from typing import Literal, cast
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
+
+from gradeorsell.core.clock import utcnow
+from gradeorsell.core.errors import AppError, NotFoundError
+from gradeorsell.core.money import Currency
+from gradeorsell.modules.audit import service as audit
+from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
+from gradeorsell.modules.grading import service as grading
+from gradeorsell.modules.grading.scenario import Scenario
+from gradeorsell.modules.grading.service import NotGradableError
+from gradeorsell.modules.identity.service import Actor
+from gradeorsell.modules.inventory import service as inventory
+from gradeorsell.modules.inventory.models import OwnedCard
+from gradeorsell.modules.inventory.service import CardFilter, Holder
+from gradeorsell.modules.pricing import sales
+from gradeorsell.modules.recommendations import service as recommendations
+from gradeorsell.modules.recommendations.service import Opportunity, Wanted
+from gradeorsell.modules.submissions.models import Submission, SubmissionItem
+from gradeorsell.modules.submissions.returns import (
+    Candidate,
+    Return,
+    plan,
+    return_of,
+    usable,
+)
+
+Status = Literal["under_review", "ready", "shipped", "received", "grading", "completed", "returned"]
+Outcome = Literal["pending", "graded", "not_graded"]
+# The cards are still at home, so what is expected follows the current prices.
+PLANNING: frozenset[Status] = frozenset({"under_review", "ready"})
+MAX_CARDS = 500
+
+
+class AlreadySubmittedError(AppError):
+    status = 409
+    code = "already_submitted"
+    message = "A card is already in a submission that has not come back."
+
+
+class HasResultsError(AppError):
+    status = 409
+    code = "submission_has_results"
+    message = "Take back the recorded grades first."
+
+
+class CardChangedError(AppError):
+    status = 409
+    code = "card_changed"
+    message = "A card was changed after its grade was recorded here."
+
+
+class TooManyCardsError(AppError):
+    status = 422
+    code = "too_many_cards"
+    message = f"A submission can hold {MAX_CARDS} cards."
+
+
+@dataclass(frozen=True)
+class Details:
+    name: str
+    company: str
+    currency: Currency
+    status: Status
+    service_level: str
+    tracking_out: str
+    tracking_back: str
+    submitted_on: date | None
+    expected_on: date | None
+    completed_on: date | None
+    actual_cost: Decimal | None
+    notes: str
+
+
+@dataclass(frozen=True)
+class Result:
+    item_id: UUID
+    outcome: Outcome
+    grade: Decimal | None
+    grade_label: str
+    certification_number: str
+
+
+def list_all(session: Session, actor: Actor) -> Sequence[Submission]:
+    return session.scalars(
+        select(Submission)
+        .options(selectinload(Submission.items))
+        .where(Submission.workspace_id == actor.workspace_id)
+        .order_by(Submission.created_at.desc())
+    ).all()
+
+
+def get(session: Session, actor: Actor, submission_id: UUID) -> Submission:
+    found = session.scalar(
+        select(Submission)
+        .options(selectinload(Submission.items))
+        .where(Submission.id == submission_id, Submission.workspace_id == actor.workspace_id)
+    )
+    if found is None:
+        raise NotFoundError
+    return found
+
+
+def create(session: Session, actor: Actor, details: Details) -> Submission:
+    actor.require_editor()
+    submission = Submission(workspace_id=actor.workspace_id, items=[], **vars(details))
+    session.add(submission)
+    session.flush()
+    _audit(session, actor, "submission.created", submission, {"name": details.name})
+    return submission
+
+
+def change(session: Session, actor: Actor, submission_id: UUID, details: Details) -> Submission:
+    inventory.start_change(session, actor)
+    submission = get(session, actor, submission_id)
+    has_results = any(item.outcome != "pending" for item in submission.items)
+    is_same_kind = (submission.company, submission.currency) == (details.company, details.currency)
+    if has_results and (not is_same_kind or details.status in PLANNING):
+        raise HasResultsError
+    before = submission.status
+    for name, value in vars(details).items():
+        setattr(submission, name, value)
+    _keep_assumptions(session, actor, submission)
+    session.flush()
+    if before != submission.status:
+        _audit(
+            session, actor, "submission.status", submission, {"status": [before, details.status]}
+        )
+    return submission
+
+
+def remove(session: Session, actor: Actor, submission_id: UUID) -> None:
+    inventory.start_change(session, actor)
+    submission = get(session, actor, submission_id)
+    if any(item.outcome != "pending" for item in submission.items):
+        raise HasResultsError
+    _audit(session, actor, "submission.removed", submission, {"name": submission.name})
+    session.delete(submission)
+    session.flush()
+    inventory.forget_unused_catalog(session, actor)
+
+
+def in_progress(session: Session, actor: Actor) -> frozenset[UUID]:
+    """Cards that wait for a result in any submission."""
+    found = session.scalars(
+        select(SubmissionItem.owned_card_id).where(
+            SubmissionItem.workspace_id == actor.workspace_id,
+            SubmissionItem.outcome == "pending",
+            SubmissionItem.owned_card_id.is_not(None),
+        )
+    )
+    return frozenset(card_id for card_id in found if card_id is not None)
+
+
+def add_cards(
+    session: Session, actor: Actor, submission_id: UUID, card_ids: Collection[UUID]
+) -> Submission:
+    inventory.start_change(session, actor)
+    submission = get(session, actor, submission_id)
+    if len(submission.items) + len(card_ids) > MAX_CARDS:
+        raise TooManyCardsError
+    cards = inventory.get_many(session, actor, sorted(card_ids))
+    if len(cards) != len(card_ids):
+        raise NotFoundError
+    if in_progress(session, actor) & set(card_ids) or {
+        item.owned_card_id for item in submission.items
+    } & set(card_ids):
+        raise AlreadySubmittedError
+    for card in cards:
+        if card.grading_company is not None or card.variant.definition.kind != "card":
+            raise NotGradableError
+        submission.items.append(
+            SubmissionItem(
+                workspace_id=actor.workspace_id,
+                owned_card_id=card.id,
+                variant_id=card.variant_id,
+                condition_before=card.condition,
+                outcome="pending",
+                grade_label="",
+                certification_number="",
+            )
+        )
+    session.flush()
+    _keep_assumptions(session, actor, submission)
+    _audit(
+        session,
+        actor,
+        "submission.cards_added",
+        submission,
+        {"cards": [str(card.id) for card in cards]},
+    )
+    return submission
+
+
+def remove_item(session: Session, actor: Actor, submission_id: UUID, item_id: UUID) -> Submission:
+    inventory.start_change(session, actor)
+    submission = get(session, actor, submission_id)
+    item = _item(submission, item_id)
+    if item.outcome != "pending":
+        raise HasResultsError
+    submission.items.remove(item)
+    _audit(session, actor, "submission.card_removed", submission, {"card": str(item.owned_card_id)})
+    session.flush()
+    inventory.forget_unused_catalog(session, actor)
+    return submission
+
+
+def record_results(
+    session: Session, actor: Actor, submission_id: UUID, results: Sequence[Result]
+) -> Submission:
+    """Write each grade to the submission and to the card itself. All or nothing."""
+    inventory.start_change(session, actor)
+    submission = get(session, actor, submission_id)
+    if submission.status in PLANNING:
+        submission.status = "completed"
+        _keep_assumptions(session, actor, submission)
+    items = [(_item(submission, result.item_id), result) for result in results]
+    cards = {
+        card.id: card
+        for card in inventory.get_many(
+            session, actor, [item.owned_card_id for item, _ in items if item.owned_card_id]
+        )
+    }
+    for item, result in items:
+        before = _holder(submission, item)
+        item.outcome = result.outcome
+        item.grade = result.grade
+        item.grade_label = result.grade_label
+        item.certification_number = result.certification_number
+        after = _holder(submission, item)
+        card = cards.get(item.owned_card_id) if item.owned_card_id else None
+        if card is None or before == after:
+            continue
+        # Someone may have edited the card since. That is not overwritten.
+        if inventory.holder_of(card) not in (before, after):
+            raise CardChangedError
+        inventory.set_holder(session, actor, card, after, item.condition_before)
+    session.flush()
+    _audit(session, actor, "submission.results", submission, {"cards": len(items)})
+    return submission
+
+
+def _holder(submission: Submission, item: SubmissionItem) -> Holder | None:
+    if item.outcome != "graded":
+        return None
+    return Holder(submission.company, item.grade, item.grade_label, item.certification_number)
+
+
+def _item(submission: Submission, item_id: UUID) -> SubmissionItem:
+    for item in submission.items:
+        if item.id == item_id:
+            return item
+    raise NotFoundError
+
+
+def _keep_assumptions(session: Session, actor: Actor, submission: Submission) -> None:
+    """Freeze what was expected when the cards leave, so that it can be compared later."""
+    if submission.status in PLANNING:
+        for item in submission.items:
+            item.assumptions = None
+        return
+    current = _current_assumptions(session, actor, submission.items, submission.currency)
+    for item in submission.items:
+        if item.assumptions is None and item.id in current:
+            item.assumptions = current[item.id].model_dump(mode="json")
+
+
+def _current_assumptions(
+    session: Session, actor: Actor, items: Collection[SubmissionItem], currency: str
+) -> dict[UUID, Scenario]:
+    waiting = {
+        item.owned_card_id: item
+        for item in items
+        if item.assumptions is None and item.owned_card_id is not None
+    }
+    cards = [
+        (row[0], row[1])
+        for row in session.execute(
+            select(OwnedCard.id, OwnedCard.variant_id).where(
+                OwnedCard.id.in_(waiting), OwnedCard.workspace_id == actor.workspace_id
+            )
+        )
+    ]
+    if not cards:
+        return {}
+    found = grading.assess_many(session, actor, cards, cast(Currency, currency))
+    return {waiting[card_id].id: grading.filled(item) for card_id, item in found.items()}
+
+
+def returns(
+    session: Session, actor: Actor, submissions: Sequence[Submission]
+) -> dict[UUID, Return]:
+    """For each item of these submissions."""
+    items = [item for submission in submissions for item in submission.items]
+    if not items:
+        return {}
+    summaries = sales.all_summaries(session, actor, utcnow().date())
+    found = {}
+    for submission in submissions:
+        current = _current_assumptions(session, actor, submission.items, submission.currency)
+        share = (
+            submission.actual_cost / len(submission.items)
+            if submission.actual_cost is not None and submission.items
+            else None
+        )
+        for item in submission.items:
+            scenario = (
+                Scenario.model_validate(item.assumptions)
+                if item.assumptions is not None
+                else current.get(item.id)
+            )
+            bucket = sales.Bucket(submission.company, item.grade, None, submission.currency)
+            found[item.id] = return_of(
+                usable(scenario, submission.company, submission.currency),
+                item.outcome,
+                item.grade,
+                cost_share=share,
+                value_now=next(
+                    (
+                        summary.value
+                        for summary in summaries.get(item.variant_id, ())
+                        if summary.bucket == bucket
+                    ),
+                    None,
+                ),
+            )
+    return found
+
+
+def candidates(
+    session: Session, actor: Actor, submission_id: UUID, search: str, budget: Decimal | None
+) -> list[Opportunity]:
+    """Cards that can still be added, the most promising first.
+
+    With a budget, only those worth grading that fit into what is left of it.
+    """
+    submission = get(session, actor, submission_id)
+    found, _ = recommendations.search(
+        session,
+        actor,
+        Wanted(CardFilter(search=search), without=in_progress(session, actor)),
+        cast(Currency, submission.currency),
+        sort="score",
+    )
+    if budget is None:
+        return found
+    spent = sum(
+        (item.cost or Decimal(0) for item in returns(session, actor, [submission]).values()),
+        Decimal(0),
+    )
+    fitting = {
+        item.card_id: item
+        for item in found
+        if item.advice.category in ("strong_grade", "grade")
+        and (item.company, item.currency) == (submission.company, submission.currency)
+    }
+    chosen = plan(
+        (
+            Candidate(
+                card_id,
+                item.advice.grading_cost or Decimal(0),
+                item.advice.expectation.versus_raw - item.advice.expectation.expected_shortfall,
+            )
+            for card_id, item in fitting.items()
+            if item.advice.expectation is not None
+        ),
+        budget - spent,
+    )
+    return [fitting[item.card_id] for item in chosen]
+
+
+@dataclass(frozen=True)
+class Record:
+    """Own results, with one company. How many came back as a 10."""
+
+    company: str
+    game: str
+    set_name: str
+    rarity: str
+    graded: int
+    tens: int
+
+
+def own_results(session: Session, actor: Actor) -> list[Record]:
+    ten = func.count().filter(SubmissionItem.grade == 10)
+    rows = session.execute(
+        select(
+            Submission.company,
+            Game.name,
+            CardSet.name,
+            CardVariant.rarity,
+            func.count(),
+            ten,
+        )
+        .select_from(SubmissionItem)
+        .join(Submission, Submission.id == SubmissionItem.submission_id)
+        .join(CardVariant, CardVariant.id == SubmissionItem.variant_id)
+        .join(CardVariant.definition)
+        .join(CardDefinition.card_set)
+        .join(CardSet.game)
+        .where(
+            SubmissionItem.workspace_id == actor.workspace_id, SubmissionItem.outcome == "graded"
+        )
+        .group_by(Submission.company, Game.name, CardSet.name, CardVariant.rarity)
+    )
+    return [Record(*row) for row in rows]
+
+
+def _audit(
+    session: Session, actor: Actor, action: str, submission: Submission, details: dict[str, object]
+) -> None:
+    audit.record(
+        session,
+        action,
+        actor_user_id=actor.user.id,
+        subject_type="submission",
+        subject_id=submission.id,
+        details=details,
+    )

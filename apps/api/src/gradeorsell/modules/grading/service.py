@@ -1,6 +1,6 @@
 """Grading scenarios of a user's own cards."""
 
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Literal
@@ -154,6 +154,33 @@ def _assess(
     )
 
 
+def assess_many(
+    session: Session, actor: Actor, cards: Sequence[tuple[UUID, UUID]], currency: Currency
+) -> dict[UUID, Assessment]:
+    """Many ungraded cards at once, given as card and printing.
+
+    Copies of a printing without a scenario of their own share one assessment.
+    """
+    scenarios = saved_scenarios(session, actor, {card_id for card_id, _ in cards})
+    usual = new_scenario(usual_costs(session, actor, currency))
+    matches = pricing.matches(session, actor, list({variant_id for _, variant_id in cards}))
+    summaries = sales.all_summaries(session, actor, utcnow().date())
+    shared: dict[UUID, Assessment] = {}
+    found = {}
+    for card_id, variant_id in cards:
+        own = scenarios.get(card_id)
+        if own is None and variant_id in shared:
+            found[card_id] = shared[variant_id]
+            continue
+        _, product = matches.get(variant_id, (None, None))
+        found[card_id] = assess(
+            own or usual, product, summaries.get(variant_id, ()), is_saved=own is not None
+        )
+        if own is None:
+            shared[variant_id] = found[card_id]
+    return found
+
+
 def assess(
     scenario: Scenario,
     product: PriceProduct | None,
@@ -205,4 +232,22 @@ def assess(
         acquisition_cost=acquisition_cost,
         result=result,
         sensitivity=moved,
+    )
+
+
+def filled(assessment: Assessment) -> Scenario:
+    """The scenario with every value that was used written into it."""
+
+    def stored(value: Decimal | None) -> Decimal | None:
+        return None if value is None else value.quantize(Decimal("0.0001"))
+
+    values = {item.grade: stored(item.value) for item in assessment.outcomes}
+    scenario = assessment.scenario
+    return scenario.model_copy(
+        update={
+            "raw_value": stored(assessment.raw_value),
+            "outcomes": [
+                item.model_copy(update={"value": values[item.grade]}) for item in scenario.outcomes
+            ],
+        }
     )

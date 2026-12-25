@@ -1737,6 +1737,478 @@
         }
       }
     },
+    "/api/v1/submissions": {
+      "get": {
+        "tags": [
+          "submissions"
+        ],
+        "summary": "List Submissions",
+        "operationId": "list_submissions_api_v1_submissions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SubmissionOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Submissions Api V1 Submissions Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "submissions"
+        ],
+        "summary": "Create Submission",
+        "operationId": "create_submission_api_v1_submissions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/own-results": {
+      "get": {
+        "tags": [
+          "submissions"
+        ],
+        "summary": "Own Results",
+        "description": "How often the user's own cards came back as a 10. Companies are never mixed.",
+        "operationId": "own_results_api_v1_submissions_own_results_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OwnResult"
+                  },
+                  "type": "array",
+                  "title": "Response Own Results Api V1 Submissions Own Results Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{submission_id}": {
+      "get": {
+        "tags": [
+          "submissions"
+        ],
+        "summary": "Get Submission",
+        "operationId": "get_submission_api_v1_submissions__submission_id__get",
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Submission Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "submissions"
+        ],
+        "summary": "Change Submission",
+        "operationId": "change_submission_api_v1_submissions__submission_id__put",
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Submission Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "submissions"
+        ],
+        "summary": "Remove Submission",
+        "operationId": "remove_submission_api_v1_submissions__submission_id__delete",
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Submission Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{submission_id}/candidates": {
+      "get": {
+        "tags": [
+          "submissions"
+        ],
+        "summary": "List Candidates",
+        "description": "Cards to add. With a budget for the whole submission, the ones worth grading that fit.",
+        "operationId": "list_candidates_api_v1_submissions__submission_id__candidates_get",
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Submission Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "budget",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "examples": [
+                    "129.90"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Budget"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Candidates"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{submission_id}/cards": {
+      "post": {
+        "tags": [
+          "submissions"
+        ],
+        "summary": "Add Cards",
+        "operationId": "add_cards_api_v1_submissions__submission_id__cards_post",
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Submission Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCards"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{submission_id}/cards/{item_id}": {
+      "delete": {
+        "tags": [
+          "submissions"
+        ],
+        "summary": "Remove Card",
+        "operationId": "remove_card_api_v1_submissions__submission_id__cards__item_id__delete",
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Submission Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{submission_id}/results": {
+      "put": {
+        "tags": [
+          "submissions"
+        ],
+        "summary": "Record Results",
+        "description": "Record what came back. Each graded card becomes a graded card in the collection.",
+        "operationId": "record_results_api_v1_submissions__submission_id__results_put",
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Submission Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Results"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/imports": {
       "get": {
         "tags": [
@@ -2279,6 +2751,26 @@
   },
   "components": {
     "schemas": {
+      "AddCards": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "uniqueItems": true,
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "AddCards"
+      },
       "AdviceOut": {
         "properties": {
           "category": {
@@ -2454,6 +2946,35 @@
           "file"
         ],
         "title": "Body_upload_file_api_v1_imports_post"
+      },
+      "Candidates": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OpportunityOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost",
+            "examples": [
+              "-12.5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "cost"
+        ],
+        "title": "Candidates"
       },
       "CardAdvice": {
         "properties": {
@@ -3914,6 +4435,111 @@
         "title": "ImportReview",
         "description": "What would happen, worked out from the current plan and collection."
       },
+      "ItemOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "graded",
+              "not_graded"
+            ],
+            "title": "Outcome"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "grade_label": {
+            "type": "string",
+            "title": "Grade Label"
+          },
+          "certification_number": {
+            "type": "string",
+            "title": "Certification Number"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "expected_gain": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Gain"
+          },
+          "actual_gain": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Gain"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "card",
+          "outcome",
+          "grade",
+          "grade_label",
+          "certification_number",
+          "cost",
+          "expected_gain",
+          "actual_gain"
+        ],
+        "title": "ItemOut"
+      },
       "JobRunOut": {
         "properties": {
           "id": {
@@ -4290,6 +4916,53 @@
           "counts"
         ],
         "title": "OpportunityPage"
+      },
+      "OwnResult": {
+        "properties": {
+          "by": {
+            "type": "string",
+            "enum": [
+              "game",
+              "set",
+              "rarity"
+            ],
+            "title": "By"
+          },
+          "company": {
+            "type": "string",
+            "enum": [
+              "PSA",
+              "BGS",
+              "CGC",
+              "SGC",
+              "TAG",
+              "ACE",
+              "Other"
+            ],
+            "title": "Company"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "graded": {
+            "type": "integer",
+            "title": "Graded"
+          },
+          "tens": {
+            "type": "integer",
+            "title": "Tens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by",
+          "company",
+          "name",
+          "graded",
+          "tens"
+        ],
+        "title": "OwnResult"
       },
       "PasswordChange": {
         "properties": {
@@ -4969,6 +5642,76 @@
         ],
         "title": "RemoveCards"
       },
+      "ResultInput": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "graded",
+              "not_graded"
+            ],
+            "title": "Outcome"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "grade_label": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Grade Label",
+            "default": ""
+          },
+          "certification_number": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[^\\n\\r\\t]*$",
+            "title": "Certification Number",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "outcome"
+        ],
+        "title": "ResultInput"
+      },
+      "Results": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ResultInput"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "title": "Results"
+      },
       "SaleOut": {
         "properties": {
           "id": {
@@ -5558,6 +6301,306 @@
         ],
         "title": "Slice"
       },
+      "SubmissionInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "company": {
+            "type": "string",
+            "enum": [
+              "PSA",
+              "BGS",
+              "CGC",
+              "SGC",
+              "TAG",
+              "ACE",
+              "Other"
+            ],
+            "title": "Company",
+            "default": "PSA"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "under_review",
+              "ready",
+              "shipped",
+              "received",
+              "grading",
+              "completed",
+              "returned"
+            ],
+            "title": "Status",
+            "default": "under_review"
+          },
+          "service_level": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Service Level",
+            "default": ""
+          },
+          "tracking_out": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Tracking Out",
+            "default": ""
+          },
+          "tracking_back": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Tracking Back",
+            "default": ""
+          },
+          "submitted_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted On"
+          },
+          "expected_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected On"
+          },
+          "completed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed On"
+          },
+          "actual_cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Cost"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "currency"
+        ],
+        "title": "SubmissionInput"
+      },
+      "SubmissionOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "company": {
+            "type": "string",
+            "enum": [
+              "PSA",
+              "BGS",
+              "CGC",
+              "SGC",
+              "TAG",
+              "ACE",
+              "Other"
+            ],
+            "title": "Company"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "under_review",
+              "ready",
+              "shipped",
+              "received",
+              "grading",
+              "completed",
+              "returned"
+            ],
+            "title": "Status"
+          },
+          "service_level": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Service Level",
+            "default": ""
+          },
+          "tracking_out": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Tracking Out",
+            "default": ""
+          },
+          "tracking_back": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Tracking Back",
+            "default": ""
+          },
+          "submitted_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted On"
+          },
+          "expected_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected On"
+          },
+          "completed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed On"
+          },
+          "actual_cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Cost"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Notes",
+            "default": ""
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "company",
+          "currency",
+          "status",
+          "id",
+          "created_at",
+          "totals"
+        ],
+        "title": "SubmissionOut"
+      },
+      "SubmissionPage": {
+        "properties": {
+          "submission": {
+            "$ref": "#/components/schemas/SubmissionOut"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submission",
+          "items"
+        ],
+        "title": "SubmissionPage"
+      },
       "SystemStatus": {
         "properties": {
           "database_ready": {
@@ -5634,6 +6677,90 @@
           "amount"
         ],
         "title": "Total"
+      },
+      "Totals": {
+        "properties": {
+          "cards": {
+            "type": "integer",
+            "title": "Cards"
+          },
+          "graded": {
+            "type": "integer",
+            "title": "Graded"
+          },
+          "tens": {
+            "type": "integer",
+            "title": "Tens"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "cost_of": {
+            "type": "integer",
+            "title": "Cost Of"
+          },
+          "expected_gain": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Gain"
+          },
+          "expected_of": {
+            "type": "integer",
+            "title": "Expected Of"
+          },
+          "actual_gain": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Gain"
+          },
+          "actual_of": {
+            "type": "integer",
+            "title": "Actual Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cards",
+          "graded",
+          "tens",
+          "cost",
+          "cost_of",
+          "expected_gain",
+          "expected_of",
+          "actual_gain",
+          "actual_of"
+        ],
+        "title": "Totals",
+        "description": "Sums of what is known, each with the number of cards behind it."
       },
       "UsualCosts": {
         "properties": {

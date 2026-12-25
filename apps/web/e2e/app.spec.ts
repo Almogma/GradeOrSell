@@ -306,6 +306,34 @@ test("work out whether grading a card pays off", async ({ page }) => {
   await expectAccessible(page);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
+
+  // Send it, and record the grade that came back.
+  await page.getByRole("link", { name: "Grading", exact: true }).click();
+  await page.getByRole("button", { name: "New submission" }).click();
+  await page.getByLabel("Name").fill("January");
+  await page.getByRole("button", { name: "Create submission" }).click();
+  await page.getByLabel("Budget for the submission, USD").fill("39");
+  await page.getByRole("button", { name: "Show" }).click();
+  await expect(page.getByText("fits into this budget")).toBeVisible();
+  await page.getByLabel("Budget for the submission, USD").fill("40");
+  await page.getByRole("button", { name: "Show" }).click();
+  await expect(page.getByText("1 card fits, for $40.00.")).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Add all" }).click();
+  await expect(page.getByText("Expected +$30.90")).toBeVisible();
+  await page.getByLabel("Status").selectOption("shipped");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByLabel("Grade of Test Pirate").selectOption("10");
+  await page.getByLabel("Certification number of Test Pirate").fill("12345678");
+  await page.getByRole("button", { name: "Save results" }).click();
+  await expect(page.getByText("actual +$134.00")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("link", { name: "All submissions" }).click();
+  await expect(page.getByRole("heading", { name: "Your own results" })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "Cards", exact: true }).click();
+  await expect(page.getByRole("link", { name: /Test Pirate/ })).toContainText("PSA 10");
 });
 
 test("settings switch to Hebrew, right to left, and dark", async ({ page }) => {

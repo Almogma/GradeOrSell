@@ -23,6 +23,7 @@ from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, Sale
+from gradeorsell.modules.submissions.models import SubmissionItem
 
 SortKey = Literal["added", "name", "set", "price", "acquired", "value"]
 State = Literal["raw", "graded", "sealed"]
@@ -272,6 +273,40 @@ def _owned(session: Session, actor: Actor, card_ids: set[UUID]) -> None:
         raise NotFoundError
 
 
+@dataclass(frozen=True)
+class Holder:
+    """What a grading company put on its label."""
+
+    company: str
+    grade: Decimal | None
+    label: str
+    certification_number: str
+
+
+def holder_of(copy: OwnedCard) -> Holder | None:
+    if copy.grading_company is None:
+        return None
+    return Holder(copy.grading_company, copy.grade, copy.grade_label, copy.certification_number)
+
+
+def set_holder(
+    session: Session, actor: Actor, copy: OwnedCard, holder: Holder | None, condition: str | None
+) -> None:
+    """The card came back from grading. Without a holder it is a raw card in this condition."""
+    before = _snapshot(copy)
+    copy.condition = None if holder else condition
+    copy.grading_company = holder.company if holder else None
+    copy.grade = holder.grade if holder else None
+    copy.grade_label = holder.label if holder else ""
+    copy.certification_number = holder.certification_number if holder else ""
+    copy.updated_at = utcnow()
+    _save(session)
+    after = _snapshot(copy)
+    changed = {key: [before[key], after[key]] for key in after if before[key] != after[key]}
+    if changed:
+        _audit(session, actor, "card.changed", copy.id, changed)
+
+
 def move(session: Session, actor: Actor, card_ids: set[UUID], collection_id: UUID) -> None:
     start_change(session, actor)
     collections.get(session, actor, collection_id)
@@ -312,10 +347,11 @@ def start_change(session: Session, actor: Actor) -> None:
 
 
 def forget_unused_catalog(session: Session, actor: Actor) -> None:
-    # A recorded sale keeps its printing, also when the last copy is gone.
+    # A recorded sale or grading result keeps its printing, also when the last copy is gone.
     is_used = or_(
         exists().where(OwnedCard.variant_id == CardVariant.id),
         exists().where(Sale.variant_id == CardVariant.id),
+        exists().where(SubmissionItem.variant_id == CardVariant.id),
     )
     forget_unused(session, actor, is_used)
 

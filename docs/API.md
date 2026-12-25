@@ -63,6 +63,11 @@ While developing, browse it at `/api/docs`.
 | `GET /opportunities` | Ungraded cards with advice, filtered and ranked |
 | `GET /cards/{id}/advice` | The advice for one card, with its reasons |
 | `GET, PUT /grading-costs` | What grading and selling usually cost |
+| `GET, POST /submissions`, `GET, PUT, DELETE /submissions/{id}` | Grading submissions with their totals |
+| `GET /submissions/{id}/candidates` | Cards to add, also within a budget |
+| `POST /submissions/{id}/cards`, `DELETE /submissions/{id}/cards/{item}` | Add cards or take one out |
+| `PUT /submissions/{id}/results` | Record grades, which also changes the cards |
+| `GET /submissions/own-results` | How many own cards came back as a 10 |
 | `GET /portfolio` | Totals, and what is missing from them |
 | `POST /cards/move`, `/cards/remove` | Many copies, all or none |
 | `GET /cards/export` | Everything as XLSX, which can be imported again |

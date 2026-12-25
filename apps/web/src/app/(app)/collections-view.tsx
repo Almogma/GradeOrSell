@@ -12,6 +12,8 @@ import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { noFilters, toAddress } from "@/features/cards/filters";
 import { useMoney } from "@/features/cards/describe";
 import { collectionList, portfolio } from "@/features/cards/queries";
+import { Composition } from "@/features/portfolio/composition";
+import { Trends } from "@/features/portfolio/trends";
 import { PortfolioSummary } from "@/features/portfolio/summary";
 import { api, unwrap, type Collection, type Portfolio } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
@@ -64,6 +66,12 @@ export function CollectionsView() {
               />
             ))}
           </ul>
+          {summary.data && summary.data.priced > 0 && (
+            <div className="mt-10">
+              <Trends />
+              <Composition portfolio={summary.data} />
+            </div>
+          )}
         </>
       )}
 

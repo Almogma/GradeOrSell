@@ -328,6 +328,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolio/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Value Over Time */
+        get: operations["get_value_over_time_api_v1_portfolio_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolio/movers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Movers
+         * @description The largest price changes of cards that are owned today.
+         */
+        get: operations["get_movers_api_v1_portfolio_movers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cards/{card_id}/sales": {
         parameters: {
             query?: never;
@@ -1649,6 +1686,24 @@ export interface components {
             /** Cells */
             cells: string[];
         };
+        /**
+         * Gain
+         * @description Of the copies that have both a known cost and an estimate. Nothing was sold.
+         */
+        Gain: {
+            /**
+             * Amount
+             * @example -12.5
+             */
+            amount: string;
+            /**
+             * Cost
+             * @example -12.5
+             */
+            cost: string;
+            /** Copies */
+            copies: number;
+        };
         /** GameOut */
         GameOut: {
             /** Slug */
@@ -1912,6 +1967,46 @@ export interface components {
              */
             collection_id: string;
         };
+        /** MoverOut */
+        MoverOut: {
+            /**
+             * Card Id
+             * Format: uuid
+             */
+            card_id: string;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Set Name */
+            set_name: string;
+            /** Copies */
+            copies: number;
+            /**
+             * Before
+             * @example -12.5
+             */
+            before: string;
+            /**
+             * Amount
+             * @example -12.5
+             */
+            amount: string;
+            /**
+             * Fraction
+             * @example 0.7726
+             */
+            fraction: string;
+        };
+        /** MoversOut */
+        MoversOut: {
+            /** Currency */
+            currency: string;
+            /** Up */
+            up: components["schemas"]["MoverOut"][];
+            /** Down */
+            down: components["schemas"]["MoverOut"][];
+        };
         /** NetResult */
         NetResult: {
             /** Proceeds */
@@ -2145,6 +2240,13 @@ export interface components {
             by_game: components["schemas"]["Slice"][];
             /** By Collection */
             by_collection: components["schemas"]["Slice"][];
+            /** By Set */
+            by_set: components["schemas"]["Slice"][];
+            /** By Rarity */
+            by_rarity: components["schemas"]["Slice"][];
+            /** By Kind */
+            by_kind: components["schemas"]["Slice"][];
+            gain: components["schemas"]["Gain"] | null;
         };
         /** PossibleGrade */
         PossibleGrade: {
@@ -2620,7 +2722,7 @@ export interface components {
         /** Slice */
         Slice: {
             /** Key */
-            key: string;
+            key: string | null;
             /** Name */
             name: string;
             /** Copies */
@@ -2841,6 +2943,35 @@ export interface components {
              * @example 129.90
              */
             selling_fixed?: string;
+        };
+        /**
+         * ValueOverTime
+         * @description What the cards that are owned today were worth before.
+         */
+        ValueOverTime: {
+            /** Copies */
+            copies: number;
+            /** Priced */
+            priced: number;
+            /** Currency */
+            currency: string;
+            /** Rate Day */
+            rate_day: string | null;
+            /** Points */
+            points: components["schemas"]["ValuePoint"][];
+        };
+        /** ValuePoint */
+        ValuePoint: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Amount
+             * @example -12.5
+             */
+            amount: string;
         };
     };
     responses: never;
@@ -3595,6 +3726,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Portfolio"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_value_over_time_api_v1_portfolio_history_get: {
+        parameters: {
+            query?: {
+                days?: 7 | 30 | 90 | 365;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValueOverTime"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_movers_api_v1_portfolio_movers_get: {
+        parameters: {
+            query?: {
+                days?: 7 | 30 | 90 | 365;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoversOut"];
                 };
             };
             /** @description Client Error */

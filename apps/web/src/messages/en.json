@@ -340,7 +340,8 @@
     "range": "Between {low} and {high}",
     "reading": "{date}: {amount}",
     "chartLabel": "Price since {from}: between {low} and {high}, now {now}",
-    "lastDays": "{days} days"
+    "lastDays": "{days} days",
+    "valueLabel": "Value since {from}: between {low} and {high}, now {now}"
   },
   "portfolio": {
     "estimate": "Estimated value",
@@ -351,7 +352,30 @@
     "number": "{count, number}",
     "kinds": "{raw, number} raw, {graded, number} graded, {sealed, number} sealed.",
     "review": "{count, plural, one {# item needs} other {# items need}} your choice",
-    "unknown": "Not known yet"
+    "unknown": "Not known yet",
+    "trends": "What the market did",
+    "period": "Period",
+    "days": "{days, plural, =365 {One year} other {# days}}",
+    "value": "Value of what you own today",
+    "noHistory": "There are no prices from that long ago to compare with.",
+    "valueNote": "Counts the {copies, number} of {priced, number} items that had a price at the start too. What you bought or sold does not move the line.",
+    "up": "Rose the most",
+    "down": "Fell the most",
+    "noMovers": "Nothing here in this period.",
+    "copies": "{count, plural, one {# copy} other {# copies}}",
+    "composition": "Where the value is",
+    "divideBy": "Divide by",
+    "by_kind": "Type",
+    "by_game": "Game",
+    "by_set": "Set",
+    "by_rarity": "Rarity",
+    "kindRaw": "Raw cards",
+    "kindSealed": "Sealed products",
+    "others": "All others",
+    "noRarity": "No rarity",
+    "compositionNote": "By estimated value. Items without an estimate are not here, and rarity is of cards only.",
+    "gain": "{count, plural, one {# item has} other {# items have}} both a cost and an estimate: <amount></amount> so far, not sold.",
+    "eachOf": "price of one, you own {count, number}"
   },
   "grading": {
     "title": "Is it worth grading?",

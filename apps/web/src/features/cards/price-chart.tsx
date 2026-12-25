@@ -14,9 +14,11 @@ const PAD = 10;
 export function PriceChart({
   history,
   currency,
+  label = "chartLabel",
 }: {
   history: CardPrice["history"];
   currency: string | null;
+  label?: "chartLabel" | "valueLabel";
 }) {
   const t = useTranslations("prices");
   const format = useFormatter();
@@ -66,7 +68,7 @@ export function PriceChart({
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           className="mt-2 w-full touch-pan-y"
           role="img"
-          aria-label={t("chartLabel", {
+          aria-label={t(label, {
             from: date(first.at),
             low: text(low),
             high: text(high),

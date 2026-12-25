@@ -19,6 +19,8 @@
 - Price chart on each card since March 2024, with changes over 7 to 365 days.
 - Values, totals and grading in the currency you choose, at the European Central Bank's daily
   rates. What you paid is converted at the rate of the day you paid it.
+- Value of the whole collection over 7 to 365 days, the prices that rose and fell the most,
+  and where the value is by type, game, set and rarity.
 - Alerts for prices that move a lot, advice that the market changed, and a price source that
   stopped, with settings and an unread count. Each card shows how its advice changed.
 - A scan of a card counts in its advice: a major defect asks for another look at the odds.

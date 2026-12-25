@@ -340,7 +340,8 @@
     "range": "בין {low} ל־{high}",
     "reading": "{date}: {amount}",
     "chartLabel": "מחיר מאז {from}: בין {low} ל־{high}, כעת {now}",
-    "lastDays": "{days} ימים"
+    "lastDays": "{days} ימים",
+    "valueLabel": "השווי מאז {from}: בין {low} ל־{high}, כעת {now}"
   },
   "portfolio": {
     "estimate": "שווי משוער",
@@ -351,7 +352,30 @@
     "number": "{count, number}",
     "kinds": "{raw, number} לא מדורגים, {graded, number} מדורגים, {sealed, number} סגורים.",
     "review": "{count, plural, one {פריט אחד ממתין} two {שני פריטים ממתינים} other {# פריטים ממתינים}} לבחירה שלך",
-    "unknown": "עדיין לא ידוע"
+    "unknown": "עדיין לא ידוע",
+    "trends": "מה עשה השוק",
+    "period": "תקופה",
+    "days": "{days, plural, =365 {שנה} other {# ימים}}",
+    "value": "השווי של מה שיש לך היום",
+    "noHistory": "אין מחירים מלפני זמן כזה, ולכן אין למה להשוות.",
+    "valueNote": "נספרים {copies, number} מתוך {priced, number} פריטים, אלה שהיה להם מחיר גם בתחילת התקופה. קנייה ומכירה לא מזיזות את הקו.",
+    "up": "עלו הכי הרבה",
+    "down": "ירדו הכי הרבה",
+    "noMovers": "אין כאן כלום בתקופה הזאת.",
+    "copies": "{count, plural, one {עותק אחד} two {שני עותקים} other {# עותקים}}",
+    "composition": "איפה נמצא השווי",
+    "divideBy": "חלוקה לפי",
+    "by_kind": "סוג",
+    "by_game": "משחק",
+    "by_set": "סט",
+    "by_rarity": "נדירות",
+    "kindRaw": "קלפי RAW",
+    "kindSealed": "מוצרים סגורים",
+    "others": "כל השאר",
+    "noRarity": "בלי נדירות",
+    "compositionNote": "לפי השווי המשוער. פריטים בלי הערכה לא מופיעים, והנדירות היא של קלפים בלבד.",
+    "gain": "{count, plural, one {לפריט אחד} two {לשני פריטים} other {ל־# פריטים}} יש גם עלות וגם הערכה: <amount></amount> עד עכשיו, בלי שנמכרו.",
+    "eachOf": "מחיר לעותק, יש לך {count, number}"
   },
   "grading": {
     "title": "כדאי לשלוח לדירוג?",

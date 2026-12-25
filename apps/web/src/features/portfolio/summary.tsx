@@ -6,12 +6,14 @@ import type { ReactNode } from "react";
 import { ConvertedNote } from "@/components/converted-note";
 import { useMoney } from "@/features/cards/describe";
 import { noFilters, toAddress } from "@/features/cards/filters";
+import { useSignedMoney } from "@/features/grading/result";
 import type { Portfolio } from "@/lib/api/client";
 
 /** The value of everything, with what is missing from it next to it. */
 export function PortfolioSummary({ portfolio }: { portfolio: Portfolio }) {
   const t = useTranslations("portfolio");
   const money = useMoney();
+  const signed = useSignedMoney(portfolio.currency);
   const { source, copies, graded, priced, review, without_cost } = portfolio;
   const priceable = copies - graded;
   // Without a rate for every part, the amounts stay in their own currencies.
@@ -34,7 +36,16 @@ export function PortfolioSummary({ portfolio }: { portfolio: Portfolio }) {
         name={t("invested")}
         value={total(portfolio.invested, portfolio.invested_total)}
         note={without_cost > 0 ? t("withoutCost", { count: without_cost }) : undefined}
-      />
+      >
+        {portfolio.gain && (
+          <span className="block">
+            {t.rich("gain", {
+              amount: () => <bdi>{signed(portfolio.gain?.amount ?? null)}</bdi>,
+              count: portfolio.gain.copies,
+            })}
+          </span>
+        )}
+      </Figure>
       <Figure
         name={t("items")}
         value={t("number", { count: copies })}

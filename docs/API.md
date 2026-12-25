@@ -71,7 +71,9 @@ While developing, browse it at `/api/docs`.
 | `GET /cards/{id}/advice/history` | How the advice for a card changed |
 | `GET /alerts`, `GET /alerts/unread`, `POST /alerts/read` | What changed in the market |
 | `GET, PUT /alerts/settings` | What to alert about |
-| `GET /portfolio` | Totals, and what is missing from them |
+| `GET /portfolio` | Totals and their parts by type, game, set and rarity, and what is missing from them |
+| `GET /portfolio/history?days=` | Value over 7, 30, 90 or 365 days of the items owned today |
+| `GET /portfolio/movers?days=` | Items whose price rose and fell the most |
 | `POST /cards/move`, `/cards/remove` | Many copies, all or none |
 | `GET /cards/export` | Everything as XLSX, which can be imported again |
 | `POST /cards/{id}/images/{front or back}` | Add a photo. The body is the JPEG itself, up to 8 MB |

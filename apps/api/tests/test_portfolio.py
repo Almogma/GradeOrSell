@@ -1,0 +1,140 @@
+"""The dashboard. All prices and rates are invented."""
+
+from dataclasses import replace
+from datetime import date
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from conftest import Register
+from test_cards import URL, add, make_collection
+from test_currencies import forget_rates, set_rates  # noqa: F401
+from test_notifications import Later, later  # noqa: F401
+from test_pricing import PARALLEL, PLAIN, Sync, publish, usd  # noqa: F401
+
+PORTFOLIO = "/api/v1/portfolio"
+ZORO = replace(PLAIN, external_id="9:Normal", name="Zoro", number="OP01-001")
+
+
+@pytest.fixture
+def ada(register: Register) -> TestClient:
+    return register("ada@example.com")
+
+
+def get(browser: TestClient, path: str = "", **query: Any) -> Any:
+    response = browser.get(f"{PORTFOLIO}{path}", params=query)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_value_over_time_follows_the_same_cards(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    later: Later,  # noqa: F811
+) -> None:
+    publish(replace(PLAIN, quote=usd("10")))
+    binder = make_collection(ada)
+    add(ada, binder, quantity=2)
+    add(ada, binder, {"number": "OP01-001", "name": "Zoro"})
+    later(10)
+    # Zoro gets a first price now. That is not a gain.
+    publish(replace(PLAIN, quote=usd("15")), replace(ZORO, quote=usd("100")))
+
+    found = get(ada, "/history", days=7)
+    assert (found["copies"], found["priced"], found["currency"]) == (2, 3, "USD")
+    assert (found["points"][0]["amount"], found["points"][-1]["amount"]) == ("20", "30")
+    assert len(found["points"]) == 31
+    # A year ago nothing had a price, so there is nothing to compare.
+    assert get(ada, "/history", days=365)["points"] == []
+    assert ada.get(f"{PORTFOLIO}/history", params={"days": 8}).status_code == 422
+
+
+def test_a_day_without_a_price_is_not_a_loss(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    later: Later,  # noqa: F811
+) -> None:
+    publish(replace(PLAIN, quote=usd("10")))
+    add(ada, make_collection(ada))
+    later(5)
+    publish(replace(PLAIN, quote=None))
+    later(5)
+    publish(replace(PLAIN, quote=usd("10")))
+    assert {point["amount"] for point in get(ada, "/history", days=7)["points"]} == {"10"}
+
+
+def test_movers_are_ranked_by_money(
+    ada: TestClient,
+    register: Register,
+    publish: Sync,  # noqa: F811
+    later: Later,  # noqa: F811
+) -> None:
+    def prices(nami: str, parallel: str, zoro: str) -> None:
+        publish(
+            replace(PLAIN, quote=usd(nami)),
+            replace(PARALLEL, quote=usd(parallel)),
+            replace(ZORO, quote=usd(zoro)),
+        )
+
+    prices("1", "100", "50")
+    binder = make_collection(ada)
+    add(ada, binder, quantity=2)
+    [parallel] = add(ada, binder, {"artwork": "Parallel"}).json()
+    add(ada, binder, {"number": "OP01-001", "name": "Zoro"})
+    later(8)
+    prices("3", "110", "40")
+
+    found = get(ada, "/movers", days=7)
+    assert [(item["name"], item["copies"], item["fraction"]) for item in found["up"]] == [
+        ("Nami", 1, "0.1"),
+        ("Nami", 2, "2"),
+    ]
+    assert found["up"][0]["card_id"] == parallel
+    [down] = found["down"]
+    assert (down["name"], down["before"], down["amount"]) == ("Zoro", "50", "40")
+    assert get(ada, "/movers", days=30) == {"currency": "USD", "up": [], "down": []}
+    assert get(register("bob@example.com"), "/movers", days=7)["up"] == []
+
+
+def test_the_past_is_shown_at_one_exchange_rate(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    later: Later,  # noqa: F811
+) -> None:
+    ada.patch("/api/v1/me/preferences", json={"currency": "ILS"})
+    set_rates(date(2026, 1, 5), USD="1", ILS="2")
+    set_rates(date(2026, 3, 6), USD="1", ILS="4")
+    publish(replace(PLAIN, quote=usd("10")))
+    add(ada, make_collection(ada))
+    later(10)
+    publish(replace(PLAIN, quote=usd("15")))
+    found = get(ada, "/history", days=7)
+    assert (found["currency"], found["rate_day"]) == ("ILS", "2026-03-06")
+    assert (found["points"][0]["amount"], found["points"][-1]["amount"]) == ("40", "60")
+    [up] = get(ada, "/movers", days=7)["up"]
+    assert (up["before"], up["amount"], up["fraction"]) == ("40", "60", "0.5")
+
+
+def test_gain_counts_only_what_can_be_compared(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    publish(replace(PLAIN, quote=usd("100")))
+    binder = make_collection(ada)
+    assert get(ada)["gain"] is None
+    add(ada, binder, quantity=2, price="55", expenses="5", currency="USD")
+    add(ada, binder)
+    add(ada, binder, price="10", currency="ILS")
+    add(ada, binder, {"number": "OP01-001", "name": "Zoro"}, price="10", currency="USD")
+    assert get(ada)["gain"] == {"amount": "80", "cost": "120", "copies": 2}
+
+
+def test_small_sets_are_counted_together(ada: TestClient) -> None:
+    binder = make_collection(ada)
+    for number in range(10):
+        add(ada, binder, {"set_code": f"T{number}", "set_name": f"Test {number}"})
+    by_set = get(ada)["by_set"]
+    assert (len(by_set), by_set[-1]["key"], by_set[-1]["copies"]) == (9, None, 2)
+    assert [item["name"] for item in get(ada)["by_rarity"]] == ["R"]
+    assert ada.get(URL).json()["total"] == 10

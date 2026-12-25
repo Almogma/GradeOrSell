@@ -1111,6 +1111,105 @@
         }
       }
     },
+    "/api/v1/portfolio/history": {
+      "get": {
+        "tags": [
+          "prices"
+        ],
+        "summary": "Get Value Over Time",
+        "operationId": "get_value_over_time_api_v1_portfolio_history_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                7,
+                30,
+                90,
+                365
+              ],
+              "type": "integer",
+              "default": 90,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValueOverTime"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/portfolio/movers": {
+      "get": {
+        "tags": [
+          "prices"
+        ],
+        "summary": "Get Movers",
+        "description": "The largest price changes of cards that are owned today.",
+        "operationId": "get_movers_api_v1_portfolio_movers_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                7,
+                30,
+                90,
+                365
+              ],
+              "type": "integer",
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoversOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/cards/{card_id}/sales": {
       "get": {
         "tags": [
@@ -5166,6 +5265,36 @@
         ],
         "title": "FinishedRow"
       },
+      "Gain": {
+        "properties": {
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "cost",
+          "copies"
+        ],
+        "title": "Gain",
+        "description": "Of the copies that have both a known cost and an estimate. Nothing was sold."
+      },
       "GameOut": {
         "properties": {
           "slug": {
@@ -5974,6 +6103,93 @@
         ],
         "title": "MoveCards"
       },
+      "MoverOut": {
+        "properties": {
+          "card_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Card Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "set_name": {
+            "type": "string",
+            "title": "Set Name"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "fraction": {
+            "type": "string",
+            "title": "Fraction",
+            "examples": [
+              "0.7726"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "card_id",
+          "name",
+          "number",
+          "set_name",
+          "copies",
+          "before",
+          "amount",
+          "fraction"
+        ],
+        "title": "MoverOut"
+      },
+      "MoversOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "up": {
+            "items": {
+              "$ref": "#/components/schemas/MoverOut"
+            },
+            "type": "array",
+            "title": "Up"
+          },
+          "down": {
+            "items": {
+              "$ref": "#/components/schemas/MoverOut"
+            },
+            "type": "array",
+            "title": "Down"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "up",
+          "down"
+        ],
+        "title": "MoversOut"
+      },
       "NetResult": {
         "properties": {
           "proceeds": {
@@ -6653,6 +6869,37 @@
             },
             "type": "array",
             "title": "By Collection"
+          },
+          "by_set": {
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            },
+            "type": "array",
+            "title": "By Set"
+          },
+          "by_rarity": {
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            },
+            "type": "array",
+            "title": "By Rarity"
+          },
+          "by_kind": {
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            },
+            "type": "array",
+            "title": "By Kind"
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Gain"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -6672,7 +6919,11 @@
           "review",
           "without_cost",
           "by_game",
-          "by_collection"
+          "by_collection",
+          "by_set",
+          "by_rarity",
+          "by_kind",
+          "gain"
         ],
         "title": "Portfolio"
       },
@@ -8005,7 +8256,14 @@
       "Slice": {
         "properties": {
           "key": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Key"
           },
           "name": {
@@ -8602,6 +8860,73 @@
         ],
         "title": "UsualCosts",
         "description": "What grading and selling cost. The same from card to card."
+      },
+      "ValueOverTime": {
+        "properties": {
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          },
+          "priced": {
+            "type": "integer",
+            "title": "Priced"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "rate_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Day"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ValuePoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "copies",
+          "priced",
+          "currency",
+          "rate_day",
+          "points"
+        ],
+        "title": "ValueOverTime",
+        "description": "What the cards that are owned today were worth before."
+      },
+      "ValuePoint": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "-12.5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "amount"
+        ],
+        "title": "ValuePoint"
       }
     }
   }

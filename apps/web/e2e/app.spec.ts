@@ -199,6 +199,76 @@ test("choose the right product for a price", async ({ page }) => {
   await expectAccessible(page);
 });
 
+test("see what the whole collection is worth", async ({ page }) => {
+  await register(page);
+  await page.getByRole("button", { name: "Create collection" }).click();
+  await page.getByLabel("Name").fill("Binder");
+  await page.getByRole("button", { name: "Create collection" }).click();
+  await expect(page.getByText("Where the value is")).toBeHidden();
+
+  // No source is on in this environment, so the answers are invented here.
+  await page.route("**/api/v1/portfolio", async (route) => {
+    const empty = await (await route.fetch()).json();
+    const part = (key: string | null, name: string, amount: string) => ({
+      key,
+      name,
+      copies: 2,
+      priced: 2,
+      amount,
+    });
+    await route.fulfill({
+      json: {
+        ...empty,
+        copies: 4,
+        priced: 4,
+        currency: "USD",
+        estimate_total: "400",
+        by_kind: [part("card", "card", "300"), part("sealed", "sealed", "100")],
+        by_set: [part("x", "Test Set", "320"), part(null, "", "80")],
+      },
+    });
+  });
+  await page.route("**/api/v1/portfolio/history?*", async (route) => {
+    const days = new URL(route.request().url()).searchParams.get("days");
+    await route.fulfill({
+      json: {
+        currency: "USD",
+        copies: 3,
+        priced: 4,
+        rate_day: null,
+        points: [
+          { at: "2026-01-01T00:00:00Z", amount: days === "365" ? "200" : "320" },
+          { at: "2026-01-31T00:00:00Z", amount: "400" },
+        ],
+      },
+    });
+  });
+  const mover = {
+    card_id: "00000000-0000-7000-8000-000000000001",
+    name: "Test Pirate",
+    number: "TS01-001",
+    set_name: "Test Set",
+    copies: 2,
+    before: "10",
+    amount: "15",
+    fraction: "0.5",
+  };
+  await page.route("**/api/v1/portfolio/movers?*", (route) =>
+    route.fulfill({ json: { currency: "USD", up: [mover], down: [] } }),
+  );
+  await page.reload();
+  await expect(page.getByText("+$80.00")).toBeVisible();
+  await expect(page.getByText("Counts the 3 of 4 items")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Test Pirate.*\+\$5\.00/ })).toBeVisible();
+  await page.getByLabel("Period").selectOption("365");
+  await expect(page.getByText("+$200.00")).toBeVisible();
+  await expect(page.getByText("Sealed products")).toBeVisible();
+  await page.getByLabel("Divide by").selectOption("by_set");
+  await expect(page.getByText("All others")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+});
+
 test("work out whether grading a card pays off", async ({ page }) => {
   await register(page);
   await page.getByRole("button", { name: "Create collection" }).click();

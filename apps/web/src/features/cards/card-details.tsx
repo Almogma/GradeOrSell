@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { GradingPanel } from "@/features/grading/grading-panel";
 import { api, unwrap } from "@/lib/api/client";
 import { CardForm } from "./card-form";
 import { useCopyState } from "./describe";
@@ -37,7 +38,8 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
   if (!card.data || !games.data || !collections.data) {
     return <Skeleton className="h-96 max-w-3xl" />;
   }
-  const { name, number } = card.data.card;
+  const { name, number, kind } = card.data.card;
+  const isGraded = card.data.copy_info.grading_company !== null;
   return (
     <>
       <Link href="/cards" className="text-sm font-semibold text-action hover:underline">
@@ -51,7 +53,8 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
           <bdi>{number}</bdi> <bdi>{copyState(card.data)}</bdi>
         </p>
       </div>
-      <PricePanel cardId={id} isGraded={card.data.copy_info.grading_company !== null} />
+      <PricePanel cardId={id} isGraded={isGraded} />
+      {kind === "card" && !isGraded && <GradingPanel cardId={id} />}
       <CardForm
         card={card.data.card}
         copy={card.data.copy_info}

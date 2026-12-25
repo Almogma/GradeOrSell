@@ -16,6 +16,8 @@
   to XLSX.
 - Estimated prices for raw cards and sealed products from TCGplayer's market price, matched
   to the exact printing, with history, a review list and totals. Off by default.
+- Grading simulator for each raw card: expected gain, chance of loss, break-even points,
+  best and worst case, and what changes when a number is wrong.
 - Audit log, job history, health checks and a system status page.
 - Background worker and scheduler.
 - Web application in English and Hebrew, with dark and light appearance.

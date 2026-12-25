@@ -65,16 +65,15 @@ cross-variant automatic matches.
 
 The owner prefers free sources. None of them has prices for graded cards.
 
-## Phase 4: Grading intelligence
+## Phase 4: Grading intelligence (in progress)
 
-Calculation engine, simulator, recommendations, opportunities, submissions.
+1. **Calculation engine and simulator.** *Built.*
+2. **Recommendations** with reasons, and the opportunities page.
+3. **Submissions**, with expected and actual results.
 
 *Accept:* the worked example in the spec passes exactly; property tests cover
 probability sums, monotonicity and break-even; every recommendation can be
 reproduced from its stored inputs.
-
-The calculation engine and simulator need no market data, so they can be moved
-ahead of Phase 3 if provider approval is slow.
 
 ## Phase 5: Automation
 

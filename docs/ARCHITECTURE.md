@@ -72,7 +72,7 @@ Rules:
 | `matching` | Confidence-scored matching and the review queue | 2, 3 |
 | `marketplaces` | Provider interface, adapters, usage rights (built) | 3 |
 | `pricing` | Estimates, matching and totals (built); sales, exchange rates, valuations | 3 |
-| `grading` | Cost model, scenarios, simulator, submissions | 4 |
+| `grading` | Calculation engine, scenarios, simulator (built); submissions | 4 |
 | `recommendations` | Explainable, versioned recommendations | 4 |
 | `portfolio` | Aggregated value and performance | 2, 3 |
 | `notifications` | Alert rules and delivery channels | 5 |

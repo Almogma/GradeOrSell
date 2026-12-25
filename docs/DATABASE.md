@@ -120,12 +120,17 @@ and are private.
 Main index: `market_observations (variant_id, bucket, occurred_at desc)` where the
 kind is a real sale with a known price and is not a duplicate.
 
-## Grading (Phase 4)
+## Grading scenarios (built, private)
+
+`grading_scenarios` holds what a user assumed about grading one copy: costs, values and
+odds, as one document that the API checks. Results are not stored. See
+[ADR 0015](adr/0015-grading-scenarios.md).
+
+## Grading submissions and recommendations (planned)
 
 `grading_companies`, `grading_grades` and `grading_fee_schedules` (with validity
 dates, so old submissions keep the prices they were planned with) are shared.
-`grading_submissions`, `grading_submission_items`, `grading_scenarios` and
-`recommendations` are private. A recommendation stores its complete inputs,
+`grading_submissions`, `grading_submission_items` and `recommendations` are private. A recommendation stores its complete inputs,
 method version and explanation.
 
 ## Later

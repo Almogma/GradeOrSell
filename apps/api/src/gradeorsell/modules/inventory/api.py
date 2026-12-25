@@ -1,11 +1,10 @@
 from collections.abc import Sequence
 from datetime import date, datetime
-from decimal import Decimal
 from typing import Annotated, Literal, Self, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Query, Response, status
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import CurrentActor, Db
@@ -16,13 +15,13 @@ from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.importing.exporting import write_xlsx
 from gradeorsell.modules.inventory import service
 from gradeorsell.modules.inventory.models import OwnedCard
+from gradeorsell.modules.inventory.values import Grade, GradingCompany
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceProduct
 
 router = APIRouter(prefix="/cards", tags=["cards"])
 
 Condition = Literal["near_mint", "lightly_played", "moderately_played", "heavily_played", "damaged"]
-GradingCompany = Literal["PSA", "BGS", "CGC", "SGC", "TAG", "ACE", "Other"]
 Language = Literal["en", "ja", "zh-Hans", "zh-Hant", "ko", "fr", "de", "it", "es", "pt", "th", "id"]
 
 
@@ -30,15 +29,6 @@ def _line(max_length: int, min_length: int = 0) -> StringConstraints:
     return StringConstraints(
         strip_whitespace=True, min_length=min_length, max_length=max_length, pattern=r"^[^\n\r\t]*$"
     )
-
-
-def _grade_step(value: Decimal) -> Decimal:
-    if value * 2 != int(value * 2):
-        raise ValueError("grades go in steps of 0.5")
-    return value
-
-
-Grade = Annotated[Amount, Field(ge=1, le=10), AfterValidator(_grade_step)]
 
 
 class CardInfo(BaseModel):

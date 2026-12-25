@@ -9,12 +9,14 @@ export type CardInfo = components["schemas"]["CardInfo"];
 export type CardPrice = components["schemas"]["CardPrice"];
 export type CopyInfo = components["schemas"]["CopyInfo"];
 export type Game = components["schemas"]["GameOut"];
+export type GradingAssessment = components["schemas"]["GradingAssessment"];
 export type ImportJob = components["schemas"]["ImportOut"];
 export type ImportPlan = components["schemas"]["ImportPlan"];
 export type ImportReview = components["schemas"]["ImportReview"];
 export type Portfolio = components["schemas"]["Portfolio"];
 export type Preferences = components["schemas"]["Preferences"];
 export type PriceProduct = components["schemas"]["Product"];
+export type Scenario = components["schemas"]["Scenario"];
 export type SystemStatus = components["schemas"]["SystemStatus"];
 
 export const api = createClient<paths>();

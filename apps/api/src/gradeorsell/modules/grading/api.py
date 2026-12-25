@@ -1,0 +1,127 @@
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated, cast
+from uuid import UUID
+
+from fastapi import APIRouter, status
+from pydantic import BaseModel, ConfigDict, PlainSerializer, WithJsonSchema
+
+from gradeorsell.api_deps import CurrentActor, Db
+from gradeorsell.core.money import Amount, Currency, Result, plain
+from gradeorsell.modules.grading import service
+from gradeorsell.modules.grading.economics import BreakEven, Factor, Status
+from gradeorsell.modules.grading.scenario import Scenario
+from gradeorsell.modules.inventory.values import Grade
+
+router = APIRouter(prefix="/cards/{card_id}/grading", tags=["grading"])
+
+Ratio = Annotated[
+    Decimal,
+    PlainSerializer(lambda value: plain(value.quantize(Decimal("0.0001"))), return_type=str),
+    WithJsonSchema({"type": "string", "examples": ["0.7726"]}),
+]
+
+
+class _FromResult(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class NetResult(_FromResult):
+    proceeds: Result | None
+    versus_raw: Result | None
+    total_profit: Result | None
+    """Against what the card cost. Not part of the decision, because that is spent."""
+
+
+class ExpectedResult(_FromResult):
+    """Averages over the user's own odds. Not a prediction."""
+
+    proceeds: Result
+    versus_raw: Result
+    return_on_grading: Ratio | None
+    chance_of_loss: Ratio
+    expected_shortfall: Result
+    risk_adjusted: Result
+    worst: Result
+    best: Result
+    break_even_grading_cost: Result
+    break_even: BreakEven
+    break_even_probability: Ratio | None
+    versus_raw_without_top_grade: Result | None
+    versus_raw_with_top_grade: Result
+
+
+class EvaluationResult(_FromResult):
+    status: Status
+    missing: list[Grade | None]
+    is_raw_value_missing: bool
+    odds_total: Ratio
+    raw: NetResult
+    outcomes: list[NetResult]
+    """In the order of the scenario's outcomes."""
+    expectation: ExpectedResult | None
+
+
+class SensitivityResult(_FromResult):
+    """The expected gain over selling raw when one input is 20% lower or higher."""
+
+    factor: Factor
+    lower: Result
+    higher: Result
+
+
+class RawEstimate(BaseModel):
+    amount: Amount
+    currency: str
+    seen_at: datetime
+
+
+class GradingAssessment(BaseModel):
+    is_saved: bool
+    scenario: Scenario
+    estimate: RawEstimate | None
+    raw_value: Amount | None
+    acquisition_cost: Amount | None
+    result: EvaluationResult | None
+    """Null until the grading fee is filled in."""
+    sensitivity: list[SensitivityResult]
+
+    @classmethod
+    def of(cls, found: service.Assessment) -> "GradingAssessment":
+        estimate = found.estimate
+        return cls(
+            is_saved=found.is_saved,
+            scenario=found.scenario,
+            estimate=RawEstimate.model_validate(estimate, from_attributes=True)
+            if estimate
+            else None,
+            raw_value=found.raw_value,
+            acquisition_cost=found.acquisition_cost,
+            result=EvaluationResult.model_validate(found.result) if found.result else None,
+            sensitivity=[SensitivityResult.model_validate(item) for item in found.sensitivity],
+        )
+
+
+@router.get("")
+def get_grading(card_id: UUID, actor: CurrentActor, db: Db) -> GradingAssessment:
+    """The saved scenario of an ungraded card, or a new one to fill in."""
+    currency = cast(Currency, actor.user.preferences.currency)
+    return GradingAssessment.of(service.current(db, actor, card_id, currency))
+
+
+@router.post("/preview")
+def preview_grading(
+    card_id: UUID, body: Scenario, actor: CurrentActor, db: Db
+) -> GradingAssessment:
+    """Calculate without saving."""
+    return GradingAssessment.of(service.preview(db, actor, card_id, body))
+
+
+@router.put("")
+def save_grading(card_id: UUID, body: Scenario, actor: CurrentActor, db: Db) -> GradingAssessment:
+    return GradingAssessment.of(service.save(db, actor, card_id, body))
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+def forget_grading(card_id: UUID, actor: CurrentActor, db: Db) -> None:
+    service.forget(db, actor, card_id)

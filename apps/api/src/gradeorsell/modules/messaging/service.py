@@ -10,7 +10,6 @@ from uuid import UUID
 
 import structlog
 from cryptography.fernet import InvalidToken
-from pydantic import TypeAdapter
 from redis import Redis
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -42,6 +41,7 @@ from gradeorsell.modules.messaging.channels import (
 from gradeorsell.modules.messaging.models import Destination
 from gradeorsell.modules.notifications import service as notifications
 from gradeorsell.modules.notifications.models import Alert
+from gradeorsell.modules.notifications.values import DETAILS, Kind
 
 log = structlog.get_logger("gradeorsell.messaging")
 
@@ -51,8 +51,6 @@ _TELEGRAM_LINK_SECONDS = 15 * 60
 _TOO_OLD = timedelta(days=3)
 """Alerts from before an outage of a channel that lasted longer are only in the application."""
 _MOST_DESTINATIONS = 20
-
-_news: TypeAdapter[texts.News] = TypeAdapter(texts.News)
 
 
 class ChannelOffError(AppError):
@@ -298,7 +296,7 @@ def _message_of(
     news = [
         (
             names[item.owned_card_id] if item.owned_card_id else "",
-            _news.validate_python(item.details),
+            DETAILS[cast(Kind, item.kind)].model_validate(item.details),
         )
         for item in shown
     ]

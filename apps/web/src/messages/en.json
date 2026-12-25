@@ -573,9 +573,7 @@
     "copies": "{count} copies",
     "category": "Advice",
     "option": "{name} ({count, number})",
-    "limits": "Limit gain and loss",
-    "minGain": "Expected gain, at least",
-    "maxLoss": "Worst loss, at most",
+    "limits": "More limits",
     "apply": "Apply",
     "sort_score": "Most promising",
     "sort_gain": "Highest expected gain",
@@ -623,7 +621,18 @@
     "gain": "Expected gain",
     "raw": "{amount} raw",
     "why_major_defect": "You marked a major defect on this card. Check that your odds take it into account.",
-    "earlier": "How the advice changed"
+    "earlier": "How the advice changed",
+    "min_gain": "Expected gain, at least",
+    "min_return": "Return on grading, at least %",
+    "max_loss": "Worst loss, at most",
+    "max_cost": "Grading cost, at most",
+    "min_value": "Raw value, from",
+    "max_value": "Raw value, up to",
+    "sort_safest": "Smallest worst loss",
+    "compare": "Compare",
+    "compareCard": "Compare {name}",
+    "compared": "{count} of at most {most} cards chosen",
+    "compareNone": "Clear"
   },
   "submissions": {
     "title": "Grading submissions",
@@ -875,7 +884,17 @@
     "adviceHint": "Not when you change your own numbers.",
     "sources": "A price source that stops",
     "sourcesHint": "After three days without new prices.",
-    "outside": "Get them on your phone or by email"
+    "outside": "Get them on your phone or by email",
+    "kind_graded": "Graded values",
+    "kind_gain": "Expected gain",
+    "gradedUp": "The value at the top grade rose {change}, from {before} to {now}.",
+    "gradedDown": "The value at the top grade fell {change}, from {before} to {now}.",
+    "gainUp": "Grading is expected to bring more, with your odds: {now} instead of {before}.",
+    "graded": "Graded values that move a lot",
+    "gradedHint": "The top grade, from recorded sales. With the same limits.",
+    "gains": "Grading that pays off more than before",
+    "gainsHint": "Only for cards with your odds.",
+    "minGain": "Only when it brings more by at least"
   },
   "saleImports": {
     "title": "Import completed sales",
@@ -1021,5 +1040,21 @@
     "few_sales": "fewer than 5 sales",
     "old_sales": "no sale in 90 days",
     "wide_range": "prices far apart"
+  },
+  "compare": {
+    "title": "Compare cards",
+    "back": "Back to the list",
+    "intro": "The best number of each row is marked. It says nothing about the others, and nothing here is a prediction.",
+    "tooFew": "Choose two to four cards in the list first.",
+    "unknown": "Not known",
+    "best": "Best",
+    "score": "Score",
+    "rawValue": "Raw value",
+    "returnOnGrading": "Return on grading",
+    "chanceOfLoss": "Chance of loss",
+    "topValue": "Value at the top grade",
+    "lastQuarter": "Raw price, 90 days",
+    "weekly": "Usual move in a week",
+    "confidence": "Trust in the raw value"
   }
 }

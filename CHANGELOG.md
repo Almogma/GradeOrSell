@@ -31,6 +31,8 @@
   and where the value is by type, game, set and rarity.
 - Alerts for prices that move a lot, advice that the market changed, and a price source that
   stopped, with settings and an unread count. Each card shows how its advice changed.
+- Alerts when the value at the top grade moves, or when grading is expected to bring more.
+- Comparison of two to four cards side by side, and more limits for the list of advice.
 - Alerts as notifications on a phone or computer, by Telegram and by email, and links for
   forgotten passwords. Telegram and email need an account of the administrator.
 - The application can be put on the home screen of a phone.

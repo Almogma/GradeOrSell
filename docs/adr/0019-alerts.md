@@ -14,6 +14,9 @@ Status: accepted, 2026-12-25
   the method version, so it can be worked out again. It becomes an alert only when the
   market caused it. A change after the user edited costs, odds or a scan, or after the rules
   changed, is stored without an alert.
+- **Graded values and expected gains** (added later) are compared with the kept advice, or
+  with the last alert when that is newer, and only while the user's own numbers are the same.
+  A new advice already says it, so it gives no second alert.
 - **Not told**: a change to "not enough data" or "watch the price". There is nothing to do.
 - **A source** that brought no prices for three days gives one alert for each outage.
 - **One alert per printing**, linked to one of its copies.
@@ -29,6 +32,6 @@ Status: accepted, 2026-12-25
 ## Consequences
 
 - Alerts also leave the application: see [ADR 0027](0027-messages-outside-the-application.md).
-- Alerts about graded prices and new sales need a source that has them. Sales are entered by
-  hand for now, so their owner already knows.
+- Alerts about new sales need a source that has them. Sales are entered by hand for now, so
+  their owner already knows.
 - An alert is up to an hour late, on top of the one day of the price source.

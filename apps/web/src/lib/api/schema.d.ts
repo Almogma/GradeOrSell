@@ -1571,7 +1571,7 @@ export interface components {
         };
         /**
          * AlertOut
-         * @description Of `price`, `advice` and `source`, the one that the kind names is there.
+         * @description The field with the name of the kind has the details. The others are null.
          */
         AlertOut: {
             /**
@@ -1583,7 +1583,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "price" | "advice" | "source";
+            kind: "price" | "graded" | "gain" | "advice" | "source";
             /**
              * Created At
              * Format: date-time
@@ -1593,6 +1593,8 @@ export interface components {
             is_read: boolean;
             card: components["schemas"]["CardOut"] | null;
             price: components["schemas"]["PriceMove"] | null;
+            graded: components["schemas"]["GradedMove"] | null;
+            gain: components["schemas"]["GainMove"] | null;
             advice: components["schemas"]["AdviceChange"] | null;
             source: components["schemas"]["SilentSource"] | null;
         };
@@ -1622,6 +1624,22 @@ export interface components {
              * @example 129.90
              */
             min_value?: string;
+            /**
+             * Graded
+             * @default true
+             */
+            graded?: boolean;
+            /**
+             * Gains
+             * @default true
+             */
+            gains?: boolean;
+            /**
+             * Min Gain
+             * @default 20
+             * @example 129.90
+             */
+            min_gain?: string;
             /**
              * Advice
              * @default true
@@ -2354,6 +2372,27 @@ export interface components {
             /** Copies */
             copies: number;
         };
+        /**
+         * GainMove
+         * @description What grading is expected to bring over selling raw, with the user's own odds.
+         */
+        GainMove: {
+            /**
+             * Before
+             * @example -12.5
+             */
+            before: string;
+            /**
+             * Amount
+             * @example -12.5
+             */
+            amount: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+        };
         /** GameOut */
         GameOut: {
             /** Slug */
@@ -2368,6 +2407,32 @@ export interface components {
             finishes: string[];
             /** Artworks */
             artworks: string[];
+        };
+        /**
+         * GradedMove
+         * @description The value at the top grade, from recorded sales.
+         */
+        GradedMove: {
+            /**
+             * Before
+             * @example 129.90
+             */
+            before: string;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /**
+             * Fraction
+             * @example 0.7726
+             */
+            fraction: string;
         };
         /** GradingAssessment */
         GradingAssessment: {
@@ -5398,7 +5463,11 @@ export interface operations {
                 category?: ("strong_grade" | "grade" | "conditional_grade" | "inspect" | "monitor" | "hold" | "sell_raw" | "insufficient_data") | null;
                 min_gain?: string | null;
                 max_loss?: string | null;
-                sort?: "score" | "gain" | "return" | "needed" | "value";
+                min_return?: string | null;
+                max_cost?: string | null;
+                min_value?: string | null;
+                max_value?: string | null;
+                sort?: "score" | "gain" | "return" | "needed" | "value" | "safest";
                 limit?: number;
                 offset?: number;
             };
@@ -5815,7 +5884,7 @@ export interface operations {
     list_alerts_api_v1_alerts_get: {
         parameters: {
             query?: {
-                kind?: ("price" | "advice" | "source") | null;
+                kind?: ("price" | "graded" | "gain" | "advice" | "source") | null;
                 unread?: boolean;
                 limit?: number;
                 offset?: number;

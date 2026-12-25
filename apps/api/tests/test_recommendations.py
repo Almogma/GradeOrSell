@@ -162,6 +162,17 @@ def test_the_list_ranks_and_filters(
     assert listing(ada, category="grade")["counts"]["inspect"] == 1
     assert (listing(ada, min_gain="30")["total"], listing(ada, min_gain="31")["total"]) == (1, 0)
     assert (listing(ada, max_loss="50")["total"], listing(ada, max_loss="60")["total"]) == (0, 1)
+    # Grading costs 40 and brings 30.9 more, so 77% of it. The worst outcome is 52.4 less.
+    for limits, expected in (
+        ({"min_return": "0.7"}, 1),
+        ({"min_return": "0.8"}, 0),
+        ({"max_cost": "40"}, 3),
+        ({"max_cost": "39"}, 0),
+        ({"min_value": "100", "max_value": "100"}, 2),
+        ({"max_value": "99"}, 0),
+    ):
+        assert listing(ada, **limits)["total"] == expected, limits
+    assert listing(ada, sort="safest")["items"][0]["card"]["id"] == first
     assert listing(ada, limit="1", offset="1")["items"][0]["result"] == body["items"][1]["result"]
     assert listing(ada, sort="needed", q="unknown")["total"] == 1
 

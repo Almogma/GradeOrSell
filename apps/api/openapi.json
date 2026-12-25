@@ -2112,6 +2112,82 @@
             }
           },
           {
+            "name": "min_return",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "examples": [
+                    "129.90"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Return"
+            }
+          },
+          {
+            "name": "max_cost",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "examples": [
+                    "129.90"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Cost"
+            }
+          },
+          {
+            "name": "min_value",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "examples": [
+                    "129.90"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Value"
+            }
+          },
+          {
+            "name": "max_value",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "examples": [
+                    "129.90"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Value"
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -2121,7 +2197,8 @@
                 "gain",
                 "return",
                 "needed",
-                "value"
+                "value",
+                "safest"
               ],
               "type": "string",
               "default": "score",
@@ -2757,6 +2834,8 @@
                 {
                   "enum": [
                     "price",
+                    "graded",
+                    "gain",
                     "advice",
                     "source"
                   ],
@@ -4716,6 +4795,8 @@
             "type": "string",
             "enum": [
               "price",
+              "graded",
+              "gain",
               "advice",
               "source"
             ],
@@ -4744,6 +4825,26 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/PriceMove"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "graded": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GradedMove"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GainMove"
               },
               {
                 "type": "null"
@@ -4779,11 +4880,13 @@
           "is_read",
           "card",
           "price",
+          "graded",
+          "gain",
           "advice",
           "source"
         ],
         "title": "AlertOut",
-        "description": "Of `price`, `advice` and `source`, the one that the kind names is there."
+        "description": "The field with the name of the kind has the details. The others are null."
       },
       "AlertPage": {
         "properties": {
@@ -4825,6 +4928,24 @@
             "type": "string",
             "title": "Min Value",
             "default": "5",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "graded": {
+            "type": "boolean",
+            "title": "Graded",
+            "default": true
+          },
+          "gains": {
+            "type": "boolean",
+            "title": "Gains",
+            "default": true
+          },
+          "min_gain": {
+            "type": "string",
+            "title": "Min Gain",
+            "default": "20",
             "examples": [
               "129.90"
             ]
@@ -6661,6 +6782,46 @@
         "title": "Gain",
         "description": "Of the copies that have both a known cost and an estimate. Nothing was sold."
       },
+      "GainMove": {
+        "properties": {
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "amount",
+          "currency"
+        ],
+        "title": "GainMove",
+        "description": "What grading is expected to bring over selling raw, with the user's own odds."
+      },
       "GameOut": {
         "properties": {
           "slug": {
@@ -6710,6 +6871,54 @@
           "artworks"
         ],
         "title": "GameOut"
+      },
+      "GradedMove": {
+        "properties": {
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "fraction": {
+            "type": "string",
+            "title": "Fraction",
+            "examples": [
+              "0.7726"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "amount",
+          "currency",
+          "fraction"
+        ],
+        "title": "GradedMove",
+        "description": "The value at the top grade, from recorded sales."
       },
       "GradingAssessment": {
         "properties": {

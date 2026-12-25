@@ -16,7 +16,7 @@ class Alert(Base):
 
     __tablename__ = "alerts"
     __table_args__ = (
-        CheckConstraint("kind IN ('price', 'advice', 'source')", name="kind"),
+        CheckConstraint("kind IN ('price', 'graded', 'gain', 'advice', 'source')", name="kind"),
         CheckConstraint("(kind = 'source') = (owned_card_id IS NULL)", name="has_subject"),
         Index(None, "workspace_id", "created_at"),
         Index(None, "owned_card_id"),

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal, cast
 from uuid import UUID
@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.money import Amount, Ratio
+from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.marketplaces.registry import PROVIDERS
@@ -53,11 +54,19 @@ class PriceChange(BaseModel):
     """0.1 is 10% more than before."""
 
 
+class Converted(BaseModel):
+    amount: Amount
+    currency: str
+    rate_day: date
+
+
 class CardPrice(BaseModel):
     source: str | None
     """Null when no price source is turned on."""
     status: Literal["automatic", "review", "confirmed", "none"]
     product: Product | None
+    converted: Converted | None
+    """The estimate in the user's currency, when that is another one."""
     history: list[PricePoint]
     """Each change that we know of. A null amount means that there was no price."""
     changes: list[PriceChange]
@@ -68,6 +77,17 @@ class CardPrice(BaseModel):
 class PriceChoice(BaseModel):
     product_id: UUID | None
     """Null says that no product is this card."""
+
+
+def _converted(db: Session, actor: Actor, product: PriceProduct | None) -> Converted | None:
+    wanted = actor.user.preferences.currency
+    if product is None or product.amount is None or product.currency in (None, wanted):
+        return None
+    rates = currencies.latest(db)
+    amount = rates.convert(product.amount, product.currency, wanted)
+    if amount is None or rates.day is None:
+        return None
+    return Converted(amount=amount, currency=wanted, rate_day=rates.day)
 
 
 def _price(db: Session, actor: Actor, card_id: UUID) -> CardPrice:
@@ -81,6 +101,7 @@ def _price(db: Session, actor: Actor, card_id: UUID) -> CardPrice:
             found.match.status if found.match else "none",
         ),
         product=Product.of(found.product) if found.product else None,
+        converted=_converted(db, actor, found.product),
         history=[
             PricePoint(observed_at=item.observed_at, amount=item.amount) for item in found.history
         ],
@@ -118,7 +139,7 @@ class Slice(BaseModel):
     name: str
     copies: int
     priced: int
-    amount: Amount
+    amount: Amount | None
 
 
 class Portfolio(BaseModel):
@@ -127,6 +148,14 @@ class Portfolio(BaseModel):
     """Ungraded cards and sealed products with an estimate. Nothing else is in it."""
     invested: list[Total]
     """What is known to have been paid, in the currencies it was paid in."""
+    currency: str
+    """The user's. The totals and the slices are in it."""
+    estimate_total: Amount | None
+    """Null when a part of it cannot be converted. The same goes for the next one."""
+    invested_total: Amount | None
+    """Each cost at the exchange rate of the day it was paid."""
+    rate_day: date | None
+    """The day of the exchange rates, when the estimates were converted."""
     copies: int
     raw: int
     graded: int
@@ -142,7 +171,8 @@ class Portfolio(BaseModel):
 def get_portfolio(
     actor: CurrentActor, db: Db, collection: Annotated[UUID | None, Query()] = None
 ) -> Portfolio:
-    result = portfolio.summarize(db, actor, collection)
+    currency = actor.user.preferences.currency
+    result = portfolio.summarize(db, actor, collection, currency)
     source = service.current_source()
 
     def slices(items: list[portfolio.Slice]) -> list[Slice]:
@@ -155,6 +185,10 @@ def get_portfolio(
         source=PROVIDERS[source]().name if source else None,
         estimates=totals(result.estimates),
         invested=totals(result.invested),
+        currency=currency,
+        estimate_total=result.estimate_total,
+        invested_total=result.invested_total,
+        rate_day=result.rate_day,
         copies=result.copies,
         raw=result.raw,
         graded=result.graded,

@@ -181,6 +181,7 @@ def test_a_product_in_another_language_cannot_be_chosen(ada: TestClient, publish
         "source": "TCGplayer market price (TCGCSV)",
         "status": "none",
         "product": None,
+        "converted": None,
         "history": [],
         "changes": [],
         "candidates": [],

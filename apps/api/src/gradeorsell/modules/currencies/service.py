@@ -1,0 +1,70 @@
+"""Amounts in another currency. The original amount is never replaced."""
+
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from decimal import Decimal
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from gradeorsell.modules.currencies.models import ExchangeRate
+
+EURO = "EUR"
+STORED = Decimal("0.0001")
+# There are no rates on weekends and holidays. The last one before them counts.
+LONGEST_GAP = timedelta(days=7)
+
+
+@dataclass(frozen=True)
+class Rates:
+    """The rates of one day. Without rates, only the same currency can be converted."""
+
+    day: date | None = None
+    per_euro: Mapping[str, Decimal] = field(default_factory=dict)
+
+    def convert(self, amount: Decimal, source: str, target: str) -> Decimal | None:
+        """None when a rate is missing. It is never taken as 1."""
+        if source == target:
+            return amount
+        known = {EURO: Decimal(1), **self.per_euro}
+        if self.day is None or source not in known or target not in known:
+            return None
+        return (amount * known[target] / known[source]).quantize(STORED)
+
+
+NO_RATES = Rates()
+
+
+def latest(session: Session) -> Rates:
+    newest = select(func.max(ExchangeRate.rate_date)).scalar_subquery()
+    return _rates(
+        session.scalars(select(ExchangeRate).where(ExchangeRate.rate_date == newest)).all()
+    )
+
+
+def on_days(session: Session, days: Collection[date]) -> dict[date, Rates]:
+    """The rates that were valid on each of these days. Leaves out days without any."""
+    if not days:
+        return {}
+    published = session.scalars(
+        select(ExchangeRate.rate_date)
+        .where(ExchangeRate.rate_date.between(min(days) - LONGEST_GAP, max(days)))
+        .distinct()
+    ).all()
+    valid = {}
+    for day in days:
+        earlier = [item for item in published if day - LONGEST_GAP <= item <= day]
+        if earlier:
+            valid[day] = max(earlier)
+    rows: dict[date, list[ExchangeRate]] = {}
+    for row in session.scalars(
+        select(ExchangeRate).where(ExchangeRate.rate_date.in_(set(valid.values())))
+    ):
+        rows.setdefault(row.rate_date, []).append(row)
+    return {day: _rates(rows[found]) for day, found in valid.items()}
+
+
+def _rates(rows: Collection[ExchangeRate]) -> Rates:
+    per_euro = {row.currency: row.per_euro for row in rows}
+    return Rates(next(iter(rows)).rate_date, per_euro) if rows else NO_RATES

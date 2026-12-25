@@ -15,6 +15,9 @@ export type ScenarioForm = {
 
 /** Zero stands for "nothing filled in" in most fields, so it is shown as an empty field. */
 const orEmpty = (value: string | null | undefined) => (value === "0" ? "" : (value ?? ""));
+/** A known value inside an empty field. A converted one has more decimals than money has. */
+export const toPlaceholder = (amount: string | null | undefined) =>
+  amount ? String(Number(Number(amount).toFixed(2))) : undefined;
 export const toPercent = (fraction: string | undefined) =>
   orEmpty(String(Number((Number(fraction ?? 0) * 100).toFixed(4))));
 

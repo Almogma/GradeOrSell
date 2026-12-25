@@ -3,13 +3,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { ConvertedNote } from "@/components/converted-note";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { currencies, gradingCompanies } from "@/features/cards/options";
 import { cardsKey } from "@/features/cards/queries";
 import { api, unwrap, type GradingAssessment } from "@/lib/api/client";
-import { isComplete, toForm, toScenario, withLowerGrade, type ScenarioForm } from "./form";
+import {
+  isComplete,
+  toForm,
+  toPlaceholder,
+  toScenario,
+  withLowerGrade,
+  type ScenarioForm,
+} from "./form";
 import { cardGrading, gradingPreview } from "./queries";
 import { GradingResult, useSignedMoney } from "./result";
 
@@ -75,9 +83,11 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
   };
   // What is used when the field is empty: the estimate, or else recorded sales.
   const estimate =
-    assessment.estimate?.currency === form.currency
-      ? assessment.estimate.amount
-      : assessment.sales.find(({ condition }) => condition === "near_mint")?.value;
+    // A new currency shows nothing until its amounts are here.
+    assessment.scenario.currency === form.currency
+      ? (assessment.estimate?.amount ??
+        assessment.sales.find(({ condition }) => condition === "near_mint")?.value)
+      : undefined;
 
   const amount = (
     name: "raw_value" | "grading_fee" | "shipping" | "other_costs" | "selling_fixed",
@@ -101,6 +111,11 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
         save.mutate();
       }}
     >
+      {assessment.rate_day && (
+        <p className="mb-4 text-sm text-muted">
+          <ConvertedNote day={assessment.rate_day} />
+        </p>
+      )}
       <fieldset className="grid gap-4 sm:grid-cols-3">
         <legend className="mb-3 text-sm font-semibold text-muted">{t("grading.costs")}</legend>
         <SelectField
@@ -122,7 +137,7 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
           ))}
         </SelectField>
         {amount("raw_value", {
-          placeholder: estimate ?? undefined,
+          placeholder: toPlaceholder(estimate),
           hint: t(estimate ? "grading.rawFromEstimate" : "grading.rawByHand"),
         })}
         {amount("grading_fee")}
@@ -227,7 +242,7 @@ function Outcomes({
                     aria-label={t("valueOf", { grade: name })}
                     className={cell}
                     value={item.value}
-                    placeholder={standIn(item.grade) ?? undefined}
+                    placeholder={toPlaceholder(standIn(item.grade))}
                     onChange={(event) => set(index, { value: event.target.value })}
                     inputMode="decimal"
                     dir="ltr"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
@@ -31,10 +31,13 @@ export function DisplayForm({
   const t = useTranslations();
   const router = useRouter();
   const currencyNames = new Intl.DisplayNames(useLocale(), { type: "currency" });
+  const client = useQueryClient();
   const save = useMutation({
     mutationFn: (body: Preferences) => unwrap(api.PATCH("/api/v1/me/preferences", { body })),
     onSuccess: (saved) => {
       rememberDisplay(saved);
+      // Every amount can be in another currency now.
+      void client.invalidateQueries();
       router.refresh();
     },
   });

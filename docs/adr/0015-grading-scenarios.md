@@ -6,7 +6,7 @@ Status: accepted, 2026-12-25
 
 - **The simulator comes before graded prices.** No free source has prices for graded
   cards, so the user fills in what the card sells for at each grade. The raw value comes
-  from the estimate, if there is one in the same currency, and can be replaced.
+  from the estimate, if its currency can be converted, and can be replaced.
 - **Odds start empty** and are labelled as the user's assumption. Nothing suggests a
   typical rate, because we have no data that would support one for this card.
 - **No result without its inputs.** A missing fee, raw value or grade value, or odds that

@@ -6,6 +6,7 @@ from uuid import UUID
 from celery import Celery
 from celery.schedules import crontab
 from celery.signals import setup_logging, worker_process_init, worker_ready
+from sqlalchemy.orm import Session
 
 from gradeorsell import models  # noqa: F401
 from gradeorsell.core.clock import utcnow
@@ -14,6 +15,7 @@ from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.core.storage import get_storage
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
+from gradeorsell.modules.currencies import sync as currencies
 from gradeorsell.modules.identity.service import purge_expired_sessions, workspace_ids
 from gradeorsell.modules.inspection.service import remove_unclaimed_files
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
@@ -56,6 +58,11 @@ app.conf.update(
             "task": "pricing.history",
             "schedule": crontab(minute="52"),
         },
+        # Published once on each working day, in the afternoon in Frankfurt.
+        "sync-exchange-rates": {
+            "task": "currencies.sync",
+            "schedule": crontab(minute="22", hour="*/3"),
+        },
         # After the prices. A change that a run missed is found by the next one.
         "check-alerts": {
             "task": "notifications.check",
@@ -86,6 +93,7 @@ def _telemetry(**_: Any) -> None:
 @worker_ready.connect
 def _first_heartbeat(**_: Any) -> None:
     system.beat(get_redis())
+    sync_exchange_rates.delay()
 
 
 @app.task(name="system.heartbeat")
@@ -140,6 +148,18 @@ def fill_price_history() -> None:
             is_ready = has_products(session, provider.key)
         if is_ready:
             fill(provider, limit=PAST_DAYS_PER_RUN)
+
+
+@app.task(name="currencies.sync")
+def sync_exchange_rates(hour: str | None = None) -> None:
+    if not get_settings().exchange_rates:
+        return
+
+    def work(session: Session) -> str:
+        with currencies.default_client() as client:
+            return f"{currencies.sync(session, client)} new rates"
+
+    run_once(currencies.SYNC_JOB, hour or utcnow().strftime("%Y-%m-%dT%H"), work)
 
 
 @app.task(name="notifications.check")

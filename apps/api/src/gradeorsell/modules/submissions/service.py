@@ -15,6 +15,7 @@ from gradeorsell.core.errors import AppError, NotFoundError
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
+from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.grading import service as grading
 from gradeorsell.modules.grading.scenario import Scenario
 from gradeorsell.modules.grading.service import NotGradableError
@@ -304,6 +305,7 @@ def returns(
     if not items:
         return {}
     summaries = sales.all_summaries(session, actor, utcnow().date())
+    rates = currencies.latest(session)
     found = {}
     for submission in submissions:
         current = _current_assumptions(session, actor, submission.items, submission.currency)
@@ -327,7 +329,9 @@ def returns(
                 value_now=next(
                     (
                         summary.value
-                        for summary in summaries.get(item.variant_id, ())
+                        for summary in sales.in_currency(
+                            summaries.get(item.variant_id, ()), submission.currency, rates
+                        )
                         if summary.bucket == bucket
                     ),
                     None,

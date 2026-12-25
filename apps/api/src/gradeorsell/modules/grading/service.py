@@ -2,6 +2,7 @@
 
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
+from datetime import date
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
@@ -13,6 +14,8 @@ from sqlalchemy.orm import Session
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.errors import AppError
 from gradeorsell.core.money import Currency
+from gradeorsell.modules.currencies import service as currencies
+from gradeorsell.modules.currencies.service import NO_RATES, Rates
 from gradeorsell.modules.grading.economics import (
     Evaluation,
     Outcome,
@@ -47,13 +50,17 @@ class Assessment:
     is_saved: bool
     scenario: Scenario
     estimate: PriceProduct | None
+    estimated_value: Decimal | None
+    """The estimate in the scenario's currency."""
+    rate_day: date | None
+    """Of the exchange rates, when a value was converted with them."""
     raw_value: Decimal | None
     """The one that was used: the user's, else the estimate, else recorded sales."""
     raw_source: RawSource | None
     outcomes: list[Outcome]
     """The possible grades, with the values that were used."""
     sales: list[Summary]
-    """Recorded sales in the scenario's currency that are enough for a value."""
+    """Recorded sales that are enough for a value, in the scenario's currency."""
     acquisition_cost: Decimal | None
     result: Evaluation | None
     """None until the grading fee is known."""
@@ -147,10 +154,20 @@ def _assess(
     summaries = sales.summaries(session, actor, card.variant_id, utcnow().date())
     paid = card.acquisition
     acquisition_cost = None
-    if paid.price is not None and paid.currency == scenario.currency:
-        acquisition_cost = paid.price + (paid.expenses or 0)
+    if paid.price is not None and paid.currency is not None:
+        # What it cost then, at the rate of then.
+        then = {paid.acquired_on} if paid.acquired_on else set()
+        rates = currencies.on_days(session, then).get(paid.acquired_on or date.min, NO_RATES)
+        acquisition_cost = rates.convert(
+            paid.price + (paid.expenses or 0), paid.currency, scenario.currency
+        )
     return assess(
-        scenario, product, summaries, acquisition_cost=acquisition_cost, is_saved=is_saved
+        scenario,
+        product,
+        summaries,
+        currencies.latest(session),
+        acquisition_cost=acquisition_cost,
+        is_saved=is_saved,
     )
 
 
@@ -165,6 +182,7 @@ def assess_many(
     usual = new_scenario(usual_costs(session, actor, currency))
     matches = pricing.matches(session, actor, list({variant_id for _, variant_id in cards}))
     summaries = sales.all_summaries(session, actor, utcnow().date())
+    rates = currencies.latest(session)
     shared: dict[UUID, Assessment] = {}
     found = {}
     for card_id, variant_id in cards:
@@ -174,7 +192,7 @@ def assess_many(
             continue
         _, product = matches.get(variant_id, (None, None))
         found[card_id] = assess(
-            own or usual, product, summaries.get(variant_id, ()), is_saved=own is not None
+            own or usual, product, summaries.get(variant_id, ()), rates, is_saved=own is not None
         )
         if own is None:
             shared[variant_id] = found[card_id]
@@ -185,6 +203,7 @@ def assess(
     scenario: Scenario,
     product: PriceProduct | None,
     summaries: Iterable[Summary],
+    rates: Rates,
     *,
     acquisition_cost: Decimal | None = None,
     is_saved: bool = False,
@@ -193,14 +212,16 @@ def assess(
     estimate = product if product and product.amount is not None else None
     raw_value = scenario.raw_value
     source: RawSource | None = None if raw_value is None else "user"
-    # No exchange rates yet, so an estimate in another currency cannot be used.
-    if raw_value is None and estimate and estimate.currency == scenario.currency:
-        raw_value, source = estimate.amount, "estimate"
-    known = [
-        item
-        for item in summaries
-        if item.value is not None and item.bucket.currency == scenario.currency
-    ]
+    estimated_value = None
+    if estimate and estimate.amount is not None and estimate.currency is not None:
+        estimated_value = rates.convert(estimate.amount, estimate.currency, scenario.currency)
+    if raw_value is None and estimated_value is not None:
+        raw_value, source = estimated_value, "estimate"
+    summaries = list(summaries)
+    known = sales.in_currency(summaries, scenario.currency, rates)
+    used = {item.bucket.currency for item in summaries}
+    if estimate and estimate.currency:
+        used.add(estimate.currency)
     if raw_value is None:
         raw_value = next((item.value for item in known if item.bucket.condition == RAW), None)
         source = None if raw_value is None else "sales"
@@ -225,6 +246,8 @@ def assess(
         is_saved=is_saved,
         scenario=scenario,
         estimate=estimate,
+        estimated_value=estimated_value,
+        rate_day=rates.day if used - {scenario.currency} else None,
         raw_value=raw_value,
         raw_source=source,
         outcomes=outcomes,

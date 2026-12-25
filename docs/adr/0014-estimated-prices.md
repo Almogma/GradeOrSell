@@ -43,6 +43,6 @@ archive, and its fields map one to one. Completed sales will be observations as 
 
 ## Consequences
 
-- Every value is in US dollars until exchange rates arrive.
+- The estimate is kept in US dollars. See [ADR 0020](0020-exchange-rates.md).
 - If the source changes or ends, the match and the display stay and the adapter is
   replaced.

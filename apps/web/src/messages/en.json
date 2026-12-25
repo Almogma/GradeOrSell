@@ -92,7 +92,8 @@
     "notFoundTitle": "This page does not exist",
     "notFoundBody": "The link may be old or mistyped.",
     "home": "Go to collections",
-    "errorTitle": "This page could not load"
+    "errorTitle": "This page could not load",
+    "converted": "Converted at the European Central Bank's rates of {date}."
   },
   "errors": {
     "invalid_input": "Check the highlighted fields.",
@@ -358,7 +359,7 @@
     "costs": "Costs",
     "raw_value": "Raw value",
     "rawFromEstimate": "Empty: the estimate or your recorded sales are used.",
-    "rawByHand": "There is no estimate in this currency. Fill in what it sells for.",
+    "rawByHand": "There is no estimate that can be shown in this currency. Fill in what it sells for.",
     "grading_fee": "Grading fee",
     "shipping": "Shipping",
     "shippingHint": "Both ways, with insurance",

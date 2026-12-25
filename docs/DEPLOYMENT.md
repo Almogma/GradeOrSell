@@ -50,6 +50,12 @@ Past prices follow by themselves over the next hours. `fill-price-history` inste
 To remove everything from a source, turn it off and run
 `gos exec api python -m gradeorsell.cli purge-prices tcgcsv`.
 
+## Exchange rates
+
+The worker fetches the European Central Bank's daily rates from `api.frankfurter.dev`, from
+2010 on. Nothing about you or your cards is sent. `GOS_EXCHANGE_RATES=false` turns it off,
+and amounts then stay in their own currencies.
+
 ## Updating
 
 ```sh

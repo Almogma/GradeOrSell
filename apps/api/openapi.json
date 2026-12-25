@@ -1694,6 +1694,54 @@
         }
       }
     },
+    "/api/v1/cards/{card_id}/advice/history": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Get Past Advice",
+        "description": "From the newest. Recorded by the hourly check, only when the advice changed.",
+        "operationId": "get_past_advice_api_v1_cards__card_id__advice_history_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PastAdviceOut"
+                  },
+                  "title": "Response Get Past Advice Api V1 Cards  Card Id  Advice History Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/cards/{card_id}/advice": {
       "get": {
         "tags": [
@@ -2205,6 +2253,229 @@
               }
             },
             "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/alerts": {
+      "get": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "List Alerts",
+        "description": "From the newest.",
+        "operationId": "list_alerts_api_v1_alerts_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "price",
+                    "advice",
+                    "source"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "unread",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Unread"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/alerts/unread": {
+      "get": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Count Unread",
+        "operationId": "count_unread_api_v1_alerts_unread_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unread"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alerts/read": {
+      "post": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Mark Read",
+        "operationId": "mark_read_api_v1_alerts_read_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadAlerts"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alerts/settings": {
+      "get": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Get Settings",
+        "operationId": "get_settings_api_v1_alerts_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSettings"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Save Settings",
+        "operationId": "save_settings_api_v1_alerts_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSettings"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -3144,6 +3415,44 @@
         ],
         "title": "AddCards"
       },
+      "AdviceChange": {
+        "properties": {
+          "before": {
+            "type": "string",
+            "enum": [
+              "strong_grade",
+              "grade",
+              "conditional_grade",
+              "inspect",
+              "monitor",
+              "hold",
+              "sell_raw",
+              "insufficient_data"
+            ],
+            "title": "Before"
+          },
+          "now": {
+            "type": "string",
+            "enum": [
+              "strong_grade",
+              "grade",
+              "conditional_grade",
+              "inspect",
+              "monitor",
+              "hold",
+              "sell_raw",
+              "insufficient_data"
+            ],
+            "title": "Now"
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "now"
+        ],
+        "title": "AdviceChange"
+      },
       "AdviceOut": {
         "properties": {
           "category": {
@@ -3291,6 +3600,144 @@
           "expectation"
         ],
         "title": "AdviceOut"
+      },
+      "AlertOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "price",
+              "advice",
+              "source"
+            ],
+            "title": "Kind"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "is_read": {
+            "type": "boolean",
+            "title": "Is Read"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceMove"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "advice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdviceChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SilentSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "created_at",
+          "is_read",
+          "card",
+          "price",
+          "advice",
+          "source"
+        ],
+        "title": "AlertOut",
+        "description": "Of `price`, `advice` and `source`, the one that the kind names is there."
+      },
+      "AlertPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AlertOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "AlertPage"
+      },
+      "AlertSettings": {
+        "properties": {
+          "prices": {
+            "type": "boolean",
+            "title": "Prices",
+            "default": true
+          },
+          "min_change": {
+            "type": "string",
+            "title": "Min Change",
+            "default": "0.2",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "min_value": {
+            "type": "string",
+            "title": "Min Value",
+            "default": "5",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "advice": {
+            "type": "boolean",
+            "title": "Advice",
+            "default": true
+          },
+          "sources": {
+            "type": "boolean",
+            "title": "Sources",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "AlertSettings"
       },
       "AssessmentOut": {
         "properties": {
@@ -5965,6 +6412,60 @@
         ],
         "title": "PasswordChange"
       },
+      "PastAdviceOut": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "raw_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Value"
+          },
+          "advice": {
+            "$ref": "#/components/schemas/AdviceOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "method",
+          "currency",
+          "raw_value",
+          "advice"
+        ],
+        "title": "PastAdviceOut",
+        "description": "An advice that was different from the one before it."
+      },
       "PhotoFinding": {
         "properties": {
           "check": {
@@ -6272,6 +6773,53 @@
         ],
         "title": "PriceChoice"
       },
+      "PriceMove": {
+        "properties": {
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "fraction": {
+            "type": "string",
+            "title": "Fraction",
+            "examples": [
+              "0.7726"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "amount",
+          "currency",
+          "fraction"
+        ],
+        "title": "PriceMove"
+      },
       "PricePoint": {
         "properties": {
           "observed_at": {
@@ -6500,6 +7048,28 @@
           "seen_at"
         ],
         "title": "RawEstimate"
+      },
+      "ReadAlerts": {
+        "properties": {
+          "ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "title": "ReadAlerts"
       },
       "Ready": {
         "properties": {
@@ -7319,6 +7889,25 @@
         ],
         "title": "SideOut"
       },
+      "SilentSource": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "last_seen": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "last_seen"
+        ],
+        "title": "SilentSource"
+      },
       "Slice": {
         "properties": {
           "key": {
@@ -7815,6 +8404,19 @@
         ],
         "title": "Totals",
         "description": "Sums of what is known, each with the number of cards behind it."
+      },
+      "Unread": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "title": "Unread"
       },
       "UsualCosts": {
         "properties": {

@@ -67,18 +67,21 @@ The owner prefers free sources. None of them has prices for graded cards.
 ## Phase 4: Grading intelligence (in progress)
 
 1. **Calculation engine and simulator.** *Built.*
-2. **Recommendations** with reasons, and the opportunities page. *Built*; past advice is
-   stored from Phase 5 on.
+2. **Recommendations** with reasons, and the opportunities page. *Built.*
 3. **Submissions**, with expected and actual results. *Built*, with a budget planner.
 
 *Accept:* the worked example in the spec passes exactly; property tests cover
 probability sums, monotonicity and break-even; every recommendation can be
 reproduced from its stored inputs.
 
-## Phase 5: Automation
+## Phase 5: Automation (in progress)
 
-Scheduled syncs by card value and activity, alerts, in-app then Telegram and email
-delivery, integration health.
+1. **Alerts in the app** on prices, advice and a silent price source, and stored past
+   advice. *Built.*
+2. **Integration health** on the system page.
+3. **Telegram and email**, once there is a server and an account to send from.
+4. **Scheduled syncs by card value and activity**, once a source needs to be asked card by
+   card. The current one publishes everything once a day.
 
 *Accept:* killing a worker mid-job loses and duplicates nothing.
 

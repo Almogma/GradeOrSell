@@ -16,6 +16,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { ErrorNotice } from "@/components/ui/notice";
+import { AlertsLink } from "@/features/alerts/alerts-link";
 import { api, unwrap } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 
@@ -49,12 +50,13 @@ export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }
     <header className="md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:border-e md:border-line md:bg-surface md:p-4">
       <div className="flex items-center justify-between px-5 pt-5 md:px-3 md:pt-2 md:pb-8">
         <Logo />
-        <div className="flex md:hidden">
+        <div className="-me-3 flex">
+          <AlertsLink />
           {isAdmin && (
             <Link
               href="/admin"
               aria-label={t("system")}
-              className="grid size-11 place-items-center rounded-md text-muted hover:text-ink"
+              className="grid size-11 place-items-center rounded-md text-muted hover:text-ink md:hidden"
             >
               <Activity size={20} aria-hidden="true" />
             </Link>
@@ -63,7 +65,7 @@ export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }
             type="button"
             aria-label={t("signOut")}
             onClick={() => signOut.mutate()}
-            className="-me-3 grid size-11 place-items-center rounded-md text-muted hover:text-ink"
+            className="grid size-11 place-items-center rounded-md text-muted hover:text-ink md:hidden"
           >
             <LogOut size={20} className="rtl:-scale-x-100" aria-hidden="true" />
           </button>

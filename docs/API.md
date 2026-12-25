@@ -68,6 +68,9 @@ While developing, browse it at `/api/docs`.
 | `POST /submissions/{id}/cards`, `DELETE /submissions/{id}/cards/{item}` | Add cards or take one out |
 | `PUT /submissions/{id}/results` | Record grades, which also changes the cards |
 | `GET /submissions/own-results` | How many own cards came back as a 10 |
+| `GET /cards/{id}/advice/history` | How the advice for a card changed |
+| `GET /alerts`, `GET /alerts/unread`, `POST /alerts/read` | What changed in the market |
+| `GET, PUT /alerts/settings` | What to alert about |
 | `GET /portfolio` | Totals, and what is missing from them |
 | `POST /cards/move`, `/cards/remove` | Many copies, all or none |
 | `GET /cards/export` | Everything as XLSX, which can be imported again |

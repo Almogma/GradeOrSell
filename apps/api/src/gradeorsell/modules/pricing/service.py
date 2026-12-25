@@ -2,9 +2,10 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, delete, exists, select
+from sqlalchemy import ColumnElement, and_, delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -160,6 +161,13 @@ def _status(match: Match) -> str:
     if match.product is not None:
         return "automatic"
     return "review" if match.candidates else "none"
+
+
+def last_seen(session: Session, provider: str) -> datetime | None:
+    """When a sync of this source last brought anything."""
+    return session.scalar(
+        select(func.max(PriceProduct.seen_at)).where(PriceProduct.provider == provider)
+    )
 
 
 def is_match_of_copy() -> ColumnElement[bool]:

@@ -1,0 +1,26 @@
+"""When something is worth an alert, as pure functions."""
+
+from datetime import timedelta
+from decimal import Decimal
+
+from gradeorsell.modules.notifications.values import AlertSettings
+from gradeorsell.modules.recommendations.rules import Category
+
+PERIOD = timedelta(days=7)
+# Sources publish once a day. This leaves room for a weekend without data.
+SILENT_AFTER = timedelta(days=3)
+
+# Nothing to act on, or an answer that goes away when the price holds still.
+_QUIET: frozenset[Category] = frozenset({"insufficient_data", "monitor"})
+
+
+def price_move(before: Decimal, now: Decimal, settings: AlertSettings) -> Decimal | None:
+    """The change as a fraction, when it is large enough on a card that is worth enough."""
+    if before <= 0 or max(before, now) < settings.min_value:
+        return None
+    change = now / before - 1
+    return change if abs(change) >= settings.min_change else None
+
+
+def is_news(now: Category) -> bool:
+    return now not in _QUIET

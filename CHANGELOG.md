@@ -17,6 +17,8 @@
 - Estimated prices for raw cards and sealed products from TCGplayer's market price, matched
   to the exact printing, with history, a review list and totals. Off by default.
 - Price chart on each card since March 2024, with changes over 7 to 365 days.
+- Alerts for prices that move a lot, advice that the market changed, and a price source that
+  stopped, with settings and an unread count. Each card shows how its advice changed.
 - A scan of a card counts in its advice: a major defect asks for another look at the odds.
 - Grading submissions with costs, tracking, results, a budget planner and the share of 10s.
 - Advice to grade, hold or sell for each ungraded card, with reasons, and a ranked list.

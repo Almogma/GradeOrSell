@@ -305,6 +305,26 @@ test("work out whether grading a card pays off", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Test Pirate/ })).toContainText("PSA 10");
 });
 
+test("choose what to be alerted about", async ({ page }) => {
+  await register(page);
+  await page.getByRole("link", { name: "Alerts", exact: true }).click();
+  await expect(page.getByText("No alerts yet.")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+
+  await page.getByRole("button", { name: "What to alert about" }).click();
+  await expectAccessible(page);
+  await page.getByLabel("Change within a week").fill("35");
+  await page.getByLabel("A price source that stops").uncheck();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.reload();
+  await page.getByRole("button", { name: "What to alert about" }).click();
+  await expect(page.getByLabel("Change within a week")).toHaveValue("35");
+  await expect(page.getByLabel("A price source that stops")).not.toBeChecked();
+});
+
 test("settings switch to Hebrew, right to left, and dark", async ({ page }) => {
   await register(page);
   await page.goto("/settings");

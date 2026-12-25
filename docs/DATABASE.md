@@ -154,14 +154,16 @@ Recommendations are worked out on request, see
 cards, what was expected when they were sent, and what came back. An item keeps its
 printing when the card is removed. See [ADR 0018](adr/0018-grading-submissions.md).
 
-## Recommendations (planned)
+## Alerts and past advice (built, private)
 
-`recommendations` stores past advice with its inputs and method version, from Phase 5 on.
+`recommendations` stores each advice that differs from the one before it, with the
+scenario, all facts the rules used, and the method version. `alerts` holds what the hourly
+check found, with details that depend on the kind. `alert_preferences` says what a
+workspace wants to hear about. See [ADR 0019](adr/0019-alerts.md).
 
 ## Later
 
-`alert_rules`, `notifications`, `notification_deliveries` (Phase 5) and
-`model_versions` (Phase 6).
+`notification_deliveries` (when alerts leave the app) and `model_versions` (Phase 6).
 `feature_flags` arrives with the first feature that needs one, `plans` and
 `usage_counters` with commercial use (Phase 7).
 

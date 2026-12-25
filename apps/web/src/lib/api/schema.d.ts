@@ -446,6 +446,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cards/{card_id}/advice/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Past Advice
+         * @description From the newest. Recorded by the hourly check, only when the advice changed.
+         */
+        get: operations["get_past_advice_api_v1_cards__card_id__advice_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cards/{card_id}/advice": {
         parameters: {
             query?: never;
@@ -587,6 +607,78 @@ export interface paths {
          * @description Record what came back. Each graded card becomes a graded card in the collection.
          */
         put: operations["record_results_api_v1_submissions__submission_id__results_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Alerts
+         * @description From the newest.
+         */
+        get: operations["list_alerts_api_v1_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/alerts/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count Unread */
+        get: operations["count_unread_api_v1_alerts_unread_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/alerts/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Read */
+        post: operations["mark_read_api_v1_alerts_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/alerts/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_v1_alerts_settings_get"];
+        /** Save Settings */
+        put: operations["save_settings_api_v1_alerts_settings_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -909,6 +1001,19 @@ export interface components {
             /** Ids */
             ids: string[];
         };
+        /** AdviceChange */
+        AdviceChange: {
+            /**
+             * Before
+             * @enum {string}
+             */
+            before: "strong_grade" | "grade" | "conditional_grade" | "inspect" | "monitor" | "hold" | "sell_raw" | "insufficient_data";
+            /**
+             * Now
+             * @enum {string}
+             */
+            now: "strong_grade" | "grade" | "conditional_grade" | "inspect" | "monitor" | "hold" | "sell_raw" | "insufficient_data";
+        };
         /** AdviceOut */
         AdviceOut: {
             /**
@@ -934,6 +1039,70 @@ export interface components {
             /** Downside */
             downside: string | null;
             expectation: components["schemas"]["ExpectedResult"] | null;
+        };
+        /**
+         * AlertOut
+         * @description Of `price`, `advice` and `source`, the one that the kind names is there.
+         */
+        AlertOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price" | "advice" | "source";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Is Read */
+            is_read: boolean;
+            card: components["schemas"]["CardOut"] | null;
+            price: components["schemas"]["PriceMove"] | null;
+            advice: components["schemas"]["AdviceChange"] | null;
+            source: components["schemas"]["SilentSource"] | null;
+        };
+        /** AlertPage */
+        AlertPage: {
+            /** Items */
+            items: components["schemas"]["AlertOut"][];
+            /** Total */
+            total: number;
+        };
+        /** AlertSettings */
+        AlertSettings: {
+            /**
+             * Prices
+             * @default true
+             */
+            prices?: boolean;
+            /**
+             * Min Change
+             * @default 0.2
+             * @example 129.90
+             */
+            min_change?: string;
+            /**
+             * Min Value
+             * @default 5
+             * @example 129.90
+             */
+            min_value?: string;
+            /**
+             * Advice
+             * @default true
+             */
+            advice?: boolean;
+            /**
+             * Sources
+             * @default true
+             */
+            sources?: boolean;
         };
         /** AssessmentOut */
         AssessmentOut: {
@@ -1893,6 +2062,27 @@ export interface components {
              */
             new_password: string;
         };
+        /**
+         * PastAdviceOut
+         * @description An advice that was different from the one before it.
+         */
+        PastAdviceOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Method */
+            method: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Raw Value */
+            raw_value: string | null;
+            advice: components["schemas"]["AdviceOut"];
+        };
         /** PhotoFinding */
         PhotoFinding: {
             /** Check */
@@ -2018,6 +2208,29 @@ export interface components {
             /** Product Id */
             product_id: string | null;
         };
+        /** PriceMove */
+        PriceMove: {
+            /**
+             * Before
+             * @example 129.90
+             */
+            before: string;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /**
+             * Fraction
+             * @example 0.7726
+             */
+            fraction: string;
+        };
         /** PricePoint */
         PricePoint: {
             /**
@@ -2084,6 +2297,11 @@ export interface components {
              * Format: date-time
              */
             seen_at: string;
+        };
+        /** ReadAlerts */
+        ReadAlerts: {
+            /** Ids */
+            ids?: string[] | null;
         };
         /** Ready */
         Ready: {
@@ -2365,6 +2583,16 @@ export interface components {
             /** Image Id */
             image_id: string | null;
         };
+        /** SilentSource */
+        SilentSource: {
+            /** Provider */
+            provider: string;
+            /**
+             * Last Seen
+             * Format: date-time
+             */
+            last_seen: string;
+        };
         /** Slice */
         Slice: {
             /** Key */
@@ -2544,6 +2772,11 @@ export interface components {
             actual_gain: string | null;
             /** Actual Of */
             actual_of: number;
+        };
+        /** Unread */
+        Unread: {
+            /** Count */
+            count: number;
         };
         /**
          * UsualCosts
@@ -3683,6 +3916,37 @@ export interface operations {
             };
         };
     };
+    get_past_advice_api_v1_cards__card_id__advice_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastAdviceOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_advice_api_v1_cards__card_id__advice_get: {
         parameters: {
             query?: never;
@@ -4023,6 +4287,162 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SubmissionPage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_alerts_api_v1_alerts_get: {
+        parameters: {
+            query?: {
+                kind?: ("price" | "advice" | "source") | null;
+                unread?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertPage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    count_unread_api_v1_alerts_unread_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unread"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mark_read_api_v1_alerts_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadAlerts"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_alerts_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertSettings"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_settings_api_v1_alerts_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertSettings"];
                 };
             };
             /** @description Client Error */

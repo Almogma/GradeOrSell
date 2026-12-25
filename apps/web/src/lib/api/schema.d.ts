@@ -3265,6 +3265,10 @@ export interface components {
             redis_ready: boolean;
             /** Worker Last Seen */
             worker_last_seen: string | null;
+            /** Last Backup */
+            last_backup: string | null;
+            /** Backup Is Recent */
+            backup_is_recent: boolean;
             /** Failed Jobs */
             failed_jobs: components["schemas"]["JobRunOut"][];
             /** Recent Jobs */

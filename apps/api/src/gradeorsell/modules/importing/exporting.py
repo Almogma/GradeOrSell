@@ -4,9 +4,11 @@ import io
 from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
+from openpyxl.worksheet._write_only import WriteOnlyWorksheet
 
 from gradeorsell.modules.importing.interpreting import HEADERS, FieldName
 from gradeorsell.modules.inventory.models import OwnedCard
@@ -49,6 +51,16 @@ def _values(copy: OwnedCard) -> dict[FieldName, str | Decimal | date | None]:
     }
 
 
+def cell_of(sheet: WriteOnlyWorksheet, value: object) -> Any:
+    """What to append for a value. Cells of their own are slow, so only for special texts."""
+    if isinstance(value, str) and value.startswith(("=", "#")):
+        # Text, never a formula to run or an error.
+        cell = WriteOnlyCell(sheet, value=value)
+        cell.data_type = "s"
+        return cell
+    return None if value == "" else value
+
+
 def write_xlsx(cards: Iterable[OwnedCard]) -> bytes:
     workbook = Workbook(write_only=True)
     sheet = workbook.create_sheet("Cards")
@@ -56,15 +68,7 @@ def write_xlsx(cards: Iterable[OwnedCard]) -> bytes:
     sheet.append([HEADERS[name][0].capitalize() for name in _COLUMNS])
     for card in cards:
         values = _values(card)
-        line = []
-        for name in _COLUMNS:
-            # The type stubs leave out dates and Decimal, which openpyxl accepts.
-            cell = WriteOnlyCell(sheet, value=values[name])  # type: ignore[arg-type]
-            if isinstance(values[name], str):
-                # A name that starts with "=" is text, never a formula to run.
-                cell.data_type = "s"
-            line.append(cell)
-        sheet.append(line)
+        sheet.append([cell_of(sheet, values[name]) for name in _COLUMNS])
     output = io.BytesIO()
     workbook.save(output)
     return output.getvalue()

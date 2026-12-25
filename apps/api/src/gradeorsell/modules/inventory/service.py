@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
 from gradeorsell.core.clock import utcnow
+from gradeorsell.core.db import one_of
 from gradeorsell.core.errors import AppError, NotFoundError
 from gradeorsell.core.ids import uuid7
 from gradeorsell.modules.audit import service as audit
@@ -211,7 +212,7 @@ def get_many(session: Session, actor: Actor, card_ids: Sequence[UUID]) -> list[O
         card.id: card
         for card in session.scalars(
             _with_everything(select(OwnedCard)).where(
-                OwnedCard.id.in_(card_ids), OwnedCard.workspace_id == actor.workspace_id
+                one_of(OwnedCard.id, card_ids), OwnedCard.workspace_id == actor.workspace_id
             )
         )
     }
@@ -266,7 +267,7 @@ def _owned(session: Session, actor: Actor, card_ids: set[UUID]) -> None:
     """All or nothing: a bulk action never silently skips a card."""
     found = session.scalars(
         select(func.count()).where(
-            OwnedCard.id.in_(card_ids), OwnedCard.workspace_id == actor.workspace_id
+            one_of(OwnedCard.id, card_ids), OwnedCard.workspace_id == actor.workspace_id
         )
     ).one()
     if found != len(card_ids):

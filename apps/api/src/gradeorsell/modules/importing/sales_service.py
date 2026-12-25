@@ -8,7 +8,6 @@ from pathlib import PurePath
 from uuid import UUID
 
 from openpyxl import Workbook
-from openpyxl.cell import WriteOnlyCell
 from sqlalchemy import delete, func, insert, select
 from sqlalchemy.orm import Session
 
@@ -18,6 +17,7 @@ from gradeorsell.core.ids import uuid7
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant
 from gradeorsell.modules.identity.service import Actor
+from gradeorsell.modules.importing.exporting import cell_of
 from gradeorsell.modules.importing.models import SaleImport
 from gradeorsell.modules.importing.reading import read_lines
 from gradeorsell.modules.importing.sales_reading import (
@@ -89,14 +89,7 @@ def write_template(printings: Sequence[OwnedPrinting]) -> bytes:
             "artwork": item.artwork,
             "detail": item.detail,
         }
-        line = []
-        for name in SALE_FIELDS:
-            cell = WriteOnlyCell(sheet, value=known.get(name))
-            if known.get(name):
-                # A name that starts with "=" is text, never a formula to run.
-                cell.data_type = "s"
-            line.append(cell)
-        sheet.append(line)
+        sheet.append([cell_of(sheet, known.get(name)) for name in SALE_FIELDS])
     output = io.BytesIO()
     workbook.save(output)
     return output.getvalue()

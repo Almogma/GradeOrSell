@@ -193,5 +193,5 @@ prediction influences a recommendation.
 ## Capacity
 
 A personal instance (up to about 10,000 cards) should fit one server with 2 vCPU and
-4 GB of memory. This is an estimate, to be checked by the Phase 7 load tests. Main cost drivers will be marketplace data
+4 GB of memory. See the measured load in [DEPLOYMENT.md](DEPLOYMENT.md#measured-load). Main cost drivers will be marketplace data
 licences, then image storage, then AI inference. Hosting is the small part.

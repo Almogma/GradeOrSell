@@ -22,7 +22,12 @@ services:
     environment:
       GOS_MIGRATION_DATABASE_URL: postgresql+psycopg://gradeorsell_owner:${GOS_OWNER_DB_PASSWORD:?}@postgres:5432/gradeorsell
 
-  api: *backend
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-environment
+      # Processes that answer requests. Each needs about 200 MB of memory.
+      WEB_CONCURRENCY: ${GOS_API_PROCESSES:-2}
   worker: *backend
   scheduler: *backend
 

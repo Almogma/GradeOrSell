@@ -38,7 +38,8 @@
   preview, safe repeats and undo. Asking prices are refused.
 - Grading simulator for each raw card: expected gain, chance of loss, break-even points,
   best and worst case, and what changes when a number is wrong.
-- Audit log, job history, health checks and a system status page.
+- Audit log, job history, health checks and a system status page, which warns when the daily
+  backup is missing.
 - Background worker and scheduler.
 - Web application in English and Hebrew, with dark and light appearance.
 - Card scanner: guided phone camera, photo quality checks, centering measurement and

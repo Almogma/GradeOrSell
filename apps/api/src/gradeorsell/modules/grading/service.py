@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
+from gradeorsell.core.db import one_of
 from gradeorsell.core.errors import AppError
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.currencies import service as currencies
@@ -64,7 +65,14 @@ class Assessment:
     acquisition_cost: Decimal | None
     result: Evaluation | None
     """None until the grading fee is known."""
-    sensitivity: list[Sensitivity]
+
+    @property
+    def sensitivity(self) -> list[Sensitivity]:
+        """Calculated only when it is read, because lists of cards do not show it."""
+        costs = self.scenario.costs()
+        if costs is None or self.raw_value is None:
+            return []
+        return sensitivity(self.raw_value, self.outcomes, costs)
 
 
 def usual_costs(session: Session, actor: Actor, currency: Currency) -> UsualCosts:
@@ -99,7 +107,7 @@ def saved_scenarios(
         for row in session.scalars(
             select(GradingScenario).where(
                 GradingScenario.workspace_id == actor.workspace_id,
-                GradingScenario.owned_card_id.in_(card_ids),
+                one_of(GradingScenario.owned_card_id, card_ids),
             )
         )
     }
@@ -237,11 +245,6 @@ def assess(
         else item
         for item in scenario.possible()
     ]
-    result, moved = None, []
-    if costs is not None:
-        result = evaluate(raw_value, outcomes, costs, acquisition_cost=acquisition_cost)
-        if raw_value is not None:
-            moved = sensitivity(raw_value, outcomes, costs)
     return Assessment(
         is_saved=is_saved,
         scenario=scenario,
@@ -253,8 +256,9 @@ def assess(
         outcomes=outcomes,
         sales=known,
         acquisition_cost=acquisition_cost,
-        result=result,
-        sensitivity=moved,
+        result=evaluate(raw_value, outcomes, costs, acquisition_cost=acquisition_cost)
+        if costs is not None
+        else None,
     )
 
 

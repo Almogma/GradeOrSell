@@ -104,6 +104,34 @@ def test_system_status_is_for_admins(register: Register, owner_engine: Engine) -
     assert status["schema_revision"] == "0014"
 
 
+@pytest.mark.parametrize(
+    ("status", "hours", "shown", "recent"),
+    [
+        ("succeeded", 30, True, True),
+        ("succeeded", 40, True, False),
+        ("failed", 1, False, False),
+    ],
+)
+def test_a_missing_backup_is_visible(
+    register: Register, owner_engine: Engine, status: str, hours: int, shown: bool, recent: bool
+) -> None:
+    browser = register("ada@example.com")
+    finished = utcnow() - timedelta(hours=hours)
+    with owner_engine.begin() as connection:
+        connection.execute(text("UPDATE users SET role = 'admin'"))
+        connection.execute(
+            text(
+                "INSERT INTO job_runs "
+                "(id, job, idempotency_key, status, attempts, started_at, finished_at) "
+                "VALUES (:id, 'system.backup', 'system.backup:x', :status, 1, :at, :at)"
+            ),
+            {"id": uuid7(), "status": status, "at": finished},
+        )
+    result = browser.get("/api/v1/admin/system").json()
+    assert (result["last_backup"] is not None) is shown
+    assert result["backup_is_recent"] is recent
+
+
 def _counter() -> tuple[list[int], Callable[[Session], str]]:
     calls: list[int] = []
 

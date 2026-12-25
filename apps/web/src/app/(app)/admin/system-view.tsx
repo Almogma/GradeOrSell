@@ -54,6 +54,16 @@ function Status({ status }: { status: SystemStatus }) {
             }
           />
         </Row>
+        <Row label={t("backup")}>
+          <Health
+            ok={status.backup_is_recent}
+            detail={
+              status.last_backup
+                ? t("backupMade", { time: time(status.last_backup) })
+                : t("backupMissing")
+            }
+          />
+        </Row>
         <Row label={t("databaseSize")}>
           {format.number(status.database_bytes / 1_000_000, {
             style: "unit",

@@ -119,7 +119,17 @@ Still to check with photographs of real cards: how often the number is read, and
 
 ## Phase 7: Production and commercial readiness
 
-External security review, load tests, restore drills, staging, plans and limits.
+Done:
+
+- Speed measured with 25,000 cards and with 30 people at once, and the slowest pages improved.
+- Production start, backup, restore and rollback to the previous release practised.
+- The System page warns when a backup is missing.
+
+Still open:
+
+- Two-factor sign-in, download of all own data, and deleting an account.
+- Encrypted copies of backups away from the server.
+- An external security review, a staging server, and plans and limits for commercial use.
 
 ## Risks
 

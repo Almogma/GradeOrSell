@@ -17,6 +17,10 @@ from gradeorsell.modules.system.models import JobRun
 
 HEARTBEAT_KEY = "gos:worker:heartbeat"
 HEARTBEAT_SECONDS = 180
+BACKUP_JOB = "system.backup"
+"""Written by scripts/backup-loop.sh, which runs beside the application."""
+BACKUP_OVERDUE_AFTER = timedelta(hours=36)
+"""Backups are daily, so this allows for one that is late but not for one that is missing."""
 _ALEMBIC_INI = Path(__file__).resolve().parents[4] / "alembic.ini"
 
 
@@ -64,6 +68,18 @@ def last_heartbeat(redis: Redis) -> datetime | None:
     except RedisError:
         return None
     return datetime.fromisoformat(str(value)) if value else None
+
+
+def last_backup(session: Session) -> datetime | None:
+    return session.scalars(
+        select(func.max(JobRun.finished_at)).where(
+            JobRun.job == BACKUP_JOB, JobRun.status == "succeeded"
+        )
+    ).one()
+
+
+def backup_is_recent(finished_at: datetime | None) -> bool:
+    return finished_at is not None and utcnow() - finished_at < BACKUP_OVERDUE_AFTER
 
 
 def database_bytes(session: Session) -> int:

@@ -9645,6 +9645,22 @@
             ],
             "title": "Worker Last Seen"
           },
+          "last_backup": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Backup"
+          },
+          "backup_is_recent": {
+            "type": "boolean",
+            "title": "Backup Is Recent"
+          },
           "failed_jobs": {
             "items": {
               "$ref": "#/components/schemas/JobRunOut"
@@ -9667,6 +9683,8 @@
           "schema_revision",
           "redis_ready",
           "worker_last_seen",
+          "last_backup",
+          "backup_is_recent",
           "failed_jobs",
           "recent_jobs"
         ],

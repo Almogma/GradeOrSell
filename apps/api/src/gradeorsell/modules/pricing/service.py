@@ -6,15 +6,11 @@ from datetime import datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import (
-    ARRAY,
     ColumnElement,
-    String,
     and_,
-    any_,
     delete,
     exists,
     func,
-    literal,
     or_,
     select,
 )
@@ -23,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import get_settings
+from gradeorsell.core.db import one_of
 from gradeorsell.core.errors import AppError
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
@@ -243,8 +240,8 @@ def coverage(session: Session, actor: Actor) -> list[Coverage]:
 
 
 def is_current() -> ColumnElement[bool]:
-    # An array and not a list of values, because that also works for many rows at once.
-    return PriceMatch.provider == any_(literal(current_sources(), ARRAY(String)))
+    # `in_` does not work where many rows are written at once.
+    return one_of(PriceMatch.provider, current_sources())
 
 
 def is_match_of_copy() -> ColumnElement[bool]:
@@ -264,7 +261,7 @@ def matches(
         .outerjoin(PriceMatch.product)
         .where(
             PriceMatch.workspace_id == actor.workspace_id,
-            PriceMatch.variant_id.in_(variant_ids),
+            one_of(PriceMatch.variant_id, variant_ids),
             is_current(),
         )
     )

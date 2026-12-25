@@ -29,7 +29,7 @@ administrator, and registration then closes.
 
 ## Develop
 
-You need [uv](https://docs.astral.sh/uv/) and Node.js 22. See
+You need [uv](https://docs.astral.sh/uv/) and Node.js 26. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks and conventions.
 
 ## Documentation

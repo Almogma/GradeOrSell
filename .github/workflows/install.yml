@@ -1,0 +1,98 @@
+name: Server installation
+
+# Runs scripts/install-server.sh as an owner would, on a bare Ubuntu server of each processor
+# type. The server is a container with its own systemd and network, because the test machine
+# already has Docker and sometimes a program of its own on port 443. It is slow, so it runs
+# only when a file that decides how a server starts changes.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/install.yml
+      - scripts/install-server.sh
+      - docker-compose.yml
+      - infrastructure/**
+      - apps/*/Dockerfile
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start a bare server
+        run: |
+          git checkout -q -B install-test
+          docker build -q -t bare-server - <<'DOCKERFILE'
+          FROM ubuntu:24.04
+          RUN apt-get update -q && apt-get install -y -q curl expect iproute2 openssh-server sudo systemd-sysv
+          CMD ["/sbin/init"]
+          DOCKERFILE
+          # The name leads to the server itself. Caddy signs its certificate, so curl needs -k.
+          docker run -d --name server --privileged --cgroupns=private --tmpfs /run --tmpfs /tmp \
+            --add-host cards.localhost:127.0.0.1 \
+            -v /var/lib/docker -v /var/lib/containerd -v "$PWD:/source:ro" bare-server
+      - name: Install
+        run: |
+          docker exec -i -e GOS_REPOSITORY=/source -e GOS_BRANCH=install-test server bash -e <<'SCRIPT'
+          ! command -v docker
+          # The copy of the code belongs to another user than the one who installs.
+          printf '[safe]\n\tdirectory = *\n' > /etc/gitconfig
+          cat > /tmp/answers <<'EXPECT'
+          set timeout 1500
+          spawn bash /source/scripts/install-server.sh
+          expect "Address of the site" { send "not-a-domain\r" }
+          expect "not a valid address"
+          expect "Address of the site" { send "https://cards.localhost/\r" }
+          expect "estimated prices" { send "n\r" }
+          expect "Email: " { send "owner@example.com\r" }
+          expect "Your name: " { send "Owner\r" }
+          expect "Password: " { send "short\r" }
+          expect "Try again"
+          expect "Email: " { send "owner@example.com\r" }
+          expect "Your name: " { send "Owner\r" }
+          expect "Password: " { send "only-for-this-test\r" }
+          expect {
+            "To update later" {}
+            timeout { exit 1 }
+          }
+          expect eof
+          exit [lindex [wait] 3]
+          EXPECT
+          expect /tmp/answers
+          SCRIPT
+      - name: Check the running server
+        run: |
+          docker exec -i server bash -ex <<'SCRIPT'
+          site=https://cards.localhost
+          curl -fsSk "$site/api/health/ready"
+          curl -fsSk -o /dev/null "$site/login"
+          # The account works, and a stranger cannot make one.
+          sign_in='{"email":"owner@example.com","password":"only-for-this-test"}'
+          curl -fsSk -o /dev/null -H "Origin: $site" --json "$sign_in" "$site/api/v1/auth/login"
+          stranger='{"email":"stranger@example.com","password":"only-for-this-test","display_name":"S"}'
+          status=$(curl -sk -o /dev/null -w '%{http_code}' -H "Origin: $site" --json "$stranger" "$site/api/v1/auth/register")
+          test "$status" = 403
+          ufw status | grep '^22/tcp .*ALLOW'
+          systemctl is-active fail2ban
+          test "$(stat -c %a /opt/gradeorsell/.env)" = 600
+          SCRIPT
+      - name: Update, then install again
+        run: |
+          docker exec -i server bash -ex <<'SCRIPT'
+          gos update < /dev/null
+          ls /srv/gradeorsell/backups | grep '\.dump$'
+          recorded=$(gos exec -T postgres psql -U gradeorsell_owner -d gradeorsell -At -c "SELECT status FROM job_runs WHERE job = 'system.backup'" < /dev/null)
+          test "$recorded" = succeeded
+          expect -c 'set timeout 900; spawn bash /source/scripts/install-server.sh; expect "Keeping the existing"; expect eof; exit [lindex [wait] 3]' < /dev/null
+          curl -fsSk https://cards.localhost/api/health/ready
+          SCRIPT
+      - if: failure()
+        run: docker exec server gos logs --tail 100

@@ -14,19 +14,24 @@ All settings are environment variables: see [`.env.example`](../.env.example) an
 
 ## One server
 
-Start with 2 vCPU, 4 GB of memory and 40 GB of disk, running a current Linux with
-Docker. See [Measured load](#measured-load) for what that carries. Point the domain's DNS at
-it and open ports 80 and 443 only.
+Start with 2 vCPU, 4 GB of memory and 40 GB of disk, running a current Ubuntu or Debian, on
+an Intel, AMD or ARM processor. See [Measured load](#measured-load) for what that carries.
+Point the domain's DNS at the server's IPv4 address. A free name works too, for example from
+[DuckDNS](https://www.duckdns.org): whoever runs that service then controls where the name
+leads. Then, on the server:
 
 ```sh
-git clone https://github.com/Almogma/GradeOrSell.git && cd GradeOrSell
-cp .env.example .env && chmod 600 .env      # fill in the production section
-sudo mkdir -p /srv/gradeorsell/backups
-
-alias gos='docker compose -f docker-compose.yml -f infrastructure/deployment/docker-compose.production.yml --env-file .env'
-gos up --build --detach --wait
-gos exec api python -m gradeorsell.cli create-user you@example.com --name "You" --admin
+curl -fsSLO https://raw.githubusercontent.com/Almogma/GradeOrSell/main/scripts/install-server.sh
+sudo bash install-server.sh
 ```
+
+The [script](../scripts/install-server.sh) asks for the domain and your account. It installs
+Docker, a firewall, limits on sign-in attempts to the server and automatic security updates,
+creates the secrets on the server, and starts the application from `/opt/gradeorsell`. If it
+is interrupted, run it again. Registration in the browser stays closed: further accounts come
+from `gos exec api python -m gradeorsell.cli create-user you@example.com --name "You"`.
+
+`gos` is a command that the script adds: Docker Compose with the production files.
 
 Caddy obtains and renews the HTTPS certificate by itself. Database passwords are set
 when the volume is first created; changing them later also needs `ALTER ROLE`.
@@ -88,9 +93,10 @@ needs 30 days of data retention at Anthropic. See
 ## Updating
 
 ```sh
-gos exec backup sh /backup-loop.sh once
-git pull && gos up --build --detach --wait
+gos update
 ```
+
+It makes a backup, fetches the new version, builds it and restarts.
 
 Migrations run before the new version starts. If one fails, the new version does not
 start: read `gos logs migrate`, then roll back. Expect a few seconds of downtime on one
@@ -102,10 +108,12 @@ Migrations must stay compatible with the previous release, so rolling back code 
 no database change. Check out the previous commit, then restart without migrating:
 
 ```sh
-git checkout <previous-commit>
+cd /opt/gradeorsell && sudo git checkout <previous-commit>
 gos build api web
 gos up --detach --no-deps api worker scheduler web
 ```
+
+Before the next update, return to the latest version with `sudo git checkout main`.
 
 Avoid `alembic downgrade` in production: it deletes new columns and their data. If
 data is damaged, restore a backup.
@@ -125,6 +133,7 @@ delete such accounts again: the audit log of the damaged database lists them as 
 Dumps are readable by root only. To restore one into a new database beside the live one:
 
 ```sh
+cd /opt/gradeorsell
 export COMPOSE_ARGS="-f docker-compose.yml -f infrastructure/deployment/docker-compose.production.yml --env-file .env"
 sudo --preserve-env=COMPOSE_ARGS scripts/restore.sh /srv/gradeorsell/backups/<file>.dump gradeorsell_restored
 ```

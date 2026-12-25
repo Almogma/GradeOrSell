@@ -35,6 +35,8 @@ jobs:
           sudo rm -rf /usr/libexec/docker /usr/local/lib/docker ~/.docker
           sudo apt-get install -y -q expect
           ! docker compose version
+          # What the test machine itself runs there, if anything.
+          sudo ss -ltnp 'sport = :80 or sport = :443'
       - name: Install
         run: |
           git checkout -q -B install-test
@@ -65,6 +67,7 @@ jobs:
           GOS_BRANCH: install-test
       - name: Check the running server
         run: |
+          set -x
           curl -fsSk "$SITE/api/health/ready"
           curl -fsSk -o /dev/null "$SITE/login"
           # The account works, and a stranger cannot make one.
@@ -79,6 +82,8 @@ jobs:
         run: |
           sudo gos update
           sudo ls /srv/gradeorsell/backups | grep -q '\.dump$'
+          recorded=$(sudo gos exec -T postgres psql -U gradeorsell_owner -d gradeorsell -At -c "SELECT status FROM job_runs WHERE job = 'system.backup'")
+          test "$recorded" = succeeded
           sudo expect -c 'set timeout 900; spawn bash scripts/install-server.sh; expect "Keeping the existing"; expect eof; exit [lindex [wait] 3]'
           curl -fsSk "$SITE/api/health/ready"
       - if: failure()

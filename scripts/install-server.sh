@@ -22,6 +22,17 @@ check_server() {
   case $ID in ubuntu | debian) ;; *) fail "This needs Ubuntu or Debian, not $ID." ;; esac
 }
 
+# Another web server on the same machine would keep the application from starting.
+check_ports() {
+  local used
+  if [ -n "$(docker ps -q --filter name=gradeorsell-proxy 2> /dev/null)" ]; then return; fi
+  used=$(ss -Hltnp 'sport = :80 or sport = :443')
+  if [ -n "$used" ]; then
+    echo "$used"
+    fail "Another program uses port 80 or 443, which the site needs. Remove it, then try again."
+  fi
+}
+
 points_here() { # domain
   local address
   address=$(getent ahostsv4 "$1" | awk 'NR == 1 { print $1 }') || true
@@ -189,6 +200,7 @@ wait_for_https() {
 
 main() {
   check_server
+  check_ports
   ask_settings
   step "Installing Docker, a firewall and automatic security updates"
   install_packages

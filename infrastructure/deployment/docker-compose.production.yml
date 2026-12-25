@@ -61,5 +61,7 @@ services:
       - photos:/photos:ro
     depends_on:
       postgres: { condition: service_healthy }
+      # Creates the table that the result of each backup goes into.
+      migrate: { condition: service_completed_successfully }
     restart: unless-stopped
     logging: *logging

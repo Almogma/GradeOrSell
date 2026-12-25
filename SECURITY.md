@@ -14,6 +14,7 @@ vulnerability". Please do not open a public issue.
 | Session theft by script | `HttpOnly` cookies; a content security policy that runs only our own scripts |
 | Forged cross-site requests | `SameSite=Lax` cookies and an `Origin` check on every change |
 | Password guessing | Limits per address, per account and both; sign-in refuses to work when limits cannot be checked |
+| Stolen passwords | Optional codes from an authenticator app; each works once; the app secrets are encrypted with a key outside the database |
 | Discovering accounts at sign-in | Same answer and similar timing for unknown emails and wrong passwords |
 | Injection | Parameterized queries, validated input, escaped output |
 | Leaks through logs and errors | No request bodies, queries or emails logged; validation errors do not repeat input; error reports exclude personal data |
@@ -27,7 +28,8 @@ vulnerability". Please do not open a public issue.
   not built. Administrators reset passwords from the command line.
 - **With open registration, the form reveals whether an email has an account.** Fixing
   this needs email verification. Registration is closed by default in production.
-- **No two-factor authentication.** Planned before commercial use.
+- **Two-step sign-in is optional**, also for administrators, and does not stop a fake website
+  that passes a code on at once. See [ADR 0025](docs/adr/0025-two-step-sign-in.md).
 - **Backups are not encrypted or copied off the server** by the application. See
   [DEPLOYMENT.md](docs/DEPLOYMENT.md#backups).
 - **No independent security review yet.**

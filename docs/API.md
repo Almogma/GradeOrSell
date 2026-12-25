@@ -48,6 +48,8 @@ While developing, browse it at `/api/docs`.
 | --- | --- |
 | `GET /auth/options` | Whether registration is open |
 | `POST /auth/register`, `/auth/login`, `/auth/logout` | Sessions |
+| `GET /me/two-factor` | Whether two-step sign-in is on |
+| `POST /me/two-factor/setup`, `/confirm`, `/recovery-codes`, `/turn-off` | Turn it on with a first code, renew the recovery codes, turn it off |
 | `GET /me` | The signed-in user |
 | `PATCH /me/preferences` | Change some preferences |
 | `POST /me/password` | Change password and end other sessions |

@@ -42,6 +42,7 @@ erDiagram
 | --- | --- | --- |
 | `users` | Login identity and platform role | Unique on lower-case email |
 | `user_sessions` | Server-side sessions | Stores a hash of the token, never the token |
+| `two_factor` | Two-step sign-in of a user | The secret is encrypted with a key outside the database; recovery codes are hashes |
 | `user_preferences` | Currency, locale, time zone, theme | One per user |
 | `workspaces` | The tenant boundary | One is created per user |
 | `workspace_members` | User to workspace, with a role | `owner`, `editor`, `viewer` |

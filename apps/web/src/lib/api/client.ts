@@ -47,6 +47,7 @@ export type SaleSummary = components["schemas"]["SaleSummary"];
 export type Scenario = components["schemas"]["Scenario"];
 export type Integrations = components["schemas"]["Integrations"];
 export type Source = components["schemas"]["SourceOut"];
+export type TwoFactorSetup = components["schemas"]["TwoFactorSetup"];
 export type SystemStatus = components["schemas"]["SystemStatus"];
 
 export const api = createClient<paths>();

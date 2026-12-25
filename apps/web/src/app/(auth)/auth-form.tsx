@@ -3,20 +3,27 @@
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
+import { CodeField } from "@/features/two-factor/fields";
 import { api, unwrap, type CurrentUser } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 import { rememberDisplay } from "@/lib/display-cookies";
 
-type Values = { email: string; password: string; display_name: string };
+type Values = { email: string; password: string; display_name: string; code?: string };
+
+function isCodeRequest(error: unknown): boolean {
+  return error instanceof ApiError && error.key === "second_factor_required";
+}
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
+  // The password was right and the account also asks for a code.
+  const [needsCode, setNeedsCode] = useState(false);
 
   const submit = useMutation({
     mutationFn: async (values: Values): Promise<CurrentUser> => {
@@ -28,6 +35,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         body: { locale, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone },
       });
       return data ? { ...user, preferences: data } : user;
+    },
+    onError: (error) => {
+      if (isCodeRequest(error)) setNeedsCode(true);
     },
     onSuccess: ({ preferences }) => {
       rememberDisplay(preferences);
@@ -44,6 +54,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       email: read("email").trim(),
       password: read("password"),
       display_name: read("name"),
+      code: read("code").trim() || undefined,
     });
   };
 
@@ -54,7 +65,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   return (
     <form onSubmit={onSubmit} className="grid gap-5">
-      <ErrorNotice error={submit.error} />
+      <ErrorNotice error={isCodeRequest(submit.error) ? null : submit.error} />
       {mode === "register" && (
         <TextField
           label={t("auth.name")}
@@ -86,6 +97,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         hint={mode === "register" ? t("auth.passwordHint") : undefined}
         error={problem("password", t("fields.password"))}
       />
+      {needsCode && (
+        <CodeField label={t("twoFactor.code")} hint={t("twoFactor.codeHint")} autoFocus />
+      )}
       <Button type="submit" busy={busy}>
         {t(mode === "login" ? "auth.signIn" : "auth.createAccount")}
       </Button>

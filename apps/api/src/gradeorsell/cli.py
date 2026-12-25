@@ -10,7 +10,7 @@ from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import session_scope
 from gradeorsell.core.errors import AppError
 from gradeorsell.main import create_app
-from gradeorsell.modules.identity import service
+from gradeorsell.modules.identity import service, two_factor
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.history import fill
@@ -37,6 +37,10 @@ def main() -> None:
     create.add_argument("--admin", action="store_true")
     reset = commands.add_parser("reset-password", help="set a new password and end all sessions")
     reset.add_argument("email")
+    unlock = commands.add_parser(
+        "turn-off-two-factor", help="for a user who lost the phone and the recovery codes"
+    )
+    unlock.add_argument("email")
     prices = commands.add_parser("sync-prices", help="fetch prices from the enabled sources now")
     prices.add_argument("--part", action="append", help="only this part of the source")
     history = commands.add_parser("fill-price-history", help="fetch past prices now")
@@ -62,8 +66,13 @@ def main() -> None:
         with session_scope() as session:
             print(f"Deleted {pricing.purge(session, args.provider)} products.")
         return
-    password = _read_password()
     try:
+        if args.command == "turn-off-two-factor":
+            with session_scope() as session:
+                two_factor.remove(session, service.user_with_email(session, args.email))
+            print("Done.")
+            return
+        password = _read_password()
         with session_scope() as session:
             if args.command == "create-user":
                 service.create_user(

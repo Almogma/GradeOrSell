@@ -34,10 +34,17 @@ def test_production_refuses_unsafe_settings() -> None:
             database_url=SecretStr("postgresql+psycopg://gradeorsell_app:app@db/gos"),
             public_origin="https://example.com",
         )
+    with pytest.raises(ValidationError, match="GOS_SECRETS_KEY"):
+        Settings(
+            environment=Environment.production,
+            database_url=safe_url,
+            public_origin="https://example.com",
+        )
     settings = Settings(
         environment=Environment.production,
         database_url=safe_url,
         public_origin="https://example.com",
+        secrets_key=SecretStr("s" * 32),
     )
     assert settings.session_cookie_name.startswith("__Host-")
 
@@ -101,7 +108,7 @@ def test_system_status_is_for_admins(register: Register, owner_engine: Engine) -
     system.beat(get_redis())
     status = browser.get("/api/v1/admin/system").json()
     assert status["worker_last_seen"] is not None
-    assert status["schema_revision"] == "0014"
+    assert status["schema_revision"] == "0015"
 
 
 @pytest.mark.parametrize(

@@ -124,10 +124,11 @@ Done:
 - Speed measured with 25,000 cards and with 30 people at once, and the slowest pages improved.
 - Production start, backup, restore and rollback to the previous release practised.
 - The System page warns when a backup is missing.
+- Optional two-step sign-in with an authenticator app.
 
 Still open:
 
-- Two-factor sign-in, download of all own data, and deleting an account.
+- Download of all own data, and deleting an account.
 - Encrypted copies of backups away from the server.
 - An external security review, a staging server, and plans and limits for commercial use.
 

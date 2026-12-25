@@ -61,7 +61,35 @@
     "currentPassword": "Current password",
     "newPassword": "New password",
     "changePassword": "Change password",
-    "passwordChanged": "Password changed. Other devices are signed out."
+    "passwordChanged": "Password changed. Other devices are signed out.",
+    "twoFactor": "Two-step sign-in"
+  },
+  "twoFactor": {
+    "setup": "Set up two-step sign-in",
+    "on": "Two-step sign-in is on",
+    "off": "Two-step sign-in is off",
+    "why": "With it on, signing in also needs a code from an authenticator app on your phone, so a stolen password is not enough.",
+    "codesLeft": "{count, plural, =0 {You have no recovery codes left. Make new ones now.} one {You have # recovery code left. Make new ones soon.} other {You have # recovery codes left for when your phone is not with you.}}",
+    "setUp": "Set it up",
+    "newCodes": "New recovery codes",
+    "newCodesBody": "The recovery codes you have now will stop working.",
+    "turnOff": "Turn off",
+    "turnOffBody": "Signing in will then need only your password.",
+    "password": "Your password",
+    "continue": "Continue",
+    "scan": "Scan this with an authenticator app, such as Google Authenticator, 1Password or Apple Passwords.",
+    "qrCode": "QR code for your authenticator app",
+    "openApp": "On this phone? Open the app directly",
+    "secret": "Or type this key into the app",
+    "firstCode": "The 6-digit code that the app shows",
+    "code": "Code from your authenticator app",
+    "codeHint": "Without your phone, use one of your recovery codes.",
+    "turnOn": "Turn on",
+    "recoveryCodes": "Recovery codes",
+    "recoveryBody": "Two-step sign-in is ready. Keep these codes somewhere safe and away from your phone. Each one works once in place of the app, and they are not shown again.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "saved": "I saved them"
   },
   "system": {
     "title": "System",
@@ -154,7 +182,12 @@
     "no_sold_price": "This file has no column with the price that cards were sold for. Name it “Sold price”. Asking prices and estimates are not accepted.",
     "assistant_off": "The assistant is not turned on.",
     "still_answering": "Wait for the answer to your last question.",
-    "too_many_questions": "You reached the number of questions for one day. Try again tomorrow."
+    "too_many_questions": "You reached the number of questions for one day. Try again tomorrow.",
+    "second_factor_required": "This account also needs a code from the authenticator app.",
+    "second_factor_rejected": "The code is wrong, too old or already used. Wait for the next one.",
+    "wrong_code": "The code is wrong, too old or already used. Wait for the next one.",
+    "two_factor_on": "Two-step sign-in is already on. Reload the page.",
+    "two_factor_off": "Two-step sign-in is not on. Reload the page."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",

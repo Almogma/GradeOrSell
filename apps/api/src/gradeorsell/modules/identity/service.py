@@ -235,24 +235,38 @@ def log_out(session: Session, token: str | None) -> None:
         session.execute(delete(UserSession).where(UserSession.token_hash == hash_token(token)))
 
 
-def change_password(session: Session, actor: Actor, *, current: str, new: str) -> None:
-    """Change the password and end every other session."""
-    if not verify_password(current, actor.user.password_hash):
+def require_password(actor: Actor, password: str) -> None:
+    """An open session alone must not be enough to change how a user signs in."""
+    if not verify_password(password, actor.user.password_hash):
         raise WrongPasswordError
-    actor.user.password_hash = hash_password(new)
+
+
+def end_other_sessions(session: Session, actor: Actor) -> None:
     session.execute(
         delete(UserSession).where(
             UserSession.user_id == actor.user.id, UserSession.token_hash != actor.token_hash
         )
     )
+
+
+def change_password(session: Session, actor: Actor, *, current: str, new: str) -> None:
+    """Change the password and end every other session."""
+    require_password(actor, current)
+    actor.user.password_hash = hash_password(new)
+    end_other_sessions(session, actor)
     audit.record(session, "user.password_changed", actor_user_id=actor.user.id)
+
+
+def user_with_email(session: Session, email: str) -> User:
+    user = _find_by_email(session, email)
+    if user is None:
+        raise NotFoundError("No account has this email.")
+    return user
 
 
 def reset_password(session: Session, *, email: str, new: str) -> None:
     """For administrators at the command line. Ends all of the user's sessions."""
-    user = _find_by_email(session, email)
-    if user is None:
-        raise NotFoundError("No account has this email.")
+    user = user_with_email(session, email)
     user.password_hash = hash_password(new)
     session.execute(delete(UserSession).where(UserSession.user_id == user.id))
     audit.record(session, "user.password_reset", subject_type="user", subject_id=user.id)

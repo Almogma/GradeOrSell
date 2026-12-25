@@ -1,4 +1,4 @@
-# 0010: Measure card photos in the browser, without a model
+# 0011: Measure card photos in the browser, without a model
 
 Status: accepted, 2026-12-25
 

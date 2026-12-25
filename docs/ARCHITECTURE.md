@@ -77,7 +77,7 @@ Rules:
 | `recommendations` | Explainable, versioned recommendations | 4 |
 | `portfolio` | Aggregated value and performance | 2, 3 |
 | `notifications` | Alert rules and delivery channels | 5 |
-| `inspection` | Saved card photos and condition assessments. Measuring runs in the browser, in `features/scan` ([ADR 0010](adr/0010-measure-card-photos-in-the-browser.md)) | 6, started early |
+| `inspection` | Saved card photos and condition assessments. Measuring runs in the browser, in `features/scan` ([ADR 0011](adr/0011-measure-card-photos-in-the-browser.md)) | 6, started early |
 | `assistant` | Conversational analysis over real records | 6 |
 
 ## Marketplace provider interface

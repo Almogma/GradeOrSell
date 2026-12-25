@@ -43,6 +43,10 @@ def latest(session: Session) -> Rates:
     )
 
 
+def count(session: Session) -> int:
+    return session.scalars(select(func.count()).select_from(ExchangeRate)).one()
+
+
 def on_days(session: Session, days: Collection[date]) -> dict[date, Rates]:
     """The rates that were valid on each of these days. Leaves out days without any."""
     if not days:

@@ -3417,6 +3417,37 @@
         }
       }
     },
+    "/api/v1/admin/integrations": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Get Integrations",
+        "operationId": "get_integrations_api_v1_admin_integrations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Integrations"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health/live": {
       "get": {
         "tags": [
@@ -4699,6 +4730,40 @@
         "title": "CopyInfo",
         "description": "This physical copy. Null amounts are unknown, not zero."
       },
+      "CoverageOut": {
+        "properties": {
+          "game": {
+            "type": "string",
+            "title": "Game"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          },
+          "priced": {
+            "type": "integer",
+            "title": "Priced"
+          },
+          "review": {
+            "type": "integer",
+            "title": "Review"
+          }
+        },
+        "type": "object",
+        "required": [
+          "game",
+          "language",
+          "copies",
+          "priced",
+          "review"
+        ],
+        "title": "CoverageOut",
+        "description": "Ungraded copies of one game and language, by what the price source knows of them."
+      },
       "CurrentUser": {
         "properties": {
           "id": {
@@ -5838,6 +5903,30 @@
         "title": "ImportReview",
         "description": "What would happen, worked out from the current plan and collection."
       },
+      "Integrations": {
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "coverage": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageOut"
+            },
+            "type": "array",
+            "title": "Coverage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sources",
+          "coverage"
+        ],
+        "title": "Integrations"
+      },
       "ItemOut": {
         "properties": {
           "id": {
@@ -6732,6 +6821,24 @@
         ],
         "title": "PastAdviceOut",
         "description": "An advice that was different from the one before it."
+      },
+      "PastDays": {
+        "properties": {
+          "filled": {
+            "type": "integer",
+            "title": "Filled"
+          },
+          "wanted": {
+            "type": "integer",
+            "title": "Wanted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filled",
+          "wanted"
+        ],
+        "title": "PastDays"
       },
       "PhotoFinding": {
         "properties": {
@@ -8303,6 +8410,78 @@
         ],
         "title": "Slice"
       },
+      "SourceOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "waiting",
+              "working",
+              "late",
+              "failing"
+            ],
+            "title": "State"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "past_days": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PastDays"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "kind",
+          "state",
+          "delivered_at",
+          "records",
+          "errors",
+          "past_days"
+        ],
+        "title": "SourceOut"
+      },
       "SubmissionInput": {
         "properties": {
           "name": {
@@ -8640,6 +8819,13 @@
             ],
             "title": "Worker Last Seen"
           },
+          "failed_jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobRunOut"
+            },
+            "type": "array",
+            "title": "Failed Jobs"
+          },
           "recent_jobs": {
             "items": {
               "$ref": "#/components/schemas/JobRunOut"
@@ -8655,6 +8841,7 @@
           "schema_revision",
           "redis_ready",
           "worker_last_seen",
+          "failed_jobs",
           "recent_jobs"
         ],
         "title": "SystemStatus"

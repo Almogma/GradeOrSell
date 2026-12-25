@@ -18,7 +18,7 @@ from gradeorsell.modules.identity.service import Actor, owner_of
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.notifications.models import Alert, AlertPreferences
-from gradeorsell.modules.notifications.rules import PERIOD, SILENT_AFTER, is_news, price_move
+from gradeorsell.modules.notifications.rules import PERIOD, is_news, price_move
 from gradeorsell.modules.notifications.values import (
     AdviceChange,
     AlertSettings,
@@ -170,7 +170,7 @@ def _source_alerts(
     if provider is None or not wanted.sources:
         return []
     last_seen = pricing.last_seen(session, provider)
-    if last_seen is None or now - last_seen <= SILENT_AFTER:
+    if last_seen is None or now - last_seen <= pricing.SILENT_AFTER:
         return []
     details = SilentSource(provider=provider, last_seen=last_seen)
     was_told = session.scalar(

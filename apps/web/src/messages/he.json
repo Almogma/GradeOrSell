@@ -422,7 +422,14 @@
     "chartLabel": "מחיר מאז {from}: בין {low} ל־{high}, כעת {now}",
     "lastDays": "{days} ימים",
     "valueLabel": "השווי מאז {from}: בין {low} ל־{high}, כעת {now}",
-    "explanationAnyCondition": "הערכה לקלף לא מדורג או למוצר סגור, לא מכירה. המקור לא מציין לאיזה מצב היא מתאימה. {source}, נבדק ב־{date}."
+    "explanationAnyCondition": "הערכה לקלף לא מדורג או למוצר סגור, לא מכירה. המקור לא מציין לאיזה מצב היא מתאימה. {source}, נבדק ב־{date}.",
+    "period": "תקופה",
+    "lowest": "הנמוך ביותר",
+    "highest": "הגבוה ביותר",
+    "steady": "יציב: בדרך כלל זז {weekly} בשבוע.",
+    "moves": "זז: בדרך כלל {weekly} בשבוע.",
+    "unstable": "לא יציב: בדרך כלל זז {weekly} בשבוע.",
+    "volatilityUnknown": "אין מספיק שבועות של מחירים כדי לומר כמה הוא זז."
   },
   "portfolio": {
     "estimate": "שווי משוער",
@@ -543,7 +550,13 @@
     "sameArtwork": "לוודא שהאיור הוא:",
     "average": "ממוצע <amount></amount>",
     "another": "הוספת מכירה",
-    "saleNumber": "מכירה {number}"
+    "saleNumber": "מכירה {number}",
+    "chartOf": "גרף של",
+    "chartLabel": "{count} מכירות של {name}, בין {low} ל־{high}",
+    "reading": "{date}: {amount}",
+    "unusual": "רחוקה מהאחרות, כדאי לבדוק",
+    "medianLine": "הקו המקווקו: החציון של השנה האחרונה, {amount}",
+    "lastQuarter": "{count, plural, =0 {לא נרשמו מכירות ב־90 הימים האחרונים} one {מכירה אחת ב־90 הימים האחרונים} two {שתי מכירות ב־90 הימים האחרונים} other {# מכירות ב־90 הימים האחרונים}}"
   },
   "advice": {
     "title": "לדרג, להחזיק או למכור",
@@ -996,5 +1009,17 @@
     "confirmed": "בוצע. ההתראות יגיעו גם באימייל.",
     "toApp": "פתיחת GradeOrSell",
     "incomplete": "הקישור הזה לא שלם. יש לפתוח אותו שוב מתוך האימייל."
+  },
+  "confidence": {
+    "high": "אמינות גבוהה",
+    "medium": "אמינות בינונית",
+    "low": "אמינות נמוכה",
+    "stale": "לא עודכן שבועיים",
+    "any_condition": "המקור לא מציין לאיזה מצב",
+    "short_history": "פחות מ־90 ימים של מחירים",
+    "unstable": "המחיר זז הרבה",
+    "few_sales": "פחות מ־5 מכירות",
+    "old_sales": "אין מכירה ב־90 הימים האחרונים",
+    "wide_range": "מחירים רחוקים זה מזה"
   }
 }

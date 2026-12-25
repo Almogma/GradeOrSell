@@ -45,6 +45,7 @@ export type PastSaleImport = components["schemas"]["PastSaleImport"];
 export type SalesPreview = components["schemas"]["SalesPreview"];
 export type Sales = components["schemas"]["SalesOut"];
 export type SaleSummary = components["schemas"]["SaleSummary"];
+export type Confidence = components["schemas"]["ConfidenceOut"];
 export type Scenario = components["schemas"]["Scenario"];
 export type Integrations = components["schemas"]["Integrations"];
 export type Source = components["schemas"]["SourceOut"];

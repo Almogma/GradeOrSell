@@ -13,6 +13,8 @@ from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.values import Condition, Grade, GradingCompany
 from gradeorsell.modules.pricing import sales
+from gradeorsell.modules.pricing.analysis import Doubt, Level
+from gradeorsell.modules.pricing.models import Sale
 
 router = APIRouter(prefix="/cards/{card_id}/sales", tags=["sales"])
 
@@ -61,6 +63,15 @@ class SeveralSales(BaseModel):
     sales: Annotated[list[NewSale], Field(min_length=1, max_length=20)]
 
 
+class ConfidenceOut(BaseModel):
+    """How far a value can be trusted. See docs/MARKET_ANALYSIS.md."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    level: Level
+    doubts: list[Doubt]
+
+
 class SaleOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -74,6 +85,13 @@ class SaleOut(BaseModel):
     grade: Grade | None
     marketplace: str
     url: str
+    is_unusual: bool
+    """Far away from the others of the same grade. It still counts."""
+
+    @classmethod
+    def of(cls, sale: Sale, unusual: set[UUID]) -> "SaleOut":
+        shown = {name: getattr(sale, name) for name in cls.model_fields if name != "is_unusual"}
+        return cls(is_unusual=sale.id in unusual, **shown)
 
 
 class SaleSummary(BaseModel):
@@ -89,6 +107,9 @@ class SaleSummary(BaseModel):
     low: Amount
     high: Amount
     newest: date
+    last_quarter: int
+    """Recorded sales of the last 90 days. The market can have had more."""
+    confidence: ConfidenceOut | None
 
     @classmethod
     def of(cls, summary: sales.Summary) -> "SaleSummary":
@@ -104,8 +125,10 @@ class SalesOut(BaseModel):
 
 def _sales(db: Session, actor: Actor, variant_id: UUID) -> SalesOut:
     today = utcnow().date()
+    found = sales.of_printing(db, actor, variant_id)
+    unusual = sales.unusual(found)
     return SalesOut(
-        items=[SaleOut.model_validate(sale) for sale in sales.of_printing(db, actor, variant_id)],
+        items=[SaleOut.of(sale, unusual) for sale in found],
         summaries=[SaleSummary.of(item) for item in sales.summaries(db, actor, variant_id, today)],
     )
 

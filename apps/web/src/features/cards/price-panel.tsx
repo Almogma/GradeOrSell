@@ -8,6 +8,7 @@ import { ConvertedNote } from "@/components/converted-note";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { api, unwrap, type CardPrice, type PriceProduct } from "@/lib/api/client";
+import { ConfidenceNote } from "./confidence";
 import { useMoney } from "./describe";
 import { PriceChart } from "./price-chart";
 import { cardPrice, cardsKey } from "./queries";
@@ -36,7 +37,7 @@ export function PricePanel({ cardId, isGraded }: { cardId: string; isGraded: boo
 }
 
 function CurrentPrice({ price }: { price: CardPrice }) {
-  const { product, converted, status, source } = price;
+  const { product, converted, status, source, analysis } = price;
   const t = useTranslations("prices");
   const format = useFormatter();
   const money = useMoney();
@@ -64,6 +65,11 @@ function CurrentPrice({ price }: { price: CardPrice }) {
           date: format.dateTime(new Date(product.seen_at), { dateStyle: "medium" }),
         })}
       </p>
+      {analysis && (
+        <p className="mt-1 text-sm text-muted">
+          <ConfidenceNote confidence={analysis.confidence} />
+        </p>
+      )}
       <p className="mt-3 text-sm">
         <a
           href={product.url}
@@ -85,7 +91,7 @@ function describe(product: PriceProduct): string {
     .join(" · ");
 }
 
-function History({ price: { history, changes, product } }: { price: CardPrice }) {
+function History({ price: { history, changes, product, analysis } }: { price: CardPrice }) {
   const t = useTranslations("prices");
   const format = useFormatter();
   const money = useMoney();
@@ -112,6 +118,7 @@ function History({ price: { history, changes, product } }: { price: CardPrice })
           ))}
         </dl>
       )}
+      {analysis && <Movement analysis={analysis} currency={product.currency} />}
       <details className="mt-3 text-sm">
         <summary className="min-h-11 cursor-pointer content-center font-semibold">
           {t("history")}
@@ -127,6 +134,65 @@ function History({ price: { history, changes, product } }: { price: CardPrice })
           ))}
         </ul>
       </details>
+    </>
+  );
+}
+
+/** The lowest and highest prices, and how much the price moves in a usual week. */
+function Movement({
+  analysis: { volatility, ranges },
+  currency,
+}: {
+  analysis: NonNullable<CardPrice["analysis"]>;
+  currency: string | null;
+}) {
+  const t = useTranslations("prices");
+  const format = useFormatter();
+  const money = useMoney();
+  const price = (amount: string, at: string) => (
+    <>
+      <bdi className="font-semibold">{money(amount, currency)}</bdi>{" "}
+      <span className="block text-muted">
+        {format.dateTime(new Date(at), { dateStyle: "medium" })}
+      </span>
+    </>
+  );
+  return (
+    <>
+      {ranges.length > 0 && (
+        <table className="mt-4 w-full max-w-lg text-sm">
+          <thead className="text-muted">
+            <tr>
+              {(["period", "lowest", "highest"] as const).map((column) => (
+                <th key={column} scope="col" className="pb-1 text-start font-semibold">
+                  {t(column)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ranges.map((range) => (
+              <tr key={range.days} className="border-t border-line align-top">
+                <th scope="row" className="py-2 pe-3 text-start font-semibold">
+                  {t("lastDays", { days: range.days })}
+                </th>
+                <td className="py-2 pe-3">{price(range.low, range.low_at)}</td>
+                <td className="py-2">{price(range.high, range.high_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p className="mt-3 text-sm">
+        {volatility
+          ? t(volatility.stability, {
+              weekly: format.number(Number(volatility.weekly), {
+                style: "percent",
+                maximumFractionDigits: 1,
+              }),
+            })
+          : t("volatilityUnknown")}
+      </p>
     </>
   );
 }

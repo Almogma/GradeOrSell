@@ -16,10 +16,13 @@ import {
   type Sales,
   type SaleSummary,
 } from "@/lib/api/client";
+import { ConfidenceNote } from "./confidence";
 import { useMoney } from "./describe";
 import { soldSearchUrl, type SoldGrade } from "./ebay";
 import { conditions, currencies, grades, gradingCompanies } from "./options";
 import { cardSales, cardsKey } from "./queries";
+import { SaleChart } from "./sale-chart";
+import { bucketKey } from "./sale-points";
 
 type Bucket = Pick<SaleSummary, "grading_company" | "grade" | "condition">;
 
@@ -132,62 +135,72 @@ function Summaries({ sales, isSealed }: { sales: Sales; isSealed: boolean }) {
   const money = useMoney();
   const name = useBucketName(isSealed);
   return (
-    <table className="mt-4 w-full text-sm">
-      <thead className="text-muted">
-        <tr>
-          <th scope="col" className="pb-1 text-start font-semibold">
-            {t("what")}
-          </th>
-          <th scope="col" className="pb-1 text-start font-semibold">
-            {t("value")}
-          </th>
-          <th scope="col" className="pb-1 text-end font-semibold">
-            {t("rangeAndNewest")}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {sales.summaries.map((item) => (
-          <tr
-            key={[item.grading_company, item.grade, item.condition, item.currency].join()}
-            className="border-t border-line align-top"
-          >
-            <th scope="row" className="py-2 pe-3 text-start font-semibold">
-              <bdi>{name(item)}</bdi>
+    <>
+      <SaleChart sales={sales} name={name} />
+      <table className="mt-4 w-full text-sm">
+        <thead className="text-muted">
+          <tr>
+            <th scope="col" className="pb-1 text-start font-semibold">
+              {t("what")}
             </th>
-            <td className="py-2 pe-3">
-              {item.value ? (
-                <>
-                  <bdi className="font-semibold">{money(item.value, item.currency)}</bdi>{" "}
-                  <span className="block text-muted">{t("medianOf", { count: item.recent })}</span>
-                  {item.average && (
-                    <span className="block text-muted">
-                      {t.rich("average", {
-                        amount: () => <bdi>{money(item.average, item.currency)}</bdi>,
-                      })}
-                    </span>
-                  )}
-                </>
-              ) : (
-                <span className="text-muted">{t("tooFew", { count: item.recent })}</span>
-              )}
-            </td>
-            <td className="py-2 text-end">
-              <bdi>{money(item.low, item.currency)}</bdi>
-              {item.low !== item.high && (
-                <>
-                  {" – "}
-                  <bdi>{money(item.high, item.currency)}</bdi>
-                </>
-              )}
-              <span className="block text-muted">
-                {format.dateTime(new Date(item.newest), { dateStyle: "medium", timeZone: "UTC" })}
-              </span>
-            </td>
+            <th scope="col" className="pb-1 text-start font-semibold">
+              {t("value")}
+            </th>
+            <th scope="col" className="pb-1 text-end font-semibold">
+              {t("rangeAndNewest")}
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {sales.summaries.map((item) => (
+            <tr key={bucketKey(item)} className="border-t border-line align-top">
+              <th scope="row" className="py-2 pe-3 text-start font-semibold">
+                <bdi>{name(item)}</bdi>
+              </th>
+              <td className="py-2 pe-3">
+                {item.value ? (
+                  <>
+                    <bdi className="font-semibold">{money(item.value, item.currency)}</bdi>{" "}
+                    <span className="block text-muted">
+                      {t("medianOf", { count: item.recent })}
+                    </span>
+                    {item.average && (
+                      <span className="block text-muted">
+                        {t.rich("average", {
+                          amount: () => <bdi>{money(item.average, item.currency)}</bdi>,
+                        })}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-muted">{t("tooFew", { count: item.recent })}</span>
+                )}
+                {item.confidence && (
+                  <span className="block text-muted">
+                    <ConfidenceNote confidence={item.confidence} />
+                  </span>
+                )}
+              </td>
+              <td className="py-2 text-end">
+                <bdi>{money(item.low, item.currency)}</bdi>
+                {item.low !== item.high && (
+                  <>
+                    {" – "}
+                    <bdi>{money(item.high, item.currency)}</bdi>
+                  </>
+                )}
+                <span className="block text-muted">
+                  {format.dateTime(new Date(item.newest), { dateStyle: "medium", timeZone: "UTC" })}
+                </span>
+                <span className="block text-muted">
+                  {t("lastQuarter", { count: item.last_quarter })}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 
@@ -233,6 +246,9 @@ function SaleList({
                 <bdi className="font-semibold">{amount}</bdi> · <bdi>{name(sale)}</bdi>
                 <span className="block break-words text-muted">
                   {date} · {t(sale.kind)}
+                  {sale.is_unusual && (
+                    <span className="font-semibold text-ink"> · {t("unusual")}</span>
+                  )}
                   {(sale.url || sale.marketplace) && " · "}
                   {sale.url ? (
                     <a

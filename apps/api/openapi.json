@@ -5512,6 +5512,16 @@
             "type": "array",
             "title": "Changes"
           },
+          "analysis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketAnalysis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "candidates": {
             "items": {
               "$ref": "#/components/schemas/Product"
@@ -5529,6 +5539,7 @@
           "converted",
           "history",
           "changes",
+          "analysis",
           "candidates"
         ],
         "title": "CardPrice"
@@ -5627,6 +5638,42 @@
           "expected_copies"
         ],
         "title": "CommitInput"
+      },
+      "ConfidenceOut": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Level"
+          },
+          "doubts": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "stale",
+                "any_condition",
+                "short_history",
+                "unstable",
+                "few_sales",
+                "old_sales",
+                "wide_range"
+              ]
+            },
+            "type": "array",
+            "title": "Doubts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "doubts"
+        ],
+        "title": "ConfidenceOut",
+        "description": "How far a value can be trusted. See docs/MARKET_ANALYSIS.md."
       },
       "ConfirmEmail": {
         "properties": {
@@ -7467,6 +7514,38 @@
         ],
         "title": "LookupOut"
       },
+      "MarketAnalysis": {
+        "properties": {
+          "confidence": {
+            "$ref": "#/components/schemas/ConfidenceOut"
+          },
+          "volatility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VolatilityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/PriceRange"
+            },
+            "type": "array",
+            "title": "Ranges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "confidence",
+          "volatility",
+          "ranges"
+        ],
+        "title": "MarketAnalysis",
+        "description": "What the history of the estimate says. See docs/MARKET_ANALYSIS.md."
+      },
       "Messages": {
         "properties": {
           "email_ready": {
@@ -8795,6 +8874,47 @@
         ],
         "title": "PricePoint"
       },
+      "PriceRange": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "low": {
+            "type": "string",
+            "title": "Low",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "low_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Low At"
+          },
+          "high": {
+            "type": "string",
+            "title": "High",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "high_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "High At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "low",
+          "low_at",
+          "high",
+          "high_at"
+        ],
+        "title": "PriceRange"
+      },
       "ProblemRow": {
         "properties": {
           "line": {
@@ -9450,6 +9570,10 @@
           "url": {
             "type": "string",
             "title": "Url"
+          },
+          "is_unusual": {
+            "type": "boolean",
+            "title": "Is Unusual"
           }
         },
         "type": "object",
@@ -9463,7 +9587,8 @@
           "grading_company",
           "grade",
           "marketplace",
-          "url"
+          "url",
+          "is_unusual"
         ],
         "title": "SaleOut"
       },
@@ -9728,6 +9853,20 @@
             "type": "string",
             "format": "date",
             "title": "Newest"
+          },
+          "last_quarter": {
+            "type": "integer",
+            "title": "Last Quarter"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfidenceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -9741,7 +9880,9 @@
           "recent",
           "low",
           "high",
-          "newest"
+          "newest",
+          "last_quarter",
+          "confidence"
         ],
         "title": "SaleSummary"
       },
@@ -11032,6 +11173,32 @@
           "amount"
         ],
         "title": "ValuePoint"
+      },
+      "VolatilityOut": {
+        "properties": {
+          "weekly": {
+            "type": "string",
+            "title": "Weekly",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "stability": {
+            "type": "string",
+            "enum": [
+              "steady",
+              "moves",
+              "unstable"
+            ],
+            "title": "Stability"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekly",
+          "stability"
+        ],
+        "title": "VolatilityOut"
       }
     }
   }

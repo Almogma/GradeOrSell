@@ -1899,6 +1899,7 @@ export interface components {
             history: components["schemas"]["PricePoint"][];
             /** Changes */
             changes: components["schemas"]["PriceChange"][];
+            analysis: components["schemas"]["MarketAnalysis"] | null;
             /** Candidates */
             candidates: components["schemas"]["Product"][];
         };
@@ -1950,6 +1951,19 @@ export interface components {
         CommitInput: {
             /** Expected Copies */
             expected_copies: number;
+        };
+        /**
+         * ConfidenceOut
+         * @description How far a value can be trusted. See docs/MARKET_ANALYSIS.md.
+         */
+        ConfidenceOut: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "high" | "medium" | "low";
+            /** Doubts */
+            doubts: ("stale" | "any_condition" | "short_history" | "unstable" | "few_sales" | "old_sales" | "wide_range")[];
         };
         /** ConfirmEmail */
         ConfirmEmail: {
@@ -2614,6 +2628,16 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * MarketAnalysis
+         * @description What the history of the estimate says. See docs/MARKET_ANALYSIS.md.
+         */
+        MarketAnalysis: {
+            confidence: components["schemas"]["ConfidenceOut"];
+            volatility: components["schemas"]["VolatilityOut"] | null;
+            /** Ranges */
+            ranges: components["schemas"]["PriceRange"][];
+        };
         /** Messages */
         Messages: {
             /** Email Ready */
@@ -3111,6 +3135,31 @@ export interface components {
             /** Amount */
             amount: string | null;
         };
+        /** PriceRange */
+        PriceRange: {
+            /** Days */
+            days: number;
+            /**
+             * Low
+             * @example 129.90
+             */
+            low: string;
+            /**
+             * Low At
+             * Format: date-time
+             */
+            low_at: string;
+            /**
+             * High
+             * @example 129.90
+             */
+            high: string;
+            /**
+             * High At
+             * Format: date-time
+             */
+            high_at: string;
+        };
         /** ProblemRow */
         ProblemRow: {
             /** Line */
@@ -3334,6 +3383,8 @@ export interface components {
             marketplace: string;
             /** Url */
             url: string;
+            /** Is Unusual */
+            is_unusual: boolean;
         };
         /** SaleProblem */
         SaleProblem: {
@@ -3414,6 +3465,9 @@ export interface components {
              * Format: date
              */
             newest: string;
+            /** Last Quarter */
+            last_quarter: number;
+            confidence: components["schemas"]["ConfidenceOut"] | null;
         };
         /**
          * SalesOut
@@ -3885,6 +3939,19 @@ export interface components {
              * @example -12.5
              */
             amount: string;
+        };
+        /** VolatilityOut */
+        VolatilityOut: {
+            /**
+             * Weekly
+             * @example 0.7726
+             */
+            weekly: string;
+            /**
+             * Stability
+             * @enum {string}
+             */
+            stability: "steady" | "moves" | "unstable";
         };
     };
     responses: never;

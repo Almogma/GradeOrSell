@@ -190,6 +190,7 @@ def test_a_product_in_another_language_cannot_be_chosen(ada: TestClient, publish
         "converted": None,
         "history": [],
         "changes": [],
+        "analysis": None,
         "candidates": [],
     }
     product = price_of(ada, english)["product"]["id"]
@@ -325,6 +326,11 @@ def test_past_prices_are_filled_in_once(ada: TestClient, publish: Sync) -> None:
     assert source.asked == [400, 100, 60, 40, 20]
 
     price = price_of(ada, card)
+    assert price["analysis"]["confidence"] == {"level": "high", "doubts": []}
+    assert [(item["days"], item["low"], item["high"]) for item in price["analysis"]["ranges"]] == [
+        (90, "2", "2.5"),
+        (365, "1", "2.5"),
+    ]
     # The price did not change after 100 days, so 60 days ago has no row of its own.
     assert [point["amount"] for point in price["history"]] == ["1", "2", "2.5", "2.5"]
     assert [(item["days"], item["fraction"]) for item in price["changes"]] == [

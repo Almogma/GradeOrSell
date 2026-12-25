@@ -4,7 +4,7 @@ from typing import Annotated, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, BeforeValidator
+from pydantic import BaseModel, BeforeValidator, ConfigDict
 from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import CurrentActor, Db
@@ -14,9 +14,11 @@ from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.marketplaces.registry import PROVIDERS
-from gradeorsell.modules.pricing import portfolio, service, trends
+from gradeorsell.modules.pricing import analysis, portfolio, service, trends
 from gradeorsell.modules.pricing.history import changes
 from gradeorsell.modules.pricing.models import PriceProduct
+from gradeorsell.modules.pricing.sales_api import ConfidenceOut
+from gradeorsell.modules.pricing.service import PriceDetails
 
 router = APIRouter(prefix="/cards", tags=["prices"])
 portfolio_router = APIRouter(prefix="/portfolio", tags=["prices"])
@@ -60,6 +62,34 @@ class Converted(BaseModel):
     rate_day: date
 
 
+class PriceRange(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    days: int
+    low: Amount
+    low_at: datetime
+    high: Amount
+    high_at: datetime
+
+
+class VolatilityOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    weekly: Ratio
+    """How much the price usually moves in a week. 0.1 is 10%."""
+    stability: analysis.Stability
+
+
+class MarketAnalysis(BaseModel):
+    """What the history of the estimate says. See docs/MARKET_ANALYSIS.md."""
+
+    confidence: ConfidenceOut
+    volatility: VolatilityOut | None
+    """Null with less than eight weeks of prices in the last quarter."""
+    ranges: list[PriceRange]
+    """Periods that are not known from their start are left out."""
+
+
 class CardPrice(BaseModel):
     source: str | None
     """Null when no price source is turned on."""
@@ -73,6 +103,8 @@ class CardPrice(BaseModel):
     """Each change that we know of. A null amount means that there was no price."""
     changes: list[PriceChange]
     """Periods without a known earlier price are left out."""
+    analysis: MarketAnalysis | None
+    """Null without an estimate."""
     candidates: list[Product]
 
 
@@ -92,13 +124,31 @@ def _converted(db: Session, actor: Actor, product: PriceProduct | None) -> Conve
     return Converted(amount=amount, currency=wanted, rate_day=rates.day)
 
 
+def _analysis(found: PriceDetails, is_near_mint: bool, now: datetime) -> MarketAnalysis | None:
+    if found.product is None or found.product.amount is None:
+        return None
+    history = [(item.observed_at, item.amount) for item in found.history]
+    volatility = analysis.volatility(history, now)
+    return MarketAnalysis(
+        confidence=ConfidenceOut.model_validate(
+            analysis.estimate_confidence(
+                history, seen_at=found.product.seen_at, is_near_mint=is_near_mint, now=now
+            )
+        ),
+        volatility=VolatilityOut.model_validate(volatility) if volatility else None,
+        ranges=[PriceRange.model_validate(item) for item in analysis.ranges(history, now)],
+    )
+
+
 def _price(db: Session, actor: Actor, card_id: UUID) -> CardPrice:
     card = inventory.get(db, actor, card_id)
     found = service.details(db, actor, card.variant)
     source = PROVIDERS[found.provider]() if found.provider else None
+    is_near_mint = source is not None and source.is_near_mint
+    now = utcnow()
     return CardPrice(
         source=source.name if source else None,
-        is_near_mint=source is not None and source.is_near_mint,
+        is_near_mint=is_near_mint,
         status=cast(
             Literal["automatic", "review", "confirmed", "none"],
             found.match.status if found.match else "none",
@@ -110,10 +160,9 @@ def _price(db: Session, actor: Actor, card_id: UUID) -> CardPrice:
         ],
         changes=[
             PriceChange.model_validate(item, from_attributes=True)
-            for item in changes(
-                found.history, found.product.amount if found.product else None, utcnow()
-            )
+            for item in changes(found.history, found.product.amount if found.product else None, now)
         ],
+        analysis=_analysis(found, is_near_mint, now),
         candidates=[Product.of(item) for item in found.candidates[:MAX_CANDIDATES]],
     )
 

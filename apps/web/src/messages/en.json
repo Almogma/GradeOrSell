@@ -422,7 +422,14 @@
     "chartLabel": "Price since {from}: between {low} and {high}, now {now}",
     "lastDays": "{days} days",
     "valueLabel": "Value since {from}: between {low} and {high}, now {now}",
-    "explanationAnyCondition": "An estimate for an ungraded card or a sealed product, not a sale. The source does not say for which condition. {source}, checked {date}."
+    "explanationAnyCondition": "An estimate for an ungraded card or a sealed product, not a sale. The source does not say for which condition. {source}, checked {date}.",
+    "period": "Period",
+    "lowest": "Lowest",
+    "highest": "Highest",
+    "steady": "Steady: usually moves {weekly} in a week.",
+    "moves": "Moves: usually {weekly} in a week.",
+    "unstable": "Unstable: usually moves {weekly} in a week.",
+    "volatilityUnknown": "Too few weeks of prices to say how much it moves."
   },
   "portfolio": {
     "estimate": "Estimated value",
@@ -543,7 +550,13 @@
     "sameArtwork": "Check that the artwork is:",
     "average": "Average <amount></amount>",
     "another": "Add another sale",
-    "saleNumber": "Sale {number}"
+    "saleNumber": "Sale {number}",
+    "chartOf": "Chart of",
+    "chartLabel": "{name}: {count} sales between {low} and {high}",
+    "reading": "{date}: {amount}",
+    "unusual": "Far from the others, check it",
+    "medianLine": "Dashed line: the median of the last year, {amount}",
+    "lastQuarter": "{count, plural, =0 {None recorded in 90 days} other {# recorded in 90 days}}"
   },
   "advice": {
     "title": "Grade, hold or sell",
@@ -996,5 +1009,17 @@
     "confirmed": "Done. Alerts will also arrive by email.",
     "toApp": "Open GradeOrSell",
     "incomplete": "This link is not complete. Open it again from the email."
+  },
+  "confidence": {
+    "high": "High confidence",
+    "medium": "Medium confidence",
+    "low": "Low confidence",
+    "stale": "not updated for two weeks",
+    "any_condition": "the source does not say for which condition",
+    "short_history": "less than 90 days of prices",
+    "unstable": "the price moves a lot",
+    "few_sales": "fewer than 5 sales",
+    "old_sales": "no sale in 90 days",
+    "wide_range": "prices far apart"
   }
 }

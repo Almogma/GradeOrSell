@@ -16,6 +16,7 @@ from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.models import CardVariant
 from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.identity.service import Actor
+from gradeorsell.modules.pricing import analysis
 from gradeorsell.modules.pricing.models import Sale
 
 # Fewer sales than this say too little for a value.
@@ -63,6 +64,10 @@ class Summary:
     """The range and the newest date are of all sales, also the older ones."""
     average: Decimal | None = None
     """Of the same sales as the value. Shown beside it: one unusual sale moves it a lot."""
+    last_quarter: int = 0
+    """How many were in the last 90 days."""
+    confidence: analysis.Confidence | None = None
+    """In the value. None when there is none."""
 
 
 def summarize(sales: Iterable[tuple[Bucket, date, Decimal]], today: date) -> list[Summary]:
@@ -74,6 +79,7 @@ def summarize(sales: Iterable[tuple[Bucket, date, Decimal]], today: date) -> lis
         recent = [amount for sold_on, amount in found if sold_on >= today - RECENT]
         amounts = [amount for _, amount in found]
         is_enough = len(recent) >= ENOUGH_SALES
+        newest = max(sold_on for sold_on, _ in found)
         summaries.append(
             Summary(
                 bucket=bucket,
@@ -81,8 +87,12 @@ def summarize(sales: Iterable[tuple[Bucket, date, Decimal]], today: date) -> lis
                 recent=len(recent),
                 low=min(amounts),
                 high=max(amounts),
-                newest=max(sold_on for sold_on, _ in found),
+                newest=newest,
                 average=mean(recent).quantize(_CENT) if is_enough else None,
+                last_quarter=sum(sold_on >= today - analysis.RECENT_SALES for sold_on, _ in found),
+                confidence=(
+                    analysis.sales_confidence(recent, newest, today) if is_enough else None
+                ),
             )
         )
     # Raw first, then each company from the highest grade down.
@@ -129,6 +139,14 @@ def of_printing(session: Session, actor: Actor, variant_id: UUID) -> Sequence[Sa
         .where(Sale.workspace_id == actor.workspace_id, Sale.variant_id == variant_id)
         .order_by(Sale.sold_on.desc(), Sale.created_at.desc())
     ).all()
+
+
+def unusual(found: Iterable[Sale]) -> set[UUID]:
+    """The sales that are far away from the others that they can be compared with."""
+    groups: dict[Bucket, list[tuple[UUID, Decimal]]] = {}
+    for sale in found:
+        groups.setdefault(bucket_of(sale), []).append((sale.id, sale.amount))
+    return {sale_id for group in groups.values() for sale_id in analysis.unusual(group)}
 
 
 def summaries(session: Session, actor: Actor, variant_id: UUID, today: date) -> list[Summary]:

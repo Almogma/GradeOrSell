@@ -13,7 +13,8 @@
     "cards": "Cards",
     "advice": "Advice",
     "submissions": "Grading",
-    "scan": "Scan"
+    "scan": "Scan",
+    "assistant": "Assistant"
   },
   "auth": {
     "signIn": "Sign in",
@@ -147,7 +148,10 @@
     "unusable_photo": "This photo cannot be saved. Take another one.",
     "too_many_photos": "This card already has the maximum number of photos.",
     "not_assessable": "Only ungraded single cards can be assessed.",
-    "no_sold_price": "This file has no column with the price that cards were sold for. Name it “Sold price”. Asking prices and estimates are not accepted."
+    "no_sold_price": "This file has no column with the price that cards were sold for. Name it “Sold price”. Asking prices and estimates are not accepted.",
+    "assistant_off": "The assistant is not turned on.",
+    "still_answering": "Wait for the answer to your last question.",
+    "too_many_questions": "You reached the number of questions for one day. Try again tomorrow."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",
@@ -836,5 +840,50 @@
     "bad_link": "The link must start with https://.",
     "too_long": "A value in this row is too long.",
     "link_conflict": "This link is already recorded with other details. Nothing was changed."
+  },
+  "assistant": {
+    "title": "Assistant",
+    "intro": "Ask about your own collection. Answers come from your records and the same calculations as the rest of the app.",
+    "question": "Your question",
+    "followUp": "Ask something more",
+    "ask": "Ask",
+    "privacy": "Your question and the records that answer it are sent to Anthropic, the company behind the Claude model. Notes and certification numbers are not.",
+    "off": "The assistant is not turned on",
+    "offNote": "It needs a key from Anthropic, which is paid for by use. An administrator can add it to the settings of the server. Everything else works without it.",
+    "examples": "For example",
+    "example": {
+      "strongest": "Which of my cards have the strongest case for grading?",
+      "rising": "Which cards rose in price recently?",
+      "inspect": "Which cards should I look at more closely?",
+      "budget": "How could I spend $1,000 on grading?"
+    },
+    "earlier": "Earlier conversations",
+    "back": "All conversations",
+    "forget": "Delete conversation",
+    "forgetQuestion": "Delete this conversation?",
+    "forgetBody": "The questions and answers are removed from this server. Your cards stay as they are.",
+    "waiting": "Looking through your records…",
+    "sources": "Looked up:",
+    "noSources": "Nothing was looked up for this answer.",
+    "unsupported": "These numbers are not in the records that were looked up, so check them:",
+    "failure": {
+      "unavailable": "No answer came. Try again in a few minutes.",
+      "not_set_up": "The key or the account for the assistant does not work. An administrator has to check it.",
+      "refused": "The assistant does not answer this question. Try asking in another way.",
+      "too_many_steps": "This question took too many steps. Ask about fewer things at once."
+    },
+    "lookup": {
+      "collection_overview": "totals of the collection",
+      "collection_value_over_time": "value over time",
+      "price_changes": "price changes",
+      "find_cards": "your cards",
+      "grading_advice": "grading advice",
+      "card_details": "details of a card",
+      "plan_grading_budget": "budget plan",
+      "submissions": "grading submissions",
+      "submission_details": "a grading submission",
+      "submission_if_graded": "a submission with assumed grades",
+      "alerts": "alerts"
+    }
   }
 }

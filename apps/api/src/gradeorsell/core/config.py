@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     because each source has its own terms: see docs/DEPLOYMENT.md."""
     exchange_rates: bool = True
     """Fetch the European Central Bank's daily rates. Nothing private is sent."""
+    assistant_api_key: SecretStr = SecretStr("")
+    """Turns the assistant on. Questions and the records that answer them go to Anthropic."""
+    assistant_model: str = "claude-opus-5-6"
+    assistant_questions_per_day: int = Field(default=50, ge=1)
+    """For each user. Every question costs money."""
     log_level: str = "INFO"
     log_json: bool = True
     otlp_endpoint: str | None = None
@@ -60,6 +65,10 @@ class Settings(BaseSettings):
     @property
     def enabled_price_providers(self) -> list[str]:
         return [key.strip() for key in self.price_providers.split(",") if key.strip()]
+
+    @property
+    def has_assistant(self) -> bool:
+        return bool(self.assistant_api_key.get_secret_value())
 
     @property
     def session_cookie_name(self) -> str:

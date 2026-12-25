@@ -1,6 +1,7 @@
 """Import every model, so that metadata is complete for migrations and relationships."""
 
 from gradeorsell.core.db import Base
+from gradeorsell.modules.assistant.models import AssistantQuestion
 from gradeorsell.modules.audit.models import AuditLog
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
 from gradeorsell.modules.collections.models import Collection
@@ -26,6 +27,7 @@ __all__ = [
     "Alert",
     "AlertPreferences",
     "AssessedSide",
+    "AssistantQuestion",
     "AuditLog",
     "Base",
     "CardAcquisition",

@@ -104,6 +104,14 @@ test("import a spreadsheet, fix a row, browse and undo", async ({ page }) => {
   await expect(page.getByText("6 removed. 0 stayed")).toBeVisible();
 });
 
+test("the assistant says that it is off", async ({ page }) => {
+  await register(page);
+  await page.getByRole("link", { name: "Assistant" }).click();
+  await expect(page.getByRole("heading", { name: "The assistant is not turned on" })).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+});
+
 test("record completed sales from a file and take them back", async ({ page }) => {
   await register(page);
   await page.goto("/import");

@@ -1,6 +1,6 @@
 """What was expected from grading a card, and what it brought. Pure functions."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
@@ -64,6 +64,22 @@ def return_of(
         expected_gain=expected.versus_raw if expected else None,
         actual_gain=actual,
     )
+
+
+def gain_if(
+    scenario: Scenario | None, shares: Mapping[Decimal, Decimal], *, cost_share: Decimal | None
+) -> Decimal | None:
+    """The average gain against selling raw, if these shares of such cards got these grades.
+
+    None when a grade that is asked about has no value in the assumptions.
+    """
+    total = Decimal(0)
+    for grade, share in shares.items():
+        found = return_of(scenario, "graded", grade, cost_share=cost_share, value_now=None)
+        if found.actual_gain is None:
+            return None
+        total += found.actual_gain * share
+    return total
 
 
 @dataclass(frozen=True)

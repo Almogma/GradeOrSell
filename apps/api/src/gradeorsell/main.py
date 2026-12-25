@@ -17,6 +17,7 @@ from gradeorsell.core.db import role_bypasses_row_security, session_scope
 from gradeorsell.core.errors import AppError, RateLimitedError
 from gradeorsell.core.middleware import RequestContextMiddleware, SameOriginMiddleware
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
+from gradeorsell.modules.assistant.api import router as assistant_router
 from gradeorsell.modules.catalog.api import router as catalog_router
 from gradeorsell.modules.collections.api import router as collections_router
 from gradeorsell.modules.grading.api import costs_router as grading_costs_router
@@ -154,6 +155,7 @@ def create_app() -> FastAPI:
         sale_imports_router,
         admin_router,
         integrations_router,
+        assistant_router,
     ):
         v1.include_router(router)
     app.include_router(v1)

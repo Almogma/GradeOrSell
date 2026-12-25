@@ -56,7 +56,7 @@ Known limits:
 3. **Matching** and the review queue. *Built.*
 4. **Price history.** *Built*, with past prices since March 2024.
 5. **More sources**, first for Japanese One Piece cards.
-6. **Exchange rates, and valuations with confidence.**
+6. **Exchange rates.** *Built.* Valuations with confidence follow.
 
 *Accept:* asking prices cannot enter a valuation, by test; replaying a sync
 creates no duplicates; purging a provider leaves the ledger intact; a labelled matching set shows zero cross-language or

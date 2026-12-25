@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import cast
 from uuid import UUID
 
@@ -69,7 +69,7 @@ class SensitivityResult(_FromResult):
 
 class RawEstimate(BaseModel):
     amount: Amount
-    currency: str
+    """In the scenario's currency."""
     seen_at: datetime
 
 
@@ -77,6 +77,9 @@ class GradingAssessment(BaseModel):
     is_saved: bool
     scenario: Scenario
     estimate: RawEstimate | None
+    """Null also when its currency cannot be converted."""
+    rate_day: date | None
+    """The day of the exchange rates, when values were converted with them."""
     raw_value: Amount | None
     sales: list[SaleSummary]
     """Recorded sales that stand in for values that are not filled in."""
@@ -91,9 +94,10 @@ class GradingAssessment(BaseModel):
         return cls(
             is_saved=found.is_saved,
             scenario=found.scenario,
-            estimate=RawEstimate.model_validate(estimate, from_attributes=True)
-            if estimate
+            estimate=RawEstimate(amount=found.estimated_value, seen_at=estimate.seen_at)
+            if estimate and found.estimated_value is not None
             else None,
+            rate_day=found.rate_day,
             raw_value=found.raw_value,
             sales=[SaleSummary.of(item) for item in found.sales],
             acquisition_cost=found.acquisition_cost,

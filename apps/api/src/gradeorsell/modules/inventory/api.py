@@ -11,6 +11,8 @@ from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.money import Amount, Currency
 from gradeorsell.modules.catalog.identity import STANDARD_ARTWORK, CardIdentity, Kind
+from gradeorsell.modules.currencies import service as currencies
+from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.importing.exporting import write_xlsx
 from gradeorsell.modules.inventory import service
@@ -131,6 +133,7 @@ class Estimate(BaseModel):
 
     amount: Amount
     currency: str
+    """The user's, or the source's when there is no exchange rate."""
     seen_at: datetime
 
 
@@ -146,16 +149,11 @@ class CardOut(BaseModel):
     updated_at: datetime
 
     @classmethod
-    def of(cls, copy: OwnedCard, product: PriceProduct | None = None) -> "CardOut":
+    def of(cls, copy: OwnedCard, estimate: Estimate | None = None) -> "CardOut":
         # Stored rows were checked on the way in, so they are not validated again.
         variant, paid = copy.variant, copy.acquisition
         definition = variant.definition
         card_set = definition.card_set
-        estimate = None
-        if copy.grading_company is None and product and product.amount and product.currency:
-            estimate = Estimate.model_construct(
-                amount=product.amount, currency=product.currency, seen_at=product.seen_at
-            )
         return cls.model_construct(
             id=copy.id,
             game_name=card_set.game.name,
@@ -190,7 +188,7 @@ class CardOut(BaseModel):
                 currency=cast(Currency | None, paid.currency),
                 source=paid.source,
             ),
-            estimate=estimate,
+            estimate=estimate if copy.grading_company is None else None,
             created_at=copy.created_at,
             updated_at=copy.updated_at,
         )
@@ -260,7 +258,23 @@ def export_cards(actor: CurrentActor, db: Db) -> Response:
 
 def with_estimates(db: Session, actor: Actor, cards: Sequence[OwnedCard]) -> list[CardOut]:
     matches = pricing.matches(db, actor, [card.variant_id for card in cards])
-    return [CardOut.of(card, matches.get(card.variant_id, (None, None))[1]) for card in cards]
+    rates, wanted = currencies.latest(db), actor.user.preferences.currency
+    estimates = {
+        variant_id: _estimate(product, rates, wanted)
+        for variant_id, (_, product) in matches.items()
+    }
+    return [CardOut.of(card, estimates.get(card.variant_id)) for card in cards]
+
+
+def _estimate(product: PriceProduct | None, rates: Rates, wanted: str) -> Estimate | None:
+    if product is None or not product.amount or not product.currency:
+        return None
+    converted = rates.convert(product.amount, product.currency, wanted)
+    return Estimate.model_construct(
+        amount=product.amount if converted is None else converted,
+        currency=product.currency if converted is None else wanted,
+        seen_at=product.seen_at,
+    )
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

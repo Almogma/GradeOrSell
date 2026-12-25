@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
+import { ConvertedNote } from "@/components/converted-note";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { api, unwrap, type CardPrice, type PriceProduct } from "@/lib/api/client";
@@ -34,7 +35,7 @@ export function PricePanel({ cardId, isGraded }: { cardId: string; isGraded: boo
   );
 }
 
-function CurrentPrice({ price: { product, status, source } }: { price: CardPrice }) {
+function CurrentPrice({ price: { product, converted, status, source } }: { price: CardPrice }) {
   const t = useTranslations("prices");
   const format = useFormatter();
   const money = useMoney();
@@ -44,8 +45,18 @@ function CurrentPrice({ price: { product, status, source } }: { price: CardPrice
   return (
     <>
       <p className="mt-1 text-3xl font-semibold">
-        <bdi>{money(product.amount, product.currency) ?? t("noPrice")}</bdi>
+        <bdi>
+          {money(converted?.amount, converted?.currency) ??
+            money(product.amount, product.currency) ??
+            t("noPrice")}
+        </bdi>
       </p>
+      {converted && (
+        <p className="mt-1 text-sm">
+          <bdi>{money(product.amount, product.currency)}</bdi>.{" "}
+          <ConvertedNote day={converted.rate_day} />
+        </p>
+      )}
       <p className="mt-1 text-sm text-muted">
         {t("explanation", {
           source: source ?? "",

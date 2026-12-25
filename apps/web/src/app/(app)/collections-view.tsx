@@ -97,7 +97,7 @@ function CollectionTile({
   const format = useFormatter();
   const money = useMoney();
   const part = portfolio?.by_collection.find(({ key }) => key === collection.id);
-  const currency = portfolio?.estimates[0]?.currency;
+  const amount = money(part?.amount, portfolio?.currency);
   return (
     <li className="flex flex-col rounded-xl border border-line bg-surface p-2">
       <div className="flex items-start justify-between gap-2 rounded-md bg-raised py-1 ps-4 pe-1">
@@ -124,10 +124,8 @@ function CollectionTile({
       <p className="px-4 pt-6 font-semibold">
         {portfolio ? t("cardCount", { count: part?.copies ?? 0 }) : "\u00a0"}
       </p>
-      {part && part.priced > 0 && (
-        <p className="px-4 pt-1 text-sm">
-          {t("estimate", { amount: money(part.amount, currency) ?? "", priced: part.priced })}
-        </p>
+      {part && part.priced > 0 && amount && (
+        <p className="px-4 pt-1 text-sm">{t("estimate", { amount, priced: part.priced })}</p>
       )}
       <p className="px-4 pt-1 pb-3 text-sm text-muted">
         {t("updated", {

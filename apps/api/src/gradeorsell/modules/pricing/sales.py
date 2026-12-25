@@ -1,7 +1,7 @@
 """Completed sales that a user recorded, and what they say about a value."""
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from statistics import median
@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from gradeorsell.core.errors import AppError, NotFoundError
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.models import CardVariant
+from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.pricing.models import Sale
 
@@ -89,6 +90,25 @@ def summarize(sales: Iterable[tuple[Bucket, date, Decimal]], today: date) -> lis
             item.bucket.currency,
         ),
     )
+
+
+def in_currency(found: Iterable[Summary], currency: str, rates: Rates) -> list[Summary]:
+    """Those that are enough for a value, in one currency, at today's rates.
+
+    Sales in the currency itself come first. Others only stand in where there are none.
+    """
+    known: dict[Bucket, Summary] = {}
+    for item in sorted(found, key=lambda item: item.bucket.currency != currency):
+        bucket = replace(item.bucket, currency=currency)
+
+        def converted(amount: Decimal, source: str = item.bucket.currency) -> Decimal | None:
+            return rates.convert(amount, source, currency)
+
+        low, high = converted(item.low), converted(item.high)
+        value = None if item.value is None else converted(item.value)
+        if value is not None and low is not None and high is not None and bucket not in known:
+            known[bucket] = replace(item, bucket=bucket, value=value, low=low, high=high)
+    return list(known.values())
 
 
 def bucket_of(sale: Sale) -> Bucket:

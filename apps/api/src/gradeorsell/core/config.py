@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     price_providers: str = ""
     """Price sources to use, separated by commas. The first one is shown. Off by default,
     because each source has its own terms: see docs/DEPLOYMENT.md."""
+    exchange_rates: bool = True
+    """Fetch the European Central Bank's daily rates. Nothing private is sent."""
     log_level: str = "INFO"
     log_json: bool = True
     otlp_endpoint: str | None = None

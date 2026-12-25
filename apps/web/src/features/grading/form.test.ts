@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isComplete, toForm, toScenario, withLowerGrade } from "./form";
+import { isComplete, toForm, toPlaceholder, toScenario, withLowerGrade } from "./form";
 import type { Scenario } from "@/lib/api/client";
 
 const scenario: Scenario = {
@@ -18,6 +18,12 @@ const scenario: Scenario = {
 };
 
 describe("grading form", () => {
+  it("rounds a stand-in value like money", () => {
+    expect(toPlaceholder("330.2758")).toBe("330.28");
+    expect(toPlaceholder("120")).toBe("120");
+    expect(toPlaceholder(null)).toBeUndefined();
+  });
+
   it("shows rates in percent and gives back what it got", () => {
     const form = toForm(scenario);
     expect(form.selling_rate).toBe("13.25");

@@ -4276,6 +4276,16 @@
               }
             ]
           },
+          "converted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Converted"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "history": {
             "items": {
               "$ref": "#/components/schemas/PricePoint"
@@ -4303,6 +4313,7 @@
           "source",
           "status",
           "product",
+          "converted",
           "history",
           "changes",
           "candidates"
@@ -4403,6 +4414,33 @@
           "expected_copies"
         ],
         "title": "CommitInput"
+      },
+      "Converted": {
+        "properties": {
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "rate_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Rate Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "currency",
+          "rate_day"
+        ],
+        "title": "Converted"
       },
       "CopyInfo": {
         "properties": {
@@ -5197,6 +5235,18 @@
               }
             ]
           },
+          "rate_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Day"
+          },
           "raw_value": {
             "anyOf": [
               {
@@ -5255,6 +5305,7 @@
           "is_saved",
           "scenario",
           "estimate",
+          "rate_day",
           "raw_value",
           "sales",
           "acquisition_cost",
@@ -6517,6 +6568,50 @@
             "type": "array",
             "title": "Invested"
           },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "estimate_total": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Total"
+          },
+          "invested_total": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invested Total"
+          },
+          "rate_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Day"
+          },
           "copies": {
             "type": "integer",
             "title": "Copies"
@@ -6565,6 +6660,10 @@
           "source",
           "estimates",
           "invested",
+          "currency",
+          "estimate_total",
+          "invested_total",
+          "rate_day",
           "copies",
           "raw",
           "graded",
@@ -7031,10 +7130,6 @@
               "129.90"
             ]
           },
-          "currency": {
-            "type": "string",
-            "title": "Currency"
-          },
           "seen_at": {
             "type": "string",
             "format": "date-time",
@@ -7044,7 +7139,6 @@
         "type": "object",
         "required": [
           "amount",
-          "currency",
           "seen_at"
         ],
         "title": "RawEstimate"
@@ -7927,11 +8021,18 @@
             "title": "Priced"
           },
           "amount": {
-            "type": "string",
-            "title": "Amount",
-            "examples": [
-              "129.90"
-            ]
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
           }
         },
         "type": "object",

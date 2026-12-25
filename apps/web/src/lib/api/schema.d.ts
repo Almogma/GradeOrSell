@@ -1312,6 +1312,7 @@ export interface components {
              */
             status: "automatic" | "review" | "confirmed" | "none";
             product: components["schemas"]["Product"] | null;
+            converted: components["schemas"]["Converted"] | null;
             /** History */
             history: components["schemas"]["PricePoint"][];
             /** Changes */
@@ -1367,6 +1368,21 @@ export interface components {
         CommitInput: {
             /** Expected Copies */
             expected_copies: number;
+        };
+        /** Converted */
+        Converted: {
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Rate Day
+             * Format: date
+             */
+            rate_day: string;
         };
         /**
          * CopyInfo
@@ -1654,6 +1670,8 @@ export interface components {
             is_saved: boolean;
             scenario: components["schemas"]["Scenario"];
             estimate: components["schemas"]["RawEstimate"] | null;
+            /** Rate Day */
+            rate_day: string | null;
             /** Raw Value */
             raw_value: string | null;
             /** Sales */
@@ -2101,6 +2119,14 @@ export interface components {
             estimates: components["schemas"]["Total"][];
             /** Invested */
             invested: components["schemas"]["Total"][];
+            /** Currency */
+            currency: string;
+            /** Estimate Total */
+            estimate_total: string | null;
+            /** Invested Total */
+            invested_total: string | null;
+            /** Rate Day */
+            rate_day: string | null;
             /** Copies */
             copies: number;
             /** Raw */
@@ -2290,8 +2316,6 @@ export interface components {
              * @example 129.90
              */
             amount: string;
-            /** Currency */
-            currency: string;
             /**
              * Seen At
              * Format: date-time
@@ -2603,11 +2627,8 @@ export interface components {
             copies: number;
             /** Priced */
             priced: number;
-            /**
-             * Amount
-             * @example 129.90
-             */
-            amount: string;
+            /** Amount */
+            amount: string | null;
         };
         /** SubmissionInput */
         SubmissionInput: {

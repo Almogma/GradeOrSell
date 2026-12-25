@@ -7,7 +7,7 @@ rest is the target design, refined when its phase starts.
 
 - Primary keys are UUIDv7: safe to expose, and ordered by time so indexes stay compact.
 - Money is `numeric(19,4)` next to a `char(3)` ISO 4217 currency. Exchange rates are
-  `numeric(20,10)`. No floating point anywhere near an amount.
+  `numeric(18,8)`. No floating point anywhere near an amount.
 - Times are `timestamptz` in UTC. The user's time zone is applied on display only.
 - Enumerations are `text` with a `CHECK`, which can be changed inside a transaction.
 - History tables are append-only. A correction is a new row pointing to the old one.
@@ -111,6 +111,11 @@ statistics PostgreSQL plans for almost empty tables and a search takes seconds.
 [ADR 0014](adr/0014-estimated-prices.md) explains the matching. `refresh_price_statistics()`
 runs after a sync, for the same reason as after an import.
 
+## Exchange rates (built)
+
+`exchange_rates` is shared and append-only: how much of a currency one euro bought on a
+day. See [ADR 0020](adr/0020-exchange-rates.md).
+
 ## Recorded sales (built, private)
 
 `sales` holds completed sales that a user found, for one printing and either a raw
@@ -124,7 +129,6 @@ stored. See [ADR 0016](adr/0016-recorded-sales.md).
 | `marketplace_providers` | Capabilities, usage rights, enabled state, quota |
 | `raw_records` | Payload as received, when terms allow; unique `(provider_id, external_id, content_hash)`; partitioned by month |
 | `market_observations` | `kind`, `variant_id`, price bucket, amount, currency, `occurred_at`, `match_confidence`, `verification`; unique `(provider_id, external_id)` |
-| `exchange_rates` | Unique `(base, quote, rate_date, source)` |
 | `valuations` | Append-only: bucket, value, low, high, sample size (nullable: unknown is not zero), newest sale, confidence, method version |
 
 The same sale can reach us through two providers. `duplicate_of_id` links the

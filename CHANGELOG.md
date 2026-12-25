@@ -14,6 +14,8 @@
   filters, and moving or removing many at once.
 - Import from CSV and XLSX with preview, corrections, safe repeats and undo, and export
   to XLSX.
+- Estimated prices for raw cards and sealed products from TCGplayer's market price, matched
+  to the exact printing, with history, a review list and totals. Off by default.
 - Audit log, job history, health checks and a system status page.
 - Background worker and scheduler.
 - Web application in English and Hebrew, with dark and light appearance.

@@ -1,0 +1,260 @@
+"""Which estimate belongs to which card, and what a person decided about it."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from uuid import UUID
+
+from sqlalchemy import ColumnElement, and_, delete, exists, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from gradeorsell.core.clock import utcnow
+from gradeorsell.core.config import get_settings
+from gradeorsell.core.errors import AppError
+from gradeorsell.modules.audit import service as audit
+from gradeorsell.modules.catalog.models import CardDefinition, CardVariant
+from gradeorsell.modules.identity.service import Actor
+from gradeorsell.modules.inventory.models import OwnedCard
+from gradeorsell.modules.pricing.matching import (
+    Match,
+    Printing,
+    details_of,
+    find_match,
+    number_key,
+    product_printing,
+)
+from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, PriceSnapshot
+
+
+class NoPriceSourceError(AppError):
+    status = 409
+    code = "no_price_source"
+    message = "No price source is turned on."
+
+
+class WrongProductError(AppError):
+    status = 422
+    code = "wrong_product"
+    message = "This product is for another game or language."
+
+
+def current_source() -> str | None:
+    """The source whose estimates are shown. Turning it off hides them at once."""
+    enabled = get_settings().enabled_price_providers
+    return enabled[0] if enabled else None
+
+
+def _printing(variant: CardVariant) -> Printing:
+    definition = variant.definition
+    return Printing(
+        kind=definition.kind,
+        language=variant.language,
+        set_code=definition.card_set.code,
+        set_name=definition.card_set.name,
+        number=definition.number,
+        name=definition.name,
+        details=details_of(variant.artwork, variant.detail),
+        # Sources sell a first edition as a finish of its own: "1st Edition Holofoil".
+        finish=f"{variant.edition} {variant.finish}".strip(),
+        is_reprint=variant.is_reprint,
+    )
+
+
+def _product_printing(product: PriceProduct) -> Printing:
+    return product_printing(
+        kind=product.kind,
+        language=product.language,
+        set_code=product.set_code,
+        set_name=product.set_name,
+        number=product.number,
+        name=product.name,
+        finish=product.finish,
+    )
+
+
+def _find(
+    session: Session, provider: str, variants: Sequence[CardVariant]
+) -> dict[UUID, tuple[Match, list[PriceProduct]]]:
+    keys = {
+        variant.id: (
+            variant.definition.card_set.game_slug,
+            number_key(variant.definition.kind, variant.definition.number, variant.definition.name),
+        )
+        for variant in variants
+    }
+    products: dict[tuple[str, str], list[PriceProduct]] = {}
+    for product in session.scalars(
+        select(PriceProduct)
+        .where(
+            PriceProduct.provider == provider,
+            PriceProduct.game_slug.in_({game for game, _ in keys.values()}),
+            PriceProduct.number_key.in_({key for _, key in keys.values()}),
+        )
+        .order_by(PriceProduct.external_id)
+    ):
+        products.setdefault((product.game_slug, product.number_key), []).append(product)
+    result = {}
+    for variant in variants:
+        possible = products.get(keys[variant.id], [])
+        match = find_match(_printing(variant), [_product_printing(item) for item in possible])
+        result[variant.id] = (match, possible)
+    return result
+
+
+def match_cards(session: Session, workspace_id: UUID, *, only_new: bool) -> int:
+    """Match a workspace's cards that no person has decided on. Return how many were tried.
+
+    `only_new` is quick and follows an import or an added card. Without it, products that
+    the source has added since can match too.
+    """
+    provider = current_source()
+    if provider is None:
+        return 0
+    has_match = exists().where(
+        PriceMatch.workspace_id == workspace_id,
+        PriceMatch.variant_id == CardVariant.id,
+        PriceMatch.provider == provider,
+        *([] if only_new else [PriceMatch.is_manual]),
+    )
+    owned = exists().where(
+        OwnedCard.workspace_id == workspace_id, OwnedCard.variant_id == CardVariant.id
+    )
+    variants = session.scalars(
+        select(CardVariant)
+        .join(CardVariant.definition)
+        .join(CardDefinition.card_set)
+        .where(owned, ~has_match)
+    ).all()
+    if not variants:
+        return 0
+    rows = [
+        {
+            "workspace_id": workspace_id,
+            "variant_id": variant_id,
+            "provider": provider,
+            "status": _status(match),
+            "product_id": None if match.product is None else possible[match.product].id,
+            "is_manual": False,
+            "updated_at": utcnow(),
+        }
+        for variant_id, (match, possible) in _find(session, provider, variants).items()
+    ]
+    statement = insert(PriceMatch)
+    session.execute(
+        statement.on_conflict_do_update(
+            index_elements=["workspace_id", "variant_id", "provider"],
+            set_={
+                name: statement.excluded[name] for name in ("status", "product_id", "updated_at")
+            },
+            where=~PriceMatch.is_manual,
+        ),
+        rows,
+    )
+    return len(rows)
+
+
+def _status(match: Match) -> str:
+    if match.product is not None:
+        return "automatic"
+    return "review" if match.candidates else "none"
+
+
+def is_match_of_copy() -> ColumnElement[bool]:
+    """Join condition from a physical copy to its match with the current source."""
+    return and_(
+        PriceMatch.workspace_id == OwnedCard.workspace_id,
+        PriceMatch.variant_id == OwnedCard.variant_id,
+        PriceMatch.provider == (current_source() or ""),
+    )
+
+
+def matches(
+    session: Session, actor: Actor, variant_ids: Sequence[UUID]
+) -> dict[UUID, tuple[PriceMatch, PriceProduct | None]]:
+    rows = session.execute(
+        select(PriceMatch, PriceProduct)
+        .outerjoin(PriceMatch.product)
+        .where(
+            PriceMatch.workspace_id == actor.workspace_id,
+            PriceMatch.variant_id.in_(variant_ids),
+            PriceMatch.provider == (current_source() or ""),
+        )
+    )
+    return {row[0].variant_id: (row[0], row[1]) for row in rows}
+
+
+@dataclass(frozen=True)
+class PriceDetails:
+    match: PriceMatch | None
+    product: PriceProduct | None
+    history: Sequence[PriceSnapshot]
+    candidates: list[PriceProduct]
+
+
+def details(session: Session, actor: Actor, variant: CardVariant) -> PriceDetails:
+    provider = current_source()
+    if provider is None:
+        return PriceDetails(None, None, [], [])
+    match, product = matches(session, actor, [variant.id]).get(variant.id, (None, None))
+    history = (
+        session.scalars(
+            select(PriceSnapshot)
+            .where(PriceSnapshot.product_id == product.id)
+            .order_by(PriceSnapshot.observed_at)
+        ).all()
+        if product
+        else []
+    )
+    found, possible = _find(session, provider, [variant])[variant.id]
+    order = ([] if found.product is None else [found.product]) + list(found.candidates)
+    return PriceDetails(match, product, history, [possible[index] for index in order])
+
+
+def choose(session: Session, actor: Actor, variant: CardVariant, product_id: UUID | None) -> None:
+    """A person says which product this is, or that none of them is."""
+    actor.require_editor()
+    provider = current_source()
+    if provider is None:
+        raise NoPriceSourceError
+    if product_id is not None:
+        product = session.get(PriceProduct, product_id)
+        if (
+            product is None
+            or product.provider != provider
+            or product.game_slug != variant.definition.card_set.game_slug
+            or product.language != variant.language
+            or product.kind != variant.definition.kind
+        ):
+            raise WrongProductError
+    values = {
+        "status": "none" if product_id is None else "confirmed",
+        "product_id": product_id,
+        "is_manual": True,
+        "updated_at": utcnow(),
+    }
+    session.execute(
+        insert(PriceMatch)
+        .values(workspace_id=actor.workspace_id, variant_id=variant.id, provider=provider, **values)
+        .on_conflict_do_update(
+            index_elements=["workspace_id", "variant_id", "provider"], set_=values
+        )
+    )
+    audit.record(
+        session,
+        "price.matched",
+        actor_user_id=actor.user.id,
+        subject_type="card_variant",
+        subject_id=variant.id,
+        details={"provider": provider, "product_id": product_id and str(product_id)},
+    )
+
+
+def purge(session: Session, provider: str) -> int:
+    """Remove everything that came from one source, for when its licence ends."""
+    removed = session.execute(
+        delete(PriceProduct).where(PriceProduct.provider == provider).returning(PriceProduct.id)
+    ).all()
+    audit.record(
+        session, "provider.purged", details={"provider": provider, "products": len(removed)}
+    )
+    return len(removed)

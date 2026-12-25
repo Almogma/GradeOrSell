@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 
+from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.importing.interpreting import (
     FieldName,
     ImportPlan,
@@ -13,7 +14,6 @@ from gradeorsell.modules.importing.interpreting import (
     guess_mapping,
     guess_plan,
     read_row,
-    split_name,
 )
 
 NAMES: tuple[FieldName, ...] = (
@@ -50,22 +50,22 @@ def test_header_can_stand_below_a_title() -> None:
 
 
 @pytest.mark.parametrize(
-    ("text", "number", "name", "language", "artwork", "detail"),
+    ("text", "number", "name", "is_japanese", "artwork", "detail"),
     [
-        ("Nami (016) (Alternate Art) (JP)", "OP01-016", "Nami", "ja", "Alternate Art", ""),
-        ("Nami - OP01-016 (Parallel)", "OP01-016", "Nami", None, "Parallel", ""),
-        ("Pikachu (Poke Ball Pattern)", "025/165", "Pikachu", None, "", "Poke Ball Pattern"),
-        ("Mr.2 (Bentham) (Manga)", "OP01-016", "Mr.2", None, "Manga", "Bentham"),
-        ("Ho-Oh - Lugia", "001", "Ho-Oh - Lugia", None, "", ""),
+        ("Nami (016) (Alternate Art) (JP)", "OP01-016", "Nami", True, "Alternate Art", ""),
+        ("Nami - OP01-016 (Parallel)", "OP01-016", "Nami", False, "Parallel", ""),
+        ("Pikachu (Poke Ball Pattern)", "025/165", "Pikachu", False, "", "Poke Ball Pattern"),
+        ("Mr.2 (Bentham) (Manga)", "OP01-016", "Mr.2", False, "Manga", "Bentham"),
+        ("Ho-Oh - Lugia", "001", "Ho-Oh - Lugia", False, "", ""),
     ],
 )
 def test_names_are_taken_apart(
-    text: str, number: str, name: str, language: str | None, artwork: str, detail: str
+    text: str, number: str, name: str, is_japanese: bool, artwork: str, detail: str
 ) -> None:
     result = split_name(text, number)
-    assert (result.name, result.language, result.artwork, result.detail) == (
+    assert (result.name, result.is_japanese, result.artwork, result.detail) == (
         name,
-        language,
+        is_japanese,
         artwork,
         detail,
     )

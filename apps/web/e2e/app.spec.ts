@@ -174,6 +174,55 @@ test("add, change, move and remove cards by hand", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "No cards yet" })).toBeVisible();
 });
 
+test("choose the right product for a price", async ({ page }) => {
+  await register(page);
+  await page.getByRole("button", { name: "Create collection" }).click();
+  await page.getByLabel("Name").fill("Binder");
+  await page.getByRole("button", { name: "Create collection" }).click();
+  await page.goto("/cards/new");
+  await page.getByLabel("Name", { exact: true }).fill("Test Pirate");
+  await page.getByLabel("Card number").fill("TS01-001");
+  await page.getByLabel("Set code").fill("TS01");
+  await page.getByRole("button", { name: "Add card" }).click();
+
+  // No source is on in this environment, so the answers are invented here.
+  const product = {
+    id: "00000000-0000-7000-8000-000000000001",
+    name: "Test Pirate (Parallel)",
+    set_name: "Test Set",
+    number: "TS01-001",
+    finish: "Foil",
+    url: "https://example.com/1",
+    amount: "12.5",
+    low: "9",
+    currency: "USD",
+    seen_at: "2026-01-02T20:00:00Z",
+  };
+  const review = {
+    source: "Invented source",
+    status: "review",
+    product: null,
+    history: [],
+    candidates: [product],
+  };
+  let answer: object = review;
+  await page.route("**/api/v1/cards/*/price", async (route) => {
+    if (route.request().method() === "PUT") {
+      expect(route.request().postDataJSON()).toEqual({ product_id: product.id });
+      answer = { ...review, status: "confirmed", product };
+    }
+    await route.fulfill({ json: answer });
+  });
+  await page.getByRole("link", { name: /Test Pirate/ }).click();
+  await expect(page.getByText("Several products could be this card.")).toBeVisible();
+  await page.getByRole("radio", { name: /Parallel/ }).check();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("button", { name: "Use this product" }).click();
+  await expect(page.getByText("An estimate for an ungraded Near Mint card")).toBeVisible();
+  await expect(page.getByText("$12.50").first()).toBeVisible();
+});
+
 test("settings switch to Hebrew, right to left, and dark", async ({ page }) => {
   await register(page);
   await page.goto("/settings");

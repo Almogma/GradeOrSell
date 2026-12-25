@@ -44,6 +44,8 @@ def configure_logging(settings: Settings) -> None:
         logging.getLogger(name).propagate = True
     # Every readiness check would otherwise log two lines.
     logging.getLogger("alembic.runtime.migration").setLevel("WARNING")
+    # A price sync makes hundreds of requests.
+    logging.getLogger("httpx2").setLevel("WARNING")
     # Our own middleware logs requests, without query strings.
     logging.getLogger("uvicorn.access").disabled = True
     structlog.configure(

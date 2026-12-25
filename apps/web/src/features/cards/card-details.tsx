@@ -11,6 +11,7 @@ import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { api, unwrap } from "@/lib/api/client";
 import { CardForm } from "./card-form";
 import { useCopyState } from "./describe";
+import { PricePanel } from "./price-panel";
 import { cardDetails, cardsKey, collectionList, gameList } from "./queries";
 
 export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurrency: string }) {
@@ -50,6 +51,7 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
           <bdi>{number}</bdi> <bdi>{copyState(card.data)}</bdi>
         </p>
       </div>
+      <PricePanel cardId={id} isGraded={card.data.copy_info.grading_company !== null} />
       <CardForm
         card={card.data.card}
         copy={card.data.copy_info}

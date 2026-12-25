@@ -38,7 +38,8 @@
     "deleteQuestion": "למחוק את ”{name}“?",
     "deleteBody": "אי אפשר לבטל את הפעולה.",
     "updated": "עודכן {date}",
-    "cardCount": "{count, plural, =0 {עדיין ריק} one {פריט אחד} other {# פריטים}}"
+    "cardCount": "{count, plural, =0 {עדיין ריק} one {פריט אחד} other {# פריטים}}",
+    "estimate": "בערך {amount}, לפי {priced, plural, one {פריט אחד} two {שני פריטים} other {# פריטים}}"
   },
   "settings": {
     "title": "הגדרות",
@@ -110,7 +111,9 @@
     "unreadable_file": "לא הצלחנו לקרוא את הקובץ. צריך קובץ CSV או XLSX עם שורת כותרות ולפחות שורה אחת.",
     "file_too_large": "הקובץ גדול מדי. המגבלה היא 10 מ״ב, 10,000 שורות ו־100 עמודות.",
     "import_finished": "הייבוא הזה כבר נשמר או בוטל. יש לרענן את הדף.",
-    "import_changed": "האוסף השתנה מאז התצוגה המקדימה, ולכן לא נשמר דבר. יש לבדוק את המספרים החדשים."
+    "import_changed": "האוסף השתנה מאז התצוגה המקדימה, ולכן לא נשמר דבר. יש לבדוק את המספרים החדשים.",
+    "no_price_source": "לא הופעל מקור מחירים.",
+    "wrong_product": "המוצר הזה שייך למשחק אחר או לשפה אחרת."
   },
   "fields": {
     "email": "יש להזין כתובת מלאה, כמו name@example.com.",
@@ -211,7 +214,13 @@
     "needCollection": "כל קלף שייך לאוסף. קודם יש ליצור אוסף.",
     "standard": "רגיל",
     "saveCard": "שמירת שינויים",
-    "sealedItem": "מוצר סגור"
+    "sealedItem": "מוצר סגור",
+    "estimate": "הערכת שווי",
+    "price_priced": "יש הערכה",
+    "price_review": "ממתין לבחירה שלך",
+    "price_missing": "אין הערכה",
+    "sort_value": "ההערכה הגבוהה ביותר",
+    "paid": "שולם {amount}"
   },
   "imports": {
     "title": "ייבוא קובץ אקסל",
@@ -301,5 +310,30 @@
     "source": "נקנה מ־",
     "notes": "הערות",
     "watchlist": "רשימת מעקב (מדולגת)"
+  },
+  "prices": {
+    "title": "שווי משוער",
+    "explanation": "הערכה לקלף לא מדורג במצב Near Mint או למוצר סגור, לא מכירה. {source}, נבדק ב־{date}.",
+    "notForGraded": "העותק שלך מדורג. למקור הזה אין מחירים לקלפים מדורגים, ולכן המחיר לא נספר בשווי שלו.",
+    "needsReview": "כמה מוצרים יכולים להתאים לקלף הזה. צריך לבחור את הנכון כדי לראות הערכה.",
+    "noMatch": "ההדפסה הזאת לא מופיעה במקור, ולכן אין הערכה.",
+    "noPrice": "אין מחיר",
+    "opensSource": "(נפתח באתר המקור)",
+    "history": "שינויי מחיר",
+    "choose": "איזה מוצר זה?",
+    "change": "זה לא המוצר הנכון?",
+    "noneOfThese": "אף אחד מאלה",
+    "confirm": "שימוש במוצר הזה"
+  },
+  "portfolio": {
+    "estimate": "שווי משוער",
+    "estimateNote": "{priced, number} מתוך {total, number} פריטים לא מדורגים וסגורים. {source}, לעותקים במצב Near Mint.",
+    "invested": "עלות ידועה",
+    "withoutCost": "{count, plural, one {לפריט אחד} two {לשני פריטים} other {ל־# פריטים}} אין מחיר קנייה.",
+    "items": "פריטים",
+    "number": "{count, number}",
+    "kinds": "{raw, number} לא מדורגים, {graded, number} מדורגים, {sealed, number} סגורים.",
+    "review": "{count, plural, one {פריט אחד ממתין} two {שני פריטים ממתינים} other {# פריטים ממתינים}} לבחירה שלך",
+    "unknown": "עדיין לא ידוע"
   }
 }

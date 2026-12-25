@@ -32,6 +32,7 @@ from gradeorsell.modules.importing.planning import Existing, PlannedRow, plan_ro
 from gradeorsell.modules.importing.reading import read_lines
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
+from gradeorsell.modules.pricing import service as pricing
 
 
 class ImportFinishedError(AppError):
@@ -266,6 +267,7 @@ def commit(session: Session, actor: Actor, job_id: UUID, *, expected_copies: int
         session.execute(insert(OwnedCard), copies)
         session.execute(insert(CardAcquisition), acquisitions)
         session.execute(select(func.refresh_card_statistics()))
+        pricing.match_cards(session, actor.workspace_id, only_new=True)
     session.execute(
         update(ImportRow),
         [

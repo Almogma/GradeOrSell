@@ -88,14 +88,24 @@ A null condition means that nobody assessed the card. Sales (Phase 3) and `card_
 After a large import the application calls `refresh_card_statistics()`. Without fresh
 statistics PostgreSQL plans for almost empty tables and a search takes seconds.
 
-## Market data (Phase 3, shared)
+## Estimated prices (built)
+
+| Table | Notes |
+| --- | --- |
+| `price_products` | Shared. A printing in a source's catalog, with its newest estimate and when we last saw it |
+| `price_snapshots` | Shared, append-only. One row for each change of an estimate. A null amount means that the source had no price |
+| `price_matches` | Private. Which product a card variant is, and whether a person decided it |
+
+[ADR 0011](adr/0011-estimated-prices.md) explains the matching. `refresh_price_statistics()`
+runs after a sync, for the same reason as after an import.
+
+## Sales and valuations (planned)
 
 | Table | Notes |
 | --- | --- |
 | `marketplace_providers` | Capabilities, usage rights, enabled state, quota |
 | `raw_records` | Payload as received, when terms allow; unique `(provider_id, external_id, content_hash)`; partitioned by month |
 | `market_observations` | `kind`, `variant_id`, price bucket, amount, currency, `occurred_at`, `match_confidence`, `verification`; unique `(provider_id, external_id)` |
-| `match_reviews` | Ambiguous matches waiting for a person |
 | `exchange_rates` | Unique `(base, quote, rate_date, source)` |
 | `valuations` | Append-only: bucket, value, low, high, sample size (nullable: unknown is not zero), newest sale, confidence, method version |
 

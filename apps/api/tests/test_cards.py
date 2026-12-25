@@ -158,7 +158,6 @@ def test_bulk_actions_are_all_or_nothing(ada: TestClient) -> None:
 
     assert ada.post(f"{URL}/move", json={"ids": ids} | move).status_code == 204
     assert ada.get(URL, params={"collection": box}).json()["total"] == 2
-    assert ada.get(f"{URL}/counts").json() == {box: 2}
     assert ada.delete(f"/api/v1/collections/{binder}").status_code == 204
     refused = ada.delete(f"/api/v1/collections/{box}")
     assert refused.json()["error"]["code"] == "collection_not_empty"

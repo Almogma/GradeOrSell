@@ -31,6 +31,19 @@ gos exec api python -m gradeorsell.cli create-user you@example.com --name "You" 
 Caddy obtains and renews the HTTPS certificate by itself. Database passwords are set
 when the volume is first created; changing them later also needs `ALTER ROLE`.
 
+## Prices
+
+No price source is on by default. To see estimated prices, set `GOS_PRICE_PROVIDERS` and
+restart. The first sync starts within the hour and takes several minutes. To start it at
+once: `gos exec api python -m gradeorsell.cli sync-prices`.
+
+| Source | Covers | Terms |
+| --- | --- | --- |
+| `tcgcsv` | TCGplayer market prices in US dollars: One Piece, Pokémon (English and Japanese), Dragon Ball, Lorcana | Treated as personal use only: see [ADR 0011](adr/0011-estimated-prices.md). The application refuses it where anyone can register |
+
+To remove everything from a source, turn it off and run
+`gos exec api python -m gradeorsell.cli purge-prices tcgcsv`.
+
 ## Updating
 
 ```sh

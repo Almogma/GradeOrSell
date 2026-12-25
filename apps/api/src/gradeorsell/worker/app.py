@@ -12,6 +12,8 @@ from gradeorsell.core.config import get_settings
 from gradeorsell.core.redis import get_redis
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
 from gradeorsell.modules.identity.service import purge_expired_sessions
+from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
+from gradeorsell.modules.pricing.sync import match_all_workspaces, sync
 from gradeorsell.modules.system import service as system
 from gradeorsell.modules.system.jobs import run_once
 
@@ -33,6 +35,12 @@ app.conf.update(
             "task": "system.heartbeat",
             "schedule": 60.0,
             "options": {"expires": 55},
+        },
+        # The source publishes once a day. Asking every hour costs one small request and
+        # picks up where a failure or an outage stopped.
+        "sync-prices": {
+            "task": "pricing.sync",
+            "schedule": crontab(minute="37"),
         },
         "purge-expired-sessions": {
             "task": "identity.purge_expired_sessions",
@@ -77,3 +85,28 @@ def purge_sessions(hour: str | None = None) -> None:
         key,
         lambda session: f"removed {purge_expired_sessions(session, get_settings())}",
     )
+
+
+@app.task(name="pricing.sync")
+def sync_prices() -> None:
+    """Start the parts of every source that have not succeeded for its newest data."""
+    for provider in enabled_providers(get_settings()):
+        version = provider.version()
+        for part in provider.parts():
+            sync_price_part.delay(provider.key, part, version)
+
+
+@app.task(name="pricing.sync_part")
+def sync_price_part(provider_key: str, part: str, version: str) -> None:
+    # No retry here: the hourly run starts a failed part again.
+    provider = PROVIDERS[provider_key]()
+    ran = run_once(
+        "pricing.sync", f"{provider_key}:{part}:{version}", lambda _: sync(provider, part)
+    )
+    if ran:
+        match_everything.delay()
+
+
+@app.task(name="pricing.match")
+def match_everything() -> None:
+    match_all_workspaces()

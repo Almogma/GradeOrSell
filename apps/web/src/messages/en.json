@@ -38,7 +38,8 @@
     "deleteQuestion": "Delete “{name}”?",
     "deleteBody": "This cannot be undone.",
     "updated": "Updated {date}",
-    "cardCount": "{count, plural, =0 {Nothing here yet} one {# item} other {# items}}"
+    "cardCount": "{count, plural, =0 {Nothing here yet} one {# item} other {# items}}",
+    "estimate": "About {amount}, from {priced, plural, one {# item} other {# items}}"
   },
   "settings": {
     "title": "Settings",
@@ -110,7 +111,9 @@
     "unreadable_file": "This file could not be read. Use a CSV or XLSX file with a header line and at least one row.",
     "file_too_large": "The file is too large. The limit is 10 MB, 10,000 rows and 100 columns.",
     "import_finished": "This import was already saved or undone. Reload the page.",
-    "import_changed": "Your collection changed since this preview, so nothing was saved. Check the new numbers."
+    "import_changed": "Your collection changed since this preview, so nothing was saved. Check the new numbers.",
+    "no_price_source": "No price source is turned on.",
+    "wrong_product": "That product is for another game or language."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",
@@ -211,7 +214,13 @@
     "needCollection": "A card belongs to a collection. Create one first.",
     "standard": "Standard",
     "saveCard": "Save changes",
-    "sealedItem": "Sealed product"
+    "sealedItem": "Sealed product",
+    "estimate": "Estimate",
+    "price_priced": "Has an estimate",
+    "price_review": "Needs your choice",
+    "price_missing": "No estimate",
+    "sort_value": "Highest estimate",
+    "paid": "Paid {amount}"
   },
   "imports": {
     "title": "Import a spreadsheet",
@@ -301,5 +310,30 @@
     "source": "Bought from",
     "notes": "Notes",
     "watchlist": "Watchlist (skipped)"
+  },
+  "prices": {
+    "title": "Estimated value",
+    "explanation": "An estimate for an ungraded Near Mint card or a sealed product, not a sale. {source}, checked {date}.",
+    "notForGraded": "Your copy is graded. This source has no prices for graded cards, so this does not count towards its value.",
+    "needsReview": "Several products could be this card. Choose the right one to see an estimate.",
+    "noMatch": "The source does not list this printing, so there is no estimate.",
+    "noPrice": "No price",
+    "opensSource": "(opens the source)",
+    "history": "Price changes",
+    "choose": "Which product is it?",
+    "change": "Not the right product?",
+    "noneOfThese": "None of these",
+    "confirm": "Use this product"
+  },
+  "portfolio": {
+    "estimate": "Estimated value",
+    "estimateNote": "{priced, number} of {total, number} ungraded and sealed items. {source}, for Near Mint copies.",
+    "invested": "Known cost",
+    "withoutCost": "{count, plural, one {# item has} other {# items have}} no purchase price.",
+    "items": "Items",
+    "number": "{count, number}",
+    "kinds": "{raw, number} raw, {graded, number} graded, {sealed, number} sealed.",
+    "review": "{count, plural, one {# item needs} other {# items need}} your choice",
+    "unknown": "Not known yet"
   }
 }

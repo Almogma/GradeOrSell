@@ -1,0 +1,128 @@
+from collections.abc import Callable
+from decimal import Decimal
+from typing import Any
+
+import httpx2
+import pytest
+
+from gradeorsell.core.config import Environment, RegistrationMode, Settings
+from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
+from gradeorsell.modules.marketplaces.registry import check_providers
+from gradeorsell.modules.marketplaces.tcgcsv import TcgCsvProvider
+
+Handler = Callable[[httpx2.Request], httpx2.Response]
+
+# The shape that tcgcsv.com sends. The products and prices are invented.
+ANSWERS: dict[str, Any] = {
+    "/last-updated.txt": "2026-01-02T20:00:00+0000\n",
+    "/tcgplayer/68/groups": {
+        "results": [{"groupId": 7, "name": "Test Set", "abbreviation": "TS01"}]
+    },
+    "/tcgplayer/68/7/products": {
+        "results": [
+            {
+                "productId": 1,
+                "name": "Test Pirate (Parallel)",
+                "url": "https://example.com/1",
+                "extendedData": [
+                    {"name": "Rarity", "value": "SR"},
+                    {"name": "Number", "value": "TS01-001"},
+                ],
+            },
+            {"productId": 2, "name": "Test Set - Booster Box", "url": "https://example.com/2"},
+        ]
+    },
+    "/tcgplayer/68/7/prices": {
+        "results": [
+            {"productId": 1, "subTypeName": "Foil", "marketPrice": 12.1, "lowPrice": 9.99},
+            {"productId": 2, "subTypeName": "Normal", "marketPrice": None, "lowPrice": 80.0},
+            {"productId": 3, "subTypeName": "Normal", "marketPrice": 1.0, "lowPrice": 1.0},
+        ]
+    },
+}
+
+
+def client(handler: Handler) -> PoliteClient:
+    return PoliteClient(
+        "https://prices.test", pause=0, attempts=3, transport=httpx2.MockTransport(handler)
+    )
+
+
+def answer(request: httpx2.Request) -> httpx2.Response:
+    body = ANSWERS[request.url.path]
+    if isinstance(body, str):
+        return httpx2.Response(200, text=body)
+    return httpx2.Response(200, json=body)
+
+
+def test_tcgcsv_products_are_read() -> None:
+    provider = TcgCsvProvider(lambda: client(answer))
+    assert provider.version() == "2026-01-02T20:00:00+0000"
+
+    [[card, box]] = provider.products("68")
+    assert (card.external_id, card.kind, card.number, card.rarity) == (
+        "1:Foil",
+        "card",
+        "TS01-001",
+        "SR",
+    )
+    assert card.quote is not None
+    assert (card.quote.amount, card.quote.low, card.quote.currency) == (
+        Decimal("12.1"),
+        Decimal("9.99"),
+        "USD",
+    )
+    # An asking price does not stand in for a missing market price.
+    assert (box.kind, box.quote) == ("sealed", None)
+
+
+def test_client_retries_a_busy_source_and_says_nothing_about_the_user() -> None:
+    seen: list[httpx2.Request] = []
+
+    def busy_once(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return httpx2.Response(503 if len(seen) == 1 else 200, text="ok")
+
+    with client(busy_once) as http:
+        assert http.text("/x") == "ok"
+    assert len(seen) == 2
+    assert seen[0].headers["user-agent"] == "trading-card-price-sync/1.0"
+
+
+@pytest.mark.parametrize(("status", "requests"), [(404, 1), (500, 3)])
+def test_client_gives_up(status: int, requests: int) -> None:
+    seen: list[httpx2.Request] = []
+
+    def broken(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return httpx2.Response(status)
+
+    with client(broken) as http, pytest.raises(SourceUnavailableError, match=str(status)):
+        http.text("/x")
+    assert len(seen) == requests
+
+
+def test_client_refuses_a_page_that_is_not_data() -> None:
+    with (
+        client(lambda _: httpx2.Response(200, text="<html>")) as http,
+        pytest.raises(SourceUnavailableError),
+    ):
+        http.json("/x")
+
+
+def test_a_personal_source_is_refused_where_anyone_can_register(settings: Settings) -> None:
+    settings.price_providers = "tcgcsv"
+    settings.registration_mode = RegistrationMode.open
+    check_providers(settings)
+
+    settings.environment = Environment.production
+    with pytest.raises(RuntimeError, match="personal use"):
+        check_providers(settings)
+    settings.registration_mode = RegistrationMode.closed
+    check_providers(settings)
+
+
+def test_an_unknown_source_is_refused(settings: Settings) -> None:
+    settings.price_providers = "tcgcsv, nonsense"
+    with pytest.raises(RuntimeError, match="nonsense"):
+        check_providers(settings)

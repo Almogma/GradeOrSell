@@ -70,8 +70,8 @@ Rules:
 | `inventory` | Physical copies, acquisitions, disposals, images | 2 |
 | `importing` | File parsing, mapping, preview, commit, export | 2 |
 | `matching` | Confidence-scored matching and the review queue | 2, 3 |
-| `marketplaces` | Provider interface, adapters, raw record storage | 3 |
-| `pricing` | Sales, exchange rates, valuations, confidence | 3 |
+| `marketplaces` | Provider interface, adapters, usage rights (built) | 3 |
+| `pricing` | Estimates, matching and totals (built); sales, exchange rates, valuations | 3 |
 | `grading` | Cost model, scenarios, simulator, submissions | 4 |
 | `recommendations` | Explainable, versioned recommendations | 4 |
 | `portfolio` | Aggregated value and performance | 2, 3 |
@@ -80,6 +80,10 @@ Rules:
 | `assistant` | Conversational analysis over real records | 6 |
 
 ## Marketplace provider interface
+
+**Built:** `PriceProvider` in `marketplaces/provider.py`, for sources that publish a list
+of current estimates. See [ADR 0011](adr/0011-estimated-prices.md). The contract below is
+the design for sources of individual sales and listings.
 
 Every provider implements one small contract. The rest of the system only ever
 sees normalized observations.
@@ -130,14 +134,14 @@ even if the kind rule ever changes.
 
 The [feasibility assessment](https://claude.ai/artifact/3hmWFj22yEDVV1Unkv1nng)
 found no official source, open to a new developer, for individual completed sales
-with grades. Its recommended order, **not yet approved by the owner**, is: a manual
-and CSV sales ledger, PriceCharting, Cardmarket's daily files, the PSA certificate
-API, then eBay Browse.
+with grades. The owner chose free sources first: TCGCSV (built), then a manual and CSV
+sales ledger, Cardmarket's daily files and TCGdex. PriceCharting, the PSA certificate API
+and eBay Browse may follow.
 
 The consequence is that most values will first be `provider_estimate`. They are
-useful, and the simulator can start from them, but they are shown as "estimate from
-PriceCharting" beside, never inside, our own sales-based value. Neither price source
-supplies history, so daily snapshots start on the first day of integration.
+useful, and the simulator can start from them, but they are shown as "estimate" with
+the name of its source beside, never inside, our own sales-based value. Our own
+history starts with the first sync; TCGCSV also has an archive since 2024-02-08.
 
 ## Valuation
 

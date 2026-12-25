@@ -32,9 +32,16 @@ export const cardDetails = (id: string) =>
       unwrap(api.GET("/api/v1/cards/{card_id}", { params: { path: { card_id: id } } })),
   });
 
-export const cardCounts = queryOptions({
-  queryKey: [...cardsKey, "counts"],
-  queryFn: () => unwrap(api.GET("/api/v1/cards/counts")),
+export const cardPrice = (id: string) =>
+  queryOptions({
+    queryKey: [...cardsKey, "price", id],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/cards/{card_id}/price", { params: { path: { card_id: id } } })),
+  });
+
+export const portfolio = queryOptions({
+  queryKey: [...cardsKey, "portfolio"],
+  queryFn: () => unwrap(api.GET("/api/v1/portfolio")),
 });
 
 export const collectionList = queryOptions({

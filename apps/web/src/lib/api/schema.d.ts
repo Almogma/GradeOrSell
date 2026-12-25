@@ -215,26 +215,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/cards/counts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Count Cards
-         * @description The number of cards in each collection that has any.
-         */
-        get: operations["count_cards_api_v1_cards_counts_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/cards/export": {
         parameters: {
             query?: never;
@@ -300,6 +280,47 @@ export interface paths {
         get: operations["get_card_api_v1_cards__card_id__get"];
         /** Change Card */
         put: operations["change_card_api_v1_cards__card_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{card_id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Price
+         * @description The estimate for this printing, its history, and products it could be instead.
+         */
+        get: operations["get_price_api_v1_cards__card_id__price_get"];
+        /**
+         * Choose Price
+         * @description Decide which product this printing is. Counts for all copies of the printing.
+         */
+        put: operations["choose_price_api_v1_cards__card_id__price_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Portfolio */
+        get: operations["get_portfolio_api_v1_portfolio_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -603,6 +624,7 @@ export interface components {
             collection_name: string;
             card: components["schemas"]["CardInfo"];
             copy_info: components["schemas"]["CopyInfo"];
+            estimate?: components["schemas"]["Estimate"] | null;
             /**
              * Created At
              * Format: date-time
@@ -620,6 +642,21 @@ export interface components {
             items: components["schemas"]["CardOut"][];
             /** Total */
             total: number;
+        };
+        /** CardPrice */
+        CardPrice: {
+            /** Source */
+            source: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "automatic" | "review" | "confirmed" | "none";
+            product: components["schemas"]["Product"] | null;
+            /** History */
+            history: components["schemas"]["PricePoint"][];
+            /** Candidates */
+            candidates: components["schemas"]["Product"][];
         };
         /** CardSetOut */
         CardSetOut: {
@@ -755,6 +792,24 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorDetail"];
+        };
+        /**
+         * Estimate
+         * @description What the price source thinks an ungraded Near Mint copy is worth. Not a sale.
+         */
+        Estimate: {
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
         };
         /** FieldProblem */
         FieldProblem: {
@@ -977,6 +1032,33 @@ export interface components {
              */
             new_password: string;
         };
+        /** Portfolio */
+        Portfolio: {
+            /** Source */
+            source: string | null;
+            /** Estimates */
+            estimates: components["schemas"]["Total"][];
+            /** Invested */
+            invested: components["schemas"]["Total"][];
+            /** Copies */
+            copies: number;
+            /** Raw */
+            raw: number;
+            /** Graded */
+            graded: number;
+            /** Sealed */
+            sealed: number;
+            /** Priced */
+            priced: number;
+            /** Review */
+            review: number;
+            /** Without Cost */
+            without_cost: number;
+            /** By Game */
+            by_game: components["schemas"]["Slice"][];
+            /** By Collection */
+            by_collection: components["schemas"]["Slice"][];
+        };
         /** Preferences */
         Preferences: {
             /**
@@ -1026,6 +1108,21 @@ export interface components {
              */
             theme?: "system" | "light" | "dark";
         };
+        /** PriceChoice */
+        PriceChoice: {
+            /** Product Id */
+            product_id: string | null;
+        };
+        /** PricePoint */
+        PricePoint: {
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /** Amount */
+            amount: string | null;
+        };
         /** ProblemRow */
         ProblemRow: {
             /** Line */
@@ -1038,6 +1135,35 @@ export interface components {
             };
             /** Conflicting Name */
             conflicting_name?: string | null;
+        };
+        /** Product */
+        Product: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Set Name */
+            set_name: string;
+            /** Number */
+            number: string;
+            /** Finish */
+            finish: string;
+            /** Url */
+            url: string;
+            /** Amount */
+            amount: string | null;
+            /** Low */
+            low: string | null;
+            /** Currency */
+            currency: string | null;
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
         };
         /** Ready */
         Ready: {
@@ -1098,6 +1224,22 @@ export interface components {
             /** Grade Label */
             grade_label: string;
         };
+        /** Slice */
+        Slice: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Copies */
+            copies: number;
+            /** Priced */
+            priced: number;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+        };
         /** SystemStatus */
         SystemStatus: {
             /** Database Ready */
@@ -1112,6 +1254,16 @@ export interface components {
             worker_last_seen: string | null;
             /** Recent Jobs */
             recent_jobs: components["schemas"]["JobRunOut"][];
+        };
+        /** Total */
+        Total: {
+            /** Currency */
+            currency: string;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
         };
     };
     responses: never;
@@ -1562,7 +1714,8 @@ export interface operations {
                 game?: string | null;
                 language?: ("en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id") | null;
                 state?: ("raw" | "graded" | "sealed") | null;
-                sort?: "added" | "name" | "set" | "price" | "acquired";
+                price?: ("priced" | "review" | "missing") | null;
+                sort?: "added" | "name" | "set" | "price" | "acquired" | "value";
                 descending?: boolean;
                 limit?: number;
                 offset?: number;
@@ -1613,37 +1766,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
-                };
-            };
-            /** @description Client Error */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    count_cards_api_v1_cards_counts_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
                 };
             };
             /** @description Client Error */
@@ -1799,6 +1921,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_price_api_v1_cards__card_id__price_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardPrice"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    choose_price_api_v1_cards__card_id__price_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardPrice"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_portfolio_api_v1_portfolio_get: {
+        parameters: {
+            query?: {
+                collection?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Portfolio"];
                 };
             };
             /** @description Client Error */

@@ -22,6 +22,9 @@ from gradeorsell.modules.collections.api import router as collections_router
 from gradeorsell.modules.identity.api import router as identity_router
 from gradeorsell.modules.importing.api import router as imports_router
 from gradeorsell.modules.inventory.api import router as cards_router
+from gradeorsell.modules.marketplaces.registry import check_providers
+from gradeorsell.modules.pricing.api import portfolio_router
+from gradeorsell.modules.pricing.api import router as pricing_router
 from gradeorsell.modules.system.api import admin_router, health_router
 
 log = structlog.get_logger("gradeorsell")
@@ -99,6 +102,7 @@ def _check_database_role(settings: Settings) -> None:
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings)
+    check_providers(settings)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -128,6 +132,8 @@ def create_app() -> FastAPI:
         catalog_router,
         collections_router,
         cards_router,
+        pricing_router,
+        portfolio_router,
         imports_router,
         admin_router,
     ):

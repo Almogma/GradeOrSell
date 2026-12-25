@@ -151,6 +151,10 @@ def log_in(
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
 def log_out(response: Response, db: Db, settings: Config, token: SessionToken) -> None:
     service.log_out(db, token)
+    clear_cookie(response, settings)
+
+
+def clear_cookie(response: Response, settings: Settings) -> None:
     response.delete_cookie(
         settings.session_cookie_name,
         path="/",

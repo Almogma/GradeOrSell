@@ -515,6 +515,32 @@ test("sign in with a second step, and turn it off with a recovery code", async (
   await expect(page.getByText("Two-step sign-in is off")).toBeVisible();
 });
 
+test("download all own data, then delete the account", async ({ page }) => {
+  const email = await register(page);
+  await page.goto("/settings");
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Download my data" }).click(),
+  ]);
+  expect(file.suggestedFilename()).toBe("gradeorsell-data.zip");
+  expect(await file.failure()).toBeNull();
+
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page.getByLabel("Your password")).toBeVisible();
+  await expectAccessible(page);
+  await page.getByLabel("Your password").fill("wrong password");
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page.getByText("The current password is wrong.")).toBeVisible();
+  await page.getByLabel("Your password").fill(password);
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page).toHaveURL("/login");
+
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("The email or password is wrong.")).toBeVisible();
+});
+
 test("system status is hidden from ordinary users", async ({ page }) => {
   await register(page);
   await page.goto("/admin");

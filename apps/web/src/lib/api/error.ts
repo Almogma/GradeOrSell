@@ -12,6 +12,7 @@ const KNOWN: ReadonlySet<string> = new Set<ErrorKey>([
   "wrong_code",
   "two_factor_on",
   "two_factor_off",
+  "last_administrator",
   "email_taken",
   "registration_closed",
   "rate_limited",

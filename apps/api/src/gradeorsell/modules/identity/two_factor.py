@@ -135,6 +135,13 @@ def check_sign_in(session: Session, settings: Settings, user: User, code: str | 
         raise SecondFactorRejectedError
 
 
+def require_code(session: Session, settings: Settings, user: User, code: str | None) -> None:
+    """For steps that need the second proof again, when the user has one."""
+    found = _confirmed(session, user.id)
+    if found is not None and not (code and _use(session, settings, found, code)):
+        raise WrongCodeError
+
+
 def _prove(session: Session, settings: Settings, user: User, code: str) -> TwoFactor:
     found = _confirmed(session, user.id)
     if found is None:

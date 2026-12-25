@@ -189,3 +189,11 @@ def test_an_administrator_can_turn_it_off(
     assert _sign_in(client) == ""
     with pytest.raises(SystemExit, match="not on"):
         cli.main()
+
+
+def test_deleting_the_account_needs_a_code_too(turn_on: TurnOn, phone: Phone) -> None:
+    browser, _ = turn_on()
+    without = browser.post("/api/v1/me/delete", json={"password": PASSWORD})
+    assert without.json()["error"]["code"] == "wrong_code"
+    body = {"password": PASSWORD, "code": phone.next_code()}
+    assert browser.post("/api/v1/me/delete", json=body).status_code == 204

@@ -119,6 +119,9 @@ the last backup was made and warns after 36 hours without one.
 **Backups are on the same server as the database.** Copy them elsewhere, encrypted, for
 example with restic to object storage. They contain all private data.
 
+An account that its user deleted stays in the backups until they expire. After restoring one,
+delete such accounts again: the audit log of the damaged database lists them as `user.deleted`.
+
 Dumps are readable by root only. To restore one into a new database beside the live one:
 
 ```sh

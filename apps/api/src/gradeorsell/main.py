@@ -31,6 +31,7 @@ from gradeorsell.modules.integrations.api import router as integrations_router
 from gradeorsell.modules.inventory.api import router as cards_router
 from gradeorsell.modules.marketplaces.registry import check_providers
 from gradeorsell.modules.notifications.api import router as alerts_router
+from gradeorsell.modules.own_data.api import router as own_data_router
 from gradeorsell.modules.pricing.api import portfolio_router
 from gradeorsell.modules.pricing.api import router as pricing_router
 from gradeorsell.modules.pricing.sales_api import router as sales_router
@@ -141,6 +142,7 @@ def create_app() -> FastAPI:
     for router in (
         identity_router,
         two_factor_router,
+        own_data_router,
         catalog_router,
         collections_router,
         cards_router,

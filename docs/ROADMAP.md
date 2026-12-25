@@ -125,10 +125,10 @@ Done:
 - Production start, backup, restore and rollback to the previous release practised.
 - The System page warns when a backup is missing.
 - Optional two-step sign-in with an authenticator app.
+- Download of all own data, and deleting an account.
 
 Still open:
 
-- Download of all own data, and deleting an account.
 - Encrypted copies of backups away from the server.
 - An external security review, a staging server, and plans and limits for commercial use.
 

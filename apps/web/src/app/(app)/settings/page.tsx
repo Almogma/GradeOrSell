@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { OwnData } from "@/features/own-data/own-data";
 import { TwoFactor } from "@/features/two-factor/two-factor";
 import { requireUser } from "@/lib/api/server";
 import { DisplayForm, PasswordForm } from "./forms";
@@ -33,6 +34,12 @@ export default async function SettingsPage() {
           {t("twoFactor")}
         </h2>
         <TwoFactor />
+      </section>
+      <section aria-labelledby="own-data" className="border-t border-line py-8">
+        <h2 id="own-data" className="label-type mb-6 text-xl">
+          {t("ownData")}
+        </h2>
+        <OwnData />
       </section>
     </div>
   );

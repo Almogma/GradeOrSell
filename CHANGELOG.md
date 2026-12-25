@@ -17,6 +17,8 @@
 - The System page shows storage, starts background work on request, and administrators get an
   alert when backups stop.
 - Plans with limits and feature switches for accounts, without payments.
+- Looking a card up on eBay, at PSA and at PriceCharting, each as soon as it has its key, and
+  `gos connect` to set keys on a server.
 - Physical copies of cards and sealed products: condition or grade, cost, search,
   filters, and moving or removing many at once.
 - Import from CSV and XLSX with preview, corrections, safe repeats and undo, and export

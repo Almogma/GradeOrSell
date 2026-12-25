@@ -169,6 +169,9 @@ if [ "\${1:-}" = update ]; then
   git pull --ff-only
   gos up --build --detach --wait
   docker image prune --force
+elif [ "\${1:-}" = connect ]; then
+  shift
+  exec bash scripts/connect.sh "\$@"
 else
   gos "\$@"
 fi
@@ -225,6 +228,7 @@ main() {
     echo "It does not answer over HTTPS yet. Check that $DOMAIN leads to this server and that"
     echo "ports 80 and 443 are open at the provider. Then look at: gos logs --tail 50 proxy"
   fi
+  echo "To connect Telegram, email, eBay and others: gos connect"
   echo "To update later: gos update"
   echo "Keep a copy of $DIRECTORY/.env somewhere safe, away from this server."
 }

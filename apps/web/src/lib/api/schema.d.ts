@@ -762,6 +762,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lookups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Lookups */
+        get: operations["get_lookups_api_v1_lookups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{card_id}/lookups/{source}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Look Up
+         * @description What the source shows now. Nothing of it is kept or used in a calculation.
+         */
+        get: operations["look_up_api_v1_cards__card_id__lookups__source__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{card_id}/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Certificate */
+        get: operations["get_certificate_api_v1_cards__card_id__certificate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Connections */
+        get: operations["list_connections_api_v1_admin_connections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cards/{card_id}/grading": {
         parameters: {
             query?: never;
@@ -2180,6 +2251,31 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CertificateOut */
+        CertificateOut: {
+            /** Number */
+            number: string;
+            /** Subject */
+            subject: string;
+            /** Set Name */
+            set_name: string;
+            /** Card Number */
+            card_number: string;
+            /** Variety */
+            variety: string;
+            /** Year */
+            year: string;
+            /** Grade */
+            grade: string | null;
+            /** Grade Text */
+            grade_text: string;
+            /** Population */
+            population: number | null;
+            /** Population Higher */
+            population_higher: number | null;
+            /** Is Same Grade */
+            is_same_grade: boolean;
+        };
         /** ChangeCards */
         ChangeCards: {
             /** Ids */
@@ -2251,6 +2347,21 @@ export interface components {
              * Format: password
              */
             code: string;
+        };
+        /** ConnectionOut */
+        ConnectionOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Is On */
+            is_on: boolean;
+            /** Settings Needed */
+            settings_needed: string[];
+            /** Used Today */
+            used_today: number;
+            /** Calls Per Day */
+            calls_per_day: number | null;
         };
         /** ConversationOut */
         ConversationOut: {
@@ -2607,6 +2718,29 @@ export interface components {
              */
             email: string;
         };
+        /** FoundOut */
+        FoundOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "asking" | "auction" | "sold" | "estimate";
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /** Grade */
+            grade: string;
+            /** At */
+            at: string | null;
+        };
         /**
          * Gain
          * @description Of the copies that have both a known cost and an estimate. Nothing was sold.
@@ -2955,6 +3089,20 @@ export interface components {
             arguments: {
                 [key: string]: unknown;
             };
+        };
+        /** LookupPlace */
+        LookupPlace: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
+        /** Lookups */
+        Lookups: {
+            /** Places */
+            places: components["schemas"]["LookupPlace"][];
+            /** Has Certificates */
+            has_certificates: boolean;
         };
         /**
          * MarketAnalysis
@@ -6041,6 +6189,129 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalesOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_lookups_api_v1_lookups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lookups"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    look_up_api_v1_cards__card_id__lookups__source__get: {
+        parameters: {
+            query?: {
+                grade?: "raw" | "9" | "10";
+            };
+            header?: never;
+            path: {
+                card_id: string;
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_certificate_api_v1_cards__card_id__certificate_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_connections_api_v1_admin_connections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"][];
                 };
             };
             /** @description Client Error */

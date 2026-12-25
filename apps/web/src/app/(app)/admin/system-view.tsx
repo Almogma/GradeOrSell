@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { Plans } from "@/features/plans/plans";
+import { Connections } from "@/features/system/connections";
 import { useSize } from "@/features/system/size";
 import { Sources } from "@/features/system/sources";
 import { Storage } from "@/features/system/storage";
@@ -88,6 +89,7 @@ function Status({ status }: { status: SystemStatus }) {
       </dl>
 
       <Sources />
+      <Connections />
       <Storage />
       <RunButtons />
       <Plans />

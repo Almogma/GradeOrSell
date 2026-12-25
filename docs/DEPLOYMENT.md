@@ -39,6 +39,13 @@ when the volume is first created; changing them later also needs `ALTER ROLE`.
 Browsers open the live camera of the card scanner only over HTTPS or on `localhost`.
 Over plain HTTP, scanning still works by choosing a photo.
 
+## Connecting services
+
+`gos connect` lists what can be connected, and what already is. `gos connect telegram` asks for
+the key, saves it in `.env` and restarts. The names are `telegram`, `email`, `ebay`, `ebay-sold`,
+`psa`, `pricecharting`, `prices`, `assistant`, `backup` and `photos`. The sections below say
+where each key comes from.
+
 ## Two-step sign-in
 
 Each user can turn it on in Settings. `GOS_SECRETS_KEY` encrypts the secrets of their
@@ -70,6 +77,18 @@ Past prices from TCGCSV follow by themselves over the next hours. `fill-price-hi
 
 To remove everything from a source, turn it off and run
 `gos exec api python -m gradeorsell.cli purge-prices tcgcsv`.
+
+## Looking up single cards
+
+These add buttons to the page of a card. Nothing they answer is stored or used in a calculation:
+see [ADR 0030](adr/0030-look-up-one-card-at-a-time.md).
+
+| What | Where the key comes from | Settings |
+| --- | --- | --- |
+| For sale on eBay | developer.ebay.com, a free "Production" keyset | `GOS_EBAY_CLIENT_ID`, `GOS_EBAY_CLIENT_SECRET` |
+| Sold on eBay | The same keys, after eBay approved them for the Marketplace Insights API | `GOS_EBAY_SOLD=true` |
+| PSA certificates | psacard.com/publicapi, free for 100 requests a day | `GOS_PSA_TOKEN` |
+| PriceCharting | A paid subscription, for your own use only | `GOS_PRICECHARTING_TOKEN` |
 
 ## Exchange rates
 

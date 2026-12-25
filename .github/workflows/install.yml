@@ -9,6 +9,7 @@ on:
     paths:
       - .github/workflows/install.yml
       - scripts/install-server.sh
+      - scripts/connect.sh
       - docker-compose.yml
       - infrastructure/**
       - apps/*/Dockerfile
@@ -82,6 +83,15 @@ jobs:
           test "$status" = 403
           ufw status | grep '^22/tcp .*ALLOW'
           systemctl is-active fail2ban
+          test "$(stat -c %a /opt/gradeorsell/.env)" = 600
+          SCRIPT
+      - name: Connect a service
+        run: |
+          docker exec -i server bash -ex <<'SCRIPT'
+          gos connect < /dev/null | grep 'telegram *not connected'
+          expect -c 'set timeout 300; spawn gos connect psa; expect "GOS_PSA_TOKEN"; send " invented\$key \r"; expect "Done"; expect eof; exit [lindex [wait] 3]' < /dev/null
+          gos connect < /dev/null | grep 'psa *connected'
+          gos exec -T api python -c "import os; assert os.environ['GOS_PSA_TOKEN'] == 'invented\$key'" < /dev/null
           test "$(stat -c %a /opt/gradeorsell/.env)" = 600
           SCRIPT
       - name: Update, then install again

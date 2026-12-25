@@ -162,7 +162,13 @@
     "run_pricing_history": "הבאת מחירי עבר",
     "run_pricing_match": "התאמת קלפים למחירים",
     "run_currencies_sync": "הבאת שערי מטבע",
-    "run_notifications_check": "בדיקת התראות"
+    "run_notifications_check": "בדיקת התראות",
+    "connections": "בדיקות מעמוד הקלף",
+    "connectionOn": "מחובר",
+    "connectionOff": "לא מחובר",
+    "connectionNeeds": "מגדירים את {settings} בהגדרות השרת.",
+    "usedToday": "{used, number} בקשות היום",
+    "usedTodayOf": "{used, number} מתוך {limit, number} בקשות היום"
   },
   "common": {
     "save": "שמירת שינויים",
@@ -229,7 +235,10 @@
     "plan_limit": "זה יותר ממה שהחשבון שלך מאפשר. בהגדרות רואים כמה נוצל.",
     "feature_off": "החשבון שלך לא כולל את זה.",
     "plan_name_taken": "כבר יש תוכנית בשם הזה.",
-    "default_plan": "אי אפשר למחוק את תוכנית ברירת המחדל."
+    "default_plan": "אי אפשר למחוק את תוכנית ברירת המחדל.",
+    "source_failed": "המקור לא ענה. אפשר לנסות שוב מאוחר יותר.",
+    "source_quota": "המקור לא מאפשר עוד בקשות היום.",
+    "certificate_unknown": "אין ב־PSA תעודה עם המספר הזה."
   },
   "fields": {
     "email": "יש להזין כתובת מלאה, כמו name@example.com.",
@@ -1138,5 +1147,29 @@
     "shown": "{shown, number} החדשים מתוך {total, number}. אפשר לחפש אחרים.",
     "nobody": "אין חשבון מתאים.",
     "change": "שינוי"
+  },
+  "lookups": {
+    "title": "בדיקה עכשיו",
+    "intro": "מה שאחרים מציגים ברגע זה. שום דבר כאן לא נשמר ולא נכנס לחישוב.",
+    "grade": "ציון",
+    "raw": "RAW",
+    "at_ebay": "מוצע למכירה ב־eBay",
+    "at_ebay_sold": "נמכר ב־eBay",
+    "at_pricecharting": "הערכות של PriceCharting",
+    "askingNote": "אלה מחירים מבוקשים ומכרזים פתוחים, לא מכירות.",
+    "soldNote": "מכירות מ־90 הימים האחרונים. כדאי לרשום את אלה שמתאימות בדיוק.",
+    "estimateNote": "הערכות של PriceCharting, לכל שפה ולציון של כל חברה, אלא אם כתוב אחרת.",
+    "asking": "מחיר מבוקש",
+    "auction": "ההצעה הגבוהה כרגע, מסתיים ב־{date}",
+    "auctionOpen": "ההצעה הגבוהה כרגע",
+    "sold": "נמכר ב־{date}",
+    "estimateRaw": "הערכה, RAW",
+    "estimateGrade": "הערכה, {grade}",
+    "nothing": "לא נמצא משהו שבוודאות מתאים.",
+    "certificate": "בדיקת התעודה ב־PSA",
+    "certificateGrade": "PSA: {grade}",
+    "sameGrade": "אותו ציון שרשום כאן.",
+    "otherGrade": "זה לא הציון שרשום כאן.",
+    "population": "{count, number} בציון הזה, {higher, number} בציון גבוה יותר. ייתכן שחלקם כבר לא קיימים."
   }
 }

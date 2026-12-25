@@ -1,9 +1,13 @@
+import json
 from collections.abc import Callable
+from datetime import date
 from decimal import Decimal
+from io import BytesIO
 from typing import Any
 
 import httpx2
 import pytest
+from py7zr import SevenZipFile
 
 from gradeorsell.core.config import Environment, RegistrationMode, Settings
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
@@ -74,6 +78,48 @@ def test_tcgcsv_products_are_read() -> None:
     )
     # An asking price does not stand in for a missing market price.
     assert (box.kind, box.quote) == ("sealed", None)
+
+
+def archive_of(files: dict[str, Any]) -> bytes:
+    packed = BytesIO()
+    with SevenZipFile(packed, "w") as archive:
+        for name, content in files.items():
+            archive.writestr(json.dumps({"results": content}), name)
+    return packed.getvalue()
+
+
+def test_tcgcsv_archive_gives_the_prices_of_our_games() -> None:
+    archive = archive_of(
+        {
+            "2026-01-01/68/7/prices": [
+                {"productId": 1, "subTypeName": "Foil", "marketPrice": 9.5, "lowPrice": 8},
+                {"productId": 2, "subTypeName": "Normal", "marketPrice": None, "lowPrice": 8},
+            ],
+            "2026-01-01/1/9/prices": [
+                {"productId": 3, "subTypeName": "Normal", "marketPrice": 1, "lowPrice": 1}
+            ],
+        }
+    )
+    provider = TcgCsvProvider(lambda: client(lambda _: httpx2.Response(200, content=archive)))
+    past = provider.past_prices(date(2026, 1, 1))
+    assert past is not None
+    assert past.observed_at.isoformat() == "2026-01-01T20:00:00+00:00"
+    assert set(past.quotes) == {"1:Foil", "2:Normal"}
+    assert past.quotes["2:Normal"] is None
+    assert past.quotes["1:Foil"] is not None
+    assert past.quotes["1:Foil"].amount == Decimal("9.5")
+
+
+def test_tcgcsv_days_without_an_archive_are_not_an_error() -> None:
+    provider = TcgCsvProvider(lambda: client(lambda _: httpx2.Response(404)))
+    assert provider.past_prices(date(2026, 1, 1)) is None
+
+
+def test_tcgcsv_takes_only_some_of_the_past() -> None:
+    days = TcgCsvProvider().past_days(date(2026, 12, 25))
+    assert days == sorted(days)
+    assert (days[0], days[-1]) == (date(2024, 3, 1), date(2026, 12, 20))
+    assert len(days) == 45
 
 
 def test_client_retries_a_busy_source_and_says_nothing_about_the_user() -> None:

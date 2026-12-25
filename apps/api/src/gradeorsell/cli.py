@@ -13,6 +13,7 @@ from gradeorsell.main import create_app
 from gradeorsell.modules.identity import service
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
 from gradeorsell.modules.pricing import service as pricing
+from gradeorsell.modules.pricing.history import fill
 from gradeorsell.modules.pricing.sync import match_all_workspaces, sync
 
 
@@ -38,6 +39,8 @@ def main() -> None:
     reset.add_argument("email")
     prices = commands.add_parser("sync-prices", help="fetch prices from the enabled sources now")
     prices.add_argument("--part", action="append", help="only this part of the source")
+    history = commands.add_parser("fill-price-history", help="fetch past prices now")
+    history.add_argument("--days", type=int, default=100, help="at most this many files")
     purge = commands.add_parser("purge-prices", help="delete everything from one price source")
     purge.add_argument("provider", choices=sorted(PROVIDERS))
     args = parser.parse_args()
@@ -50,6 +53,10 @@ def main() -> None:
             for part in args.part or provider.parts():
                 print(f"{provider.name}, part {part}: {sync(provider, part)}", flush=True)
         print(f"Matched the cards of {match_all_workspaces()} users.")
+        return
+    if args.command == "fill-price-history":
+        for provider in enabled_providers(get_settings()):
+            print(f"{provider.name}: {fill(provider, limit=args.days)} days added.")
         return
     if args.command == "purge-prices":
         with session_scope() as session:

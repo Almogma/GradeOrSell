@@ -54,8 +54,7 @@ Known limits:
 2. **Provider interface** with usage rights and purge, and the first source of estimates.
    *Built:* TCGCSV.
 3. **Matching** and the review queue. *Built.*
-4. **Price history.** *Built* from the first sync on. Older days can be filled in from
-   TCGCSV's archive, which starts on 2024-02-08.
+4. **Price history.** *Built*, with past prices since March 2024.
 5. **More sources**, first for Japanese One Piece cards.
 6. **Exchange rates, and valuations with confidence.**
 

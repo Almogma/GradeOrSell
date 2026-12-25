@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { api, unwrap, type CardPrice, type PriceProduct } from "@/lib/api/client";
 import { useMoney } from "./describe";
+import { PriceChart } from "./price-chart";
 import { cardPrice, cardsKey } from "./queries";
 
 /** What a source thinks this printing is worth, and which of its products that is. */
@@ -72,28 +73,49 @@ function describe(product: PriceProduct): string {
     .join(" · ");
 }
 
-function History({ price: { history, product } }: { price: CardPrice }) {
+function History({ price: { history, changes, product } }: { price: CardPrice }) {
   const t = useTranslations("prices");
   const format = useFormatter();
   const money = useMoney();
   // One entry is only today's price again.
   if (!product || history.length < 2) return null;
   return (
-    <details className="mt-3 text-sm">
-      <summary className="min-h-11 cursor-pointer content-center font-semibold">
-        {t("history")}
-      </summary>
-      <ul className="max-h-64 max-w-sm divide-y divide-line overflow-y-auto">
-        {history.toReversed().map(({ observed_at, amount }) => (
-          <li key={observed_at} className="flex justify-between gap-4 py-2">
-            <time dateTime={observed_at}>
-              {format.dateTime(new Date(observed_at), { dateStyle: "medium" })}
-            </time>
-            <bdi>{money(amount, product.currency) ?? t("noPrice")}</bdi>
-          </li>
-        ))}
-      </ul>
-    </details>
+    <>
+      <PriceChart history={history} currency={product.currency} />
+      {changes.length > 0 && (
+        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          {changes.map(({ days, before, fraction }) => (
+            <div key={days} title={money(before, product.currency)}>
+              <dt className="text-muted">{t("lastDays", { days })}</dt>
+              <dd className="font-semibold">
+                <bdi>
+                  {format.number(Number(fraction), {
+                    style: "percent",
+                    maximumFractionDigits: 1,
+                    signDisplay: "exceptZero",
+                  })}
+                </bdi>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <details className="mt-3 text-sm">
+        <summary className="min-h-11 cursor-pointer content-center font-semibold">
+          {t("history")}
+        </summary>
+        <ul className="max-h-64 max-w-sm divide-y divide-line overflow-y-auto">
+          {history.toReversed().map(({ observed_at, amount }) => (
+            <li key={observed_at} className="flex justify-between gap-4 py-2">
+              <time dateTime={observed_at}>
+                {format.dateTime(new Date(observed_at), { dateStyle: "medium" })}
+              </time>
+              <bdi>{money(amount, product.currency) ?? t("noPrice")}</bdi>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </>
   );
 }
 

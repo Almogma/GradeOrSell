@@ -697,6 +697,8 @@ export interface components {
             product: components["schemas"]["Product"] | null;
             /** History */
             history: components["schemas"]["PricePoint"][];
+            /** Changes */
+            changes: components["schemas"]["PriceChange"][];
             /** Candidates */
             candidates: components["schemas"]["Product"][];
         };
@@ -1274,6 +1276,21 @@ export interface components {
              * @enum {string}
              */
             theme?: "system" | "light" | "dark";
+        };
+        /** PriceChange */
+        PriceChange: {
+            /** Days */
+            days: number;
+            /**
+             * Before
+             * @example 129.90
+             */
+            before: string;
+            /**
+             * Fraction
+             * @example 0.7726
+             */
+            fraction: string;
         };
         /** PriceChoice */
         PriceChoice: {

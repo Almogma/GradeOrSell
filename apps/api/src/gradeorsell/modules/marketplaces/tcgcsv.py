@@ -4,13 +4,25 @@ TCGplayer calculates its market price from recent sales on its own site. We cann
 those sales, so for us it is an estimate. It is for a Near Mint copy.
 """
 
+import json
+import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
+from io import BytesIO
 from typing import Any
 
-from gradeorsell.modules.marketplaces.client import PoliteClient
-from gradeorsell.modules.marketplaces.provider import ListedProduct, ProviderRights, Quote
+from py7zr import SevenZipFile
+from py7zr.io import BytesIOFactory
+
+from gradeorsell.modules.marketplaces.client import NotThereError, PoliteClient
+from gradeorsell.modules.marketplaces.provider import (
+    ListedProduct,
+    PastPrices,
+    ProviderRights,
+    Quote,
+)
 
 
 @dataclass(frozen=True)
@@ -29,6 +41,15 @@ CATEGORIES = (
     Category(80, "dragon-ball-fusion-world"),
     Category(71, "lorcana"),
 )
+
+
+FIRST_ARCHIVE = date(2024, 2, 8)
+# One a month, and one a week for the last months. Each is a few megabytes from a site
+# that one person runs, so we do not take all of them.
+WEEKLY_FOR = timedelta(weeks=12)
+SUNDAY = 6
+# The largest price file has a few hundred kilobytes.
+MAX_FILE = 20_000_000
 
 
 def _default_client() -> PoliteClient:
@@ -61,6 +82,41 @@ class TcgCsvProvider:
                 prices = client.json(f"{path}/prices")["results"]
                 yield parse_group(category, group, products, prices)
 
+    def past_days(self, today: date) -> list[date]:
+        days = (FIRST_ARCHIVE + timedelta(n) for n in range((today - FIRST_ARCHIVE).days))
+        return [
+            day
+            for day in days
+            if day.day == 1 or (day.weekday() == SUNDAY and today - day <= WEEKLY_FOR)
+        ]
+
+    def past_prices(self, day: date) -> PastPrices | None:
+        with self._client() as client:
+            try:
+                archive = client.content(f"/archive/tcgplayer/prices-{day}.ppmd.7z")
+            except NotThereError:
+                return None
+        # They publish every day at about this time.
+        published = datetime.combine(day, time(20), UTC)
+        return PastPrices(published, parse_archive(archive))
+
+
+def parse_archive(archive: bytes) -> dict[str, Quote | None]:
+    """Read our games from one day's archive, whose files are named day/category/group/prices."""
+    categories = "|".join(str(category.id) for category in CATEGORIES)
+    wanted = re.compile(rf"[\d-]+/(?:{categories})/\d+/prices")
+    files = BytesIOFactory(MAX_FILE)
+    with SevenZipFile(BytesIO(archive)) as opened:
+        names = [name for name in opened.getnames() if wanted.fullmatch(name)]
+        opened.extract(targets=names, factory=files)
+    quotes = {}
+    for name in names:
+        file = files.get(name)  # type: ignore[no-untyped-call]
+        file.seek(0)
+        for price in json.loads(file.read())["results"]:
+            quotes[_external_id(price)] = _quote(price)
+    return quotes
+
 
 def parse_group(
     category: Category,
@@ -77,11 +133,9 @@ def parse_group(
             continue
         details = {item["name"]: item["value"] for item in product.get("extendedData", [])}
         number, rarity = details.get("Number", ""), details.get("Rarity", "")
-        market = _amount(price.get("marketPrice"))
-        finish = price["subTypeName"]
         listed.append(
             ListedProduct(
-                external_id=f"{product['productId']}:{finish}",
+                external_id=_external_id(price),
                 game=category.game,
                 kind="card" if number or rarity else "sealed",
                 language=category.language,
@@ -90,12 +144,21 @@ def parse_group(
                 name=product["name"],
                 number=number,
                 rarity=rarity,
-                finish=finish,
+                finish=price["subTypeName"],
                 url=product["url"],
-                quote=Quote(market, "USD", _amount(price.get("lowPrice"))) if market else None,
+                quote=_quote(price),
             )
         )
     return listed
+
+
+def _external_id(price: dict[str, Any]) -> str:
+    return f"{price['productId']}:{price['subTypeName']}"
+
+
+def _quote(price: dict[str, Any]) -> Quote | None:
+    market = _amount(price.get("marketPrice"))
+    return Quote(market, "USD", _amount(price.get("lowPrice"))) if market else None
 
 
 def _amount(value: float | None) -> Decimal | None:

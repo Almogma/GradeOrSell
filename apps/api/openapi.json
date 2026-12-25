@@ -2119,6 +2119,13 @@
             "type": "array",
             "title": "History"
           },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/PriceChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
           "candidates": {
             "items": {
               "$ref": "#/components/schemas/Product"
@@ -2133,6 +2140,7 @@
           "status",
           "product",
           "history",
+          "changes",
           "candidates"
         ],
         "title": "CardPrice"
@@ -3715,6 +3723,35 @@
         "type": "object",
         "title": "PreferencesUpdate",
         "description": "Omitted fields keep their value."
+      },
+      "PriceChange": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "fraction": {
+            "type": "string",
+            "title": "Fraction",
+            "examples": [
+              "0.7726"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "before",
+          "fraction"
+        ],
+        "title": "PriceChange"
       },
       "PriceChoice": {
         "properties": {

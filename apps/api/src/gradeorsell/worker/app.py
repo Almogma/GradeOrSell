@@ -9,13 +9,18 @@ from celery.signals import setup_logging, worker_process_init, worker_ready
 from gradeorsell import models  # noqa: F401
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import get_settings
+from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
 from gradeorsell.modules.identity.service import purge_expired_sessions
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
+from gradeorsell.modules.pricing.history import fill, has_products
+from gradeorsell.modules.pricing.service import SYNC_JOB
 from gradeorsell.modules.pricing.sync import match_all_workspaces, sync
 from gradeorsell.modules.system import service as system
 from gradeorsell.modules.system.jobs import run_once
+
+PAST_DAYS_PER_RUN = 5
 
 app = Celery("gradeorsell", broker=get_settings().redis_url.get_secret_value())
 app.conf.update(
@@ -41,6 +46,11 @@ app.conf.update(
         "sync-prices": {
             "task": "pricing.sync",
             "schedule": crontab(minute="37"),
+        },
+        # A few past days at a time, until all are here. Then this does nothing.
+        "fill-price-history": {
+            "task": "pricing.history",
+            "schedule": crontab(minute="52"),
         },
         "purge-expired-sessions": {
             "task": "identity.purge_expired_sessions",
@@ -100,9 +110,7 @@ def sync_prices() -> None:
 def sync_price_part(provider_key: str, part: str, version: str) -> None:
     # No retry here: the hourly run starts a failed part again.
     provider = PROVIDERS[provider_key]()
-    ran = run_once(
-        "pricing.sync", f"{provider_key}:{part}:{version}", lambda _: sync(provider, part)
-    )
+    ran = run_once(SYNC_JOB, f"{provider_key}:{part}:{version}", lambda _: sync(provider, part))
     if ran:
         match_everything.delay()
 
@@ -110,3 +118,12 @@ def sync_price_part(provider_key: str, part: str, version: str) -> None:
 @app.task(name="pricing.match")
 def match_everything() -> None:
     match_all_workspaces()
+
+
+@app.task(name="pricing.history")
+def fill_price_history() -> None:
+    for provider in enabled_providers(get_settings()):
+        with session_scope() as session:
+            is_ready = has_products(session, provider.key)
+        if is_ready:
+            fill(provider, limit=PAST_DAYS_PER_RUN)

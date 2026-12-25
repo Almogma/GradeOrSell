@@ -40,3 +40,10 @@ Result = Annotated[
     WithJsonSchema({"type": "string", "examples": ["-12.5"]}),
 ]
 """A calculated amount, rounded only when it is shown. It can be negative."""
+
+Ratio = Annotated[
+    Decimal,
+    PlainSerializer(lambda value: plain(value.quantize(Decimal("0.0001"))), return_type=str),
+    WithJsonSchema({"type": "string", "examples": ["0.7726"]}),
+]
+"""A calculated fraction, where 1 is 100%."""

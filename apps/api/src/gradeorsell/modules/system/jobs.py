@@ -5,7 +5,7 @@ from datetime import timedelta
 from uuid import UUID
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -77,3 +77,13 @@ def run_once(job: str, key: str, work: Callable[[Session], str]) -> bool:
     _finish(run_id, attempt, "succeeded", summary)
     log.info("job_succeeded", job=job, key=key, attempt=attempt, summary=summary)
     return True
+
+
+def forget_runs(session: Session, job: str, key_prefix: str) -> None:
+    """Let work run again, because its result was deleted."""
+    session.execute(
+        delete(JobRun).where(
+            JobRun.job == job,
+            JobRun.idempotency_key.startswith(f"{job}:{key_prefix}", autoescape=True),
+        )
+    )

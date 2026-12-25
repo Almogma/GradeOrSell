@@ -24,6 +24,9 @@ from gradeorsell.modules.pricing.matching import (
     product_printing,
 )
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, PriceSnapshot
+from gradeorsell.modules.system.jobs import forget_runs
+
+SYNC_JOB, HISTORY_JOB = "pricing.sync", "pricing.history"
 
 
 class NoPriceSourceError(AppError):
@@ -254,6 +257,8 @@ def purge(session: Session, provider: str) -> int:
     removed = session.execute(
         delete(PriceProduct).where(PriceProduct.provider == provider).returning(PriceProduct.id)
     ).all()
+    for job in (SYNC_JOB, HISTORY_JOB):
+        forget_runs(session, job, f"{provider}:")
     audit.record(
         session, "provider.purged", details={"provider": provider, "products": len(removed)}
     )

@@ -324,7 +324,11 @@
     "choose": "Which product is it?",
     "change": "Not the right product?",
     "noneOfThese": "None of these",
-    "confirm": "Use this product"
+    "confirm": "Use this product",
+    "range": "Between {low} and {high}",
+    "reading": "{date}: {amount}",
+    "chartLabel": "Price since {from}: between {low} and {high}, now {now}",
+    "lastDays": "{days} days"
   },
   "portfolio": {
     "estimate": "Estimated value",

@@ -2526,6 +2526,187 @@
         }
       }
     },
+    "/api/v1/lookups": {
+      "get": {
+        "tags": [
+          "lookups"
+        ],
+        "summary": "Get Lookups",
+        "operationId": "get_lookups_api_v1_lookups_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lookups"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}/lookups/{source}": {
+      "get": {
+        "tags": [
+          "lookups"
+        ],
+        "summary": "Look Up",
+        "description": "What the source shows now. Nothing of it is kept or used in a calculation.",
+        "operationId": "look_up_api_v1_cards__card_id__lookups__source__get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          },
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "grade",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "raw",
+                "9",
+                "10"
+              ],
+              "type": "string",
+              "default": "raw",
+              "title": "Grade"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FoundOut"
+                  },
+                  "title": "Response Look Up Api V1 Cards  Card Id  Lookups  Source  Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}/certificate": {
+      "get": {
+        "tags": [
+          "lookups"
+        ],
+        "summary": "Get Certificate",
+        "operationId": "get_certificate_api_v1_cards__card_id__certificate_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/connections": {
+      "get": {
+        "tags": [
+          "lookups"
+        ],
+        "summary": "List Connections",
+        "operationId": "list_connections_api_v1_admin_connections_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectionOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Connections Api V1 Admin Connections Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/cards/{card_id}/grading": {
       "get": {
         "tags": [
@@ -6650,6 +6831,93 @@
         ],
         "title": "CardSetOut"
       },
+      "CertificateOut": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "set_name": {
+            "type": "string",
+            "title": "Set Name"
+          },
+          "card_number": {
+            "type": "string",
+            "title": "Card Number"
+          },
+          "variety": {
+            "type": "string",
+            "title": "Variety"
+          },
+          "year": {
+            "type": "string",
+            "title": "Year"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "grade_text": {
+            "type": "string",
+            "title": "Grade Text"
+          },
+          "population": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population"
+          },
+          "population_higher": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population Higher"
+          },
+          "is_same_grade": {
+            "type": "boolean",
+            "title": "Is Same Grade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "subject",
+          "set_name",
+          "card_number",
+          "variety",
+          "year",
+          "grade",
+          "grade_text",
+          "population",
+          "population_higher",
+          "is_same_grade"
+        ],
+        "title": "CertificateOut"
+      },
       "ChangeCards": {
         "properties": {
           "ids": {
@@ -6814,6 +7082,54 @@
           "code"
         ],
         "title": "Confirmation"
+      },
+      "ConnectionOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_on": {
+            "type": "boolean",
+            "title": "Is On"
+          },
+          "settings_needed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Settings Needed"
+          },
+          "used_today": {
+            "type": "integer",
+            "title": "Used Today"
+          },
+          "calls_per_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calls Per Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "is_on",
+          "settings_needed",
+          "used_today",
+          "calls_per_day"
+        ],
+        "title": "ConnectionOut"
       },
       "ConversationOut": {
         "properties": {
@@ -7736,6 +8052,66 @@
           "email"
         ],
         "title": "ForgottenPassword"
+      },
+      "FoundOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "asking",
+              "auction",
+              "sold",
+              "estimate"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "grade": {
+            "type": "string",
+            "title": "Grade"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "url",
+          "amount",
+          "currency",
+          "grade",
+          "at"
+        ],
+        "title": "FoundOut"
       },
       "Gain": {
         "properties": {
@@ -8737,6 +9113,45 @@
           "arguments"
         ],
         "title": "LookupOut"
+      },
+      "LookupPlace": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "LookupPlace"
+      },
+      "Lookups": {
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/LookupPlace"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "has_certificates": {
+            "type": "boolean",
+            "title": "Has Certificates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "places",
+          "has_certificates"
+        ],
+        "title": "Lookups"
       },
       "MarketAnalysis": {
         "properties": {

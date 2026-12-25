@@ -10,6 +10,8 @@ import { Confirm } from "@/components/ui/confirm";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { AdvicePanel } from "@/features/advice/advice-panel";
 import { GradingPanel } from "@/features/grading/grading-panel";
+import { CertificateCheck } from "@/features/lookups/certificate-check";
+import { LookupPanel } from "@/features/lookups/lookup-panel";
 import { CardAssessments } from "@/features/scan/card-assessments";
 import { api, unwrap } from "@/lib/api/client";
 import { CardForm } from "./card-form";
@@ -56,9 +58,11 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
           <bdi>{number}</bdi> <bdi>{copyState(card.data)}</bdi>
         </p>
       </div>
+      <CertificateCheck cardId={id} copy={card.data.copy_info} />
       <PricePanel cardId={id} isGraded={isGraded} />
       {kind === "card" && !isGraded && <AdvicePanel cardId={id} />}
       <SalesPanel cardId={id} card={card.data.card} currency={defaultCurrency} />
+      <LookupPanel cardId={id} isSealed={kind === "sealed"} />
       {kind === "card" && !isGraded && <GradingPanel cardId={id} />}
       <CardForm
         card={card.data.card}

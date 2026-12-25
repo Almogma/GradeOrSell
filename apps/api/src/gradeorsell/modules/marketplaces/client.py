@@ -1,6 +1,7 @@
 """HTTP for price sources: slow on purpose, and patient with failures."""
 
 import time
+from collections.abc import Mapping
 from types import TracebackType
 from typing import Any, Self
 
@@ -53,11 +54,29 @@ class PoliteClient:
     def content(self, path: str) -> bytes:
         return self._get(path).content
 
-    def json(self, path: str) -> Any:
+    def json(
+        self,
+        path: str,
+        *,
+        params: Mapping[str, str] | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Any:
         try:
-            return self._get(path).json()
+            return self._get(path, params=params, headers=headers).json()
         except ValueError as error:
             raise SourceUnavailableError(f"{path}: not JSON") from error
+
+    def token(self, path: str, *, user: str, password: str, scope: str) -> str:
+        """A short-lived key, by OAuth's "client credentials" grant."""
+        try:
+            response = self._http.post(
+                path,
+                auth=(user, password),
+                data={"grant_type": "client_credentials", "scope": scope},
+            )
+            return str(response.raise_for_status().json()["access_token"])
+        except (httpx2.HTTPError, ValueError, KeyError) as error:
+            raise SourceUnavailableError(f"{path}: {type(error).__name__}") from None
 
     def last_modified(self, path: str) -> str:
         """When a file changed, without fetching it."""
@@ -66,13 +85,21 @@ class PoliteClient:
             raise SourceUnavailableError(f"{path}: no date")
         return str(found)
 
-    def _get(self, path: str, *, method: str = "GET") -> httpx2.Response:
+    def _get(
+        self,
+        path: str,
+        *,
+        method: str = "GET",
+        params: Mapping[str, str] | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> httpx2.Response:
+        # Problems name the path only, because parameters can contain a key.
         problem = ""
         for attempt in range(self._attempts):
             # Waits before every request, so the source is never asked too fast.
             time.sleep(self._pause * (1 if attempt == 0 else 10 * 2**attempt))
             try:
-                response = self._http.request(method, path)
+                response = self._http.request(method, path, params=params, headers=headers)
             except httpx2.TransportError as error:
                 problem = type(error).__name__
                 continue

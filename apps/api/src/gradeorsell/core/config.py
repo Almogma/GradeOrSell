@@ -76,6 +76,16 @@ class Settings(BaseSettings):
     assistant_model: str = "claude-opus-5-6"
     assistant_questions_per_day: int = Field(default=50, ge=1)
     """For each user. Every question costs money."""
+    ebay_client_id: str = ""
+    ebay_client_secret: SecretStr = SecretStr("")
+    """Shows what is for sale on eBay now. The keys of a developer account are free."""
+    ebay_marketplace: str = "EBAY_US"
+    ebay_sold: bool = False
+    """Only after eBay approved the account for its Marketplace Insights API."""
+    psa_token: SecretStr = SecretStr("")
+    """Checks PSA certification numbers, 100 times a day for free."""
+    pricecharting_token: SecretStr = SecretStr("")
+    """Shows PriceCharting's estimates. Needs a paid subscription, for internal use only."""
     smtp_host: str = ""
     """The mail server. With it and `email_from`, alerts and password links go out by email."""
     smtp_port: int = Field(default=587, ge=1, le=65535)
@@ -102,6 +112,10 @@ class Settings(BaseSettings):
     @property
     def has_assistant(self) -> bool:
         return bool(self.assistant_api_key.get_secret_value())
+
+    @property
+    def has_ebay(self) -> bool:
+        return bool(self.ebay_client_id and self.ebay_client_secret.get_secret_value())
 
     @property
     def has_email(self) -> bool:

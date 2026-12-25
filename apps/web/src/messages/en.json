@@ -162,7 +162,13 @@
     "run_pricing_history": "Fetch past prices",
     "run_pricing_match": "Match cards with prices",
     "run_currencies_sync": "Fetch exchange rates",
-    "run_notifications_check": "Check for alerts"
+    "run_notifications_check": "Check for alerts",
+    "connections": "Look-ups from the card page",
+    "connectionOn": "Connected",
+    "connectionOff": "Not connected",
+    "connectionNeeds": "Set {settings} in the server settings.",
+    "usedToday": "{used, number} requests today",
+    "usedTodayOf": "{used, number} of {limit, number} requests today"
   },
   "common": {
     "save": "Save changes",
@@ -229,7 +235,10 @@
     "plan_limit": "This is more than your account allows. See what is used in the settings.",
     "feature_off": "Your account does not include this.",
     "plan_name_taken": "There is already a plan with this name.",
-    "default_plan": "The default plan cannot be deleted."
+    "default_plan": "The default plan cannot be deleted.",
+    "source_failed": "The source did not answer. Try again later.",
+    "source_quota": "The source allows no more requests today.",
+    "certificate_unknown": "PSA knows no certificate with this number."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",
@@ -1138,5 +1147,29 @@
     "shown": "The newest {shown, number} of {total, number}. Search to find others.",
     "nobody": "No account matches.",
     "change": "Change"
+  },
+  "lookups": {
+    "title": "Look it up now",
+    "intro": "What others show at this moment. Nothing here is saved or used in a calculation.",
+    "grade": "Grade",
+    "raw": "RAW",
+    "at_ebay": "For sale on eBay",
+    "at_ebay_sold": "Sold on eBay",
+    "at_pricecharting": "PriceCharting estimates",
+    "askingNote": "These are asking prices and running auctions, not sales.",
+    "soldNote": "Sales of the last 90 days. Record the ones that fit exactly.",
+    "estimateNote": "Estimates by PriceCharting, for any language and for grades of any company unless it says otherwise.",
+    "asking": "Asking price",
+    "auction": "Highest bid now, ends {date}",
+    "auctionOpen": "Highest bid now",
+    "sold": "Sold {date}",
+    "estimateRaw": "Estimate, raw",
+    "estimateGrade": "Estimate, {grade}",
+    "nothing": "Nothing that surely fits was found.",
+    "certificate": "Check the certificate at PSA",
+    "certificateGrade": "PSA: {grade}",
+    "sameGrade": "The same grade as recorded here.",
+    "otherGrade": "This is not the grade that is recorded here.",
+    "population": "{count, number} with this grade, {higher, number} with a higher one. Some may no longer exist."
   }
 }

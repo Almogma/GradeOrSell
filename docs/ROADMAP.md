@@ -90,8 +90,10 @@ reproduced from its stored inputs.
 
 ## Phase 6: AI capabilities
 
-Assistant over real records, card identification, centering measurement, then
-condition research. No grade prediction ships until it is validated against
+**Assistant over real records.** *Built*, off without a key from Anthropic. It has not been
+tried with the real model yet, so check its answers to a set of known questions first.
+
+Card identification, centering measurement, then condition research. No grade prediction ships until it is validated against
 official results.
 
 The card scanner was moved forward at the owner's request:

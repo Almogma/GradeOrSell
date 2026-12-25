@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "anthropic>=2.25.0",
     "argon2-cffi>=25.1.0",
     "celery>=5.7.0",
     "email-validator>=2.4.0",
@@ -78,7 +79,7 @@ module = ["celery.*"]
 follow_untyped_imports = true
 
 [[tool.mypy.overrides]]
-module = ["gradeorsell.worker.app"]
+module = ["gradeorsell.core.queue", "gradeorsell.worker.app"]
 disallow_untyped_decorators = false
 disallow_untyped_calls = false
 

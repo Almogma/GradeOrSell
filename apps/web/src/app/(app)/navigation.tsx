@@ -6,6 +6,7 @@ import {
   GalleryVerticalEnd,
   Library,
   LogOut,
+  MessagesSquare,
   PackageCheck,
   Scale,
   ScanLine,
@@ -20,14 +21,22 @@ import { AlertsLink } from "@/features/alerts/alerts-link";
 import { api, unwrap } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 
+// The bottom bar of a phone has no room for those that are on top.
 const pages = [
-  { href: "/", label: "collections", icon: Library, adminOnly: false },
-  { href: "/cards", label: "cards", icon: GalleryVerticalEnd, adminOnly: false },
-  { href: "/opportunities", label: "advice", icon: Scale, adminOnly: false },
-  { href: "/submissions", label: "submissions", icon: PackageCheck, adminOnly: false },
-  { href: "/scan", label: "scan", icon: ScanLine, adminOnly: false },
-  { href: "/settings", label: "settings", icon: SlidersHorizontal, adminOnly: false },
-  { href: "/admin", label: "system", icon: Activity, adminOnly: true },
+  { href: "/", label: "collections", icon: Library, adminOnly: false, onTop: false },
+  { href: "/cards", label: "cards", icon: GalleryVerticalEnd, adminOnly: false, onTop: false },
+  { href: "/opportunities", label: "advice", icon: Scale, adminOnly: false, onTop: false },
+  {
+    href: "/submissions",
+    label: "submissions",
+    icon: PackageCheck,
+    adminOnly: false,
+    onTop: false,
+  },
+  { href: "/scan", label: "scan", icon: ScanLine, adminOnly: false, onTop: false },
+  { href: "/settings", label: "settings", icon: SlidersHorizontal, adminOnly: false, onTop: false },
+  { href: "/assistant", label: "assistant", icon: MessagesSquare, adminOnly: false, onTop: true },
+  { href: "/admin", label: "system", icon: Activity, adminOnly: true, onTop: true },
 ] as const;
 
 /**
@@ -37,6 +46,7 @@ const pages = [
 export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }) {
   const t = useTranslations("nav");
   const path = usePathname();
+  const shown = pages.filter((page) => isAdmin || !page.adminOnly);
   const signOut = useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/auth/logout")),
     // A full load, so no private data stays in memory.
@@ -52,15 +62,19 @@ export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }
         <Logo />
         <div className="-me-3 flex">
           <AlertsLink />
-          {isAdmin && (
-            <Link
-              href="/admin"
-              aria-label={t("system")}
-              className="grid size-11 place-items-center rounded-md text-muted hover:text-ink md:hidden"
-            >
-              <Activity size={20} aria-hidden="true" />
-            </Link>
-          )}
+          {shown
+            .filter((page) => page.onTop)
+            .map(({ href, label, icon: Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-label={t(label)}
+                aria-current={path.startsWith(href) ? "page" : undefined}
+                className="grid size-11 place-items-center rounded-md text-muted hover:text-ink aria-[current]:text-action md:hidden"
+              >
+                <Icon size={20} aria-hidden="true" />
+              </Link>
+            ))}
           <button
             type="button"
             aria-label={t("signOut")}
@@ -75,26 +89,24 @@ export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }
         aria-label={t("main")}
         className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface px-2 md:static md:flex-1 md:flex-col md:gap-1 md:border-0 md:px-0"
       >
-        {pages
-          .filter((page) => isAdmin || !page.adminOnly)
-          .map(({ href, label, icon: Icon, adminOnly }) => {
-            const current = href === "/" ? path === href : path.startsWith(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={current ? "page" : undefined}
-                className={cn(
-                  item,
-                  adminOnly && "hidden md:flex",
-                  current ? "text-action md:bg-raised" : "text-muted hover:text-ink",
-                )}
-              >
-                <Icon size={20} aria-hidden="true" />
-                {t(label)}
-              </Link>
-            );
-          })}
+        {shown.map(({ href, label, icon: Icon, onTop }) => {
+          const current = href === "/" ? path === href : path.startsWith(href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={current ? "page" : undefined}
+              className={cn(
+                item,
+                onTop && "hidden md:flex",
+                current ? "text-action md:bg-raised" : "text-muted hover:text-ink",
+              )}
+            >
+              <Icon size={20} aria-hidden="true" />
+              {t(label)}
+            </Link>
+          );
+        })}
         <button
           type="button"
           onClick={() => signOut.mutate()}

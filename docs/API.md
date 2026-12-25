@@ -73,6 +73,8 @@ While developing, browse it at `/api/docs`.
 | `GET /cards/{id}/advice/history` | How the advice for a card changed |
 | `GET /alerts`, `GET /alerts/unread`, `POST /alerts/read` | What changed in the market |
 | `GET, PUT /alerts/settings` | What to alert about |
+| `GET /assistant`, `POST /assistant/questions` | Whether the assistant is on, and earlier conversations; ask something. The answer comes later |
+| `GET, DELETE /assistant/conversations/{id}` | Questions with their answers, and which records they came from |
 | `GET /admin/integrations` | State of each data source, and what has a price. Administrators only |
 | `GET /portfolio` | Totals and their parts by type, game, set and rarity, and what is missing from them |
 | `GET /portfolio/history?days=` | Value over 7, 30, 90 or 365 days of the items owned today |

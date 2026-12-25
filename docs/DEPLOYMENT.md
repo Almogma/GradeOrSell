@@ -60,6 +60,19 @@ The worker fetches the European Central Bank's daily rates from `api.frankfurter
 2010 on. Nothing about you or your cards is sent. `GOS_EXCHANGE_RATES=false` turns it off,
 and amounts then stay in their own currencies.
 
+## Assistant
+
+Off until `GOS_ASSISTANT_API_KEY` has a key from <https://platform.claude.com>. Anthropic
+bills each question by use. `GOS_ASSISTANT_QUESTIONS_PER_DAY` limits each user, 50 by
+default, and a spending limit in Anthropic's console limits the whole account.
+
+With a key, every question sends its text, the earlier questions and answers of the
+conversation, and the records that were looked up to Anthropic: card names, what was paid,
+estimates, recorded sales, advice and submissions. Names and email addresses of users, notes,
+certification numbers, purchase sources and tracking numbers are not sent. The default model
+needs 30 days of data retention at Anthropic. See
+[ADR 0024](adr/0024-assistant-over-real-records.md).
+
 ## Updating
 
 ```sh

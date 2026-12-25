@@ -1,6 +1,6 @@
 """Put submissions together, follow them and record what came back."""
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -30,6 +30,7 @@ from gradeorsell.modules.submissions.models import Submission, SubmissionItem
 from gradeorsell.modules.submissions.returns import (
     Candidate,
     Return,
+    gain_if,
     plan,
     return_of,
     usable,
@@ -309,20 +310,11 @@ def returns(
     found = {}
     for submission in submissions:
         current = _current_assumptions(session, actor, submission.items, submission.currency)
-        share = (
-            submission.actual_cost / len(submission.items)
-            if submission.actual_cost is not None and submission.items
-            else None
-        )
+        share = _cost_share(submission)
         for item in submission.items:
-            scenario = (
-                Scenario.model_validate(item.assumptions)
-                if item.assumptions is not None
-                else current.get(item.id)
-            )
             bucket = sales.Bucket(submission.company, item.grade, None, submission.currency)
             found[item.id] = return_of(
-                usable(scenario, submission.company, submission.currency),
+                _assumed(submission, item, current),
                 item.outcome,
                 item.grade,
                 cost_share=share,
@@ -338,6 +330,37 @@ def returns(
                 ),
             )
     return found
+
+
+def _cost_share(submission: Submission) -> Decimal | None:
+    if submission.actual_cost is None or not submission.items:
+        return None
+    return submission.actual_cost / len(submission.items)
+
+
+def _assumed(
+    submission: Submission, item: SubmissionItem, current: Mapping[UUID, Scenario]
+) -> Scenario | None:
+    scenario = (
+        Scenario.model_validate(item.assumptions)
+        if item.assumptions is not None
+        else current.get(item.id)
+    )
+    return usable(scenario, submission.company, submission.currency)
+
+
+def gains_if(
+    session: Session, actor: Actor, submission_id: UUID, shares: Mapping[Decimal, Decimal]
+) -> tuple[Submission, dict[UUID, Decimal | None]]:
+    """For each item, the gain against selling raw if the grades came back in these shares."""
+    submission = get(session, actor, submission_id)
+    current = _current_assumptions(session, actor, submission.items, submission.currency)
+    return submission, {
+        item.id: gain_if(
+            _assumed(submission, item, current), shares, cost_share=_cost_share(submission)
+        )
+        for item in submission.items
+    }
 
 
 def candidates(
@@ -361,11 +384,33 @@ def candidates(
         (item.cost or Decimal(0) for item in returns(session, actor, [submission]).values()),
         Decimal(0),
     )
+    return _within(
+        [
+            item
+            for item in found
+            if (item.company, item.currency) == (submission.company, submission.currency)
+        ],
+        budget - spent,
+    )
+
+
+def plan_budget(
+    session: Session, actor: Actor, budget: Decimal, currency: Currency
+) -> list[Opportunity]:
+    """Cards worth grading that fit a budget, before there is a submission for them."""
+    found, _ = recommendations.search(
+        session,
+        actor,
+        Wanted(CardFilter(), without=in_progress(session, actor)),
+        currency,
+        sort="score",
+    )
+    return _within([item for item in found if item.currency == currency], budget)
+
+
+def _within(found: Iterable[Opportunity], budget: Decimal) -> list[Opportunity]:
     fitting = {
-        item.card_id: item
-        for item in found
-        if item.advice.category in ("strong_grade", "grade")
-        and (item.company, item.currency) == (submission.company, submission.currency)
+        item.card_id: item for item in found if item.advice.category in ("strong_grade", "grade")
     }
     chosen = plan(
         (
@@ -377,7 +422,7 @@ def candidates(
             for card_id, item in fitting.items()
             if item.advice.expectation is not None
         ),
-        budget - spent,
+        budget,
     )
     return [fitting[item.card_id] for item in chosen]
 

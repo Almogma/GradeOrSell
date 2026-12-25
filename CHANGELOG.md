@@ -31,6 +31,9 @@
 - Advice to grade, hold or sell for each ungraded card, with reasons, and a ranked list.
 - Completed sales by printing and grade, with a median from three recent sales, which the
   grading simulator uses.
+- Assistant that answers questions about the collection in English and Hebrew. It reads the
+  same records and calculations as the pages, cannot change anything, and marks numbers that
+  are not in the records. Off until an administrator adds a key from Anthropic.
 - Import of completed sales from CSV and XLSX, with a file of your own cards to fill in, a
   preview, safe repeats and undo. Asking prices are refused.
 - Grading simulator for each raw card: expected gain, chance of loss, break-even points,

@@ -12,9 +12,11 @@ from gradeorsell import models  # noqa: F401
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import session_scope
+from gradeorsell.core.queue import QUEUE
 from gradeorsell.core.redis import get_redis
 from gradeorsell.core.storage import get_storage
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
+from gradeorsell.modules.assistant import service as assistant
 from gradeorsell.modules.currencies import sync as currencies
 from gradeorsell.modules.identity.service import purge_expired_sessions, workspace_ids
 from gradeorsell.modules.inspection.service import remove_unclaimed_files
@@ -39,7 +41,7 @@ app.conf.update(
     # Redis redelivers unacknowledged tasks after this time. It must exceed the time limit.
     broker_transport_options={"visibility_timeout": 60 * 60},
     broker_connection_retry_on_startup=True,
-    task_default_queue="default",
+    task_default_queue=QUEUE,
     timezone="UTC",
     beat_schedule={
         "heartbeat": {
@@ -160,6 +162,11 @@ def sync_exchange_rates(hour: str | None = None) -> None:
             return f"{currencies.sync(session, client)} new rates"
 
     run_once(currencies.SYNC_JOB, hour or utcnow().strftime("%Y-%m-%dT%H"), work)
+
+
+@app.task(name=assistant.ANSWER_TASK)
+def answer_question(workspace_id: str, question_id: str) -> None:
+    assistant.answer(UUID(workspace_id), UUID(question_id))
 
 
 @app.task(name="notifications.check")

@@ -87,8 +87,21 @@ def owner_of(session: Session, workspace_id: UUID) -> Actor:
         .order_by(WorkspaceMember.created_at)
         .limit(1)
     ).one()
-    user = session.get_one(User, member.user_id)
-    return Actor(user=user, workspace_id=workspace_id, workspace_role=member.role, token_hash="")
+    return _acting(session, member)
+
+
+def member_of(session: Session, workspace_id: UUID, user_id: UUID) -> Actor:
+    """For background work that a user asked for."""
+    return _acting(session, session.get_one(WorkspaceMember, (workspace_id, user_id)))
+
+
+def _acting(session: Session, member: WorkspaceMember) -> Actor:
+    return Actor(
+        user=session.get_one(User, member.user_id),
+        workspace_id=member.workspace_id,
+        workspace_role=member.role,
+        token_hash="",
+    )
 
 
 def registration_is_open(session: Session, settings: Settings) -> bool:

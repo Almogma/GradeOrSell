@@ -1087,6 +1087,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Assistant */
+        get: operations["get_assistant_api_v1_assistant_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description The answer comes later: read the conversation again until it is there.
+         */
+        post: operations["ask_api_v1_assistant_questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Conversation */
+        get: operations["get_conversation_api_v1_assistant_conversations__conversation_id__get"];
+        put?: never;
+        post?: never;
+        /** Forget Conversation */
+        delete: operations["forget_conversation_api_v1_assistant_conversations__conversation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health/live": {
         parameters: {
             query?: never;
@@ -1266,6 +1321,13 @@ export interface components {
             created_at: string;
             /** Sides */
             sides: components["schemas"]["SideOut"][];
+        };
+        /** Assistant */
+        Assistant: {
+            /** Is On */
+            is_on: boolean;
+            /** Conversations */
+            conversations: components["schemas"]["ConversationOut"][];
         };
         /** AuthOptions */
         AuthOptions: {
@@ -1533,6 +1595,21 @@ export interface components {
         CommitInput: {
             /** Expected Copies */
             expected_copies: number;
+        };
+        /** ConversationOut */
+        ConversationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** First Question */
+            first_question: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** Converted */
         Converted: {
@@ -2108,6 +2185,18 @@ export interface components {
              */
             password: string;
         };
+        /** LookupOut */
+        LookupOut: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "collection_overview" | "collection_value_over_time" | "price_changes" | "find_cards" | "grading_advice" | "card_details" | "plan_grading_budget" | "submissions" | "submission_details" | "submission_if_graded" | "alerts";
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            };
+        };
         /** MoveCards */
         MoveCards: {
             /** Ids */
@@ -2194,6 +2283,13 @@ export interface components {
              * @default 1
              */
             quantity?: number;
+        };
+        /** NewQuestion */
+        NewQuestion: {
+            /** Question */
+            question: string;
+            /** Conversation Id */
+            conversation_id?: string | null;
         };
         /**
          * NewSale
@@ -2587,6 +2683,39 @@ export interface components {
              * Format: date-time
              */
             seen_at: string;
+        };
+        /** QuestionOut */
+        QuestionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Question */
+            question: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "answered" | "failed";
+            /** Answer */
+            answer: string;
+            /** Failure */
+            failure: ("unavailable" | "not_set_up" | "refused" | "too_many_steps") | null;
+            /** Lookups */
+            lookups: components["schemas"]["LookupOut"][];
+            /** Unsupported */
+            unsupported: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** RawEstimate */
         RawEstimate: {
@@ -5688,6 +5817,128 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Integrations"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_assistant_api_v1_assistant_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Assistant"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ask_api_v1_assistant_questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_conversation_api_v1_assistant_conversations__conversation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    forget_conversation_api_v1_assistant_conversations__conversation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

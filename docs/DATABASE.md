@@ -126,6 +126,13 @@ stored. See [ADR 0016](adr/0016-recorded-sales.md).
 removing it takes back exactly what the file added. The file itself is not kept. See
 [ADR 0023](adr/0023-sales-from-a-file.md).
 
+## Assistant (built, private)
+
+`assistant_questions` holds each question with its answer, the lookups behind it, the numbers
+that no record supports, the model and its token counts. Questions with the same
+`conversation_id` belong together. Only the user who asked can read them. See
+[ADR 0024](adr/0024-assistant-over-real-records.md).
+
 ## Provider sales and valuations (planned)
 
 | Table | Notes |

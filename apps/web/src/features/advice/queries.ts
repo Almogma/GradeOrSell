@@ -18,6 +18,15 @@ export const cardAdvice = (id: string) =>
       unwrap(api.GET("/api/v1/cards/{card_id}/advice", { params: { path: { card_id: id } } })),
   });
 
+export const pastAdvice = (id: string) =>
+  queryOptions({
+    queryKey: [...cardsKey, "past-advice", id],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/cards/{card_id}/advice/history", { params: { path: { card_id: id } } }),
+      ),
+  });
+
 export const usualCosts = queryOptions({
   queryKey: [...cardsKey, "usual-costs"],
   queryFn: () => unwrap(api.GET("/api/v1/grading-costs")),

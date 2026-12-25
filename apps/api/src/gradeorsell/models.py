@@ -15,11 +15,15 @@ from gradeorsell.modules.identity.models import (
 from gradeorsell.modules.importing.models import ImportJob, ImportRow
 from gradeorsell.modules.inspection.models import AssessedSide, CardImage, ConditionAssessment
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
+from gradeorsell.modules.notifications.models import Alert, AlertPreferences
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, PriceSnapshot, Sale
+from gradeorsell.modules.recommendations.models import PastAdvice
 from gradeorsell.modules.submissions.models import Submission, SubmissionItem
 from gradeorsell.modules.system.models import JobRun
 
 __all__ = [
+    "Alert",
+    "AlertPreferences",
     "AssessedSide",
     "AuditLog",
     "Base",
@@ -37,6 +41,7 @@ __all__ = [
     "ImportRow",
     "JobRun",
     "OwnedCard",
+    "PastAdvice",
     "PriceMatch",
     "PriceProduct",
     "PriceSnapshot",

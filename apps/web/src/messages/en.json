@@ -496,7 +496,8 @@
     "notPrediction": "Fixed rules on your numbers. Not a prediction, and the decision is yours.",
     "gain": "Expected gain",
     "raw": "{amount} raw",
-    "why_major_defect": "You marked a major defect on this card. Check that your odds take it into account."
+    "why_major_defect": "You marked a major defect on this card. Check that your odds take it into account.",
+    "earlier": "How the advice changed"
   },
   "submissions": {
     "title": "Grading submissions",
@@ -720,5 +721,33 @@
         "noLimit": "There is no published limit to compare with this grade."
       }
     }
+  },
+  "alerts": {
+    "title": "Alerts",
+    "titleUnread": "Alerts, {count} unread",
+    "intro": "What changed for your cards in the market. Checked every hour.",
+    "empty": "No alerts yet. You will see here when a price moves a lot or when the advice for a card changes.",
+    "noMatch": "No alerts match these filters.",
+    "readAll": "Mark all as read",
+    "settings": "What to alert about",
+    "kind": "About",
+    "kind_price": "Prices",
+    "kind_advice": "Advice",
+    "kind_source": "Price source",
+    "onlyUnread": "Only unread",
+    "new": "New",
+    "priceUp": "The raw price rose {change}, from {before} to {now}.",
+    "priceDown": "The raw price fell {change}, from {before} to {now}.",
+    "adviceChanged": "The advice changed from “{before}” to “{now}”.",
+    "sourceSilent": "{name} has sent no prices since {date}. Values can be out of date.",
+    "prices": "Raw prices that move a lot",
+    "minChange": "Change within a week, in %",
+    "minChangeHint": "From 5.",
+    "minValue": "Only cards worth at least",
+    "minValueHint": "In the currency of the estimate.",
+    "advice": "Advice that changes with the market",
+    "adviceHint": "Not when you change your own numbers.",
+    "sources": "A price source that stops",
+    "sourcesHint": "After three days without new prices."
   }
 }

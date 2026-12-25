@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.core.ids import uuid7
-from gradeorsell.modules.identity.models import WorkspaceMember
+from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.marketplaces.provider import ListedProduct, PriceProvider
 from gradeorsell.modules.pricing.matching import number_key
 from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
@@ -104,7 +104,7 @@ def match_all_workspaces() -> int:
     """New products and prices can match cards that had no match before."""
     with session_scope() as session:
         session.execute(select(func.refresh_price_statistics()))
-        workspaces = session.scalars(select(WorkspaceMember.workspace_id).distinct()).all()
+        workspaces = workspace_ids(session)
     for workspace_id in workspaces:
         with session_scope() as session:
             bind_workspace(session, workspace_id)

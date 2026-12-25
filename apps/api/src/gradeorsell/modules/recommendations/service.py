@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.grading import service as grading
+from gradeorsell.modules.grading.scenario import Scenario
 from gradeorsell.modules.grading.service import Assessment, NotGradableError
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inspection import service as inspection
@@ -31,12 +32,18 @@ ZERO, HALF, ONE = Decimal(0), Decimal("0.5"), Decimal(1)
 @dataclass(frozen=True)
 class Opportunity:
     card_id: UUID
+    variant_id: UUID
+    is_shared: bool
+    """Holds for every copy of the printing that has no scenario or scan of its own."""
     copies: int
     """Copies of the same printing without a scenario of their own share one advice."""
     is_own_scenario: bool
     company: GradingCompany
     currency: Currency
     raw_value: Decimal | None
+    scenario: Scenario
+    """What the user assumed. The facts add what is known from the market."""
+    facts: Facts
     advice: Advice
 
 
@@ -131,15 +138,20 @@ def _advise(
                 continue
             done.add(variant_id)
         trend = changes.get(assessment.estimate.id, {}) if assessment.estimate else {}
+        facts = facts_of(assessment, trend, now, examinations.get(card_id))
         found.append(
             Opportunity(
                 card_id=card_id,
+                variant_id=variant_id,
+                is_shared=card_id not in own,
                 copies=1 if card_id in own else copies[variant_id],
                 is_own_scenario=assessment.is_saved,
                 company=assessment.scenario.company,
                 currency=assessment.scenario.currency,
                 raw_value=assessment.raw_value,
-                advice=advise(facts_of(assessment, trend, now, examinations.get(card_id))),
+                scenario=assessment.scenario,
+                facts=facts,
+                advice=advise(facts),
             )
         )
     return found

@@ -1,6 +1,7 @@
 """Celery application. Start with `celery -A gradeorsell.worker.app worker` or `beat`."""
 
 from typing import Any
+from uuid import UUID
 
 from celery import Celery
 from celery.schedules import crontab
@@ -13,9 +14,10 @@ from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.core.storage import get_storage
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
-from gradeorsell.modules.identity.service import purge_expired_sessions
+from gradeorsell.modules.identity.service import purge_expired_sessions, workspace_ids
 from gradeorsell.modules.inspection.service import remove_unclaimed_files
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
+from gradeorsell.modules.notifications.service import check
 from gradeorsell.modules.pricing.history import fill, has_products
 from gradeorsell.modules.pricing.service import SYNC_JOB
 from gradeorsell.modules.pricing.sync import match_all_workspaces, sync
@@ -53,6 +55,11 @@ app.conf.update(
         "fill-price-history": {
             "task": "pricing.history",
             "schedule": crontab(minute="52"),
+        },
+        # After the prices. A change that a run missed is found by the next one.
+        "check-alerts": {
+            "task": "notifications.check",
+            "schedule": crontab(minute="7"),
         },
         "purge-expired-sessions": {
             "task": "identity.purge_expired_sessions",
@@ -133,6 +140,19 @@ def fill_price_history() -> None:
             is_ready = has_products(session, provider.key)
         if is_ready:
             fill(provider, limit=PAST_DAYS_PER_RUN)
+
+
+@app.task(name="notifications.check")
+def check_alerts() -> None:
+    with session_scope() as session:
+        workspaces = workspace_ids(session)
+    for workspace_id in workspaces:
+        check_workspace_alerts.delay(str(workspace_id))
+
+
+@app.task(name="notifications.check_workspace")
+def check_workspace_alerts(workspace_id: str) -> None:
+    check(UUID(workspace_id))
 
 
 @app.task(

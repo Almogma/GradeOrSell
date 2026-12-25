@@ -1,0 +1,117 @@
+from datetime import datetime
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Query, status
+from pydantic import BaseModel, Field
+
+from gradeorsell.api_deps import CurrentActor, Db
+from gradeorsell.modules.inventory import service as inventory
+from gradeorsell.modules.inventory.api import CardOut, with_estimates
+from gradeorsell.modules.notifications import service
+from gradeorsell.modules.notifications.models import Alert
+from gradeorsell.modules.notifications.values import (
+    AdviceChange,
+    AlertSettings,
+    Kind,
+    PriceMove,
+    SilentSource,
+)
+
+router = APIRouter(prefix="/alerts", tags=["alerts"])
+
+
+class AlertOut(BaseModel):
+    """Of `price`, `advice` and `source`, the one that the kind names is there."""
+
+    id: UUID
+    kind: Kind
+    created_at: datetime
+    is_read: bool
+    card: CardOut | None
+    """One copy of the printing."""
+    price: PriceMove | None
+    advice: AdviceChange | None
+    source: SilentSource | None
+
+    @classmethod
+    def of(cls, alert: Alert, card: CardOut | None) -> "AlertOut":
+        return cls.model_validate(
+            {
+                "id": alert.id,
+                "kind": alert.kind,
+                "created_at": alert.created_at,
+                "is_read": alert.read_at is not None,
+                "card": card,
+                "price": None,
+                "advice": None,
+                "source": None,
+                alert.kind: alert.details,
+            }
+        )
+
+
+class AlertPage(BaseModel):
+    items: list[AlertOut]
+    total: int
+
+
+class AlertQuery(BaseModel):
+    kind: Kind | None = None
+    unread: bool = False
+    limit: Annotated[int, Field(ge=1, le=100)] = 50
+    offset: Annotated[int, Field(ge=0)] = 0
+
+
+class Unread(BaseModel):
+    count: int
+
+
+class ReadAlerts(BaseModel):
+    ids: Annotated[list[UUID], Field(max_length=100)] | None = None
+    """Null marks all of them."""
+
+
+@router.get("")
+def list_alerts(query: Annotated[AlertQuery, Query()], actor: CurrentActor, db: Db) -> AlertPage:
+    """From the newest."""
+    alerts, total = service.search(
+        db,
+        actor,
+        kind=query.kind,
+        only_unread=query.unread,
+        limit=query.limit,
+        offset=query.offset,
+    )
+    card_ids = list({item.owned_card_id for item in alerts if item.owned_card_id is not None})
+    cards = {
+        card.id: card for card in with_estimates(db, actor, inventory.get_many(db, actor, card_ids))
+    }
+    return AlertPage(
+        items=[
+            AlertOut.of(item, cards[item.owned_card_id] if item.owned_card_id else None)
+            for item in alerts
+        ],
+        total=total,
+    )
+
+
+@router.get("/unread")
+def count_unread(actor: CurrentActor, db: Db) -> Unread:
+    return Unread(count=service.count_unread(db, actor))
+
+
+@router.post("/read", status_code=status.HTTP_204_NO_CONTENT)
+def mark_read(body: ReadAlerts, actor: CurrentActor, db: Db) -> None:
+    service.mark_read(db, actor, body.ids)
+
+
+@router.get("/settings")
+def get_settings(actor: CurrentActor, db: Db) -> AlertSettings:
+    return service.settings_of(db, actor)
+
+
+@router.put("/settings")
+def save_settings(body: AlertSettings, actor: CurrentActor, db: Db) -> AlertSettings:
+    service.save_settings(db, actor, body)
+    return body

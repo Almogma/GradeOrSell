@@ -24,5 +24,5 @@ Status: accepted, 2026-12-25
 
 ## Consequences
 
-- Past advice cannot be looked up yet.
+- Past advice was not kept until [ADR 0019](0019-alerts.md).
 - Sorting works out every card first. With tens of thousands of cards this needs storage.

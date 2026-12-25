@@ -75,6 +75,22 @@ class Actor:
             raise ForbiddenError
 
 
+def workspace_ids(session: Session) -> list[UUID]:
+    return list(session.scalars(select(WorkspaceMember.workspace_id).distinct()))
+
+
+def owner_of(session: Session, workspace_id: UUID) -> Actor:
+    """For background work in a workspace. It acts as the owner, without a session."""
+    member = session.scalars(
+        select(WorkspaceMember)
+        .where(WorkspaceMember.workspace_id == workspace_id, WorkspaceMember.role == "owner")
+        .order_by(WorkspaceMember.created_at)
+        .limit(1)
+    ).one()
+    user = session.get_one(User, member.user_id)
+    return Actor(user=user, workspace_id=workspace_id, workspace_role=member.role, token_hash="")
+
+
 def registration_is_open(session: Session, settings: Settings) -> bool:
     match settings.registration_mode:
         case RegistrationMode.open:

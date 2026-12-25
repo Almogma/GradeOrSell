@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Annotated, cast
 from uuid import UUID
 
@@ -12,7 +13,7 @@ from gradeorsell.modules.grading.api import ExpectedResult
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.api import CardOut, with_estimates
-from gradeorsell.modules.recommendations import service
+from gradeorsell.modules.recommendations import past, service
 from gradeorsell.modules.recommendations.rules import METHOD, Category, ReasonCode
 
 router = APIRouter(tags=["recommendations"])
@@ -135,6 +136,31 @@ def list_opportunities(
         total=len(found),
         counts=dict(counts),
     )
+
+
+class PastAdviceOut(BaseModel):
+    """An advice that was different from the one before it."""
+
+    created_at: datetime
+    method: str
+    currency: Currency
+    raw_value: Amount | None
+    advice: AdviceOut
+
+
+@router.get("/cards/{card_id}/advice/history")
+def get_past_advice(card_id: UUID, actor: CurrentActor, db: Db) -> list[PastAdviceOut]:
+    """From the newest. Recorded by the hourly check, only when the advice changed."""
+    return [
+        PastAdviceOut(
+            created_at=item.created_at,
+            method=item.method,
+            currency=cast(Currency, item.currency),
+            raw_value=item.facts.raw_value,
+            advice=AdviceOut.model_validate(item.advice),
+        )
+        for item in past.of_card(db, actor, card_id)
+    ]
 
 
 @router.get("/cards/{card_id}/advice")

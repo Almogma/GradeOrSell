@@ -1,13 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { useMoney } from "@/features/cards/describe";
 import { useSignedMoney } from "@/features/grading/result";
-import type { CardAdvice } from "@/lib/api/client";
+import type { CardAdvice, PastAdvice } from "@/lib/api/client";
 import { useReasons, Verdict } from "./describe";
-import { cardAdvice } from "./queries";
+import { cardAdvice, pastAdvice } from "./queries";
 
 const dimensions = ["profitability", "market", "condition", "data_quality"] as const;
 
@@ -26,7 +26,55 @@ export function AdvicePanel({ cardId }: { cardId: string }) {
       {advice.isPending && <Skeleton className="mt-4 h-24" />}
       {advice.isError && <ErrorNotice error={advice.error} />}
       {advice.data && <Explained {...advice.data} />}
+      <Earlier cardId={cardId} />
     </section>
+  );
+}
+
+/** How the advice changed, with what was said at the time. */
+function Earlier({ cardId }: { cardId: string }) {
+  const t = useTranslations("advice");
+  const past = useQuery(pastAdvice(cardId));
+  // The first one only says where it started.
+  if (!past.data || past.data.length < 2) return null;
+  return (
+    <details className="mt-2 text-sm">
+      <summary className="min-h-11 cursor-pointer content-center font-semibold">
+        {t("earlier")}
+      </summary>
+      <ol className="grid gap-3">
+        {past.data.map((item) => (
+          <EarlierAdvice key={item.created_at} {...item} />
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+function EarlierAdvice({ created_at, currency, raw_value, advice }: PastAdvice) {
+  const t = useTranslations("advice");
+  const format = useFormatter();
+  const raw = useMoney()(raw_value, currency);
+  const [reason] = useReasons(currency)(advice);
+  return (
+    <li className="border-t border-line pt-2">
+      <span className="flex flex-wrap justify-between gap-x-4">
+        <Verdict category={advice.category} />
+        <span className="text-muted">
+          {raw && (
+            <>
+              <bdi>{t("raw", { amount: raw })}</bdi> ·{" "}
+            </>
+          )}
+          <bdi>
+            <time dateTime={created_at}>
+              {format.dateTime(new Date(created_at), { dateStyle: "medium" })}
+            </time>
+          </bdi>
+        </span>
+      </span>
+      <span className="block text-muted">{reason}</span>
+    </li>
   );
 }
 

@@ -2,6 +2,8 @@ import createClient from "openapi-fetch";
 import { toApiError } from "./error";
 import type { components, paths } from "./schema";
 
+export type Alert = components["schemas"]["AlertOut"];
+export type AlertSettings = components["schemas"]["AlertSettings"];
 export type CurrentUser = components["schemas"]["CurrentUser"];
 export type Collection = components["schemas"]["CollectionOut"];
 export type Card = components["schemas"]["CardOut"];
@@ -15,6 +17,7 @@ export type ImportPlan = components["schemas"]["ImportPlan"];
 export type ImportReview = components["schemas"]["ImportReview"];
 export type NewSale = components["schemas"]["NewSale"];
 export type Advice = components["schemas"]["AdviceOut"];
+export type PastAdvice = components["schemas"]["PastAdviceOut"];
 export type CardAdvice = components["schemas"]["CardAdvice"];
 export type Opportunity = components["schemas"]["OpportunityOut"];
 export type OwnResult = components["schemas"]["OwnResult"];

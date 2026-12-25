@@ -36,8 +36,8 @@ archive, and its fields map one to one. Completed sales will be observations as 
 
 - **PriceCharting** has graded prices but costs money. The owner chose free sources first.
 - **Cardmarket's daily files** name neither the set nor the artwork of a product, so exact
-  matching needs a reviewed list of sets. They are planned next, for Japanese One Piece
-  cards, which this source does not have.
+  matching looked impossible without a reviewed list of sets. [ADR 0022](0022-second-price-source.md)
+  found a way for Japanese One Piece cards, which this source does not have.
 - **Accepting the most similar product** would cover more cards. It would also price a
   standard card as its manga version.
 

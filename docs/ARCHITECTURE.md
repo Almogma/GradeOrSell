@@ -138,8 +138,8 @@ even if the kind rule ever changes.
 
 The [feasibility assessment](https://claude.ai/artifact/3hmWFj22yEDVV1Unkv1nng)
 found no official source, open to a new developer, for individual completed sales
-with grades. The owner chose free sources first: TCGCSV (built), then a manual and CSV
-sales ledger, Cardmarket's daily files and TCGdex. PriceCharting, the PSA certificate API
+with grades. The owner chose free sources first: TCGCSV and Cardmarket's daily files
+(built), and a manual and CSV sales ledger. TCGdex, PriceCharting, the PSA certificate API
 and eBay Browse may follow.
 
 The consequence is that most values will first be `provider_estimate`. They are

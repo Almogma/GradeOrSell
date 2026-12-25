@@ -361,11 +361,12 @@
     "reading": "{date}: {amount}",
     "chartLabel": "Price since {from}: between {low} and {high}, now {now}",
     "lastDays": "{days} days",
-    "valueLabel": "Value since {from}: between {low} and {high}, now {now}"
+    "valueLabel": "Value since {from}: between {low} and {high}, now {now}",
+    "explanationAnyCondition": "An estimate for an ungraded card or a sealed product, not a sale. The source does not say for which condition. {source}, checked {date}."
   },
   "portfolio": {
     "estimate": "Estimated value",
-    "estimateNote": "{priced, number} of {total, number} ungraded and sealed items. {source}, for Near Mint copies.",
+    "estimateNote": "{priced, number} of {total, number} ungraded and sealed items. {source}. Not adjusted to the condition of your copies.",
     "invested": "Known cost",
     "withoutCost": "{count, plural, one {# item has} other {# items have}} no purchase price.",
     "items": "Items",

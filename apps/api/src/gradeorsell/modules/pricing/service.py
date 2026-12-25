@@ -5,7 +5,19 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, delete, exists, func, select
+from sqlalchemy import (
+    ARRAY,
+    ColumnElement,
+    String,
+    and_,
+    any_,
+    delete,
+    exists,
+    func,
+    literal,
+    or_,
+    select,
+)
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -16,6 +28,7 @@ from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import OwnedCard
+from gradeorsell.modules.marketplaces.registry import PROVIDERS
 from gradeorsell.modules.pricing.matching import (
     Match,
     Printing,
@@ -44,10 +57,20 @@ class WrongProductError(AppError):
     message = "This product is for another game or language."
 
 
-def current_source() -> str | None:
-    """The source whose estimates are shown. Turning it off hides them at once."""
-    enabled = get_settings().enabled_price_providers
-    return enabled[0] if enabled else None
+def current_sources() -> list[str]:
+    """The sources whose estimates are shown. Turning one off hides them at once."""
+    return get_settings().enabled_price_providers
+
+
+def source_of(variant: CardVariant) -> str | None:
+    """Where to look for this printing: the first source that covers its game and language.
+
+    A printing that none of them covers goes to the first one, which then lists no match.
+    """
+    game = variant.definition.card_set.game_slug
+    sources = current_sources()
+    covering = (key for key in sources if PROVIDERS[key]().covers(game, variant.language))
+    return next(covering, sources[0] if sources else None)
 
 
 def _printing(variant: CardVariant) -> Printing:
@@ -113,13 +136,12 @@ def match_cards(session: Session, workspace_id: UUID, *, only_new: bool) -> int:
     `only_new` is quick and follows an import or an added card. Without it, products that
     the source has added since can match too.
     """
-    provider = current_source()
-    if provider is None:
+    if not current_sources():
         return 0
     has_match = exists().where(
         PriceMatch.workspace_id == workspace_id,
         PriceMatch.variant_id == CardVariant.id,
-        PriceMatch.provider == provider,
+        is_current(),
         *([] if only_new else [PriceMatch.is_manual]),
     )
     owned = exists().where(
@@ -133,6 +155,9 @@ def match_cards(session: Session, workspace_id: UUID, *, only_new: bool) -> int:
     ).all()
     if not variants:
         return 0
+    by_source: dict[str, list[CardVariant]] = {}
+    for variant in variants:
+        by_source.setdefault(source_of(variant) or "", []).append(variant)
     rows = [
         {
             "workspace_id": workspace_id,
@@ -143,16 +168,19 @@ def match_cards(session: Session, workspace_id: UUID, *, only_new: bool) -> int:
             "is_manual": False,
             "updated_at": utcnow(),
         }
-        for variant_id, (match, possible) in _find(session, provider, variants).items()
+        for provider, group in by_source.items()
+        for variant_id, (match, possible) in _find(session, provider, group).items()
     ]
     statement = insert(PriceMatch)
     session.execute(
         statement.on_conflict_do_update(
-            index_elements=["workspace_id", "variant_id", "provider"],
+            index_elements=["workspace_id", "variant_id"],
             set_={
-                name: statement.excluded[name] for name in ("status", "product_id", "updated_at")
+                name: statement.excluded[name]
+                for name in ("provider", "status", "product_id", "is_manual", "updated_at")
             },
-            where=~PriceMatch.is_manual,
+            # What a person chose in a source that is off now no longer helps.
+            where=or_(~PriceMatch.is_manual, ~is_current()),
         ),
         rows,
     )
@@ -188,8 +216,8 @@ class Coverage:
 
 
 def coverage(session: Session, actor: Actor) -> list[Coverage]:
-    """How many ungraded copies the current source has a price for, the largest group first."""
-    if current_source() is None:
+    """How many ungraded copies have a price, the largest group first."""
+    if not current_sources():
         return []
     copies = func.count()
     rows = session.execute(
@@ -214,12 +242,17 @@ def coverage(session: Session, actor: Actor) -> list[Coverage]:
     return [Coverage(*row) for row in rows]
 
 
+def is_current() -> ColumnElement[bool]:
+    # An array and not a list of values, because that also works for many rows at once.
+    return PriceMatch.provider == any_(literal(current_sources(), ARRAY(String)))
+
+
 def is_match_of_copy() -> ColumnElement[bool]:
-    """Join condition from a physical copy to its match with the current source."""
+    """Join condition from a physical copy to its match."""
     return and_(
         PriceMatch.workspace_id == OwnedCard.workspace_id,
         PriceMatch.variant_id == OwnedCard.variant_id,
-        PriceMatch.provider == (current_source() or ""),
+        is_current(),
     )
 
 
@@ -232,7 +265,7 @@ def matches(
         .where(
             PriceMatch.workspace_id == actor.workspace_id,
             PriceMatch.variant_id.in_(variant_ids),
-            PriceMatch.provider == (current_source() or ""),
+            is_current(),
         )
     )
     return {row[0].variant_id: (row[0], row[1]) for row in rows}
@@ -240,6 +273,7 @@ def matches(
 
 @dataclass(frozen=True)
 class PriceDetails:
+    provider: str | None
     match: PriceMatch | None
     product: PriceProduct | None
     history: Sequence[PriceSnapshot]
@@ -247,10 +281,10 @@ class PriceDetails:
 
 
 def details(session: Session, actor: Actor, variant: CardVariant) -> PriceDetails:
-    provider = current_source()
-    if provider is None:
-        return PriceDetails(None, None, [], [])
     match, product = matches(session, actor, [variant.id]).get(variant.id, (None, None))
+    provider = match.provider if match else source_of(variant)
+    if provider is None:
+        return PriceDetails(None, None, None, [], [])
     history = (
         session.scalars(
             select(PriceSnapshot)
@@ -262,13 +296,13 @@ def details(session: Session, actor: Actor, variant: CardVariant) -> PriceDetail
     )
     found, possible = _find(session, provider, [variant])[variant.id]
     order = ([] if found.product is None else [found.product]) + list(found.candidates)
-    return PriceDetails(match, product, history, [possible[index] for index in order])
+    return PriceDetails(provider, match, product, history, [possible[index] for index in order])
 
 
 def choose(session: Session, actor: Actor, variant: CardVariant, product_id: UUID | None) -> None:
     """A person says which product this is, or that none of them is."""
     actor.require_editor()
-    provider = current_source()
+    provider = source_of(variant)
     if provider is None:
         raise NoPriceSourceError
     if product_id is not None:
@@ -282,6 +316,7 @@ def choose(session: Session, actor: Actor, variant: CardVariant, product_id: UUI
         ):
             raise WrongProductError
     values = {
+        "provider": provider,
         "status": "none" if product_id is None else "confirmed",
         "product_id": product_id,
         "is_manual": True,
@@ -289,10 +324,8 @@ def choose(session: Session, actor: Actor, variant: CardVariant, product_id: UUI
     }
     session.execute(
         insert(PriceMatch)
-        .values(workspace_id=actor.workspace_id, variant_id=variant.id, provider=provider, **values)
-        .on_conflict_do_update(
-            index_elements=["workspace_id", "variant_id", "provider"], set_=values
-        )
+        .values(workspace_id=actor.workspace_id, variant_id=variant.id, **values)
+        .on_conflict_do_update(index_elements=["workspace_id", "variant_id"], set_=values)
     )
     audit.record(
         session,

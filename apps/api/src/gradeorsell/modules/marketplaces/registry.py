@@ -1,10 +1,14 @@
 from collections.abc import Callable
 
 from gradeorsell.core.config import RegistrationMode, Settings
+from gradeorsell.modules.marketplaces.cardmarket import CardmarketProvider
 from gradeorsell.modules.marketplaces.provider import PriceProvider
 from gradeorsell.modules.marketplaces.tcgcsv import TcgCsvProvider
 
-PROVIDERS: dict[str, Callable[[], PriceProvider]] = {TcgCsvProvider.key: TcgCsvProvider}
+PROVIDERS: dict[str, Callable[[], PriceProvider]] = {
+    TcgCsvProvider.key: TcgCsvProvider,
+    CardmarketProvider.key: CardmarketProvider,
+}
 
 
 def enabled_providers(settings: Settings) -> list[PriceProvider]:

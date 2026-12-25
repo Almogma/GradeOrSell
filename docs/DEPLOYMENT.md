@@ -43,8 +43,12 @@ once: `gos exec api python -m gradeorsell.cli sync-prices`.
 | Source | Covers | Terms |
 | --- | --- | --- |
 | `tcgcsv` | TCGplayer market prices in US dollars: One Piece, Pokémon (English and Japanese), Dragon Ball, Lorcana | Treated as personal use only: see [ADR 0014](adr/0014-estimated-prices.md). The application refuses it where anyone can register |
+| `cardmarket` | Cardmarket's price trend in euros: Japanese One Piece sets that are sold in boosters | The same: see [ADR 0022](adr/0022-second-price-source.md) |
 
-Past prices follow by themselves over the next hours. `fill-price-history` instead of
+Several sources are separated by a comma: `GOS_PRICE_PROVIDERS=tcgcsv,cardmarket`. A card
+gets its price from the first one that covers its game and language.
+
+Past prices from TCGCSV follow by themselves over the next hours. `fill-price-history` instead of
 `sync-prices` fetches them at once. They need about 300 MB in the database.
 
 To remove everything from a source, turn it off and run

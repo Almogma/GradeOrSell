@@ -54,10 +54,11 @@ Known limits:
 
 1. **Sales ledger.** Completed sales entered by hand (*built*) or from CSV.
 2. **Provider interface** with usage rights and purge, and the first source of estimates.
-   *Built:* TCGCSV.
+   *Built:* TCGCSV and Cardmarket.
 3. **Matching** and the review queue. *Built.*
 4. **Price history.** *Built*, with past prices since March 2024.
-5. **More sources**, first for Japanese One Piece cards.
+5. **Japanese One Piece cards.** *Built* for booster sets, from Cardmarket. Its promos,
+   starter decks and box toppers have no price yet.
 6. **Exchange rates.** *Built.* Valuations with confidence follow.
 
 *Accept:* asking prices cannot enter a valuation, by test; replaying a sync

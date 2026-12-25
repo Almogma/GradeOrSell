@@ -169,6 +169,7 @@ test("choose the right product for a price", async ({ page }) => {
   };
   const review = {
     source: "Invented source",
+    is_near_mint: true,
     status: "review",
     product: null,
     history: [

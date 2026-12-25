@@ -1360,6 +1360,8 @@ export interface components {
         CardPrice: {
             /** Source */
             source: string | null;
+            /** Is Near Mint */
+            is_near_mint: boolean;
             /**
              * Status
              * @enum {string}

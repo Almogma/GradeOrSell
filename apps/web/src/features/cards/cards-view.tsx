@@ -1,17 +1,22 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, FileUp, Plus } from "lucide-react";
+import { Download, FileUp, LayoutGrid, List, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
+import { Dialog } from "@/components/ui/dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { Pager } from "@/components/ui/pager";
+import { queryOf, SavedFilters } from "@/features/saved-filters/saved-filters";
 import { api, unwrap, type Card } from "@/lib/api/client";
+import { cn } from "@/lib/cn";
+import { BulkForm } from "./bulk-form";
+import { CardGrid } from "./card-grid";
 import { printing, setLabel, useCopyState, useLanguageName, useMoney } from "./describe";
 import {
   isFiltered,
@@ -22,7 +27,10 @@ import {
   sorts,
   states,
   toAddress,
+  toConditions,
+  views,
   type CardFilters,
+  type View,
 } from "./filters";
 import { languages } from "./options";
 import { cardPage, cardsKey, collectionList, gameList } from "./queries";
@@ -76,6 +84,11 @@ export function CardsView() {
         </section>
       ) : (
         <>
+          <SavedFilters
+            list="cards"
+            current={queryOf(toAddress({ ...filters, page: 1 }))}
+            onOpen={(query) => show(parseFilters(new URLSearchParams(query)))}
+          />
           <Filters key={filters.q} filters={filters} onChange={show} />
           {cards.isPending && <Skeleton className="h-96" />}
           {cards.isError && (
@@ -94,11 +107,21 @@ export function CardsView() {
               {selected.size > 0 ? (
                 <BulkActions selected={selected} onDone={() => setSelected(new Set())} />
               ) : (
-                <p className="mb-3 flex min-h-11 items-center text-sm text-muted" role="status">
-                  {t("count", { count: total })}
-                </p>
+                <div className="mb-3 flex min-h-11 items-center justify-between gap-4">
+                  <p className="text-sm text-muted" role="status">
+                    {t("count", { count: total })}
+                  </p>
+                  <ViewSwitch view={filters.view} onChange={(view) => show({ view })} />
+                </div>
               )}
-              <CardList cards={cards.data.items} selected={selected} onSelect={setSelected} />
+              <Selection
+                key={toAddress(filters)}
+                filters={filters}
+                cards={cards.data.items}
+                total={total}
+                selected={selected}
+                onSelect={setSelected}
+              />
               <Pager page={filters.page} pages={pages} onChange={(page) => show({ page })} />
             </>
           )}
@@ -215,37 +238,111 @@ function Filters({
   );
 }
 
-function CardList({
+const viewIcons = { list: List, grid: LayoutGrid };
+
+function ViewSwitch({ view, onChange }: { view: View; onChange: (view: View) => void }) {
+  const t = useTranslations("cards");
+  return (
+    <div role="group" aria-label={t("view")} className="flex">
+      {views.map((name) => {
+        const Icon = viewIcons[name];
+        return (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={view === name}
+            aria-label={t(`view_${name}`)}
+            onClick={() => onChange(name)}
+            className={cn(
+              "grid size-11 place-items-center rounded-md",
+              view === name ? "bg-raised text-ink" : "text-muted hover:text-ink",
+            )}
+          >
+            <Icon size={19} aria-hidden="true" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The API changes this many at once. */
+const MOST_AT_ONCE = 500;
+
+/** The cards as rows or pictures, and which of them are chosen. */
+function Selection({
+  filters,
   cards,
+  total,
   selected,
   onSelect,
 }: {
+  filters: CardFilters;
   cards: Card[];
+  total: number;
   selected: ReadonlySet<string>;
   onSelect: (ids: ReadonlySet<string>) => void;
 }) {
   const t = useTranslations("cards");
-  const languageName = useLanguageName();
-  const copyState = useCopyState();
-  const money = useMoney();
+  const everything = useMutation({
+    mutationFn: () =>
+      unwrap(api.GET("/api/v1/cards/ids", { params: { query: toConditions(filters) } })),
+    onSuccess: (ids) => onSelect(new Set(ids)),
+  });
   const toggle = (id: string) => {
     const next = new Set(selected);
     if (!next.delete(id)) next.add(id);
     onSelect(next);
   };
   const allSelected = cards.every((card) => selected.has(card.id));
+  const canSelectMore =
+    allSelected && total > cards.length && selected.size < Math.min(total, MOST_AT_ONCE);
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 rounded-xl border border-line bg-raised px-4 text-sm text-muted">
+        <label className="flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-5 accent-action"
+            checked={allSelected}
+            onChange={() => onSelect(new Set(allSelected ? [] : cards.map((card) => card.id)))}
+          />
+          {t("selectAll")}
+        </label>
+        {canSelectMore && (
+          <Button variant="quiet" busy={everything.isPending} onClick={() => everything.mutate()}>
+            {total > MOST_AT_ONCE
+              ? t("selectMost", { count: MOST_AT_ONCE })
+              : t("selectEvery", { count: total })}
+          </Button>
+        )}
+        <ErrorNotice error={everything.error} />
+      </div>
+      {filters.view === "grid" ? (
+        <CardGrid cards={cards} selected={selected} onToggle={toggle} />
+      ) : (
+        <CardList cards={cards} selected={selected} onToggle={toggle} />
+      )}
+    </>
+  );
+}
+
+function CardList({
+  cards,
+  selected,
+  onToggle,
+}: {
+  cards: Card[];
+  selected: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+}) {
+  const t = useTranslations("cards");
+  const languageName = useLanguageName();
+  const copyState = useCopyState();
+  const money = useMoney();
 
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-surface">
-      <label className="flex min-h-11 items-center gap-3 border-b border-line bg-raised px-4 text-sm text-muted">
-        <input
-          type="checkbox"
-          className="size-5 accent-action"
-          checked={allSelected}
-          onChange={() => onSelect(new Set(allSelected ? [] : cards.map((card) => card.id)))}
-        />
-        {t("selectAll")}
-      </label>
       <ul className="divide-y divide-line">
         {cards.map((item) => {
           const { card, copy_info: copy } = item;
@@ -257,7 +354,7 @@ function CardList({
                   type="checkbox"
                   className="size-5 accent-action"
                   checked={selected.has(item.id)}
-                  onChange={() => toggle(item.id)}
+                  onChange={() => onToggle(item.id)}
                 />
               </label>
               <Link
@@ -306,6 +403,7 @@ function BulkActions({ selected, onDone }: { selected: ReadonlySet<string>; onDo
   const collections = useQuery(collectionList);
   const [target, setTarget] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
   const ids = [...selected];
   const onSuccess = async () => {
     await client.invalidateQueries({ queryKey: cardsKey });
@@ -346,6 +444,16 @@ function BulkActions({ selected, onDone }: { selected: ReadonlySet<string>; onDo
       >
         {t("move")}
       </Button>
+      <Button variant="secondary" onClick={() => setEditing(true)}>
+        {t("bulkEdit")}
+      </Button>
+      <Dialog
+        open={editing}
+        onOpenChange={setEditing}
+        title={t("bulkTitle", { count: selected.size })}
+      >
+        <BulkForm ids={ids} onDone={onSuccess} />
+      </Dialog>
       <Button variant="danger" onClick={() => setConfirming(true)}>
         {t("remove")}
       </Button>

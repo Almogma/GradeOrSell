@@ -15,5 +15,9 @@ describe("advice filters", () => {
 
   it("send only what is chosen", () => {
     expect(toQuery({ ...noFilters, page: 3 })).toEqual({ sort: "score", limit: 50, offset: 100 });
+    expect(toQuery({ ...noFilters, min_return: "12.5", max_cost: "40" })).toMatchObject({
+      min_return: "0.125",
+      max_cost: "40",
+    });
   });
 });

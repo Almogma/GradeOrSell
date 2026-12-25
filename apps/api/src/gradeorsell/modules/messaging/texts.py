@@ -10,13 +10,19 @@ from typing import Literal
 
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.messaging.channels import Message
-from gradeorsell.modules.notifications.values import AdviceChange, PriceMove, SilentSource
+from gradeorsell.modules.notifications.values import (
+    AdviceChange,
+    Details,
+    GainMove,
+    GradedMove,
+    PriceMove,
+    SilentSource,
+)
 from gradeorsell.modules.recommendations.rules import Category
 
 MOST_LINES = 10
 
 Locale = Literal["en", "he"]
-News = PriceMove | AdviceChange | SilentSource
 
 
 @dataclass(frozen=True)
@@ -26,6 +32,9 @@ class _Texts:
     more: str
     price_up: str
     price_down: str
+    graded_up: str
+    graded_down: str
+    gain: str
     advice: str
     source: str
     test_title: str
@@ -44,6 +53,9 @@ _TEXTS: dict[Locale, _Texts] = {
         more="And {count} more.",
         price_up="{card}: raw price up {change}, from {before} to {now}.",
         price_down="{card}: raw price down {change}, from {before} to {now}.",
+        graded_up="{card}: value at the top grade up {change}, from {before} to {now}.",
+        graded_down="{card}: value at the top grade down {change}, from {before} to {now}.",
+        gain="{card}: expected gain from grading up, from {before} to {now}, with your odds.",
         advice="{card}: the advice changed from “{before}” to “{now}”.",
         source="{name} has sent no prices since {date}. Values can be out of date.",
         test_title="GradeOrSell: it works",
@@ -72,6 +84,9 @@ _TEXTS: dict[Locale, _Texts] = {
         more="ועוד {count}.",
         price_up="{card}: מחיר ה־RAW עלה ב־{change}, מ־{before} ל־{now}.",
         price_down="{card}: מחיר ה־RAW ירד ב־{change}, מ־{before} ל־{now}.",
+        graded_up="{card}: השווי בציון הגבוה עלה ב־{change}, מ־{before} ל־{now}.",
+        graded_down="{card}: השווי בציון הגבוה ירד ב־{change}, מ־{before} ל־{now}.",
+        gain="{card}: הרווח הצפוי מדירוג עלה, מ־{before} ל־{now}, לפי הסיכויים שלך.",
         advice='{card}: ההמלצה השתנתה מ"{before}" ל"{now}".',
         source="לא הגיעו מחירים מ־{name} מאז {date}. ייתכן שהשווי לא מעודכן.",
         test_title="GradeOrSell: זה עובד",
@@ -97,7 +112,7 @@ _TEXTS: dict[Locale, _Texts] = {
 }
 
 
-def alerts(locale: str, news: Sequence[tuple[str, News]], total: int, url: str) -> Message:
+def alerts(locale: str, news: Sequence[tuple[str, Details]], total: int, url: str) -> Message:
     """Each item has the name of its card. The total can be more than what is listed."""
     texts = _of(locale)
     title = texts.one_alert if total == 1 else texts.alerts.format(count=total)
@@ -126,13 +141,24 @@ def _of(locale: str) -> _Texts:
     return _TEXTS["he" if locale == "he" else "en"]
 
 
-def _line(texts: _Texts, card: str, item: News) -> str:
+def _line(texts: _Texts, card: str, item: Details) -> str:
     match item:
         case PriceMove():
-            text = texts.price_up if item.fraction > 0 else texts.price_down
+            up, down = (
+                (texts.graded_up, texts.graded_down)
+                if isinstance(item, GradedMove)
+                else (texts.price_up, texts.price_down)
+            )
+            text = up if item.fraction > 0 else down
             return text.format(
                 card=_ltr(card),
                 change=_ltr(f"{abs(item.fraction):.0%}"),
+                before=_money(item.before, item.currency),
+                now=_money(item.amount, item.currency),
+            )
+        case GainMove():
+            return texts.gain.format(
+                card=_ltr(card),
                 before=_money(item.before, item.currency),
                 now=_money(item.amount, item.currency),
             )

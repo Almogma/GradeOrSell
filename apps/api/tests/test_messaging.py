@@ -7,6 +7,7 @@ import threading
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import timedelta
+from decimal import Decimal
 from email import message_from_bytes, policy
 from email.message import EmailMessage
 from hashlib import sha256
@@ -33,8 +34,9 @@ from gradeorsell.core.queue import get_queue
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.identity import password_links
 from gradeorsell.modules.identity.service import workspace_ids
-from gradeorsell.modules.messaging import service
+from gradeorsell.modules.messaging import service, texts
 from gradeorsell.modules.notifications.models import Alert
+from gradeorsell.modules.notifications.values import Details, GainMove, GradedMove, PriceMove
 
 MESSAGES = "/api/v1/messages"
 LOGIN = "/api/v1/auth/login"
@@ -216,6 +218,21 @@ def test_alerts_go_out_once(ada: TestClient, mailbox: _Mailbox, settings: Settin
     assert "SOURCE1\N{POP DIRECTIONAL ISOLATE}" not in text_sent
     assert "And 2 more." in text_sent
     assert "http://testserver/alerts" in text_sent
+
+
+def test_every_kind_of_alert_has_a_sentence() -> None:
+    price: dict[str, Any] = {"before": Decimal(10), "amount": Decimal(15), "currency": "USD"}
+    news: list[tuple[str, Details]] = [
+        ("Nami", PriceMove(**price, fraction=Decimal("0.5"))),
+        ("Nami", GradedMove(**price, fraction=Decimal("-0.5"))),
+        ("Nami", GainMove(**price)),
+    ]
+    for locale, expected in (
+        ("en", ["raw price up", "top grade down", "expected gain"]),
+        ("he", ["RAW", "ירד", "הרווח הצפוי"]),
+    ):
+        lines = texts.alerts(locale, news, 3, "").body.splitlines()
+        assert all(part in line for part, line in zip(expected, lines, strict=True))
 
 
 def test_alerts_that_were_read_or_are_old_stay_inside(

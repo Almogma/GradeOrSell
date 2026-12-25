@@ -169,3 +169,18 @@ def test_enough_sales_fill_in_the_grading_scenario(ada: TestClient) -> None:
     assert body["result"]["expectation"]["versus_raw"] == "60"
     other_company = ada.post(f"{card}/grading/preview", json=scenario | {"company": "BGS"}).json()
     assert other_company["result"]["missing"] == ["10"]
+
+
+def test_a_sale_far_from_the_others_is_marked(ada: TestClient) -> None:
+    url = f"{own(ada)}/sales"
+    for days, amount in enumerate(["100", "101", "99", "100"], start=1):
+        ada.post(url, json=sale(amount, days))
+    # An ungraded copy is cheaper, and is not compared with graded ones.
+    ada.post(url, json=raw("10"))
+    ada.post(url, json=sale("900", 200))
+    found = ada.get(url).json()
+    assert [item["amount"] for item in found["items"] if item["is_unusual"]] == ["900"]
+    [few, graded] = found["summaries"]
+    assert few["confidence"] is None
+    assert (graded["recent"], graded["last_quarter"]) == (5, 4)
+    assert graded["confidence"] == {"level": "high", "doubts": []}

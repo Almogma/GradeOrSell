@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
@@ -14,12 +14,16 @@ import { Pager } from "@/components/ui/pager";
 import { printing, setLabel, useMoney } from "@/features/cards/describe";
 import { collectionList, gameList } from "@/features/cards/queries";
 import { useSignedMoney } from "@/features/grading/result";
+import { queryOf, SavedFilters } from "@/features/saved-filters/saved-filters";
 import type { Opportunity } from "@/lib/api/client";
+import { compareAddress, MOST_COMPARED } from "./comparison";
 import { CostsForm } from "./costs-form";
 import { useReasons, Verdict } from "./describe";
 import {
   amount,
   categories,
+  eachLimit,
+  limits,
   noFilters,
   PAGE_SIZE,
   parseFilters,
@@ -37,6 +41,8 @@ export function OpportunitiesView() {
   const found = useQuery(opportunities(filters));
   const costs = useQuery(usualCosts);
   const [editing, setEditing] = useState(false);
+  // Kept while the filters and the page change.
+  const [compared, setCompared] = useState<string[]>([]);
   const show = (change: Partial<AdviceFilters>) =>
     router.replace(toAddress({ ...filters, page: 1, ...change }), { scroll: "page" in change });
   const isFiltered = toAddress({ ...filters, sort: "score", page: 1 }) !== "/opportunities";
@@ -73,8 +79,13 @@ export function OpportunitiesView() {
               <Button onClick={() => setEditing(true)}>{t("enterCosts")}</Button>
             </div>
           )}
+          <SavedFilters
+            list="opportunities"
+            current={queryOf(toAddress({ ...filters, page: 1 }))}
+            onOpen={(query) => show(parseFilters(new URLSearchParams(query)))}
+          />
           <Filters
-            key={`${filters.min_gain}/${filters.max_loss}`}
+            key={limits.map((name) => filters[name]).join("/")}
             filters={filters}
             counts={found.data?.counts ?? {}}
             onChange={show}
@@ -98,9 +109,34 @@ export function OpportunitiesView() {
               </p>
               <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
                 {found.data.items.map((item) => (
-                  <Row key={item.card.id} item={item} />
+                  <Row
+                    key={item.card.id}
+                    item={item}
+                    isCompared={compared.includes(item.card.id)}
+                    canCompare={compared.length < MOST_COMPARED}
+                    onCompare={(isCompared) =>
+                      setCompared(
+                        isCompared
+                          ? [...compared, item.card.id]
+                          : compared.filter((id) => id !== item.card.id),
+                      )
+                    }
+                  />
                 ))}
               </ul>
+              {compared.length > 0 && (
+                <div className="sticky bottom-20 z-10 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-control bg-surface p-3 lg:bottom-4">
+                  <p className="min-w-0 flex-1 text-sm" role="status">
+                    {t("compared", { count: compared.length, most: MOST_COMPARED })}
+                  </p>
+                  <Button variant="quiet" onClick={() => setCompared([])}>
+                    {t("compareNone")}
+                  </Button>
+                  {compared.length > 1 && (
+                    <ButtonLink href={compareAddress(compared)}>{t("compare")}</ButtonLink>
+                  )}
+                </div>
+              )}
               <Pager
                 page={filters.page}
                 pages={Math.ceil(total / PAGE_SIZE)}
@@ -129,10 +165,7 @@ function Filters({
   const apply = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    onChange({
-      min_gain: amount(String(form.get("min_gain"))),
-      max_loss: amount(String(form.get("max_loss"))),
-    });
+    onChange(eachLimit((name) => amount(String(form.get(name)))));
   };
   return (
     <div className="mb-5 grid gap-3">
@@ -187,26 +220,26 @@ function Filters({
           ))}
         </SelectField>
       </div>
-      <details open={Boolean(filters.min_gain || filters.max_loss)} className="text-sm">
+      <details open={limits.some((name) => filters[name])} className="text-sm">
         <summary className="min-h-11 cursor-pointer content-center font-semibold">
           {t("advice.limits")}
         </summary>
-        <form onSubmit={apply} className="grid max-w-2xl gap-3 sm:grid-cols-3" autoComplete="off">
-          <TextField
-            label={t("advice.minGain")}
-            name="min_gain"
-            defaultValue={filters.min_gain}
-            inputMode="decimal"
-            dir="ltr"
-          />
-          <TextField
-            label={t("advice.maxLoss")}
-            name="max_loss"
-            defaultValue={filters.max_loss}
-            inputMode="decimal"
-            dir="ltr"
-          />
-          <Button type="submit" variant="secondary" className="self-end">
+        <form
+          onSubmit={apply}
+          className="grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-3"
+          autoComplete="off"
+        >
+          {limits.map((name) => (
+            <TextField
+              key={name}
+              label={t(`advice.${name}`)}
+              name={name}
+              defaultValue={filters[name]}
+              inputMode="decimal"
+              dir="ltr"
+            />
+          ))}
+          <Button type="submit" variant="secondary" className="justify-self-start">
             {t("advice.apply")}
           </Button>
         </form>
@@ -215,7 +248,17 @@ function Filters({
   );
 }
 
-function Row({ item: { card: owned, copies, result } }: { item: Opportunity }) {
+function Row({
+  item: { card: owned, copies, result },
+  isCompared,
+  canCompare,
+  onCompare,
+}: {
+  item: Opportunity;
+  isCompared: boolean;
+  canCompare: boolean;
+  onCompare: (isCompared: boolean) => void;
+}) {
   const t = useTranslations("advice");
   const money = useMoney();
   const { currency, advice } = result;
@@ -225,10 +268,20 @@ function Row({ item: { card: owned, copies, result } }: { item: Opportunity }) {
   const gain = advice.expectation?.versus_raw;
   const raw = money(result.raw_value, currency);
   return (
-    <li>
+    <li className="flex">
+      <label className="flex shrink-0 cursor-pointer items-center ps-4 pe-1">
+        <span className="sr-only">{t("compareCard", { name: card.name })}</span>
+        <input
+          type="checkbox"
+          className="size-5 accent-action"
+          checked={isCompared}
+          disabled={!isCompared && !canCompare}
+          onChange={(event) => onCompare(event.target.checked)}
+        />
+      </label>
       <Link
         href={`/cards/${owned.id}`}
-        className="grid gap-x-6 gap-y-1 px-4 py-3 hover:bg-raised sm:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,2fr)] sm:items-center"
+        className="grid min-w-0 flex-1 gap-x-6 gap-y-1 px-4 py-3 hover:bg-raised sm:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,2fr)] sm:items-center"
       >
         <span className="min-w-0">
           <bdi className="font-semibold break-words">{card.name}</bdi>{" "}

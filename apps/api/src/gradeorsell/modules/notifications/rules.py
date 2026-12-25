@@ -21,5 +21,10 @@ def price_move(before: Decimal, now: Decimal, settings: AlertSettings) -> Decima
     return change if abs(change) >= settings.min_change else None
 
 
+def gain_move(before: Decimal, now: Decimal, settings: AlertSettings) -> bool:
+    """Grading pays off, and by enough more than before."""
+    return now > 0 and now - before >= settings.min_gain
+
+
 def is_news(now: Category) -> bool:
     return now not in _QUIET

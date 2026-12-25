@@ -176,6 +176,7 @@ printing when the card is removed. See [ADR 0018](adr/0018-grading-submissions.m
 scenario, all facts the rules used, and the method version. `alerts` holds what the hourly
 check found, with details that depend on the kind. `alert_preferences` says what a
 workspace wants to hear about. See [ADR 0019](adr/0019-alerts.md).
+`saved_filters` holds the filters of a list under a name, as they stand in its address.
 `message_destinations` holds where a user gets alerts outside the application, with the address
 encrypted. See [ADR 0027](adr/0027-messages-outside-the-application.md).
 

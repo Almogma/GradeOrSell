@@ -12,6 +12,8 @@
 - Private workspaces enforced by PostgreSQL row-level security.
 - Collections: create, edit and delete.
 - Card catalog for One Piece, Pokémon, Naruto and other games, with every printing apart.
+- Cards as pictures from your own photos, changing up to 500 cards at once, filters saved by
+  name, and the dashboard for one collection, game or type.
 - Physical copies of cards and sealed products: condition or grade, cost, search,
   filters, and moving or removing many at once.
 - Import from CSV and XLSX with preview, corrections, safe repeats and undo, and export
@@ -19,6 +21,9 @@
 - Estimated prices for raw cards and sealed products from TCGplayer's market price, matched
   to the exact printing, with history, a review list and totals. Off by default.
 - Price chart on each card since March 2024, with changes over 7 to 365 days.
+- Market analysis on each card: lowest and highest prices, how much the price moves, how far
+  each value can be trusted and why, a chart of the recorded sales, and a mark on sales far
+  from the others.
 - Values, totals and grading in the currency you choose, at the European Central Bank's daily
   rates. What you paid is converted at the rate of the day you paid it.
 - Estimated prices for Japanese One Piece booster sets, from Cardmarket's price trend.
@@ -28,6 +33,8 @@
   and where the value is by type, game, set and rarity.
 - Alerts for prices that move a lot, advice that the market changed, and a price source that
   stopped, with settings and an unread count. Each card shows how its advice changed.
+- Alerts when the value at the top grade moves, or when grading is expected to bring more.
+- Comparison of two to four cards side by side, and more limits for the list of advice.
 - Alerts as notifications on a phone or computer, by Telegram and by email, and links for
   forgotten passwords. Telegram and email need an account of the administrator.
 - The application can be put on the home screen of a phone.

@@ -11,8 +11,11 @@ from gradeorsell.modules.inventory.api import CardOut, with_estimates
 from gradeorsell.modules.notifications import service
 from gradeorsell.modules.notifications.models import Alert
 from gradeorsell.modules.notifications.values import (
+    DETAILS,
     AdviceChange,
     AlertSettings,
+    GainMove,
+    GradedMove,
     Kind,
     PriceMove,
     SilentSource,
@@ -22,7 +25,7 @@ router = APIRouter(prefix="/alerts", tags=["alerts"])
 
 
 class AlertOut(BaseModel):
-    """Of `price`, `advice` and `source`, the one that the kind names is there."""
+    """The field with the name of the kind has the details. The others are null."""
 
     id: UUID
     kind: Kind
@@ -31,6 +34,8 @@ class AlertOut(BaseModel):
     card: CardOut | None
     """One copy of the printing."""
     price: PriceMove | None
+    graded: GradedMove | None
+    gain: GainMove | None
     advice: AdviceChange | None
     source: SilentSource | None
 
@@ -43,9 +48,7 @@ class AlertOut(BaseModel):
                 "created_at": alert.created_at,
                 "is_read": alert.read_at is not None,
                 "card": card,
-                "price": None,
-                "advice": None,
-                "source": None,
+                **dict.fromkeys(DETAILS),
                 alert.kind: alert.details,
             }
         )

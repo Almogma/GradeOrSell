@@ -18,11 +18,13 @@ from gradeorsell.modules.identity.service import Actor, owner_of
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.notifications.models import Alert, AlertPreferences
-from gradeorsell.modules.notifications.rules import PERIOD, is_news, price_move
+from gradeorsell.modules.notifications.rules import PERIOD, gain_move, is_news, price_move
 from gradeorsell.modules.notifications.values import (
     AdviceChange,
     AlertSettings,
     Details,
+    GainMove,
+    GradedMove,
     Kind,
     PriceMove,
     SilentSource,
@@ -148,19 +150,72 @@ def _advice_alerts(
         session, actor, recommendations.Wanted(cards=CardFilter()), currency, sort="score"
     )
     # Past advice is kept also when alerts about it are off.
-    changed = past.record(session, actor, found, now)
+    compared = past.record(session, actor, found, now)
+    told = _last_told_numbers(session, actor)
+    news: list[tuple[recommendations.Opportunity, Kind, Details]] = []
+    for item in compared:
+        if item.is_new_category:
+            category = item.now.advice.category
+            if wanted.advice and is_news(category):
+                change = AdviceChange(before=item.before.advice.category, now=category)
+                news.append((item.now, "advice", change))
+            # The new advice already says that the numbers are different.
+            continue
+        if wanted.graded and (move := _graded_move(item, told, wanted)):
+            news.append((item.now, "graded", move))
+        if wanted.gains and (gain := _gain_move(item, told, wanted)):
+            news.append((item.now, "gain", gain))
     return [
-        _alert(
-            actor,
-            "advice",
-            AdviceChange(before=item.before, now=item.now.advice.category),
-            now,
-            card_id=item.now.card_id,
-            variant_id=item.now.variant_id,
-        )
-        for item in changed
-        if wanted.advice and is_news(item.now.advice.category)
+        _alert(actor, kind, details, now, card_id=card.card_id, variant_id=card.variant_id)
+        for card, kind, details in news
     ]
+
+
+type _Told = dict[tuple[str, UUID | None], Alert]
+
+
+def _last_told_numbers(session: Session, actor: Actor) -> _Told:
+    return {
+        (alert.kind, alert.owned_card_id): alert
+        for alert in session.scalars(
+            select(Alert)
+            .where(Alert.workspace_id == actor.workspace_id, Alert.kind.in_(("graded", "gain")))
+            .ext(distinct_on(Alert.kind, Alert.owned_card_id))
+            .order_by(Alert.kind, Alert.owned_card_id, Alert.id.desc())
+        )
+    }
+
+
+def _before[Move: (GradedMove, GainMove)](
+    model: type[Move], item: past.Compared, told: Alert | None, kept: Decimal | None
+) -> Decimal | None:
+    """What the user was told last, or what was kept with the advice if that is newer."""
+    if told is not None and told.created_at > item.before.created_at:
+        last = model.model_validate(told.details)
+        if last.currency == item.now.currency:
+            return last.amount
+    return kept
+
+
+def _graded_move(item: past.Compared, told: _Told, wanted: AlertSettings) -> GradedMove | None:
+    last = told.get(("graded", item.now.card_id))
+    before = _before(GradedMove, item, last, item.before.advice.top_value)
+    amount = item.now.advice.top_value
+    if before is None or amount is None:
+        return None
+    fraction = price_move(before, amount, wanted)
+    if fraction is None:
+        return None
+    return GradedMove(before=before, amount=amount, currency=item.now.currency, fraction=fraction)
+
+
+def _gain_move(item: past.Compared, told: _Told, wanted: AlertSettings) -> GainMove | None:
+    earlier, now = item.before.advice.expectation, item.now.advice.expectation
+    last = told.get(("gain", item.now.card_id))
+    before = _before(GainMove, item, last, earlier.versus_raw if earlier else None)
+    if before is None or now is None or not gain_move(before, now.versus_raw, wanted):
+        return None
+    return GainMove(before=before, amount=now.versus_raw, currency=item.now.currency)
 
 
 def _source_alerts(

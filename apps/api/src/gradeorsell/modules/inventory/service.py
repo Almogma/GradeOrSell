@@ -1,6 +1,6 @@
 """Add, find, change and remove physical copies."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
@@ -35,6 +35,18 @@ class CertificationTakenError(AppError):
     status = 409
     code = "certification_taken"
     message = "You already have a card with this certification number."
+
+
+class NoConditionError(AppError):
+    status = 422
+    code = "no_condition"
+    message = "Graded cards and sealed products have no condition."
+
+
+class CurrencyMissingError(AppError):
+    status = 422
+    code = "currency_missing"
+    message = "An amount needs a currency."
 
 
 @dataclass(frozen=True)
@@ -84,7 +96,8 @@ def _with_everything(query: Select[OwnedCard]) -> Select[OwnedCard]:
     )
 
 
-def _conditions(actor: Actor, wanted: CardFilter) -> list[Any]:
+def conditions_of(actor: Actor, wanted: CardFilter) -> list[Any]:
+    """For a query that joins what the filter needs: the card, its set and its price."""
     conditions: list[Any] = [OwnedCard.workspace_id == actor.workspace_id]
     if wanted.collection_id is not None:
         conditions.append(OwnedCard.collection_id == wanted.collection_id)
@@ -155,7 +168,7 @@ def search(
     limit: int,
     offset: int,
 ) -> tuple[Sequence[OwnedCard], int]:
-    conditions = _conditions(actor, wanted)
+    conditions = conditions_of(actor, wanted)
     query = (
         _with_everything(select(OwnedCard))
         .outerjoin(PriceMatch, pricing.is_match_of_copy())
@@ -172,6 +185,19 @@ def search(
     # The ID makes the order complete, so no card is repeated or skipped between pages.
     cards = session.scalars(query.order_by(*order, OwnedCard.id).limit(limit).offset(offset)).all()
     return cards, total
+
+
+def ids_of(session: Session, actor: Actor, wanted: CardFilter, limit: int) -> Sequence[UUID]:
+    """From the newest."""
+    return session.scalars(
+        _with_everything(select(OwnedCard))
+        .outerjoin(PriceMatch, pricing.is_match_of_copy())
+        .outerjoin(PriceMatch.product)
+        .where(*conditions_of(actor, wanted))
+        .with_only_columns(OwnedCard.id)
+        .order_by(OwnedCard.created_at.desc(), OwnedCard.id)
+        .limit(limit)
+    ).all()
 
 
 def list_all(session: Session, actor: Actor) -> Sequence[OwnedCard]:
@@ -200,7 +226,7 @@ def ungraded_cards(session: Session, actor: Actor, wanted: CardFilter) -> list[t
         .join(OwnedCard.variant)
         .join(CardVariant.definition)
         .join(CardDefinition.card_set)
-        .where(*_conditions(actor, replace(wanted, state="raw")))
+        .where(*conditions_of(actor, replace(wanted, state="raw")))
         .order_by(OwnedCard.created_at.desc(), OwnedCard.id)
     )
     return [(row[0], row[1]) for row in rows]
@@ -255,10 +281,7 @@ def change(
     _save(session)
     forget_unused_catalog(session, actor)
     pricing.match_cards(session, actor.workspace_id, only_new=True)
-    after = _snapshot(copy)
-    changed = {key: [before[key], after[key]] for key in after if before[key] != after[key]}
-    if changed:
-        _audit(session, actor, "card.changed", copy.id, changed)
+    _audit_change(session, actor, copy, before)
     session.expire(copy)
     return get(session, actor, card_id)
 
@@ -302,10 +325,7 @@ def set_holder(
     copy.certification_number = holder.certification_number if holder else ""
     copy.updated_at = utcnow()
     _save(session)
-    after = _snapshot(copy)
-    changed = {key: [before[key], after[key]] for key in after if before[key] != after[key]}
-    if changed:
-        _audit(session, actor, "card.changed", copy.id, changed)
+    _audit_change(session, actor, copy, before)
 
 
 def move(session: Session, actor: Actor, card_ids: set[UUID], collection_id: UUID) -> None:
@@ -319,6 +339,32 @@ def move(session: Session, actor: Actor, card_ids: set[UUID], collection_id: UUI
     )
     for card_id in card_ids:
         _audit(session, actor, "card.moved", card_id, {"collection_id": str(collection_id)})
+
+
+def change_many(
+    session: Session, actor: Actor, card_ids: set[UUID], change: Mapping[str, Any]
+) -> None:
+    """Give all these copies the same values. What is not in the change stays as it is."""
+    start_change(session, actor)
+    _owned(session, actor, card_ids)
+    copies = session.scalars(
+        _with_everything(select(OwnedCard)).where(one_of(OwnedCard.id, card_ids))
+    ).all()
+    if "condition" in change and any(
+        copy.grading_company is not None or copy.variant.definition.kind == "sealed"
+        for copy in copies
+    ):
+        raise NoConditionError
+    for copy in copies:
+        before = _snapshot(copy)
+        for name, value in change.items():
+            setattr(copy if name in ("condition", "notes") else copy.acquisition, name, value)
+        paid = copy.acquisition
+        if paid.currency is None and (paid.price is not None or paid.expenses is not None):
+            raise CurrencyMissingError
+        copy.updated_at = utcnow()
+        _audit_change(session, actor, copy, before)
+    _save(session)
 
 
 def remove(session: Session, actor: Actor, card_ids: set[UUID]) -> None:
@@ -391,6 +437,15 @@ def _snapshot(copy: OwnedCard) -> dict[str, str | None]:
         for column in ("acquired_on", "price", "expenses", "currency", "source")
     }
     return {key: None if value is None else str(value) for key, value in values.items()}
+
+
+def _audit_change(
+    session: Session, actor: Actor, copy: OwnedCard, before: dict[str, str | None]
+) -> None:
+    after = _snapshot(copy)
+    changed = {key: [before[key], after[key]] for key in after if before[key] != after[key]}
+    if changed:
+        _audit(session, actor, "card.changed", copy.id, changed)
 
 
 def _save(session: Session) -> None:

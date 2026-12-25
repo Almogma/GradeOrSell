@@ -24,6 +24,7 @@ from test_cards import URL, add, make_collection
 from test_grading import SCENARIO
 from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401
 from test_recommendations import USUAL, facts
+from test_sales import sale
 
 ALERTS = "/api/v1/alerts"
 Later = Callable[[int], datetime]
@@ -186,6 +187,45 @@ def test_advice_that_the_market_changed_is_told_and_kept(
     past = ada.get(f"{URL}/{card}/advice/history").json()
     assert [item["advice"]["category"] for item in past] == [now, before, "insufficient_data"]
     assert [item["raw_value"] for item in past] == ["120", "100", "100"]
+
+
+def test_better_numbers_are_told_once(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    later: Later,
+) -> None:
+    publish(replace(PLAIN, quote=usd("100")))
+    [card] = add(ada, make_collection(ada)).json()
+    outcomes = [{**item} for item in SCENARIO["outcomes"]]
+    outcomes[0]["value"] = None
+    own = {**SCENARIO, "raw_value": None, "outcomes": outcomes}
+    assert ada.put(f"{URL}/{card}/grading", json=own).status_code == 200
+    for amount in ("290", "300", "310"):
+        ada.post(f"{URL}/{card}/sales", json=sale(amount))
+    assert check() == 0
+
+    # The median of 290, 300, 310 and three more is 355: 18% more, and 19.14 more on average.
+    for amount in ("400", "410", "420"):
+        ada.post(f"{URL}/{card}/sales", json=sale(amount))
+    assert check() == 0
+    ada.put(f"{ALERTS}/settings", json={"min_change": "0.15", "min_gain": "19"})
+    assert check() == 2
+    assert check() == 0
+    by_kind = {item["kind"]: item for item in alerts(ada)}
+    assert by_kind["graded"]["graded"] == {
+        "before": "300",
+        "amount": "355",
+        "currency": "USD",
+        "fraction": "0.1833",
+    }
+    assert by_kind["gain"]["gain"] == {"before": "30.9", "amount": "50.04", "currency": "USD"}
+    assert by_kind["gain"]["price"] is None
+
+    # What was told is the new number to compare with.
+    for _ in range(4):
+        ada.post(f"{URL}/{card}/sales", json=sale("500"))
+    assert check() == 2
+    assert alerts(ada, kind="graded")[0]["graded"]["before"] == "355"
 
 
 def test_past_advice_can_be_worked_out_again() -> None:

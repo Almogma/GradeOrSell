@@ -23,7 +23,7 @@ import {
 } from "./queries";
 import { SettingsForm } from "./settings-form";
 
-const kinds = ["price", "advice", "source"] as const;
+const kinds = ["price", "graded", "gain", "advice", "source"] as const;
 
 /** What changed in the market since the last visit, from the newest. */
 export function AlertsView() {
@@ -171,18 +171,25 @@ function useSentence() {
   const t = useTranslations("alerts");
   const advice = useTranslations("advice");
   const format = useFormatter();
-  return ({ price, advice: change, source }: Alert) => {
-    if (price) {
-      const money = (amount: string) =>
-        format.number(Number(amount), { style: "currency", currency: price.currency });
-      const fraction = Number(price.fraction);
-      return t(fraction > 0 ? "priceUp" : "priceDown", {
+  const amounts = (move: { before: string; amount: string; currency: string }) => {
+    const money = (amount: string) =>
+      format.number(Number(amount), { style: "currency", currency: move.currency });
+    return { before: money(move.before), now: money(move.amount) };
+  };
+  return ({ price, graded, gain, advice: change, source }: Alert) => {
+    const move = price ?? graded;
+    if (move) {
+      const fraction = Number(move.fraction);
+      const [up, down] = price
+        ? (["priceUp", "priceDown"] as const)
+        : (["gradedUp", "gradedDown"] as const);
+      return t(fraction > 0 ? up : down, {
         // The sentence says the direction.
         change: format.number(Math.abs(fraction), { style: "percent", maximumFractionDigits: 0 }),
-        before: money(price.before),
-        now: money(price.amount),
+        ...amounts(move),
       });
     }
+    if (gain) return t("gainUp", amounts(gain));
     if (change) {
       return t("adviceChanged", { before: advice(change.before), now: advice(change.now) });
     }

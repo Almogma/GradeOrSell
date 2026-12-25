@@ -103,8 +103,12 @@ add_swap() {
   fallocate -l 2G /swapfile
   chmod 600 /swapfile
   mkswap /swapfile > /dev/null
-  swapon /swapfile
-  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  if swapon /swapfile; then
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  else
+    echo "This server does not allow swap space. Continuing without it."
+    rm /swapfile
+  fi
 }
 
 set_firewall() {
@@ -211,8 +215,7 @@ main() {
   write_settings
   add_command
   step "Building and starting. This takes several minutes."
-  # A download or a port can fail for a moment. A second failure is a real one.
-  gos up --build --detach --wait || { sleep 10 && gos up --build --detach --wait; }
+  gos up --build --detach --wait
   create_account
   step "Checking https://$DOMAIN"
   if wait_for_https; then

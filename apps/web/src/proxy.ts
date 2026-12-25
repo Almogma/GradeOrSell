@@ -10,6 +10,8 @@ export function proxy(request: NextRequest) {
     // Dialog and menu primitives position themselves with inline styles.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
+    // Card photos are measured in a worker.
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -24,5 +26,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|icon.svg).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|icon.svg|ocr/).*)"],
 };

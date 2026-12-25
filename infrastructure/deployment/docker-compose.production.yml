@@ -52,6 +52,7 @@ services:
       # Paths are relative to the repository root, where the main file is.
       - ./scripts/backup-loop.sh:/backup-loop.sh:ro
       - ${GOS_BACKUP_DIR:?}:/backups
+      - photos:/photos:ro
     depends_on:
       postgres: { condition: service_healthy }
     restart: unless-stopped

@@ -4,7 +4,15 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, Numeric, String
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Numeric,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gradeorsell.core.clock import utcnow
@@ -19,6 +27,8 @@ class OwnedCard(Base):
 
     __tablename__ = "owned_cards"
     __table_args__ = (
+        # The target of foreign keys that must stay within one workspace.
+        UniqueConstraint("id", "workspace_id"),
         # Both columns, so that a card can never sit in another workspace's collection.
         ForeignKeyConstraint(
             ["collection_id", "workspace_id"],

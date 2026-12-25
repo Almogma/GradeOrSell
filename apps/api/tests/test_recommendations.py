@@ -14,6 +14,7 @@ from gradeorsell.modules.grading.economics import Costs, Outcome, evaluate
 from gradeorsell.modules.recommendations.rules import Advice, Facts, advise
 from test_cards import URL, add, make_collection
 from test_grading import SCENARIO
+from test_inspection import findings, upload
 from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401
 from test_sales import sale
 
@@ -87,6 +88,9 @@ def test_needed_top_value_is_where_both_choices_are_equal() -> None:
         (facts(raw="4", values=("9", None, None)), "hold", "selling_costs_more"),
         (facts(changes={30: Decimal("-0.3")}), "monitor", "price_unstable"),
         (facts(price_age_days=40), "monitor", "price_stale"),
+        (facts(has_major_defect=True), "inspect", "major_defect"),
+        (facts(odds=("0", "0", "0"), has_major_defect=True), "inspect", "major_defect"),
+        (facts(raw="150", has_major_defect=True), "sell_raw", "grading_loses"),
     ],
 )
 def test_rules(given: Facts, category: str, code: str) -> None:
@@ -160,6 +164,25 @@ def test_the_list_ranks_and_filters(
     assert (listing(ada, max_loss="50")["total"], listing(ada, max_loss="60")["total"]) == (0, 1)
     assert listing(ada, limit="1", offset="1")["items"][0]["result"] == body["items"][1]["result"]
     assert listing(ada, sort="needed", q="unknown")["total"] == 1
+
+
+def test_a_scan_counts_for_its_own_copy_only(ada: TestClient) -> None:
+    ada.put("/api/v1/grading-costs", json=USUAL)
+    cards = add(ada, make_collection(ada), quantity=3).json()
+    ada.put(f"{URL}/{cards[0]}/grading", json=SCENARIO)
+    image = upload(ada, cards[0]).json()["id"]
+    seen = findings(image, corners="major", edges="clean", surface=None)
+    assert ada.post(f"{URL}/{cards[0]}/assessments", json=seen).status_code == 201
+    advice = ada.get(f"{URL}/{cards[0]}/advice").json()["advice"]
+    assert advice["category"] == "inspect"
+    assert advice["reasons"][0]["code"] == "major_defect"
+    # Corners, edges and the centering of the front, out of five.
+    assert advice["scores"]["condition"] == 60
+
+    image = upload(ada, cards[1]).json()["id"]
+    ada.post(f"{URL}/{cards[1]}/assessments", json=findings(image))
+    assert ada.get(f"{URL}/{cards[2]}/advice").json()["advice"]["scores"]["condition"] is None
+    assert [item["copies"] for item in listing(ada)["items"]] == [1, 1, 1]
 
 
 def test_equal_scores_are_ordered_by_profit(ada: TestClient) -> None:

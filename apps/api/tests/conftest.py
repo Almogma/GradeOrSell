@@ -5,6 +5,7 @@ wiped, so it must have "test" in its name.
 """
 
 import os
+import tempfile
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -20,6 +21,7 @@ os.environ["GOS_REDIS_URL"] = os.environ.get("GOS_TEST_REDIS_URL", "redis://loca
 os.environ["GOS_MIGRATION_DATABASE_URL"] = OWNER_URL
 os.environ["GOS_ENVIRONMENT"] = "test"
 os.environ["GOS_REGISTRATION_MODE"] = "open"
+os.environ["GOS_PHOTO_DIRECTORY"] = tempfile.mkdtemp(prefix="gos-photos-")
 os.environ["GOS_PUBLIC_ORIGIN"] = "http://testserver"
 
 from alembic import command

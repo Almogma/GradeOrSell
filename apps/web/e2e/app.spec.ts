@@ -1,44 +1,13 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import {
+  expectAccessible,
+  expectNoSidewaysScroll,
+  failOnPageErrors,
+  password,
+  register,
+} from "./helpers";
 
-const password = "correct horse battery";
-
-async function register(page: Page) {
-  const email = `e2e-${crypto.randomUUID()}@example.com`;
-  await page.goto("/register");
-  await page.getByLabel("Your name").fill("Ada");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: "Start with one collection" })).toBeVisible();
-  return email;
-}
-
-async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.map((item) => `${item.id}: ${item.nodes[0]?.html}`)).toEqual([]);
-}
-
-async function expectNoSidewaysScroll(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-}
-
-// A blocked script or an unhandled exception fails the test that caused it.
-let problems: string[];
-test.beforeEach(({ page }) => {
-  problems = [];
-  page.on("pageerror", (error) => problems.push(error.message));
-  page.on("console", (message) => {
-    const text = message.text();
-    if (message.type() === "error" && !text.startsWith("Failed to load resource")) {
-      problems.push(text);
-    }
-  });
-});
-test.afterEach(() => expect(problems).toEqual([]));
+failOnPageErrors(test);
 
 test("a signed-out visitor is sent to sign in", async ({ page }) => {
   await page.goto("/settings");

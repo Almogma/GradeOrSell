@@ -1,5 +1,6 @@
 node_modules/
 .next/
+public/ocr/
 next-env.d.ts
 *.tsbuildinfo
 playwright-report/

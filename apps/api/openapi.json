@@ -2209,6 +2209,379 @@
         }
       }
     },
+    "/api/v1/cards/{card_id}/images/{side}": {
+      "post": {
+        "tags": [
+          "inspection"
+        ],
+        "summary": "Add Image",
+        "description": "Add a JPEG photo. Location and other hidden details are removed from it.",
+        "operationId": "add_image_api_v1_cards__card_id__images__side__post",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          },
+          {
+            "name": "side",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "front",
+                "back"
+              ],
+              "type": "string",
+              "title": "Side"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "title": "Content"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}/images": {
+      "get": {
+        "tags": [
+          "inspection"
+        ],
+        "summary": "List Images",
+        "operationId": "list_images_api_v1_cards__card_id__images_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImageOut"
+                  },
+                  "title": "Response List Images Api V1 Cards  Card Id  Images Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/card-images/{image_id}": {
+      "get": {
+        "tags": [
+          "inspection"
+        ],
+        "summary": "Read Image",
+        "operationId": "read_image_api_v1_card_images__image_id__get",
+        "parameters": [
+          {
+            "name": "image_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Image Id"
+            }
+          },
+          {
+            "name": "small",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Small"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/jpeg": {}
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "inspection"
+        ],
+        "summary": "Delete Image",
+        "operationId": "delete_image_api_v1_card_images__image_id__delete",
+        "parameters": [
+          {
+            "name": "image_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Image Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}/assessments": {
+      "post": {
+        "tags": [
+          "inspection"
+        ],
+        "summary": "Assess",
+        "description": "Record an assessment. It never changes the card's own condition.",
+        "operationId": "assess_api_v1_cards__card_id__assessments_post",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAssessment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid",
+                  "title": "Response Assess Api V1 Cards  Card Id  Assessments Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "inspection"
+        ],
+        "summary": "List Assessments",
+        "description": "Newest first.",
+        "operationId": "list_assessments_api_v1_cards__card_id__assessments_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssessmentOut"
+                  },
+                  "title": "Response List Assessments Api V1 Cards  Card Id  Assessments Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/assessments/outcomes": {
+      "get": {
+        "tags": [
+          "inspection"
+        ],
+        "summary": "List Outcomes",
+        "description": "The last assessment of every copy that has been graded since.",
+        "operationId": "list_outcomes_api_v1_assessments_outcomes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OutcomeOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Outcomes Api V1 Assessments Outcomes Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assessments/{assessment_id}": {
+      "delete": {
+        "tags": [
+          "inspection"
+        ],
+        "summary": "Delete Assessment",
+        "operationId": "delete_assessment_api_v1_assessments__assessment_id__delete",
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assessment Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/imports": {
       "get": {
         "tags": [
@@ -2919,6 +3292,94 @@
         ],
         "title": "AdviceOut"
       },
+      "AssessmentOut": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$",
+            "title": "Method"
+          },
+          "corners": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "clean",
+                  "minor",
+                  "major"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corners"
+          },
+          "edges": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "clean",
+                  "minor",
+                  "major"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edges"
+          },
+          "surface": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "clean",
+                  "minor",
+                  "major"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "sides": {
+            "items": {
+              "$ref": "#/components/schemas/SideOut"
+            },
+            "type": "array",
+            "title": "Sides"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "id",
+          "created_at",
+          "sides"
+        ],
+        "title": "AssessmentOut"
+      },
       "AuthOptions": {
         "properties": {
           "registration_open": {
@@ -2946,6 +3407,98 @@
           "file"
         ],
         "title": "Body_upload_file_api_v1_imports_post"
+      },
+      "BordersMm-Input": {
+        "properties": {
+          "top": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Top"
+          },
+          "right": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Right"
+          },
+          "bottom": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Bottom"
+          },
+          "left": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "title": "BordersMm"
+      },
+      "BordersMm-Output": {
+        "properties": {
+          "top": {
+            "type": "number",
+            "title": "Top"
+          },
+          "right": {
+            "type": "number",
+            "title": "Right"
+          },
+          "bottom": {
+            "type": "number",
+            "title": "Bottom"
+          },
+          "left": {
+            "type": "number",
+            "title": "Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "title": "BordersMm"
       },
       "Candidates": {
         "properties": {
@@ -3745,6 +4298,190 @@
         ],
         "title": "EvaluationResult"
       },
+      "Evidence-Input": {
+        "properties": {
+          "outline": {
+            "items": {
+              "$ref": "#/components/schemas/OutlinePoint"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Outline"
+          },
+          "outline_confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outline Confidence"
+          },
+          "border_errors": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BordersMm-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moved_borders": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "top",
+                "right",
+                "bottom",
+                "left"
+              ]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Moved Borders",
+            "default": []
+          },
+          "photo": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoFinding"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Photo",
+            "default": []
+          },
+          "light_spots": {
+            "items": {
+              "$ref": "#/components/schemas/LightSpot"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Light Spots",
+            "default": []
+          },
+          "unchecked_edges": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "top",
+                "right",
+                "bottom",
+                "left"
+              ]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Unchecked Edges",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "outline",
+          "outline_confidence",
+          "border_errors"
+        ],
+        "title": "Evidence",
+        "description": "How a result came about, so that it can be repeated or questioned later."
+      },
+      "Evidence-Output": {
+        "properties": {
+          "outline": {
+            "items": {
+              "$ref": "#/components/schemas/OutlinePoint"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Outline"
+          },
+          "outline_confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outline Confidence"
+          },
+          "border_errors": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BordersMm-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moved_borders": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "top",
+                "right",
+                "bottom",
+                "left"
+              ]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Moved Borders",
+            "default": []
+          },
+          "photo": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoFinding"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Photo",
+            "default": []
+          },
+          "light_spots": {
+            "items": {
+              "$ref": "#/components/schemas/LightSpot"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Light Spots",
+            "default": []
+          },
+          "unchecked_edges": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "top",
+                "right",
+                "bottom",
+                "left"
+              ]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Unchecked Edges",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "outline",
+          "outline_confidence",
+          "border_errors"
+        ],
+        "title": "Evidence",
+        "description": "How a result came about, so that it can be repeated or questioned later."
+      },
       "ExpectedResult": {
         "properties": {
           "proceeds": {
@@ -4078,6 +4815,45 @@
           "sensitivity"
         ],
         "title": "GradingAssessment"
+      },
+      "ImageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "front",
+              "back"
+            ],
+            "title": "Side"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "side",
+          "width",
+          "height",
+          "created_at"
+        ],
+        "title": "ImageOut"
       },
       "ImportOut": {
         "properties": {
@@ -4605,6 +5381,40 @@
         ],
         "title": "JobRunOut"
       },
+      "LightSpot": {
+        "properties": {
+          "edge": {
+            "type": "string",
+            "enum": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ],
+            "title": "Edge"
+          },
+          "start": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "length": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Length"
+          }
+        },
+        "type": "object",
+        "required": [
+          "edge",
+          "start",
+          "length"
+        ],
+        "title": "LightSpot",
+        "description": "Millimetres along the edge from its top or left end."
+      },
       "Live": {
         "properties": {
           "status": {
@@ -4718,6 +5528,84 @@
           "total_profit"
         ],
         "title": "NetResult"
+      },
+      "NewAssessment": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$",
+            "title": "Method"
+          },
+          "corners": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "clean",
+                  "minor",
+                  "major"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corners"
+          },
+          "edges": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "clean",
+                  "minor",
+                  "major"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edges"
+          },
+          "surface": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "clean",
+                  "minor",
+                  "major"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          },
+          "sides": {
+            "items": {
+              "$ref": "#/components/schemas/NewSide"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Sides"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "sides"
+        ],
+        "title": "NewAssessment"
       },
       "NewCard": {
         "properties": {
@@ -4855,6 +5743,53 @@
         "title": "NewSale",
         "description": "A sale that really happened, at a price that is known."
       },
+      "NewSide": {
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "front",
+              "back"
+            ],
+            "title": "Side"
+          },
+          "card_format": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "small"
+            ],
+            "title": "Card Format"
+          },
+          "borders": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BordersMm-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Input"
+          },
+          "image_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Image Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "side",
+          "card_format",
+          "borders",
+          "evidence",
+          "image_id"
+        ],
+        "title": "NewSide"
+      },
       "OpportunityOut": {
         "properties": {
           "card": {
@@ -4916,6 +5851,46 @@
           "counts"
         ],
         "title": "OpportunityPage"
+      },
+      "OutcomeOut": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CardOut"
+          },
+          "assessment": {
+            "$ref": "#/components/schemas/AssessmentOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card",
+          "assessment"
+        ],
+        "title": "OutcomeOut",
+        "description": "What was found on a copy, and the copy as it is now, with its official grade."
+      },
+      "OutlinePoint": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "maximum": 20000.0,
+            "minimum": -20000.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 20000.0,
+            "minimum": -20000.0,
+            "title": "Y"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "OutlinePoint",
+        "description": "A corner of the card in photo pixels."
       },
       "OwnResult": {
         "properties": {
@@ -4989,6 +5964,30 @@
           "new_password"
         ],
         "title": "PasswordChange"
+      },
+      "PhotoFinding": {
+        "properties": {
+          "check": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Check"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "good",
+              "warn",
+              "bad"
+            ],
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "check",
+          "level"
+        ],
+        "title": "PhotoFinding"
       },
       "Portfolio": {
         "properties": {
@@ -5530,6 +6529,7 @@
               "top_value_missing",
               "graded_values_missing",
               "odds_missing",
+              "major_defect",
               "top_grade_does_not_pay",
               "grading_gains",
               "grading_loses",
@@ -6264,6 +7264,60 @@
         ],
         "title": "SensitivityResult",
         "description": "The expected gain over selling raw when one input is 20% lower or higher."
+      },
+      "SideOut": {
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "front",
+              "back"
+            ],
+            "title": "Side"
+          },
+          "card_format": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "small"
+            ],
+            "title": "Card Format"
+          },
+          "borders": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BordersMm-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Output"
+          },
+          "image_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "side",
+          "card_format",
+          "borders",
+          "evidence",
+          "image_id"
+        ],
+        "title": "SideOut"
       },
       "Slice": {
         "properties": {

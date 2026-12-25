@@ -10,7 +10,7 @@ from typing import Literal
 
 from gradeorsell.modules.grading.economics import Costs, Evaluation, Expectation
 
-METHOD = "1"
+METHOD = "2"
 
 ZERO, ONE = Decimal(0), Decimal(1)
 STRONG_RETURN = Decimal("0.5")
@@ -40,6 +40,7 @@ ReasonCode = Literal[
     "top_value_missing",
     "graded_values_missing",
     "odds_missing",
+    "major_defect",
     "top_grade_does_not_pay",
     "grading_gains",
     "grading_loses",
@@ -78,6 +79,10 @@ class Facts:
     graded_support: Decimal
     """How well the values of the possible grades are known, from 0 to 1."""
     evaluation: Evaluation | None
+    condition_checked: Decimal | None = None
+    """How much of the card its owner has examined, from 0 to 1. None: nothing."""
+    has_major_defect: bool = False
+    """The owner saw one. What it does to the grade is for the owner to judge."""
 
 
 @dataclass(frozen=True)
@@ -115,7 +120,9 @@ def advise(facts: Facts) -> Advice:
     scores = Scores(
         profitability=_profitability(facts),
         market=_market(facts),
-        condition=None,
+        condition=(
+            None if facts.condition_checked is None else _points(100 * facts.condition_checked)
+        ),
         data_quality=_data_quality(facts),
     )
     evaluation = facts.evaluation
@@ -165,10 +172,14 @@ def _decide(facts: Facts) -> tuple[Category, list[Reason]]:
     elif facts.evaluation.missing:
         return "insufficient_data", [Reason("graded_values_missing")]
     elif facts.evaluation.expectation is None:
-        return "inspect", [Reason("odds_missing"), *_market_reasons(facts)]
+        defect = [Reason("major_defect")] if facts.has_major_defect else []
+        return "inspect", [Reason("odds_missing"), *defect, *_market_reasons(facts)]
     else:
         category, reasons = _with_expectation(facts, facts.evaluation, facts.evaluation.expectation)
 
+    # Odds that make grading pay need a second look when the card has a major defect.
+    if facts.has_major_defect and category in ("strong_grade", "grade", "conditional_grade"):
+        category, reasons = "inspect", [Reason("major_defect"), *reasons]
     market = _market_reasons(facts)
     # An advice to act needs a price that holds still.
     if category != "hold" and any(

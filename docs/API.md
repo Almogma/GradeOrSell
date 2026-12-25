@@ -37,8 +37,8 @@ While developing, browse it at `/api/docs`.
 | 401 | `not_authenticated`, `invalid_credentials` |
 | 403 | `forbidden`, `registration_closed`, `cross_origin` |
 | 404 | `not_found` |
-| 409 | `email_taken`, `collection_name_taken`, `collection_not_empty`, `certification_taken`, `card_name_conflict`, `import_finished`, `import_changed` |
-| 422 | `invalid_input`, `unknown_game`, `unreadable_file`, `file_too_large` |
+| 409 | `email_taken`, `collection_name_taken`, `collection_not_empty`, `certification_taken`, `card_name_conflict`, `import_finished`, `import_changed`, `not_assessable`, `too_many_photos` |
+| 422 | `invalid_input`, `unknown_game`, `unreadable_file`, `file_too_large`, `unusable_photo` |
 | 429 | `rate_limited`, with `Retry-After` in seconds |
 | 503 | `service_unavailable` |
 
@@ -71,6 +71,12 @@ While developing, browse it at `/api/docs`.
 | `GET /portfolio` | Totals, and what is missing from them |
 | `POST /cards/move`, `/cards/remove` | Many copies, all or none |
 | `GET /cards/export` | Everything as XLSX, which can be imported again |
+| `POST /cards/{id}/images/{front or back}` | Add a photo. The body is the JPEG itself, up to 8 MB |
+| `GET /cards/{id}/images` | Photos of a copy |
+| `GET, DELETE /card-images/{id}` | One photo. `?small=true` gives a small copy |
+| `GET, POST /cards/{id}/assessments` | History of a copy; record an assessment |
+| `DELETE /assessments/{id}` | Remove one |
+| `GET /assessments/outcomes` | Copies graded after they were scanned, each with its last assessment |
 | `GET, POST /imports` | Earlier imports; upload a CSV or XLSX file |
 | `GET /imports/{id}/review`, `PUT /imports/{id}/plan` | Preview, and change how the file is read |
 | `POST /imports/{id}/commit`, `/imports/{id}/undo` | Save and undo |

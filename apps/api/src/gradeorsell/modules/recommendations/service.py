@@ -15,6 +15,8 @@ from gradeorsell.core.money import Currency
 from gradeorsell.modules.grading import service as grading
 from gradeorsell.modules.grading.service import Assessment, NotGradableError
 from gradeorsell.modules.identity.service import Actor
+from gradeorsell.modules.inspection import service as inspection
+from gradeorsell.modules.inspection.service import Examination
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.inventory.values import GradingCompany
@@ -115,15 +117,16 @@ def _advise(
         found.estimate.id: found.estimate for found in assessments.values() if found.estimate
     }
     changes = history.recent_changes(session, list(products.values()), TREND_DAYS, now)
-    copies = Counter(
-        variant_id for card_id, variant_id in cards if not assessments[card_id].is_saved
-    )
+    examinations = inspection.last_examinations(session, actor, [card_id for card_id, _ in cards])
+    # What was found on one copy says nothing about the others.
+    own = {card_id for card_id, found in assessments.items() if found.is_saved} | set(examinations)
+    copies = Counter(variant_id for card_id, variant_id in cards if card_id not in own)
 
     found = []
     done: set[UUID] = set()
     for card_id, variant_id in cards:
         assessment = assessments[card_id]
-        if not assessment.is_saved:
+        if card_id not in own:
             if variant_id in done:
                 continue
             done.add(variant_id)
@@ -131,18 +134,23 @@ def _advise(
         found.append(
             Opportunity(
                 card_id=card_id,
-                copies=1 if assessment.is_saved else copies[variant_id],
+                copies=1 if card_id in own else copies[variant_id],
                 is_own_scenario=assessment.is_saved,
                 company=assessment.scenario.company,
                 currency=assessment.scenario.currency,
                 raw_value=assessment.raw_value,
-                advice=advise(facts_of(assessment, trend, now)),
+                advice=advise(facts_of(assessment, trend, now, examinations.get(card_id))),
             )
         )
     return found
 
 
-def facts_of(assessment: Assessment, changes: dict[int, Decimal], now: datetime) -> Facts:
+def facts_of(
+    assessment: Assessment,
+    changes: dict[int, Decimal],
+    now: datetime,
+    examination: Examination | None = None,
+) -> Facts:
     scenario, estimate = assessment.scenario, assessment.estimate
     is_estimate = assessment.raw_source == "estimate" and estimate is not None
     graded = [item for item in assessment.outcomes if item.grade is not None]
@@ -161,4 +169,8 @@ def facts_of(assessment: Assessment, changes: dict[int, Decimal], now: datetime)
         top_upcharge=top.upcharge,
         graded_support=sum(support, ZERO) / len(support),
         evaluation=assessment.result,
+        condition_checked=(
+            Decimal(examination.checked) / inspection.THINGS_TO_CHECK if examination else None
+        ),
+        has_major_defect=examination is not None and examination.has_major_defect,
     )

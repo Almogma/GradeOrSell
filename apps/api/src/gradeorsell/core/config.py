@@ -2,6 +2,7 @@
 
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 from typing import Self
 
 from pydantic import Field, SecretStr, model_validator
@@ -33,6 +34,9 @@ class Settings(BaseSettings):
     )
     database_pool_size: int = Field(default=5, ge=1)
     redis_url: SecretStr = SecretStr("redis://localhost:6379/0")
+    photo_directory: Path = Path("photos")
+    """Uploaded photos. Every API and worker process must see the same directory."""
+
     public_origin: str = "http://localhost:3000"
     registration_mode: RegistrationMode = RegistrationMode.first_user
     registrations_per_hour: int = Field(default=10, ge=1)

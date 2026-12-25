@@ -12,6 +12,22 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async headers() {
+    return [
+      {
+        // The text reader runs WebAssembly. Only its own worker may, not the pages.
+        source: "/ocr/:file*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' data:",
+          },
+          { key: "Cache-Control", value: "public, max-age=604800" },
+        ],
+      },
+    ];
+  },
   // Deployed, the reverse proxy sends /api to the API. This does the same for `next dev`.
   async rewrites() {
     if (process.env.NODE_ENV !== "development") return [];

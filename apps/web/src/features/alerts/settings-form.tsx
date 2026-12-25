@@ -30,10 +30,14 @@ export function SettingsForm({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name)).trim();
+    const amount = (name: string) => text(name).replace(",", ".") || "0";
     save.mutate({
       prices: form.has("prices"),
       min_change: toFraction(text("min_change")),
-      min_value: text("min_value").replace(",", ".") || "0",
+      min_value: amount("min_value"),
+      graded: form.has("graded"),
+      gains: form.has("gains"),
+      min_gain: amount("min_gain"),
       advice: form.has("advice"),
       sources: form.has("sources"),
     });
@@ -41,6 +45,12 @@ export function SettingsForm({
   return (
     <form onSubmit={onSubmit} className="grid gap-4" autoComplete="off">
       <CheckField label={t("alerts.prices")} name="prices" defaultChecked={settings.prices} />
+      <CheckField
+        label={t("alerts.graded")}
+        hint={t("alerts.gradedHint")}
+        name="graded"
+        defaultChecked={settings.graded}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           label={t("alerts.minChange")}
@@ -64,6 +74,20 @@ export function SettingsForm({
           dir="ltr"
         />
       </div>
+      <CheckField
+        label={t("alerts.gains")}
+        hint={t("alerts.gainsHint")}
+        name="gains"
+        defaultChecked={settings.gains}
+      />
+      <TextField
+        label={t("alerts.minGain")}
+        name="min_gain"
+        inputMode="decimal"
+        pattern="\d{1,11}([.,]\d{1,4})?"
+        defaultValue={settings.min_gain}
+        dir="ltr"
+      />
       <CheckField
         label={t("alerts.advice")}
         hint={t("alerts.adviceHint")}

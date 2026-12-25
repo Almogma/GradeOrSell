@@ -96,6 +96,10 @@ class OpportunityQuery(BaseModel):
     category: Category | None = None
     min_gain: Amount | None = None
     max_loss: Amount | None = None
+    min_return: Amount | None = None
+    max_cost: Amount | None = None
+    min_value: Amount | None = None
+    max_value: Amount | None = None
     sort: service.SortKey = "score"
     limit: Annotated[int, Field(ge=1, le=100)] = 50
     offset: Annotated[int, Field(ge=0)] = 0
@@ -126,6 +130,10 @@ def list_opportunities(
             category=query.category,
             min_gain=query.min_gain,
             max_loss=query.max_loss,
+            min_return=query.min_return,
+            max_cost=query.max_cost,
+            min_value=query.min_value,
+            max_value=query.max_value,
         ),
         cast(Currency, actor.user.preferences.currency),
         sort=query.sort,

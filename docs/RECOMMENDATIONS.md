@@ -65,6 +65,13 @@ The opportunity score is 70% profit and 30% market, and never higher than the da
 quality. The condition is shown beside it and not mixed in. The score exists only when
 there is an expected result. Equal scores are ordered by profit.
 
+## Finding and comparing
+
+The list can be limited by expected gain, return on grading, worst loss, grading cost and raw
+value, and ordered by any of them. A card whose number is not known fits no limit. Two to four
+cards can be compared side by side. The best number of a row is marked only when at least two
+of them are known and different.
+
 ## Limits
 
 - The limits above are judgement, not fitted to results. Submission results can test them

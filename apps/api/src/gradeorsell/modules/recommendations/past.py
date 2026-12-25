@@ -22,12 +22,6 @@ _FACTS = TypeAdapter(Facts)
 
 
 @dataclass(frozen=True)
-class Changed:
-    now: Opportunity
-    before: Category
-
-
-@dataclass(frozen=True)
 class Past:
     created_at: datetime
     method: str
@@ -36,10 +30,22 @@ class Past:
     advice: Advice
 
 
+@dataclass(frozen=True)
+class Compared:
+    """An advice next to the last one that was kept, when only the market is different."""
+
+    now: Opportunity
+    before: Past
+
+    @property
+    def is_new_category(self) -> bool:
+        return self.now.advice.category != self.before.advice.category
+
+
 def record(
     session: Session, actor: Actor, found: Iterable[Opportunity], now: datetime
-) -> list[Changed]:
-    """Keep each advice that is new or different. Return those that the market changed.
+) -> list[Compared]:
+    """Keep each advice that is new or different. Return what only the market can have changed.
 
     A first advice, new rules, or something that the user filled in is kept as well, but it
     is not news to the user.
@@ -53,13 +59,15 @@ def record(
             .order_by(PastAdvice.variant_id, PastAdvice.owned_card_id, PastAdvice.id.desc())
         )
     }
-    changed = []
+    compared = []
     for item in found:
         card_id = None if item.is_shared else item.card_id
         before = last.get((item.variant_id, card_id))
         is_comparable = before is not None and _has_same_inputs(before, item)
-        if before and is_comparable and before.category == item.advice.category:
-            continue
+        if before and is_comparable:
+            compared.append(Compared(item, _restored(before)))
+            if before.category == item.advice.category:
+                continue
         session.add(
             PastAdvice(
                 workspace_id=actor.workspace_id,
@@ -73,9 +81,7 @@ def record(
                 created_at=now,
             )
         )
-        if before and is_comparable:
-            changed.append(Changed(item, cast(Category, before.category)))
-    return changed
+    return compared
 
 
 def _has_same_inputs(before: PastAdvice, item: Opportunity) -> bool:

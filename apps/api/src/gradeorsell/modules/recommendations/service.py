@@ -24,7 +24,7 @@ from gradeorsell.modules.inventory.values import GradingCompany
 from gradeorsell.modules.pricing import history
 from gradeorsell.modules.recommendations.rules import Advice, Category, Facts, advise
 
-SortKey = Literal["score", "gain", "return", "needed", "value"]
+SortKey = Literal["score", "gain", "return", "needed", "value", "safest"]
 TREND_DAYS = (30, 90)
 ZERO, HALF, ONE = Decimal(0), Decimal("0.5"), Decimal(1)
 
@@ -54,6 +54,13 @@ class Wanted:
     min_gain: Decimal | None = None
     max_loss: Decimal | None = None
     """The most that the worst outcome may lose against selling raw."""
+    min_return: Decimal | None = None
+    """The expected gain for each unit that grading costs. 0.5 is 50%."""
+    max_cost: Decimal | None = None
+    """The most that grading one copy may cost."""
+    min_value: Decimal | None = None
+    max_value: Decimal | None = None
+    """Of the ungraded card."""
     without: frozenset[UUID] = frozenset()
     """Copies to leave out."""
 
@@ -83,10 +90,24 @@ def search(
 
 
 def _fits(item: Opportunity, wanted: Wanted) -> bool:
-    expected, downside = item.advice.expectation, item.advice.downside
-    if wanted.min_gain is not None and (expected is None or expected.versus_raw < wanted.min_gain):
-        return False
-    return wanted.max_loss is None or (downside is not None and -downside <= wanted.max_loss)
+    """A number that is not known fits no limit."""
+    advice = item.advice
+    expected = advice.expectation
+    return (
+        _is_within(expected.versus_raw if expected else None, least=wanted.min_gain)
+        and _is_within(expected.return_on_grading if expected else None, least=wanted.min_return)
+        and _is_within(advice.downside and -advice.downside, most=wanted.max_loss)
+        and _is_within(advice.grading_cost, most=wanted.max_cost)
+        and _is_within(item.raw_value, least=wanted.min_value, most=wanted.max_value)
+    )
+
+
+def _is_within(
+    value: Decimal | None, *, least: Decimal | None = None, most: Decimal | None = None
+) -> bool:
+    if value is None:
+        return least is None and most is None
+    return (least is None or value >= least) and (most is None or value <= most)
 
 
 def _order(item: Opportunity, sort: SortKey) -> tuple[bool, Decimal, int, Decimal]:
@@ -108,6 +129,8 @@ def _order(item: Opportunity, sort: SortKey) -> tuple[bool, Decimal, int, Decima
             value = expected.return_on_grading if expected else None
         case "value":
             value = item.raw_value
+        case "safest":
+            value = advice.downside
         case "needed":
             value = None
     # The quality of the data caps many scores at the same number.

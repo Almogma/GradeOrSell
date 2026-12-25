@@ -392,6 +392,35 @@ test("work out whether grading a card pays off", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Test Pirate/ })).toContainText("Worth grading");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
+
+  // A second card, to compare with.
+  await page.evaluate(async () => {
+    const send = (path: string, body?: object) =>
+      fetch(`/api/v1${path}`, {
+        method: body ? "POST" : "GET",
+        headers: { "content-type": "application/json" },
+        body: body && JSON.stringify(body),
+      }).then((response) => response.json());
+    const [{ id }] = await send("/collections");
+    const card = { game: "one-piece", language: "en", set_code: "T1", set_name: "Test Set" };
+    await send("/cards", {
+      card: { ...card, number: "T1-002", name: "Other Pirate", rarity: "R" },
+      copy_info: { collection_id: id },
+      quantity: 1,
+    });
+  });
+  await page.reload();
+  await page.getByLabel("Compare Test Pirate").check();
+  await page.getByLabel("Compare Other Pirate").check();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("link", { name: "Compare", exact: true }).click();
+  await expect(page.getByRole("row", { name: /Expected gain/ })).toContainText("+$30.90");
+  await expect(page.getByRole("row", { name: /Expected gain/ })).toContainText("Not known");
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("link", { name: "Back to the list" }).click();
+
   await page.getByLabel("Advice").selectOption("sell_raw");
   await expect(page.getByText("No cards match these filters.")).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();

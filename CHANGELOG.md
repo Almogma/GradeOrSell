@@ -20,5 +20,6 @@
 - Card scanner: guided phone camera, photo quality checks, centering measurement and
   close-ups of corners and edges. Photos stay on the device until saved.
 - Saved scans: photos, measurements and the owner's observations for each card, with history.
+- The scanner reads the printed card number and finds the card in the collection.
 - Docker setup for local use and a single server, with daily backups.
 - Continuous integration.

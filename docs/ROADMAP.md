@@ -97,10 +97,13 @@ The card scanner was moved forward at the owner's request:
 2. [x] **Save** photos and assessments with a physical copy.
    *Accept:* another workspace cannot reach a photo; location data is removed; an
    assessment never changes the card's condition; deleted photos leave no file behind.
-3. [ ] **Identify** the card from its printed number, confirmed by the owner.
+3. [x] **Identify** the card from its printed number, confirmed by the owner. Read on the
+   device, then searched in the collection.
+   *Accept:* a number printed on a generated card finds its copy without typing; an
+   unreadable number is said to be unreadable. Naruto (Kayou) numbers are not covered yet.
 4. [ ] **Compare** assessments with official grades once enough exist.
 
-Still to check: measurements against real cards measured with a caliper.
+Still to check with photographs of real cards: how often the number is read, and measurements against real cards measured with a caliper.
 
 ## Phase 7: Production and commercial readiness
 

@@ -11,7 +11,9 @@ import { printing, setLabel, useLanguageName } from "@/features/cards/describe";
 import { cardDetails } from "@/features/cards/queries";
 import type { Card } from "@/lib/api/client";
 import { assessmentsKey, rawCards } from "./queries";
+import { useCardNumbers } from "./identify/use-card-numbers";
 import { ScanSaver, type SideToSave } from "./save";
+import type { Reading } from "./use-scan";
 
 const attributes = ["corners", "edges", "surface"] as const;
 export const observations = ["clean", "minor", "major"] as const;
@@ -61,7 +63,10 @@ export function SavePanel({
   if (cardId === null) {
     return (
       <Panel>
-        <CardPicker onChoose={onChooseCard} />
+        <CardPicker
+          front={sides.find(({ side }) => side === "front")?.reading}
+          onChoose={onChooseCard}
+        />
       </Panel>
     );
   }
@@ -123,19 +128,34 @@ function Panel({ children }: { children: React.ReactNode }) {
   );
 }
 
-function CardPicker({ onChoose }: { onChoose: (id: string) => void }) {
+function CardPicker({
+  front,
+  onChoose,
+}: {
+  front: Reading | undefined;
+  onChoose: (id: string) => void;
+}) {
   const t = useTranslations("scan");
-  const [search, setSearch] = useState("");
+  const numbers = useCardNumbers(front);
+  const read = numbers.data?.[0];
+  // Until something is typed, search for the number that was read.
+  const [typed, setTyped] = useState<string | null>(null);
+  const search = typed ?? read ?? "";
   const words = search.trim();
   const found = useQuery({ ...rawCards(words), enabled: words.length > 1 });
   return (
     <div className="grid gap-4">
+      <p role="status" className="text-sm">
+        {numbers.isLoading && t("readingNumber")}
+        {read && t("numberRead", { number: read })}
+        {front && (numbers.isError || numbers.data?.length === 0) && t("numberNotRead")}
+      </p>
       <TextField
         type="search"
         label={t("findYourCard")}
         hint={t("findHint")}
         value={search}
-        onChange={(event) => setSearch(event.target.value)}
+        onChange={(event) => setTyped(event.target.value)}
         autoComplete="off"
         maxLength={100}
       />

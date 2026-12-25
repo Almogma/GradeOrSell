@@ -80,13 +80,37 @@ test("a file that is not an image is refused with a reason", async ({ page }) =>
   await expect(front(page).getByText("could not be opened")).toBeVisible();
 });
 
+/** Prints a collector number in the lower right corner of the painted card. */
+async function printNumber(page: Page, number: string): Promise<Buffer> {
+  const encoded = await page.evaluate(
+    async ({ source, text }) => {
+      const image = new Image();
+      image.src = `data:image/bmp;base64,${source}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      context.fillStyle = "#111111";
+      context.fillRect(850, 1385, 260, 62);
+      context.fillStyle = "#f4f4f4";
+      context.font = "bold 34px sans-serif";
+      context.fillText(text, 880, 1428);
+      return canvas.toDataURL("image/png").split(",")[1]!;
+    },
+    { source: toBmp(photo).toString("base64"), text: number },
+  );
+  return Buffer.from(encoded, "base64");
+}
+
 test("a scan is saved to a card and shown on its page", async ({ page }) => {
   await openScanner(page);
   const collection = await page.request.post("/api/v1/collections", { data: { name: "Raw" } });
-  const card = { game: "one-piece", set_code: "ZZ01", language: "ja" };
+  const card = { game: "one-piece", set_code: "OP99", language: "ja" };
   for (const [number, name] of [
-    ["ZZ01-001", "Invented Captain"],
-    ["ZZ01-002", "Invented Cook"],
+    ["OP99-001", "Invented Captain"],
+    ["OP99-002", "Invented Cook"],
   ]) {
     await page.request.post("/api/v1/cards", {
       data: {
@@ -96,15 +120,17 @@ test("a scan is saved to a card and shown on its page", async ({ page }) => {
     });
   }
 
-  for (const side of ["front", "back"]) {
+  const files = { front: await printNumber(page, "OP99-001"), back: toBmp(photo) };
+  for (const side of ["front", "back"] as const) {
     await page.getByLabel(`Photo of the ${side}`).setInputFiles({
-      name: "card.bmp",
-      mimeType: "image/bmp",
-      buffer: toBmp(photo),
+      name: "card",
+      mimeType: side === "front" ? "image/png" : "image/bmp",
+      buffer: files[side],
     });
   }
   await expect(page.getByText("60/40")).toHaveCount(2, { timeout: 20_000 });
-  await page.getByLabel("Find the card in your collection").fill("captain");
+  // The number read from the photo finds the card without typing.
+  await expect(page.getByText("The number looks like OP99-001.")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: /Invented Cook/ })).toBeHidden();
   await page.getByRole("button", { name: /Invented Captain/ }).click();
   await page.getByLabel("Edges").selectOption("minor");

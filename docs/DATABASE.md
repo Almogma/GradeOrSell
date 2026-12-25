@@ -132,6 +132,10 @@ kind is a real sale with a known price and is not a duplicate.
 odds, as one document that the API checks. Results are not stored. See
 [ADR 0015](adr/0015-grading-scenarios.md).
 
+`grading_costs` holds the usual costs of a workspace, for cards without a scenario.
+Recommendations are worked out on request, see
+[ADR 0017](adr/0017-rule-based-recommendations.md).
+
 ## Grading submissions and recommendations (planned)
 
 `grading_companies`, `grading_grades` and `grading_fee_schedules` (with validity

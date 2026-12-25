@@ -1,4 +1,4 @@
-"""What a user assumed about grading a card."""
+"""What a user assumed about grading."""
 
 from datetime import datetime
 from typing import Any
@@ -22,5 +22,17 @@ class GradingScenario(Base):
         ForeignKey("owned_cards.id", ondelete="CASCADE"), primary_key=True
     )
     workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    inputs: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+
+class GradingCosts(Base):
+    """What a workspace usually pays, for every card without a scenario of its own."""
+
+    __tablename__ = "grading_costs"
+
+    workspace_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True
+    )
     inputs: Mapped[dict[str, Any]] = mapped_column(JSONB)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)

@@ -1,0 +1,262 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { SlidersHorizontal } from "lucide-react";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { SelectField, TextField } from "@/components/ui/field";
+import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { Pager } from "@/components/ui/pager";
+import { printing, setLabel, useMoney } from "@/features/cards/describe";
+import { collectionList, gameList } from "@/features/cards/queries";
+import { useSignedMoney } from "@/features/grading/result";
+import type { Opportunity } from "@/lib/api/client";
+import { CostsForm } from "./costs-form";
+import { useReasons, Verdict } from "./describe";
+import {
+  amount,
+  categories,
+  noFilters,
+  PAGE_SIZE,
+  parseFilters,
+  sorts,
+  toAddress,
+  type AdviceFilters,
+} from "./filters";
+import { opportunities, usualCosts } from "./queries";
+
+/** Every ungraded card with what the rules say about it, the most promising first. */
+export function OpportunitiesView() {
+  const t = useTranslations("advice");
+  const router = useRouter();
+  const filters = parseFilters(useSearchParams());
+  const found = useQuery(opportunities(filters));
+  const costs = useQuery(usualCosts);
+  const [editing, setEditing] = useState(false);
+  const show = (change: Partial<AdviceFilters>) =>
+    router.replace(toAddress({ ...filters, page: 1, ...change }), { scroll: "page" in change });
+  const isFiltered = toAddress({ ...filters, sort: "score", page: 1 }) !== "/opportunities";
+  const total = found.data?.total ?? 0;
+  const needsCosts = costs.data?.grading_fee === null;
+
+  return (
+    <>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-2xl min-w-0">
+          <h1 className="label-type text-3xl">{t("title")}</h1>
+          <p className="mt-2 text-muted">{t("intro")}</p>
+        </div>
+        {costs.data && !needsCosts && (
+          <Button variant="secondary" onClick={() => setEditing(true)}>
+            <SlidersHorizontal size={18} aria-hidden="true" />
+            {t("costs")}
+          </Button>
+        )}
+      </div>
+      {costs.data && (
+        <Dialog open={editing} onOpenChange={setEditing} title={t("costs")}>
+          <CostsForm costs={costs.data} onDone={() => setEditing(false)} />
+        </Dialog>
+      )}
+
+      {found.data && total === 0 && !isFiltered ? (
+        <p className="text-muted">{t("empty")}</p>
+      ) : (
+        <>
+          {needsCosts && (
+            <div className="mb-6 flex max-w-2xl flex-wrap items-center gap-4 rounded-xl border border-line bg-surface p-5">
+              <p className="min-w-0 flex-1 basis-64">{t("needsCosts")}</p>
+              <Button onClick={() => setEditing(true)}>{t("enterCosts")}</Button>
+            </div>
+          )}
+          <Filters
+            key={`${filters.min_gain}/${filters.max_loss}`}
+            filters={filters}
+            counts={found.data?.counts ?? {}}
+            onChange={show}
+          />
+          {found.isPending && <Skeleton className="h-96" />}
+          {found.isError && (
+            <ErrorNotice error={found.error} onRetry={() => void found.refetch()} />
+          )}
+          {found.data && total === 0 && (
+            <div className="flex flex-wrap items-center gap-4 py-8">
+              <p className="text-muted">{t("noMatch")}</p>
+              <Button variant="secondary" onClick={() => show(noFilters)}>
+                {t("clear")}
+              </Button>
+            </div>
+          )}
+          {found.data && total > 0 && (
+            <>
+              <p className="mb-3 text-sm text-muted" role="status">
+                {t("count", { count: total })}
+              </p>
+              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+                {found.data.items.map((item) => (
+                  <Row key={item.card.id} item={item} />
+                ))}
+              </ul>
+              <Pager
+                page={filters.page}
+                pages={Math.ceil(total / PAGE_SIZE)}
+                onChange={(page) => show({ page })}
+              />
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function Filters({
+  filters,
+  counts,
+  onChange,
+}: {
+  filters: AdviceFilters;
+  counts: Record<string, number>;
+  onChange: (change: Partial<AdviceFilters>) => void;
+}) {
+  const t = useTranslations();
+  const collections = useQuery(collectionList);
+  const games = useQuery(gameList);
+  const apply = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    onChange({
+      min_gain: amount(String(form.get("min_gain"))),
+      max_loss: amount(String(form.get("max_loss"))),
+    });
+  };
+  return (
+    <div className="mb-5 grid gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <SelectField
+          label={t("advice.category")}
+          value={filters.category}
+          onChange={(event) =>
+            onChange({ category: event.target.value as AdviceFilters["category"] })
+          }
+        >
+          <option value="">{t("cards.allStates")}</option>
+          {categories.map((name) => (
+            <option key={name} value={name}>
+              {t("advice.option", { name: t(`advice.${name}`), count: counts[name] ?? 0 })}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          label={t("cards.game")}
+          value={filters.game}
+          onChange={(event) => onChange({ game: event.target.value })}
+        >
+          <option value="">{t("cards.allGames")}</option>
+          {games.data?.map(({ slug, name }) => (
+            <option key={slug} value={slug}>
+              {name}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          label={t("cards.collection")}
+          value={filters.collection}
+          onChange={(event) => onChange({ collection: event.target.value })}
+        >
+          <option value="">{t("cards.allCollections")}</option>
+          {collections.data?.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          label={t("cards.sort")}
+          value={filters.sort}
+          onChange={(event) => onChange({ sort: event.target.value as AdviceFilters["sort"] })}
+        >
+          {sorts.map((sort) => (
+            <option key={sort} value={sort}>
+              {t(`advice.sort_${sort}`)}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <details open={Boolean(filters.min_gain || filters.max_loss)} className="text-sm">
+        <summary className="min-h-11 cursor-pointer content-center font-semibold">
+          {t("advice.limits")}
+        </summary>
+        <form onSubmit={apply} className="grid max-w-2xl gap-3 sm:grid-cols-3" autoComplete="off">
+          <TextField
+            label={t("advice.minGain")}
+            name="min_gain"
+            defaultValue={filters.min_gain}
+            inputMode="decimal"
+            dir="ltr"
+          />
+          <TextField
+            label={t("advice.maxLoss")}
+            name="max_loss"
+            defaultValue={filters.max_loss}
+            inputMode="decimal"
+            dir="ltr"
+          />
+          <Button type="submit" variant="secondary" className="self-end">
+            {t("advice.apply")}
+          </Button>
+        </form>
+      </details>
+    </div>
+  );
+}
+
+function Row({ item: { card: owned, copies, result } }: { item: Opportunity }) {
+  const t = useTranslations("advice");
+  const money = useMoney();
+  const { currency, advice } = result;
+  const signed = useSignedMoney(currency);
+  const reasons = useReasons(currency)(advice);
+  const { card } = owned;
+  const gain = advice.expectation?.versus_raw;
+  const raw = money(result.raw_value, currency);
+  return (
+    <li>
+      <Link
+        href={`/cards/${owned.id}`}
+        className="grid gap-x-6 gap-y-1 px-4 py-3 hover:bg-raised sm:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,2fr)] sm:items-center"
+      >
+        <span className="min-w-0">
+          <bdi className="font-semibold break-words">{card.name}</bdi>{" "}
+          <bdi className="text-sm text-muted">{card.number}</bdi>
+          <span className="block text-sm break-words text-muted">
+            <bdi>{[setLabel(card), printing(card)].filter(Boolean).join(" · ")}</bdi>
+          </span>
+        </span>
+        <span className="min-w-0 text-sm">
+          <Verdict category={advice.category} />
+          {advice.score !== null && (
+            <span className="text-muted"> · {t("scoreShort", { score: advice.score })}</span>
+          )}
+          <span className="block text-muted">{reasons[0]}</span>
+        </span>
+        <span className="flex flex-wrap justify-between gap-x-3 text-sm sm:block sm:text-end">
+          {gain && (
+            <span className="font-semibold sm:block">
+              <span className="sr-only">{t("gain")}: </span>
+              <bdi>{signed(gain)}</bdi>
+            </span>
+          )}
+          {raw && <span className="text-muted sm:block">{t("raw", { amount: raw })}</span>}
+          {copies > 1 && (
+            <span className="text-muted sm:block">{t("copies", { count: copies })}</span>
+          )}
+        </span>
+      </Link>
+    </li>
+  );
+}

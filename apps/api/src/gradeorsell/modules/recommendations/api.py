@@ -1,0 +1,138 @@
+from typing import Annotated, cast
+from uuid import UUID
+
+from fastapi import APIRouter, Query
+from pydantic import BaseModel, ConfigDict, Field
+
+from gradeorsell.api_deps import CurrentActor, Db
+from gradeorsell.core.money import Amount, Currency, Ratio, Result
+from gradeorsell.modules.grading.api import ExpectedResult
+from gradeorsell.modules.inventory import service as inventory
+from gradeorsell.modules.inventory.api import CardOut, with_estimates
+from gradeorsell.modules.recommendations import service
+from gradeorsell.modules.recommendations.rules import METHOD, Category, ReasonCode
+
+router = APIRouter(tags=["recommendations"])
+
+
+class _FromResult(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ReasonOut(_FromResult):
+    code: ReasonCode
+    amount: Result | None
+    fraction: Ratio | None
+    days: int | None
+
+
+class ScoresOut(_FromResult):
+    """Each from 0 to 100, or null when nothing is known about it."""
+
+    profitability: int | None
+    market: int | None
+    condition: int | None
+    data_quality: int
+
+
+class AdviceOut(_FromResult):
+    category: Category
+    reasons: list[ReasonOut]
+    score: int | None
+    """The opportunity score. Null as long as there is no expected result."""
+    scores: ScoresOut
+    raw_net: Result | None
+    grading_cost: Amount | None
+    needed_top_value: Result | None
+    """What the top grade must sell for to bring as much as selling raw."""
+    top_value: Amount | None
+    upside: Result | None
+    downside: Result | None
+    expectation: ExpectedResult | None
+
+
+class CardAdvice(BaseModel):
+    method: str
+    """The version of the rules in docs/RECOMMENDATIONS.md."""
+    currency: Currency
+    raw_value: Amount | None
+    is_own_scenario: bool
+    """False: the usual costs were used, without odds."""
+    advice: AdviceOut
+
+    @classmethod
+    def of(cls, found: service.Opportunity) -> "CardAdvice":
+        return cls(
+            method=METHOD,
+            currency=found.currency,
+            raw_value=found.raw_value,
+            is_own_scenario=found.is_own_scenario,
+            advice=AdviceOut.model_validate(found.advice),
+        )
+
+
+class OpportunityOut(BaseModel):
+    card: CardOut
+    copies: int
+    """Copies of this printing that share this advice."""
+    result: CardAdvice
+
+
+class OpportunityPage(BaseModel):
+    items: list[OpportunityOut]
+    total: int
+    counts: dict[Category, int]
+    """By category, before the filter by category."""
+
+
+class OpportunityQuery(BaseModel):
+    q: Annotated[str, Field(max_length=100)] = ""
+    collection: UUID | None = None
+    game: str | None = None
+    category: Category | None = None
+    min_gain: Amount | None = None
+    max_loss: Amount | None = None
+    sort: service.SortKey = "score"
+    limit: Annotated[int, Field(ge=1, le=100)] = 50
+    offset: Annotated[int, Field(ge=0)] = 0
+
+
+@router.get("/opportunities")
+def list_opportunities(
+    query: Annotated[OpportunityQuery, Query()], actor: CurrentActor, db: Db
+) -> OpportunityPage:
+    """Ungraded cards, with what the rules say about each. Nothing here is a prediction."""
+    found, counts = service.search(
+        db,
+        actor,
+        service.Wanted(
+            cards=inventory.CardFilter(
+                search=query.q, collection_id=query.collection, game=query.game
+            ),
+            category=query.category,
+            min_gain=query.min_gain,
+            max_loss=query.max_loss,
+        ),
+        cast(Currency, actor.user.preferences.currency),
+        sort=query.sort,
+    )
+    page = found[query.offset : query.offset + query.limit]
+    cards = with_estimates(
+        db, actor, inventory.get_many(db, actor, [item.card_id for item in page])
+    )
+    return OpportunityPage.model_construct(
+        items=[
+            OpportunityOut.model_construct(
+                card=card, copies=item.copies, result=CardAdvice.of(item)
+            )
+            for card, item in zip(cards, page, strict=True)
+        ],
+        total=len(found),
+        counts=dict(counts),
+    )
+
+
+@router.get("/cards/{card_id}/advice")
+def get_advice(card_id: UUID, actor: CurrentActor, db: Db) -> CardAdvice:
+    currency = cast(Currency, actor.user.preferences.currency)
+    return CardAdvice.of(service.of_card(db, actor, card_id, currency))

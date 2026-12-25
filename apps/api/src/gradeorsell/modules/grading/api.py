@@ -9,11 +9,14 @@ from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.modules.grading import service
 from gradeorsell.modules.grading.economics import BreakEven, Factor, Status
-from gradeorsell.modules.grading.scenario import Scenario
+from gradeorsell.modules.grading.scenario import Scenario, UsualCosts
 from gradeorsell.modules.inventory.values import Grade
 from gradeorsell.modules.pricing.sales_api import SaleSummary
 
 router = APIRouter(prefix="/cards/{card_id}/grading", tags=["grading"])
+
+
+costs_router = APIRouter(prefix="/grading-costs", tags=["grading"])
 
 
 class _FromResult(BaseModel):
@@ -122,3 +125,15 @@ def save_grading(card_id: UUID, body: Scenario, actor: CurrentActor, db: Db) -> 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
 def forget_grading(card_id: UUID, actor: CurrentActor, db: Db) -> None:
     service.forget(db, actor, card_id)
+
+
+@costs_router.get("")
+def get_usual_costs(actor: CurrentActor, db: Db) -> UsualCosts:
+    """What the user usually pays, for cards without a scenario of their own."""
+    return service.usual_costs(db, actor, cast(Currency, actor.user.preferences.currency))
+
+
+@costs_router.put("")
+def save_usual_costs(body: UsualCosts, actor: CurrentActor, db: Db) -> UsualCosts:
+    service.save_usual_costs(db, actor, body)
+    return body

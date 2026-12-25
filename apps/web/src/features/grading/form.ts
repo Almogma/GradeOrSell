@@ -15,12 +15,12 @@ export type ScenarioForm = {
 
 /** Zero stands for "nothing filled in" in most fields, so it is shown as an empty field. */
 const orEmpty = (value: string | null | undefined) => (value === "0" ? "" : (value ?? ""));
-const toPercent = (fraction: string | undefined) =>
+export const toPercent = (fraction: string | undefined) =>
   orEmpty(String(Number((Number(fraction ?? 0) * 100).toFixed(4))));
 
 const number = (text: string) => text.trim().replace(",", ".");
 // Six decimals are all that the API keeps, so nothing is lost on the way.
-const toFraction = (percent: string) =>
+export const toFraction = (percent: string) =>
   number(percent) === "" ? "0" : String(Number((Number(number(percent)) / 100).toFixed(6)));
 
 export function toForm(scenario: Scenario): ScenarioForm {

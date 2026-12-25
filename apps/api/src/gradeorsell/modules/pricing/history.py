@@ -4,8 +4,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from uuid import UUID
 
-from sqlalchemy import ARRAY, Numeric, String, bindparam, select, text
+from sqlalchemy import ARRAY, Integer, Numeric, String, Uuid, bindparam, select, text
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
@@ -103,4 +104,36 @@ def changes(
         before = earlier[-1].amount if earlier else None
         if before and current is not None:
             found.append(Change(days, before, current / before - 1))
+    return found
+
+
+_BEFORE = text(
+    """
+    SELECT product.id, period.days, earlier.amount
+    FROM unnest(:product_ids) AS product (id)
+    CROSS JOIN unnest(:periods) AS period (days)
+    CROSS JOIN LATERAL (
+        SELECT amount FROM price_snapshots
+        WHERE product_id = product.id
+          AND observed_at <= :now - make_interval(days => period.days)
+        ORDER BY observed_at DESC LIMIT 1
+    ) AS earlier
+    WHERE earlier.amount > 0
+    """
+).bindparams(
+    bindparam("product_ids", type_=ARRAY(Uuid)),
+    bindparam("periods", type_=ARRAY(Integer)),
+)
+
+
+def recent_changes(
+    session: Session, products: Sequence[PriceProduct], periods: Sequence[int], now: datetime
+) -> dict[UUID, dict[int, Decimal]]:
+    """The change over each period in days, for many products at once. 0.1 is 10% more."""
+    current = {item.id: item.amount for item in products if item.amount is not None}
+    found: dict[UUID, dict[int, Decimal]] = {}
+    for product_id, days, before in session.execute(
+        _BEFORE, {"product_ids": list(current), "periods": list(periods), "now": now}
+    ):
+        found.setdefault(product_id, {})[days] = current[product_id] / before - 1
     return found

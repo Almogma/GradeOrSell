@@ -43,11 +43,11 @@ class PossibleGrade(BaseModel):
     upcharge: Amount = ZERO
 
 
-class Scenario(BaseModel):
+class UsualCosts(BaseModel):
+    """What grading and selling cost. The same from card to card."""
+
     company: GradingCompany = "PSA"
     currency: Currency
-    raw_value: Amount | None = None
-    """Null: use the current estimate, if it is in this currency."""
     grading_fee: Amount | None = None
     """Null: not filled in. Without it nothing is calculated."""
     shipping: Amount = ZERO
@@ -58,6 +58,20 @@ class Scenario(BaseModel):
     """Marketplace, payment and currency conversion fees together."""
     selling_fixed: Amount = ZERO
     """For each sale, with shipping to the buyer."""
+
+    def costs(self) -> Costs | None:
+        if self.grading_fee is None:
+            return None
+        return Costs(
+            grading=self.grading_fee + self.shipping + self.other_costs,
+            selling_rate=self.selling_rate,
+            selling_fixed=self.selling_fixed,
+        )
+
+
+class Scenario(UsualCosts):
+    raw_value: Amount | None = None
+    """Null: use the current estimate, if it is in this currency."""
     outcomes: Annotated[list[PossibleGrade], Field(min_length=1, max_length=20)]
 
     @model_validator(mode="after")
@@ -69,15 +83,6 @@ class Scenario(BaseModel):
             raise ValueError("at least one grade is required")
         return self
 
-    def costs(self) -> Costs | None:
-        if self.grading_fee is None:
-            return None
-        return Costs(
-            grading=self.grading_fee + self.shipping + self.other_costs,
-            selling_rate=self.selling_rate,
-            selling_fixed=self.selling_fixed,
-        )
-
     def possible(self) -> list[Outcome]:
         return [
             Outcome(item.grade, item.value, item.probability, item.upcharge)
@@ -85,17 +90,12 @@ class Scenario(BaseModel):
         ]
 
 
-def blank(currency: Currency) -> Scenario:
+USUAL_GRADES = (Decimal(10), Decimal(9), Decimal(8), None)
+
+
+def new_scenario(costs: UsualCosts) -> Scenario:
     """No odds and no graded values: nobody knows them for this card."""
-    grades = (Decimal(10), Decimal(9), Decimal(8), None)
-    return Scenario(currency=currency, outcomes=[PossibleGrade(grade=grade) for grade in grades])
-
-
-def with_costs_of(previous: Scenario) -> Scenario:
-    """Fees are the same from card to card. Values and odds are not."""
-    return previous.model_copy(
-        update={
-            "raw_value": None,
-            "outcomes": [PossibleGrade(grade=item.grade) for item in previous.outcomes],
-        }
+    return Scenario(
+        **{name: getattr(costs, name) for name in UsualCosts.model_fields},
+        outcomes=[PossibleGrade(grade=grade) for grade in USUAL_GRADES],
     )

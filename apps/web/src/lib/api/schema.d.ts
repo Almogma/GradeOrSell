@@ -405,6 +405,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/grading-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usual Costs
+         * @description What the user usually pays, for cards without a scenario of their own.
+         */
+        get: operations["get_usual_costs_api_v1_grading_costs_get"];
+        /** Save Usual Costs */
+        put: operations["save_usual_costs_api_v1_grading_costs_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opportunities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Opportunities
+         * @description Ungraded cards, with what the rules say about each. Nothing here is a prediction.
+         */
+        get: operations["list_opportunities_api_v1_opportunities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{card_id}/advice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Advice */
+        get: operations["get_advice_api_v1_cards__card_id__advice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -599,6 +657,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdviceOut */
+        AdviceOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "strong_grade" | "grade" | "conditional_grade" | "inspect" | "monitor" | "hold" | "sell_raw" | "insufficient_data";
+            /** Reasons */
+            reasons: components["schemas"]["ReasonOut"][];
+            /** Score */
+            score: number | null;
+            scores: components["schemas"]["ScoresOut"];
+            /** Raw Net */
+            raw_net: string | null;
+            /** Grading Cost */
+            grading_cost: string | null;
+            /** Needed Top Value */
+            needed_top_value: string | null;
+            /** Top Value */
+            top_value: string | null;
+            /** Upside */
+            upside: string | null;
+            /** Downside */
+            downside: string | null;
+            expectation: components["schemas"]["ExpectedResult"] | null;
+        };
         /** AuthOptions */
         AuthOptions: {
             /** Registration Open */
@@ -611,6 +695,21 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** CardAdvice */
+        CardAdvice: {
+            /** Method */
+            method: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Raw Value */
+            raw_value: string | null;
+            /** Is Own Scenario */
+            is_own_scenario: boolean;
+            advice: components["schemas"]["AdviceOut"];
         };
         /** CardChange */
         CardChange: {
@@ -1249,6 +1348,24 @@ export interface components {
              */
             url?: string;
         };
+        /** OpportunityOut */
+        OpportunityOut: {
+            card: components["schemas"]["CardOut"];
+            /** Copies */
+            copies: number;
+            result: components["schemas"]["CardAdvice"];
+        };
+        /** OpportunityPage */
+        OpportunityPage: {
+            /** Items */
+            items: components["schemas"]["OpportunityOut"][];
+            /** Total */
+            total: number;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+        };
         /** PasswordChange */
         PasswordChange: {
             /**
@@ -1451,6 +1568,20 @@ export interface components {
             /** Redis */
             redis: boolean;
         };
+        /** ReasonOut */
+        ReasonOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "raw_value_missing" | "costs_missing" | "top_value_missing" | "graded_values_missing" | "odds_missing" | "top_grade_does_not_pay" | "grading_gains" | "grading_loses" | "risk_outweighs_gain" | "chance_of_loss" | "selling_costs_more" | "price_rising" | "price_falling" | "price_unstable" | "price_stale";
+            /** Amount */
+            amount: string | null;
+            /** Fraction */
+            fraction: string | null;
+            /** Days */
+            days: number | null;
+        };
         /** RegisterRequest */
         RegisterRequest: {
             /**
@@ -1597,8 +1728,6 @@ export interface components {
              * @enum {string}
              */
             currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
-            /** Raw Value */
-            raw_value?: string | null;
             /** Grading Fee */
             grading_fee?: string | null;
             /**
@@ -1625,8 +1754,24 @@ export interface components {
              * @example 129.90
              */
             selling_fixed?: string;
+            /** Raw Value */
+            raw_value?: string | null;
             /** Outcomes */
             outcomes: components["schemas"]["PossibleGrade"][];
+        };
+        /**
+         * ScoresOut
+         * @description Each from 0 to 100, or null when nothing is known about it.
+         */
+        ScoresOut: {
+            /** Profitability */
+            profitability: number | null;
+            /** Market */
+            market: number | null;
+            /** Condition */
+            condition: number | null;
+            /** Data Quality */
+            data_quality: number;
         };
         /**
          * SensitivityResult
@@ -1689,6 +1834,49 @@ export interface components {
              * @example 129.90
              */
             amount: string;
+        };
+        /**
+         * UsualCosts
+         * @description What grading and selling cost. The same from card to card.
+         */
+        UsualCosts: {
+            /**
+             * Company
+             * @default PSA
+             * @enum {string}
+             */
+            company?: "PSA" | "BGS" | "CGC" | "SGC" | "TAG" | "ACE" | "Other";
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Grading Fee */
+            grading_fee?: string | null;
+            /**
+             * Shipping
+             * @default 0
+             * @example 129.90
+             */
+            shipping?: string;
+            /**
+             * Other Costs
+             * @default 0
+             * @example 129.90
+             */
+            other_costs?: string;
+            /**
+             * Selling Rate
+             * @default 0
+             * @example 0.13
+             */
+            selling_rate?: string;
+            /**
+             * Selling Fixed
+             * @default 0
+             * @example 129.90
+             */
+            selling_fixed?: string;
         };
     };
     responses: never;
@@ -2671,6 +2859,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GradingAssessment"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_usual_costs_api_v1_grading_costs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsualCosts"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_usual_costs_api_v1_grading_costs_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsualCosts"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsualCosts"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_opportunities_api_v1_opportunities_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                collection?: string | null;
+                game?: string | null;
+                category?: ("strong_grade" | "grade" | "conditional_grade" | "inspect" | "monitor" | "hold" | "sell_raw" | "insufficient_data") | null;
+                min_gain?: string | null;
+                max_loss?: string | null;
+                sort?: "score" | "gain" | "return" | "needed" | "value";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpportunityPage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_advice_api_v1_cards__card_id__advice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardAdvice"];
                 };
             };
             /** @description Client Error */

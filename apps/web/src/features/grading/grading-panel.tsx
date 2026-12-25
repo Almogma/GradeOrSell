@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { currencies, gradingCompanies } from "@/features/cards/options";
+import { cardsKey } from "@/features/cards/queries";
 import { api, unwrap, type GradingAssessment } from "@/lib/api/client";
 import { isComplete, toForm, toScenario, withLowerGrade, type ScenarioForm } from "./form";
 import { cardGrading, gradingPreview } from "./queries";
@@ -59,7 +60,14 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
           body: toScenario(form),
         }),
       ),
-    onSuccess: (result) => client.setQueryData(cardGrading(cardId).queryKey, result),
+    onSuccess: async (result) => {
+      client.setQueryData(cardGrading(cardId).queryKey, result);
+      await Promise.all(
+        ["advice", "opportunities", "usual-costs"].map((part) =>
+          client.invalidateQueries({ queryKey: [...cardsKey, part] }),
+        ),
+      );
+    },
   });
   const change = (part: Partial<ScenarioForm>) => {
     save.reset();

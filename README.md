@@ -10,7 +10,7 @@ background jobs and the interface in English and Hebrew. You can keep
 your cards and sealed products, import them from a spreadsheet, and see estimated prices
 for ungraded items once you [turn on a source](docs/DEPLOYMENT.md#prices). A simulator shows whether grading a card pays off with
 your own costs and odds. You can record completed sales, and
-recommendations are not built yet. See the
+fixed rules say whether to grade, hold or sell. See the
 [roadmap](docs/ROADMAP.md).
 
 ## Run it
@@ -38,6 +38,7 @@ You need [uv](https://docs.astral.sh/uv/) and Node.js 22. See
 | [Architecture](docs/ARCHITECTURE.md) | Structure, rules, market data and matching design |
 | [Database](docs/DATABASE.md) | Schema and conventions |
 | [Grading economics](docs/GRADING_ECONOMICS.md) | Formulas with a worked example |
+| [Recommendations](docs/RECOMMENDATIONS.md) | The rules behind grade, hold or sell |
 | [Roadmap](docs/ROADMAP.md) | Phases, acceptance criteria, risks |
 | [API](docs/API.md) | Conventions and errors |
 | [Deployment](docs/DEPLOYMENT.md) | Server setup, updates, backup, rollback |

@@ -451,6 +451,8 @@ test("settings switch to Hebrew, right to left, and dark", async ({ page }) => {
   await page.getByRole("button", { name: "Save changes" }).click();
 
   await expect(page.getByRole("heading", { name: "הגדרות", level: 1 })).toBeVisible();
+  // The title arrives after the page, and there is none for a moment.
+  await expect(page).toHaveTitle(/הגדרות/);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(12, 15, 21)");
   await expectAccessible(page);

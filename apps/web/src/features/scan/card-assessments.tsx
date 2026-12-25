@@ -10,6 +10,7 @@ import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { api, unwrap, type Assessment } from "@/lib/api/client";
 import { CenteringSummary } from "./centering-summary";
 import { assessmentsKey, cardAssessments } from "./queries";
+import { SeenOnCard } from "./seen-on-card";
 import { centeringFrom } from "./vision/centering";
 
 /** Photos and findings of one physical card, newest first. */
@@ -30,7 +31,7 @@ export function CardAssessments({ cardId, canAdd }: { cardId: string; canAdd: bo
       await client.invalidateQueries({ queryKey: assessmentsKey(cardId) });
     },
   });
-  if (!canAdd && found.data?.length === 0) return null;
+  if (!canAdd && !found.data?.length) return null;
 
   return (
     <section className="mt-10 max-w-3xl" aria-labelledby="assessments-title">
@@ -38,10 +39,14 @@ export function CardAssessments({ cardId, canAdd }: { cardId: string; canAdd: bo
         <h2 id="assessments-title" className="label-type text-xl">
           {t("history")}
         </h2>
-        {canAdd && (
+        {canAdd ? (
           <ButtonLink href={`/scan?card=${cardId}`} variant="secondary">
             <ScanLine size={18} aria-hidden="true" />
             {t("scanThis")}
+          </ButtonLink>
+        ) : (
+          <ButtonLink href="/scan/grades" variant="secondary">
+            {t("outcomes.title")}
           </ButtonLink>
         )}
       </div>
@@ -80,10 +85,6 @@ function AssessmentItem({
 }) {
   const t = useTranslations("scan");
   const format = useFormatter();
-  const seen = (["corners", "edges", "surface"] as const).map((name) => ({
-    name,
-    value: assessment[name] ?? ("none" as const),
-  }));
   return (
     <li className="rounded-xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -97,14 +98,7 @@ function AssessmentItem({
           {t("remove")}
         </Button>
       </div>
-      <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        {seen.map(({ name, value }) => (
-          <div key={name} className="flex gap-1.5">
-            <dt className="text-muted">{t(`attributes.${name}`)}:</dt>
-            <dd className="font-semibold">{t(`observations.${value}`)}</dd>
-          </div>
-        ))}
-      </dl>
+      <SeenOnCard assessment={assessment} />
       {assessment.notes && (
         <p className="mt-3 break-words whitespace-pre-line">
           <bdi>{assessment.notes}</bdi>

@@ -12,6 +12,7 @@ export type ImportJob = components["schemas"]["ImportOut"];
 export type ImportPlan = components["schemas"]["ImportPlan"];
 export type ImportReview = components["schemas"]["ImportReview"];
 export type Assessment = components["schemas"]["AssessmentOut"];
+export type AssessmentOutcome = components["schemas"]["OutcomeOut"];
 export type NewSide = components["schemas"]["NewSide"];
 export type Observations = Pick<
   components["schemas"]["NewAssessment"],

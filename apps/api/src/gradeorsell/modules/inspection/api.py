@@ -17,6 +17,7 @@ from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.storage import ObjectStorage, get_storage
 from gradeorsell.modules.inspection import service
 from gradeorsell.modules.inspection.models import AssessedSide, ConditionAssessment
+from gradeorsell.modules.inventory.api import CardOut
 
 router = APIRouter(tags=["inspection"])
 Storage = Annotated[ObjectStorage, Depends(get_storage)]
@@ -175,6 +176,13 @@ class AssessmentOut(AssessmentBase):
         )
 
 
+class OutcomeOut(BaseModel):
+    """What was found on a copy, and the copy as it is now, with its official grade."""
+
+    card: CardOut
+    assessment: AssessmentOut
+
+
 @router.post("/cards/{card_id}/images/{side}", status_code=status.HTTP_201_CREATED)
 def add_image(
     card_id: UUID,
@@ -224,6 +232,15 @@ def assess(card_id: UUID, body: NewAssessment, actor: CurrentActor, db: Db) -> U
 def list_assessments(card_id: UUID, actor: CurrentActor, db: Db) -> list[AssessmentOut]:
     """Newest first."""
     return [AssessmentOut.of(found) for found in service.list_assessments(db, actor, card_id)]
+
+
+@router.get("/assessments/outcomes")
+def list_outcomes(actor: CurrentActor, db: Db) -> list[OutcomeOut]:
+    """The last assessment of every copy that has been graded since."""
+    return [
+        OutcomeOut.model_construct(card=CardOut.of(card), assessment=AssessmentOut.of(found))
+        for card, found in service.list_outcomes(db, actor)
+    ]
 
 
 @router.delete("/assessments/{assessment_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -432,6 +432,29 @@
     "removeBody": "Its measurements and notes are deleted. This cannot be undone.",
     "readingNumber": "Reading the card number…",
     "numberRead": "The number looks like {number}. Check that the card below is yours, in the right version and language.",
-    "numberNotRead": "The card number could not be read. Search for the card instead."
+    "numberNotRead": "The card number could not be read. Search for the card instead.",
+    "outcomes": {
+      "title": "Scans and official grades",
+      "back": "Back to scanning",
+      "intro": "Each card that was scanned and later graded, with what the scan found and the grade it received.",
+      "empty": "No scanned card has a grade yet.",
+      "emptyHelp": "When a card comes back from grading, open that card and enter its company and grade. Do not add it as a new card, because its scans stay with the card you scanned.",
+      "summary": "Centering against the grades received",
+      "counts": {
+        "agrees": "Grade agrees with the measurement",
+        "contradicts": "Grade contradicts the measurement",
+        "undecided": "Cannot tell"
+      },
+      "tooFew": "Fewer than {count} cards could be checked, so this does not yet show how reliable the scanner is.",
+      "meaning": "A 10 must be within the company's published centering limit, so a 10 that was measured outside it points to a wrong measurement or a lenient grade. A lower grade can have many causes, so it is weaker evidence.",
+      "checks": {
+        "agrees": "The grade fits the centering that was measured.",
+        "contradicts": "Received a 10, but the centering was measured outside the limit for a 10.",
+        "borderline": "The centering was too close to the limit to compare.",
+        "otherReason": "Centering was measured within the limit for a 10. The grade came from something else, or the measurement missed it.",
+        "unmeasured": "Centering was not measured on both sides.",
+        "noLimit": "There is no published limit to compare with this grade."
+      }
+    }
   }
 }

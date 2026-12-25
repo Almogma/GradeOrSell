@@ -7,9 +7,8 @@ import { useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
-import { printing, setLabel, useLanguageName } from "@/features/cards/describe";
+import { CardLine } from "@/features/cards/card-line";
 import { cardDetails } from "@/features/cards/queries";
-import type { Card } from "@/lib/api/client";
 import { assessmentsKey, rawCards } from "./queries";
 import { useCardNumbers } from "./identify/use-card-numbers";
 import { ScanSaver, type SideToSave } from "./save";
@@ -190,32 +189,5 @@ function CardPicker({
         </>
       )}
     </div>
-  );
-}
-
-/** Enough to tell two copies or two printings apart. */
-function CardLine({ card }: { card: Card }) {
-  const language = useLanguageName();
-  return (
-    <span className="block min-w-0">
-      <span className="block font-semibold break-words">
-        <bdi>{card.card.name}</bdi> <bdi className="font-normal">{card.card.number}</bdi>
-      </span>
-      <span className="block text-sm text-muted">
-        {[
-          setLabel(card.card),
-          language(card.card.language),
-          printing(card.card),
-          card.collection_name,
-        ]
-          .filter(Boolean)
-          .map((part, index) => (
-            <span key={index}>
-              {index > 0 && " · "}
-              <bdi>{part}</bdi>
-            </span>
-          ))}
-      </span>
-    </span>
   );
 }

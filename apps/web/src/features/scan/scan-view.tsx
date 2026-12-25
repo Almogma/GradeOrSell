@@ -2,6 +2,7 @@
 
 import { Camera as CameraIcon, ImageUp, LoaderCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
@@ -36,6 +37,12 @@ export function ScanView({ initialCard }: { initialCard: string | null }) {
     <>
       <h1 className="label-type text-3xl">{t("title")}</h1>
       <p className="mt-2 max-w-prose text-muted">{t("intro")}</p>
+      <Link
+        href="/scan/grades"
+        className="mt-2 inline-block text-sm font-semibold text-action hover:underline"
+      >
+        {t("outcomes.title")}
+      </Link>
       <div className="my-6 max-w-xs">
         <SelectField
           label={t("size")}

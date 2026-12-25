@@ -64,6 +64,7 @@ While developing, browse it at `/api/docs`.
 | `GET, DELETE /card-images/{id}` | One photo. `?small=true` gives a small copy |
 | `GET, POST /cards/{id}/assessments` | History of a copy; record an assessment |
 | `DELETE /assessments/{id}` | Remove one |
+| `GET /assessments/outcomes` | Copies graded after they were scanned, each with its last assessment |
 | `GET, POST /imports` | Earlier imports; upload a CSV or XLSX file |
 | `GET /imports/{id}/review`, `PUT /imports/{id}/plan` | Preview, and change how the file is read |
 | `POST /imports/{id}/commit`, `/imports/{id}/undo` | Save and undo |

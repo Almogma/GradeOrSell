@@ -386,6 +386,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assessments/outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Outcomes
+         * @description The last assessment of every copy that has been graded since.
+         */
+        get: operations["list_outcomes_api_v1_assessments_outcomes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assessments/{assessment_id}": {
         parameters: {
             query?: never;
@@ -1246,6 +1266,14 @@ export interface components {
              * Format: uuid
              */
             image_id: string;
+        };
+        /**
+         * OutcomeOut
+         * @description What was found on a copy, and the copy as it is now, with its official grade.
+         */
+        OutcomeOut: {
+            card: components["schemas"]["CardOut"];
+            assessment: components["schemas"]["AssessmentOut"];
         };
         /**
          * OutlinePoint
@@ -2314,6 +2342,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_outcomes_api_v1_assessments_outcomes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeOut"][];
                 };
             };
             /** @description Client Error */

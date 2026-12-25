@@ -101,7 +101,11 @@ The card scanner was moved forward at the owner's request:
    device, then searched in the collection.
    *Accept:* a number printed on a generated card finds its copy without typing; an
    unreadable number is said to be unreadable. Naruto (Kayou) numbers are not covered yet.
-4. [ ] **Compare** assessments with official grades once enough exist.
+4. [x] **Link** assessments with official grades. A scanned card that is graded later is
+   shown with its last scan, and centering is checked against the company's published limit.
+   *Accept:* counts only, never a rate or a prediction; a small number of cards is said to
+   be too few.
+5. [ ] **Evaluate** the scanner once at least 30 cards could be checked.
 
 Still to check with photographs of real cards: how often the number is read, and measurements against real cards measured with a caliper.
 

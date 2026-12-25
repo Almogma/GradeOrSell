@@ -10,6 +10,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session, selectinload
 
 from gradeorsell.core.db import bind_workspace, session_scope
@@ -21,6 +22,7 @@ from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inspection.images import clean_photo, thumbnail
 from gradeorsell.modules.inspection.models import AssessedSide, CardImage, ConditionAssessment
 from gradeorsell.modules.inventory import service as inventory
+from gradeorsell.modules.inventory.models import OwnedCard
 
 MAX_PHOTOS_PER_CARD = 60
 # Longer than any upload takes, so a file is never removed before its row is committed.
@@ -194,6 +196,30 @@ def list_assessments(
         )
         .order_by(ConditionAssessment.id.desc())
     ).all()
+
+
+def list_outcomes(
+    session: Session, actor: Actor
+) -> Sequence[tuple[OwnedCard, ConditionAssessment]]:
+    """Copies that were graded after they were assessed, with their last assessment.
+
+    Only ungraded copies can be assessed, so every assessment of a copy that now has a
+    grade was made before the grade was known here.
+    """
+    assessments = session.scalars(
+        select(ConditionAssessment)
+        .join(OwnedCard, OwnedCard.id == ConditionAssessment.owned_card_id)
+        .options(selectinload(ConditionAssessment.sides))
+        .where(
+            ConditionAssessment.workspace_id == actor.workspace_id,
+            OwnedCard.grading_company.is_not(None),
+        )
+        .ext(distinct_on(ConditionAssessment.owned_card_id))
+        .order_by(ConditionAssessment.owned_card_id, ConditionAssessment.id.desc())
+    ).all()
+    cards = inventory.get_many(session, actor, {found.owned_card_id for found in assessments})
+    newest_first = sorted(assessments, key=lambda found: found.id, reverse=True)
+    return [(cards[found.owned_card_id], found) for found in newest_first]
 
 
 def delete_assessment(session: Session, actor: Actor, assessment_id: UUID) -> None:

@@ -13,6 +13,13 @@ export const cardAssessments = (cardId: string) =>
       ),
   });
 
+/** Copies that were graded after they were scanned. */
+export const gradedAssessments = queryOptions({
+  // Under the cards, because entering a grade on a card changes the answer.
+  queryKey: [...cardsKey, "outcomes"],
+  queryFn: () => unwrap(api.GET("/api/v1/assessments/outcomes")),
+});
+
 /** Ungraded single cards, the only ones that can be assessed. */
 export const rawCards = (search: string) =>
   queryOptions({

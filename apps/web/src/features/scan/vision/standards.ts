@@ -9,6 +9,7 @@ export type CardSide = "front" | "back";
 export const centeringStandards = [
   {
     key: "psa10",
+    company: "PSA",
     label: "PSA 10",
     front: 55,
     back: 75,
@@ -16,6 +17,7 @@ export const centeringStandards = [
   },
   {
     key: "cgc10",
+    company: "CGC",
     label: "CGC Gem Mint 10",
     front: 55,
     back: 75,

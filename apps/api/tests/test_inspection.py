@@ -168,6 +168,39 @@ def test_a_photo_belongs_to_one_card_and_side(register: Register) -> None:
     assert ada.post(url.format(first), json=findings(image_id, side="back")).status_code == 404
 
 
+def grade(client: TestClient, card_id: str, **copy_info: Any) -> None:
+    card = client.get(f"/api/v1/cards/{card_id}").json()
+    response = client.put(
+        f"/api/v1/cards/{card_id}",
+        json={"card": card["card"], "copy_info": card["copy_info"] | copy_info},
+    )
+    assert response.status_code == 200, response.text
+
+
+def test_the_last_assessment_is_compared_with_the_official_grade(register: Register) -> None:
+    ada, bob = register("ada@example.com"), register("bob@example.com")
+    graded, still_raw, never_assessed = add_card(ada), add_card(ada), add_card(ada)
+    for card_id, corners in ((graded, "major"), (graded, "clean"), (still_raw, "clean")):
+        image_id = upload(ada, card_id).json()["id"]
+        ada.post(f"/api/v1/cards/{card_id}/assessments", json=findings(image_id, corners=corners))
+    url = "/api/v1/assessments/outcomes"
+    assert ada.get(url).json() == []
+
+    for card_id in (graded, never_assessed):
+        grade(ada, card_id, grading_company="PSA", grade="9")
+    [outcome] = ada.get(url).json()
+    assert outcome["card"]["id"] == graded
+    assert outcome["card"]["copy_info"]["grading_company"] == "PSA"
+    assert float(outcome["card"]["copy_info"]["grade"]) == 9
+    assert outcome["assessment"]["corners"] == "clean"
+    assert outcome["assessment"]["sides"][0]["borders"]["left"] == 3.6
+    assert bob.get(url).json() == []
+
+    # A grade entered by mistake and taken back leaves the comparison.
+    grade(ada, graded, grading_company=None, grade=None)
+    assert ada.get(url).json() == []
+
+
 def test_sealed_and_graded_items_are_refused(register: Register) -> None:
     ada = register("ada@example.com")
     for card_id in (add_card(ada, kind="sealed"), add_card(ada, grading_company="PSA", grade="9")):

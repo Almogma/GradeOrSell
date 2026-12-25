@@ -168,6 +168,16 @@ def get(session: Session, actor: Actor, card_id: UUID) -> OwnedCard:
     return card
 
 
+def get_many(session: Session, actor: Actor, card_ids: set[UUID]) -> dict[UUID, OwnedCard]:
+    """The copies that exist among these, by ID."""
+    cards = session.scalars(
+        _with_everything(select(OwnedCard)).where(
+            OwnedCard.id.in_(card_ids), OwnedCard.workspace_id == actor.workspace_id
+        )
+    )
+    return {card.id: card for card in cards}
+
+
 def add(
     session: Session, actor: Actor, card: CardIdentity, details: CopyDetails, *, quantity: int
 ) -> list[UUID]:

@@ -1283,6 +1283,42 @@
         }
       }
     },
+    "/api/v1/assessments/outcomes": {
+      "get": {
+        "tags": [
+          "inspection"
+        ],
+        "summary": "List Outcomes",
+        "description": "The last assessment of every copy that has been graded since.",
+        "operationId": "list_outcomes_api_v1_assessments_outcomes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OutcomeOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Outcomes Api V1 Assessments Outcomes Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/assessments/{assessment_id}": {
       "delete": {
         "tags": [
@@ -3608,6 +3644,23 @@
           "image_id"
         ],
         "title": "NewSide"
+      },
+      "OutcomeOut": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CardOut"
+          },
+          "assessment": {
+            "$ref": "#/components/schemas/AssessmentOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card",
+          "assessment"
+        ],
+        "title": "OutcomeOut",
+        "description": "What was found on a copy, and the copy as it is now, with its official grade."
       },
       "OutlinePoint": {
         "properties": {

@@ -106,6 +106,9 @@ async function printNumber(page: Page, number: string): Promise<Buffer> {
 
 test("a scan is saved to a card and shown on its page", async ({ page }) => {
   await openScanner(page);
+  await page.getByRole("link", { name: "Scans and official grades" }).click();
+  await expect(page.getByText("No scanned card has a grade yet.")).toBeVisible();
+  await page.getByRole("link", { name: "Back to scanning" }).click();
   const collection = await page.request.post("/api/v1/collections", { data: { name: "Raw" } });
   const card = { game: "one-piece", set_code: "OP99", language: "ja" };
   for (const [number, name] of [
@@ -152,6 +155,26 @@ test("a scan is saved to a card and shown on its page", async ({ page }) => {
     .toBeGreaterThan(300);
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
+
+  // Once the card is graded, its scan is shown beside the grade.
+  const cardUrl = `/api/v1/cards/${page.url().split("/").at(-1)}`;
+  const saved = await (await page.request.get(cardUrl)).json();
+  const setGrade = async (grading_company: string | null, grade: string | null) => {
+    const response = await page.request.put(cardUrl, {
+      data: { card: saved.card, copy_info: { ...saved.copy_info, grading_company, grade } },
+    });
+    expect(response.ok()).toBe(true);
+    await page.reload();
+  };
+  await setGrade("PSA", "10");
+  await scans.getByRole("link", { name: "Scans and official grades" }).click();
+  await expect(page.getByText("Received a 10, but the centering was measured")).toBeVisible();
+  await expect(page.getByText("Fewer than 30 cards could be checked")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("link", { name: /Invented Captain/ }).click();
+  await expect(scans.getByText("Nick at the top")).toBeVisible();
+  await setGrade(null, null);
 
   await scans.getByRole("button", { name: "Delete scan" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete scan" }).click();

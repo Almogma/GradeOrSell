@@ -69,7 +69,7 @@ The owner prefers free sources. None of them has prices for graded cards.
 1. **Calculation engine and simulator.** *Built.*
 2. **Recommendations** with reasons, and the opportunities page. *Built*; past advice is
    stored from Phase 5 on.
-3. **Submissions**, with expected and actual results.
+3. **Submissions**, with expected and actual results. *Built*, with a budget planner.
 
 *Accept:* the worked example in the spec passes exactly; property tests cover
 probability sums, monotonicity and break-even; every recommendation can be

@@ -124,7 +124,7 @@ def test_the_list_ranks_and_filters(
     binder = make_collection(ada)
     [first, second] = add(ada, binder, quantity=2).json()
     add(ada, binder, {"name": "Unknown", "number": "OP99-001"})
-    add(ada, binder, {"name": "Slab"}, grading_company="PSA", grade="10", condition=None)
+    add(ada, binder, {"number": "OP01-099"}, grading_company="PSA", grade="10")
 
     body = listing(ada)
     assert (body["total"], body["counts"]) == (2, {"insufficient_data": 2})

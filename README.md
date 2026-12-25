@@ -10,7 +10,8 @@ background jobs and the interface in English and Hebrew. You can keep
 your cards and sealed products, import them from a spreadsheet, and see estimated prices
 for ungraded items once you [turn on a source](docs/DEPLOYMENT.md#prices). A simulator shows whether grading a card pays off with
 your own costs and odds. You can record completed sales, and
-fixed rules say whether to grade, hold or sell. See the
+fixed rules say whether to grade, hold or sell. Submissions keep track of cards at a
+grading company. See the
 [roadmap](docs/ROADMAP.md).
 
 ## Run it

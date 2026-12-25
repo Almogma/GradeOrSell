@@ -15,6 +15,7 @@ from gradeorsell.modules.identity.models import (
 from gradeorsell.modules.importing.models import ImportJob, ImportRow
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, PriceSnapshot, Sale
+from gradeorsell.modules.submissions.models import Submission, SubmissionItem
 from gradeorsell.modules.system.models import JobRun
 
 __all__ = [
@@ -36,6 +37,8 @@ __all__ = [
     "PriceProduct",
     "PriceSnapshot",
     "Sale",
+    "Submission",
+    "SubmissionItem",
     "User",
     "UserPreferences",
     "UserSession",

@@ -1,12 +1,15 @@
+from collections.abc import Sequence
 from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.modules.grading.api import ExpectedResult
+from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.api import CardOut, with_estimates
 from gradeorsell.modules.recommendations import service
@@ -97,6 +100,16 @@ class OpportunityQuery(BaseModel):
     offset: Annotated[int, Field(ge=0)] = 0
 
 
+def with_cards(
+    session: Session, actor: Actor, found: Sequence[service.Opportunity]
+) -> list[OpportunityOut]:
+    copies = inventory.get_many(session, actor, [item.card_id for item in found])
+    return [
+        OpportunityOut.model_construct(card=card, copies=item.copies, result=CardAdvice.of(item))
+        for card, item in zip(with_estimates(session, actor, copies), found, strict=True)
+    ]
+
+
 @router.get("/opportunities")
 def list_opportunities(
     query: Annotated[OpportunityQuery, Query()], actor: CurrentActor, db: Db
@@ -117,16 +130,8 @@ def list_opportunities(
         sort=query.sort,
     )
     page = found[query.offset : query.offset + query.limit]
-    cards = with_estimates(
-        db, actor, inventory.get_many(db, actor, [item.card_id for item in page])
-    )
     return OpportunityPage.model_construct(
-        items=[
-            OpportunityOut.model_construct(
-                card=card, copies=item.copies, result=CardAdvice.of(item)
-            )
-            for card, item in zip(cards, page, strict=True)
-        ],
+        items=with_cards(db, actor, page),
         total=len(found),
         counts=dict(counts),
     )

@@ -136,12 +136,15 @@ odds, as one document that the API checks. Results are not stored. See
 Recommendations are worked out on request, see
 [ADR 0017](adr/0017-rule-based-recommendations.md).
 
-## Grading submissions and recommendations (planned)
+## Grading submissions (built, private)
 
-`grading_companies`, `grading_grades` and `grading_fee_schedules` (with validity
-dates, so old submissions keep the prices they were planned with) are shared.
-`grading_submissions`, `grading_submission_items` and `recommendations` are private. A recommendation stores its complete inputs,
-method version and explanation.
+`grading_submissions` holds a batch for one company. `grading_submission_items` holds its
+cards, what was expected when they were sent, and what came back. An item keeps its
+printing when the card is removed. See [ADR 0018](adr/0018-grading-submissions.md).
+
+## Recommendations (planned)
+
+`recommendations` stores past advice with its inputs and method version, from Phase 5 on.
 
 ## Later
 

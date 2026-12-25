@@ -13,13 +13,12 @@ from sqlalchemy.orm import Session
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.grading import service as grading
-from gradeorsell.modules.grading.scenario import new_scenario
 from gradeorsell.modules.grading.service import Assessment, NotGradableError
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.service import CardFilter
-from gradeorsell.modules.pricing import history, sales
-from gradeorsell.modules.pricing import service as pricing
+from gradeorsell.modules.inventory.values import GradingCompany
+from gradeorsell.modules.pricing import history
 from gradeorsell.modules.recommendations.rules import Advice, Category, Facts, advise
 
 SortKey = Literal["score", "gain", "return", "needed", "value"]
@@ -33,6 +32,7 @@ class Opportunity:
     copies: int
     """Copies of the same printing without a scenario of their own share one advice."""
     is_own_scenario: bool
+    company: GradingCompany
     currency: Currency
     raw_value: Decimal | None
     advice: Advice
@@ -45,6 +45,8 @@ class Wanted:
     min_gain: Decimal | None = None
     max_loss: Decimal | None = None
     """The most that the worst outcome may lose against selling raw."""
+    without: frozenset[UUID] = frozenset()
+    """Copies to leave out."""
 
 
 def of_card(session: Session, actor: Actor, card_id: UUID, currency: Currency) -> Opportunity:
@@ -59,7 +61,11 @@ def search(
     session: Session, actor: Actor, wanted: Wanted, currency: Currency, *, sort: SortKey
 ) -> tuple[list[Opportunity], Counter[Category]]:
     """All that fit, best first, and how many there are of each category."""
-    cards = inventory.ungraded_cards(session, actor, wanted.cards)
+    cards = [
+        card
+        for card in inventory.ungraded_cards(session, actor, wanted.cards)
+        if card[0] not in wanted.without
+    ]
     found = [item for item in _advise(session, actor, cards, currency) if _fits(item, wanted)]
     counts = Counter(item.advice.category for item in found)
     if wanted.category is not None:
@@ -104,34 +110,30 @@ def _advise(
     session: Session, actor: Actor, cards: Sequence[tuple[UUID, UUID]], currency: Currency
 ) -> list[Opportunity]:
     now = utcnow()
-    variant_ids = {variant_id for _, variant_id in cards}
-    scenarios = grading.saved_scenarios(session, actor, {card_id for card_id, _ in cards})
-    usual = new_scenario(grading.usual_costs(session, actor, currency))
+    assessments = grading.assess_many(session, actor, cards, currency)
     products = {
-        variant_id: product
-        for variant_id, (_, product) in pricing.matches(session, actor, list(variant_ids)).items()
-        if product is not None
+        found.estimate.id: found.estimate for found in assessments.values() if found.estimate
     }
-    summaries = sales.all_summaries(session, actor, now.date())
     changes = history.recent_changes(session, list(products.values()), TREND_DAYS, now)
-    copies = Counter(variant_id for card_id, variant_id in cards if card_id not in scenarios)
+    copies = Counter(
+        variant_id for card_id, variant_id in cards if not assessments[card_id].is_saved
+    )
 
     found = []
     done: set[UUID] = set()
     for card_id, variant_id in cards:
-        scenario = scenarios.get(card_id)
-        if scenario is None:
+        assessment = assessments[card_id]
+        if not assessment.is_saved:
             if variant_id in done:
                 continue
             done.add(variant_id)
-        product = products.get(variant_id)
-        assessment = grading.assess(scenario or usual, product, summaries.get(variant_id, ()))
-        trend = changes.get(product.id, {}) if product else {}
+        trend = changes.get(assessment.estimate.id, {}) if assessment.estimate else {}
         found.append(
             Opportunity(
                 card_id=card_id,
-                copies=copies[variant_id] if scenario is None else 1,
-                is_own_scenario=scenario is not None,
+                copies=1 if assessment.is_saved else copies[variant_id],
+                is_own_scenario=assessment.is_saved,
+                company=assessment.scenario.company,
                 currency=assessment.scenario.currency,
                 raw_value=assessment.raw_value,
                 advice=advise(facts_of(assessment, trend, now)),

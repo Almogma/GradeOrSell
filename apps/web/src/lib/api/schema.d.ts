@@ -463,6 +463,137 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Submissions */
+        get: operations["list_submissions_api_v1_submissions_get"];
+        put?: never;
+        /** Create Submission */
+        post: operations["create_submission_api_v1_submissions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/submissions/own-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own Results
+         * @description How often the user's own cards came back as a 10. Companies are never mixed.
+         */
+        get: operations["own_results_api_v1_submissions_own_results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/submissions/{submission_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Submission */
+        get: operations["get_submission_api_v1_submissions__submission_id__get"];
+        /** Change Submission */
+        put: operations["change_submission_api_v1_submissions__submission_id__put"];
+        post?: never;
+        /** Remove Submission */
+        delete: operations["remove_submission_api_v1_submissions__submission_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/submissions/{submission_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Candidates
+         * @description Cards to add. With a budget for the whole submission, the ones worth grading that fit.
+         */
+        get: operations["list_candidates_api_v1_submissions__submission_id__candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/submissions/{submission_id}/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Cards */
+        post: operations["add_cards_api_v1_submissions__submission_id__cards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/submissions/{submission_id}/cards/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Card */
+        delete: operations["remove_card_api_v1_submissions__submission_id__cards__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/submissions/{submission_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record Results
+         * @description Record what came back. Each graded card becomes a graded card in the collection.
+         */
+        put: operations["record_results_api_v1_submissions__submission_id__results_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -657,6 +788,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddCards */
+        AddCards: {
+            /** Ids */
+            ids: string[];
+        };
         /** AdviceOut */
         AdviceOut: {
             /**
@@ -695,6 +831,18 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Candidates */
+        Candidates: {
+            /** Items */
+            items: components["schemas"]["OpportunityOut"][];
+            /** Total */
+            total: number;
+            /**
+             * Cost
+             * @example -12.5
+             */
+            cost: string;
         };
         /** CardAdvice */
         CardAdvice: {
@@ -1228,6 +1376,32 @@ export interface components {
             /** Imported Before At */
             imported_before_at: string | null;
         };
+        /** ItemOut */
+        ItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            card: components["schemas"]["CardOut"] | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "pending" | "graded" | "not_graded";
+            /** Grade */
+            grade: string | null;
+            /** Grade Label */
+            grade_label: string;
+            /** Certification Number */
+            certification_number: string;
+            /** Cost */
+            cost: string | null;
+            /** Expected Gain */
+            expected_gain: string | null;
+            /** Actual Gain */
+            actual_gain: string | null;
+        };
         /** JobRunOut */
         JobRunOut: {
             /**
@@ -1365,6 +1539,25 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
+        };
+        /** OwnResult */
+        OwnResult: {
+            /**
+             * By
+             * @enum {string}
+             */
+            by: "game" | "set" | "rarity";
+            /**
+             * Company
+             * @enum {string}
+             */
+            company: "PSA" | "BGS" | "CGC" | "SGC" | "TAG" | "ACE" | "Other";
+            /** Name */
+            name: string;
+            /** Graded */
+            graded: number;
+            /** Tens */
+            tens: number;
         };
         /** PasswordChange */
         PasswordChange: {
@@ -1602,6 +1795,36 @@ export interface components {
             /** Ids */
             ids: string[];
         };
+        /** ResultInput */
+        ResultInput: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "pending" | "graded" | "not_graded";
+            /** Grade */
+            grade?: string | null;
+            /**
+             * Grade Label
+             * @default
+             */
+            grade_label?: string;
+            /**
+             * Certification Number
+             * @default
+             */
+            certification_number?: string;
+        };
+        /** Results */
+        Results: {
+            /** Results */
+            results: components["schemas"]["ResultInput"][];
+        };
         /** SaleOut */
         SaleOut: {
             /**
@@ -1810,6 +2033,121 @@ export interface components {
              */
             amount: string;
         };
+        /** SubmissionInput */
+        SubmissionInput: {
+            /** Name */
+            name: string;
+            /**
+             * Company
+             * @default PSA
+             * @enum {string}
+             */
+            company?: "PSA" | "BGS" | "CGC" | "SGC" | "TAG" | "ACE" | "Other";
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /**
+             * Status
+             * @default under_review
+             * @enum {string}
+             */
+            status?: "under_review" | "ready" | "shipped" | "received" | "grading" | "completed" | "returned";
+            /**
+             * Service Level
+             * @default
+             */
+            service_level?: string;
+            /**
+             * Tracking Out
+             * @default
+             */
+            tracking_out?: string;
+            /**
+             * Tracking Back
+             * @default
+             */
+            tracking_back?: string;
+            /** Submitted On */
+            submitted_on?: string | null;
+            /** Expected On */
+            expected_on?: string | null;
+            /** Completed On */
+            completed_on?: string | null;
+            /** Actual Cost */
+            actual_cost?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+        };
+        /** SubmissionOut */
+        SubmissionOut: {
+            /** Name */
+            name: string;
+            /**
+             * Company
+             * @enum {string}
+             */
+            company: "PSA" | "BGS" | "CGC" | "SGC" | "TAG" | "ACE" | "Other";
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "under_review" | "ready" | "shipped" | "received" | "grading" | "completed" | "returned";
+            /**
+             * Service Level
+             * @default
+             */
+            service_level?: string;
+            /**
+             * Tracking Out
+             * @default
+             */
+            tracking_out?: string;
+            /**
+             * Tracking Back
+             * @default
+             */
+            tracking_back?: string;
+            /** Submitted On */
+            submitted_on?: string | null;
+            /** Expected On */
+            expected_on?: string | null;
+            /** Completed On */
+            completed_on?: string | null;
+            /** Actual Cost */
+            actual_cost?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            totals: components["schemas"]["Totals"];
+        };
+        /** SubmissionPage */
+        SubmissionPage: {
+            submission: components["schemas"]["SubmissionOut"];
+            /** Items */
+            items: components["schemas"]["ItemOut"][];
+        };
         /** SystemStatus */
         SystemStatus: {
             /** Database Ready */
@@ -1834,6 +2172,30 @@ export interface components {
              * @example 129.90
              */
             amount: string;
+        };
+        /**
+         * Totals
+         * @description Sums of what is known, each with the number of cards behind it.
+         */
+        Totals: {
+            /** Cards */
+            cards: number;
+            /** Graded */
+            graded: number;
+            /** Tens */
+            tens: number;
+            /** Cost */
+            cost: string | null;
+            /** Cost Of */
+            cost_of: number;
+            /** Expected Gain */
+            expected_gain: string | null;
+            /** Expected Of */
+            expected_of: number;
+            /** Actual Gain */
+            actual_gain: string | null;
+            /** Actual Of */
+            actual_of: number;
         };
         /**
          * UsualCosts
@@ -2991,6 +3353,328 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardAdvice"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_submissions_api_v1_submissions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_submission_api_v1_submissions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmissionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionPage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    own_results_api_v1_submissions_own_results_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnResult"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_submission_api_v1_submissions__submission_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionPage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_submission_api_v1_submissions__submission_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmissionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionPage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_submission_api_v1_submissions__submission_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_candidates_api_v1_submissions__submission_id__candidates_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                budget?: string | null;
+            };
+            header?: never;
+            path: {
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Candidates"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_cards_api_v1_submissions__submission_id__cards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCards"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionPage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_card_api_v1_submissions__submission_id__cards__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionPage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_results_api_v1_submissions__submission_id__results_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Results"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionPage"];
                 };
             };
             /** @description Client Error */

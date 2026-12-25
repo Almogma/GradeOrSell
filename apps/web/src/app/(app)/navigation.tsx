@@ -6,6 +6,7 @@ import {
   GalleryVerticalEnd,
   Library,
   LogOut,
+  PackageCheck,
   Scale,
   SlidersHorizontal,
 } from "lucide-react";
@@ -21,11 +22,15 @@ const pages = [
   { href: "/", label: "collections", icon: Library, adminOnly: false },
   { href: "/cards", label: "cards", icon: GalleryVerticalEnd, adminOnly: false },
   { href: "/opportunities", label: "advice", icon: Scale, adminOnly: false },
+  { href: "/submissions", label: "submissions", icon: PackageCheck, adminOnly: false },
   { href: "/settings", label: "settings", icon: SlidersHorizontal, adminOnly: false },
   { href: "/admin", label: "system", icon: Activity, adminOnly: true },
 ] as const;
 
-/** A sidebar on wide screens and a bottom bar, within reach of a thumb, on phones. */
+/**
+ * A sidebar on wide screens. On phones a bottom bar within reach of a thumb, with what is
+ * rarely needed at the top instead.
+ */
 export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }) {
   const t = useTranslations("nav");
   const path = usePathname();
@@ -40,8 +45,27 @@ export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }
 
   return (
     <header className="md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:border-e md:border-line md:bg-surface md:p-4">
-      <div className="px-5 pt-5 md:px-3 md:pt-2 md:pb-8">
+      <div className="flex items-center justify-between px-5 pt-5 md:px-3 md:pt-2 md:pb-8">
         <Logo />
+        <div className="flex md:hidden">
+          {isAdmin && (
+            <Link
+              href="/admin"
+              aria-label={t("system")}
+              className="grid size-11 place-items-center rounded-md text-muted hover:text-ink"
+            >
+              <Activity size={20} aria-hidden="true" />
+            </Link>
+          )}
+          <button
+            type="button"
+            aria-label={t("signOut")}
+            onClick={() => signOut.mutate()}
+            className="-me-3 grid size-11 place-items-center rounded-md text-muted hover:text-ink"
+          >
+            <LogOut size={20} className="rtl:-scale-x-100" aria-hidden="true" />
+          </button>
+        </div>
       </div>
       <nav
         aria-label={t("main")}
@@ -49,7 +73,7 @@ export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }
       >
         {pages
           .filter((page) => isAdmin || !page.adminOnly)
-          .map(({ href, label, icon: Icon }) => {
+          .map(({ href, label, icon: Icon, adminOnly }) => {
             const current = href === "/" ? path === href : path.startsWith(href);
             return (
               <Link
@@ -58,6 +82,7 @@ export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }
                 aria-current={current ? "page" : undefined}
                 className={cn(
                   item,
+                  adminOnly && "hidden md:flex",
                   current ? "text-action md:bg-raised" : "text-muted hover:text-ink",
                 )}
               >
@@ -69,7 +94,7 @@ export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }
         <button
           type="button"
           onClick={() => signOut.mutate()}
-          className={cn(item, "text-muted hover:text-ink md:mt-auto")}
+          className={cn(item, "hidden text-muted hover:text-ink md:mt-auto md:flex")}
         >
           <LogOut size={20} className="rtl:-scale-x-100" aria-hidden="true" />
           <span>{t("signOut")}</span>

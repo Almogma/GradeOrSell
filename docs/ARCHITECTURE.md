@@ -82,7 +82,7 @@ Rules:
 ## Marketplace provider interface
 
 **Built:** `PriceProvider` in `marketplaces/provider.py`, for sources that publish a list
-of current estimates. See [ADR 0011](adr/0011-estimated-prices.md). The contract below is
+of current estimates. See [ADR 0014](adr/0014-estimated-prices.md). The contract below is
 the design for sources of individual sales and listings.
 
 Every provider implements one small contract. The rest of the system only ever

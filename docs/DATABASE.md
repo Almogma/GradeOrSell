@@ -96,7 +96,7 @@ statistics PostgreSQL plans for almost empty tables and a search takes seconds.
 | `price_snapshots` | Shared, append-only. One row for each change of an estimate. A null amount means that the source had no price |
 | `price_matches` | Private. Which product a card variant is, and whether a person decided it |
 
-[ADR 0011](adr/0011-estimated-prices.md) explains the matching. `refresh_price_statistics()`
+[ADR 0014](adr/0014-estimated-prices.md) explains the matching. `refresh_price_statistics()`
 runs after a sync, for the same reason as after an import.
 
 ## Sales and valuations (planned)

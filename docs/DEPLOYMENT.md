@@ -39,7 +39,7 @@ once: `gos exec api python -m gradeorsell.cli sync-prices`.
 
 | Source | Covers | Terms |
 | --- | --- | --- |
-| `tcgcsv` | TCGplayer market prices in US dollars: One Piece, Pokémon (English and Japanese), Dragon Ball, Lorcana | Treated as personal use only: see [ADR 0011](adr/0011-estimated-prices.md). The application refuses it where anyone can register |
+| `tcgcsv` | TCGplayer market prices in US dollars: One Piece, Pokémon (English and Japanese), Dragon Ball, Lorcana | Treated as personal use only: see [ADR 0014](adr/0014-estimated-prices.md). The application refuses it where anyone can register |
 
 To remove everything from a source, turn it off and run
 `gos exec api python -m gradeorsell.cli purge-prices tcgcsv`.

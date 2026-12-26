@@ -9,7 +9,7 @@ import {
   turnHalf,
   type Quad,
 } from "./geometry";
-import { SurfaceCardLocator } from "./locate";
+import { CardOutlineLocator } from "./locate";
 import type { Raster, Rgb } from "./raster";
 import { paintPhoto, type SyntheticCard } from "./synthetic";
 import { size, tilted, upright } from "./test-photos";
@@ -74,7 +74,7 @@ describe("geometry", () => {
 });
 
 describe("finding the card", () => {
-  const locator = new SurfaceCardLocator();
+  const locator = new CardOutlineLocator();
   const surfaces: [string, SyntheticCard][] = [
     ["a plain dark surface", {}],
     ["a light surface", { surface: [225, 222, 215], border: [40, 70, 160] }],
@@ -117,6 +117,33 @@ describe("finding the card", () => {
     expect(worstCorner(found!.quad, upright)).toBeLessThan(1.6);
   });
 
+  // Together the two are the largest thing on the table, and that is not shaped like a card.
+  it.each([
+    ["beside", { left: 0.5, right: 1.3, top: 0.3, bottom: 0.8 }],
+    ["below", { left: 0.2, right: 0.8, top: 0.5, bottom: 1.3 }],
+  ])("finds a card by its straight sides when something touches it %s", (_, thing) => {
+    const quad: Quad = [
+      { x: 330, y: 330 },
+      { x: 960, y: 310 },
+      { x: 975, y: 1190 },
+      { x: 340, y: 1200 },
+    ];
+    const photo = paintPhoto(...size, quad, { border: [40, 70, 160] });
+    const onCard = Homography.fromRectangle(1, 1, quad).inverse();
+    for (let y = 0; y < photo.height; y++) {
+      for (let x = 0; x < photo.width; x++) {
+        const at = onCard.apply(x, y);
+        if (at.x > 0 && at.x < 1 && at.y > 0 && at.y < 1) continue;
+        if (at.x < thing.left || at.x > thing.right) continue;
+        if (at.y < thing.top || at.y > thing.bottom) continue;
+        photo.data.set([190, 140, 110], (y * photo.width + x) * 4);
+      }
+    }
+    const found = locator.locate(photo, cardFormats.standard);
+    expect(found?.confidence).toBeGreaterThan(0.7);
+    expect(worstCorner(found!.quad, quad)).toBeLessThan(1.6);
+  });
+
   it("doubts an outline that may be the printed frame of a card on a matching surface", () => {
     const white: SyntheticCard = { surface: [240, 240, 238], border: [240, 240, 238] };
     const found = locator.locate(paintPhoto(...size, tilted, white), cardFormats.standard);
@@ -134,13 +161,15 @@ describe("finding the card", () => {
     expect(locator.locate(photo, cardFormats.standard)).toBeNull();
   });
 
-  it("rejects an object that is not shaped like a card", () => {
+  // A frame printed on it may still have the proportions of a card.
+  it("rejects or doubts an object that is not shaped like a card", () => {
     const square: Quad = [
       { x: 200, y: 200 },
       { x: 900, y: 200 },
       { x: 900, y: 900 },
       { x: 200, y: 900 },
     ];
-    expect(locator.locate(paintPhoto(...size, square), cardFormats.standard)).toBeNull();
+    const found = locator.locate(paintPhoto(...size, square), cardFormats.standard);
+    expect(found?.confidence ?? 0).toBeLessThanOrEqual(0.5);
   });
 });

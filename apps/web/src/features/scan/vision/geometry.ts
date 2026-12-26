@@ -206,3 +206,31 @@ export function median(values: readonly number[]): number {
   const middle = sorted.length >> 1;
   return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 }
+
+export function quadArea([a, b, c, d]: Quad): number {
+  return (Math.abs(cross(a, b, c)) + Math.abs(cross(a, c, d))) / 2;
+}
+
+/** The quadrilateral whose sides lie on four lines, given in order around it. */
+export function cornersOfLines(lines: readonly (readonly [Point, Point])[]): Quad | null {
+  const corners = lines.map((line, side) => intersect(...lines[(side + 3) % 4]!, ...line));
+  return corners.some((p) => p === null) ? null : (corners as unknown as Quad);
+}
+
+/**
+ * The focal length of a phone's main camera, as a share of the longer side of its photo. In
+ * a cropped photo this is wrong, which matters only when the card is also strongly tilted.
+ */
+const USUAL_FOCAL_LENGTH = 0.75;
+
+/** How far the proportions are from those of a card, after allowing for tilt. */
+export function shapeError(
+  photo: { width: number; height: number },
+  quad: Quad,
+  card: { widthMm: number; heightMm: number },
+): number {
+  const map = Homography.fromRectangle(card.widthMm, card.heightMm, orderPortrait(quad));
+  const middle = { x: photo.width / 2, y: photo.height / 2 };
+  const focal = USUAL_FOCAL_LENGTH * Math.max(photo.width, photo.height);
+  return Math.abs(Math.log(map.stretch(middle, focal)));
+}

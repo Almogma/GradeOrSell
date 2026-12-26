@@ -1,6 +1,6 @@
 import { cardFormats, type CardFormatKey } from "./card-format";
 import { BorderMeter, type BorderReading, type Side } from "./centering";
-import { SurfaceCardLocator, type CardLocator } from "./locate";
+import { CardOutlineLocator, type CardLocator } from "./locate";
 import type { Quad } from "./geometry";
 import { standardChecks, type QualityCheck, type QualityFinding } from "./quality";
 import type { Raster } from "./raster";
@@ -34,7 +34,7 @@ export type InspectorParts = {
 export class CardInspector {
   constructor(
     private readonly parts: InspectorParts = {
-      locator: new SurfaceCardLocator(),
+      locator: new CardOutlineLocator(),
       checks: standardChecks(),
       borders: new BorderMeter(),
       wear: new EdgeWearFinder(),

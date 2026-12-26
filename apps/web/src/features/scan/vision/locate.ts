@@ -2,7 +2,6 @@ import {
   cross,
   fitLine,
   Homography,
-  intersect,
   isConvex,
   lerp,
   orderPortrait,
@@ -10,7 +9,11 @@ import {
   sideLengths,
   type Point,
   type Quad,
+  cornersOfLines,
+  quadArea,
+  shapeError,
 } from "./geometry";
+import { edgeAlong, findEdges, outlinesFromLines, type Edges } from "./lines";
 import type { CardFormat } from "./card-format";
 import { colourDistance, Raster, type Rgb } from "./raster";
 
@@ -29,12 +32,16 @@ const SAMPLES_PER_SIDE = 56;
 /** Sides are measured away from the ends, because card corners are rounded. */
 const SIDE_MARGIN = 0.12;
 const MIN_EDGE_STEP = 9;
+/** Proportions further from a card than this belong to something else. */
+const WORST_SHAPE = 0.12;
+/** A side with an edge along this much of it needs no second method. */
+const CLEAR = 0.8;
 
 /**
- * Finds a card lying on a surface: learn the surface from the rim of the photo, take what
- * differs from it, then move each side onto the strongest nearby straight edge.
+ * Finds a card in a photo. Two methods propose outlines: one learns the surface and takes what
+ * differs from it, the other looks for straight lines. The proposal most like a card wins.
  */
-export class SurfaceCardLocator implements CardLocator {
+export class CardOutlineLocator implements CardLocator {
   constructor(
     private readonly workingSize = 480,
     /** Off for live preview, where speed matters more than a fraction of a pixel. */
@@ -43,34 +50,26 @@ export class SurfaceCardLocator implements CardLocator {
 
   locate(photo: Raster, format: CardFormat): Location | null {
     const { image: small, scale } = photo.fitWithin(this.workingSize);
-    const surface = learnSurface(small);
-    let best: Location | null = null;
-    for (const tolerance of [14, 24, 40, 64]) {
-      const mask = differsFromSurface(small, surface, tolerance);
-      const rough = roughQuad(mask, small.width, small.height);
-      if (!rough) continue;
-      const maskImage = maskToRaster(mask, small.width, small.height);
-      const long = Math.max(...sideLengths(rough));
-      const outline = snapToEdges(maskImage, rough, long * 0.045, 100);
-      if (!outline) continue;
-      const snapped = snapToEdges(small, outline.quad, long * 0.015, MIN_EDGE_STEP);
-      if (!snapped) continue;
-      const candidate = {
-        quad: snapped.quad,
-        confidence: snapped.confidence * shapeScore(small, snapped.quad, format),
-      };
-      if (!best || candidate.confidence > best.confidence) best = candidate;
+    const edges = findEdges(small);
+    const best = (proposals: Quad[]) => mostLikeACard(proposals, edges, photo, scale, format);
+    let found = best(outlinesFromSurface(small));
+    // Lines take longer, so a live preview only looks for them when the surface is unclear.
+    if (this.fullResolution || !found || found.confidence < CLEAR) {
+      const fromLines = outlinesFromLines(edges, format, 12).map(
+        (quad) => snapToEdges(small, quad, 3, MIN_EDGE_STEP)?.quad ?? quad,
+      );
+      const other = best(fromLines);
+      if (other && (!found || other.score > found.score)) found = other;
     }
-    if (!best || best.confidence < 0.35) return null;
+    if (!found) return null;
 
-    let quad = scaleQuad(orderPortrait(best.quad), 1 / scale);
-    let confidence = best.confidence;
+    let { quad, confidence } = found;
     if (this.fullResolution && scale < 1) {
       const long = Math.max(...sideLengths(quad));
       const fine = snapToEdges(photo, quad, Math.max(long * 0.006, 3 / scale), MIN_EDGE_STEP);
       if (fine) {
         quad = fine.quad;
-        confidence = fine.confidence * shapeScore(photo, fine.quad, format);
+        confidence = Math.min(confidence, fine.confidence);
       }
     }
     if (this.fullResolution) {
@@ -82,8 +81,51 @@ export class SurfaceCardLocator implements CardLocator {
         confidence = Math.min(confidence, 0.5);
       }
     }
-    return { quad, confidence };
+    return confidence < 0.35 ? null : { quad, confidence };
   }
+}
+
+/** The proposal most like a card. Proposals are in pixels of the photo times `scale`. */
+function mostLikeACard(
+  proposals: Quad[],
+  edges: Edges,
+  photo: Raster,
+  scale: number,
+  format: CardFormat,
+): (Location & { score: number }) | null {
+  let best: (Location & { score: number }) | null = null;
+  for (const proposal of proposals.map(orderPortrait)) {
+    if (!isConvex(proposal)) continue;
+    const quad = scaleQuad(proposal, 1 / scale);
+    const error = shapeError(photo, quad, format);
+    if (error > WORST_SHAPE) continue;
+    const support = sidesOf(proposal).map(({ from, to }) => edgeAlong(edges, from, to));
+    const weakest = Math.min(...support);
+    const score =
+      (weakest + support.reduce((sum, value) => sum + value, 0) / 4) / 2 -
+      5 * error -
+      0.08 * filledCorners(photo, quad, format).filter(Boolean).length +
+      // The upper or lower half of a card can have the proportions of a card on its side.
+      0.4 * Math.log(quadArea(quad) / (photo.width * photo.height));
+    if (!best || score > best.score) best = { quad, score, confidence: weakest };
+  }
+  return best;
+}
+
+/** Outlines of the largest thing that is not the surface around it. */
+function outlinesFromSurface(small: Raster): Quad[] {
+  const surface = learnSurface(small);
+  return [14, 24, 40, 64].flatMap((tolerance) => {
+    const mask = differsFromSurface(small, surface, tolerance);
+    const rough = roughQuad(mask, small.width, small.height);
+    if (!rough) return [];
+    const maskImage = maskToRaster(mask, small.width, small.height);
+    const long = Math.max(...sideLengths(rough));
+    const outline = snapToEdges(maskImage, rough, long * 0.045, 100);
+    if (!outline) return [];
+    const snapped = snapToEdges(small, outline.quad, long * 0.015, MIN_EDGE_STEP);
+    return snapped ? [snapped.quad] : [];
+  });
 }
 
 /**
@@ -92,10 +134,16 @@ export class SurfaceCardLocator implements CardLocator {
  * shows just inside each corner of a true outline. Here it shows at neither end of a side.
  */
 function sidesOnPrintedFrame(photo: Raster, quad: Quad, format: CardFormat): number[] {
+  const filled = filledCorners(photo, quad, format);
+  return [0, 1, 2, 3].filter((side) => filled[side] && filled[(side + 1) % 4]);
+}
+
+/** For each corner, whether the card fills it, so that it is not the rounded one of a card. */
+function filledCorners(photo: Raster, quad: Quad, format: CardFormat): boolean[] {
   const { widthMm, heightMm, cornerRadiusMm } = format;
   const map = Homography.fromRectangle(widthMm, heightMm, quad);
   const inside = cornerRadiusMm * 0.14;
-  const filled = (
+  return (
     [
       [0, 0, 1, 1],
       [widthMm, 0, -1, 1],
@@ -112,7 +160,6 @@ function sidesOnPrintedFrame(photo: Raster, quad: Quad, format: CardFormat): num
     const card = colourAt(cornerRadiusMm * 0.6);
     return colourDistance(corner, card) < colourDistance(corner, surface);
   });
-  return [0, 1, 2, 3].filter((side) => filled[side] && filled[(side + 1) % 4]);
 }
 
 /** How far outside a printed frame the edge of the card can be. */
@@ -151,27 +198,6 @@ function moveOffPrintedFrame(photo: Raster, found: Quad, format: CardFormat): Qu
     if (cost < least) [best, least] = [quad, cost];
   }
   return best;
-}
-
-/** Full marks near the format's proportions, none for a shape that is not a card. */
-function shapeScore(photo: Raster, quad: Quad, format: CardFormat): number {
-  if (!isConvex(orderPortrait(quad))) return 0;
-  const error = shapeError(photo, quad, format);
-  return error < 0.06 ? 1 : Math.max(0, 1 - (error - 0.06) / 0.14);
-}
-
-/**
- * The focal length of a phone's main camera, as a share of the longer side of its photo. In
- * a cropped photo this is wrong, which matters only when the card is also strongly tilted.
- */
-const USUAL_FOCAL_LENGTH = 0.75;
-
-/** How far the proportions are from those of a card, after allowing for tilt. */
-function shapeError(photo: Raster, quad: Quad, { widthMm, heightMm }: CardFormat): number {
-  const map = Homography.fromRectangle(widthMm, heightMm, orderPortrait(quad));
-  const middle = { x: photo.width / 2, y: photo.height / 2 };
-  const focal = USUAL_FOCAL_LENGTH * Math.max(photo.width, photo.height);
-  return Math.abs(Math.log(map.stretch(middle, focal)));
 }
 
 /** The few colours that make up the rim of the photo, and how much each varies. */
@@ -351,10 +377,6 @@ function largestQuad(hull: Point[]): Quad | null {
   return best;
 }
 
-function quadArea([a, b, c, d]: Quad): number {
-  return (Math.abs(cross(a, b, c)) + Math.abs(cross(a, c, d))) / 2;
-}
-
 function maskToRaster(mask: Uint8Array, width: number, height: number): Raster {
   const image = new Raster(width, height);
   mask.forEach((on, p) => image.data.fill(on ? 255 : 0, p * 4, p * 4 + 3));
@@ -385,13 +407,8 @@ function moveLine(
   return { from: move(from, distance), to: move(to, distanceAtEnd), normal };
 }
 
-function cornersOf(lines: SideLine[]): Quad | null {
-  const corners = lines.map((line, side) => {
-    const before = lines[(side + 3) % 4]!;
-    return intersect(before.from, before.to, line.from, line.to);
-  });
-  return corners.some((p) => p === null) ? null : (corners as unknown as Quad);
-}
+const cornersOf = (lines: SideLine[]) =>
+  cornersOfLines(lines.map(({ from, to }) => [from, to] as const));
 
 /**
  * Move every side to the straight edge nearest to it. Reading from the outside in and

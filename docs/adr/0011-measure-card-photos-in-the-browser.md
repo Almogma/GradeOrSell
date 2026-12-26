@@ -32,9 +32,21 @@ lines often do not show, and there is no validated data linking photos to grades
 - The live camera needs HTTPS. Over plain HTTP the phone's own camera still works
   through the photo picker.
 - Accuracy is proven on generated cards with known borders: within 0.12 mm in tests.
-  It is not yet confirmed on photographs of real cards measured by hand.
-- A light card on a light surface can be outlined wrongly. The scanner detects most of
-  these by the missing rounded corners and asks the person to check.
+  It is not yet confirmed on real cards measured by hand.
+- The outline was checked on photos of real cards from public sets (2026-12-26). Of 101
+  phone photos that were not used for tuning, 60 got an outline without a warning, and all
+  60 looked right by eye. Of 120 listing photos not used for tuning, 97 got an outline, and
+  10 without a warning were off from the set's own approximate outlines. Two of those ten
+  were clear mistakes. The photos are licensed for non-commercial use and are not in this
+  repository.
+- Two methods propose outlines: what differs from the surface, and straight lines. The
+  second is what finds cards in sleeves and on dark or uneven surfaces. The live preview
+  uses it only when the first is unsure, because it takes longer.
+- A light card on a light surface, or a card in a hard case, can still be outlined along
+  its printed frame. Proportions and missing rounded corners reveal most of these, and the
+  scanner then asks the person to check.
+- The printed number was read correctly on 129 of 234 listing photos, most of them small.
+  These photos were also used to improve the reading, so expect somewhat less on others.
 - Cards with patterned borders or full art have no straight inner line, so their
   centering is measured by hand or not at all.
 - If a server must repeat a measurement, the code runs in Node unchanged.

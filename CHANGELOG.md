@@ -75,5 +75,8 @@
 
 ### Fixed
 
+- The scanner finds cards in sleeves, beside other things and on dark or uneven surfaces, no
+  longer takes the printed frame of most white-bordered cards for the edge, and reads numbers
+  whose slash looks like a 7.
 - Fourteen kinds of problems, such as a sale that was already recorded, were explained only as
   "something went wrong".

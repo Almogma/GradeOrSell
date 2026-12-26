@@ -7,7 +7,7 @@ import type { Raster } from "./raster";
 import { EdgeWearFinder, type WearReading } from "./wear";
 
 /** Stored with results, so that readings from different methods are never mixed. */
-export const METHOD_VERSION = "centering-1";
+export const METHOD_VERSION = "centering-2";
 
 export const PIXELS_PER_MM = 20;
 

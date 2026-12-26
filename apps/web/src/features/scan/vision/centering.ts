@@ -102,6 +102,8 @@ export class BorderMeter {
     });
     const fit = fitLine(samples, SCANS, 0.18, 2);
     if (!fit || fit.support < 0.45) return { found: false, reason: "unclear" };
+    // The colour had changed where the search began, so where it changed is not known.
+    if (fit.offset < REFERENCE_MM[1] + 0.1) return { found: false, reason: "unclear" };
     return {
       found: true,
       widthMm: fit.offset,

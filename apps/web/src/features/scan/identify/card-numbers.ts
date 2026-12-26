@@ -25,7 +25,9 @@ function setCode(text: string): string | null {
   // Text printed just before the number may have been read as part of it.
   const letters =
     /[A-Z]{2,4}$/.exec(start)?.[0] ?? [...start].map((c) => asLetter[c] ?? c).join("");
-  return /^[A-Z]{1,4}$/.test(letters) ? letters + (end ?? "") : null;
+  if (!/^[A-Z]{1,4}$/.test(letters)) return null;
+  // Specks beside the print are read as letters: "NOP16" is OP16.
+  return (/(?:OP|EB|ST|PRB)$/.exec(letters)?.[0] ?? letters) + (end ?? "");
 }
 
 /**

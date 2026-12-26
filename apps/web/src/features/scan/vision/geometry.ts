@@ -27,7 +27,7 @@ export function sideLengths([a, b, c, d]: Quad): [number, number, number, number
   return [distance(a, b), distance(b, c), distance(c, d), distance(d, a)];
 }
 
-/** Mean width divided by mean height. */
+/** Mean width divided by mean height, as it looks in the photo. */
 export function aspectRatio(quad: Quad): number {
   const [top, right, bottom, left] = sideLengths(quad);
   return (top + bottom) / (left + right);
@@ -127,6 +127,18 @@ export class Homography {
     const [a, b, c, d, e, f, g, h] = this.m as Eight;
     const w = g * x + h * y + 1;
     return { x: (a * x + b * y + c) / w, y: (d * x + e * y + f) / w };
+  }
+
+  /**
+   * How much wider the flat object is, compared with its height, than the rectangle this map
+   * was made from. Tilt makes one direction look shorter; the camera's focal length in
+   * pixels, and the middle of the picture, undo that.
+   */
+  stretch(middle: Point, focal: number): number {
+    const [a, b, , d, e, , g, h] = this.m as Eight;
+    const size = (x: number, y: number, w: number) =>
+      Math.hypot((x - middle.x * w) / focal, (y - middle.y * w) / focal, w);
+    return size(a, d, g) / size(b, e, h);
   }
 }
 

@@ -8,6 +8,7 @@ describe("findCardNumbers", () => {
     ["P-001", ["P-001"]],
     ["136/189 *", ["136/189"]],
     // Mistakes seen in tests of the reader.
+    ["NOP16-001", ["OP16-001"]],
     ["EBO1-006SR", ["EB01-006"]],
     ["0P05-1I9", ["OP05-119"]],
     ["0P05 - 119", ["OP05-119"]],

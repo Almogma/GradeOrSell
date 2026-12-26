@@ -10,10 +10,19 @@ import {
   type Quad,
 } from "./geometry";
 import { SurfaceCardLocator } from "./locate";
+import type { Raster, Rgb } from "./raster";
 import { paintPhoto, type SyntheticCard } from "./synthetic";
 import { size, tilted, upright } from "./test-photos";
 
 const worstCorner = (a: Quad, b: Quad) => Math.max(...a.map((p, i) => distance(p, b[i]!)));
+
+/** Light from one side, so the surface and the card are not one colour each. */
+function lightFromRight(photo: Raster): Raster {
+  photo.data.forEach((value, i) => {
+    if (i % 4 < 3) photo.data[i] = value * (0.75 + (0.3 * ((i >> 2) % photo.width)) / photo.width);
+  });
+  return photo;
+}
 
 describe("geometry", () => {
   it("maps rectangle corners onto the quad", () => {
@@ -23,6 +32,21 @@ describe("geometry", () => {
     expect(distance(map.apply(0, 88), tilted[3])).toBeLessThan(1e-6);
     const there = map.apply(20, 70);
     expect(distance(map.inverse().apply(there.x, there.y), { x: 20, y: 70 })).toBeLessThan(1e-6);
+  });
+
+  it("sees through tilt when it knows the camera", () => {
+    // A 63 x 88 card, its far end 30 degrees down, seen by a camera of 1500 pixels.
+    const seen = ([x, y]: readonly [number, number]) => {
+      const depth = 110 + y * Math.sin(Math.PI / 6);
+      return {
+        x: 800 + (1500 * x) / depth,
+        y: 1000 + (1500 * y * Math.cos(Math.PI / 6)) / depth,
+      };
+    };
+    const quad: Quad = [seen([-31.5, -44]), seen([31.5, -44]), seen([31.5, 44]), seen([-31.5, 44])];
+    const map = Homography.fromRectangle(63, 88, quad);
+    expect(map.stretch({ x: 800, y: 1000 }, 1500)).toBeCloseTo(1, 5);
+    expect(aspectRatio(quad) / (63 / 88)).toBeGreaterThan(1.08);
   });
 
   it("orders corners however they arrive, and stands a sideways card up", () => {
@@ -62,6 +86,35 @@ describe("finding the card", () => {
     expect(found?.confidence).toBeGreaterThan(0.7);
     // The card is about 16 pixels per millimetre here.
     expect(worstCorner(found!.quad, tilted)).toBeLessThan(1.6);
+  });
+
+  // Real white-bordered cards on a light table were outlined along their printed frame,
+  // sometimes on one side only, which made that border look 2 mm too narrow.
+  it.each<[string, Rgb]>([
+    ["warm grey", [205, 200, 190]],
+    ["off-white", [214, 212, 207]],
+    ["pale wood", [214, 196, 168]],
+  ])("follows the edge of a white border on a %s table, not the frame", (_, surface) => {
+    const borders = { top: 2.5, right: 2.5, bottom: 2.5, left: 2.5 };
+    const card: SyntheticCard = { surface, border: [240, 240, 238], borders };
+    const photo = lightFromRight(paintPhoto(...size, tilted, card));
+    const found = locator.locate(photo, cardFormats.standard);
+    expect(worstCorner(found!.quad, tilted)).toBeLessThan(2.5);
+  });
+
+  it("keeps to the card when a sleeve makes edges around it", () => {
+    const photo = paintPhoto(...size, upright, { border: [40, 70, 160] });
+    const [{ x: left, y: top }, , { x: right, y: bottom }] = upright;
+    const margin = 24;
+    for (let y = top - margin; y < bottom + margin; y++) {
+      for (let x = left - margin; x < right + margin; x++) {
+        if (x >= left && x < right && y >= top && y < bottom) continue;
+        const i = (y * photo.width + x) * 4;
+        for (const channel of [0, 1, 2]) photo.data[i + channel]! += 9;
+      }
+    }
+    const found = locator.locate(photo, cardFormats.standard);
+    expect(worstCorner(found!.quad, upright)).toBeLessThan(1.6);
   });
 
   it("doubts an outline that may be the printed frame of a card on a matching surface", () => {

@@ -1,5 +1,4 @@
 import {
-  aspectRatio,
   cross,
   fitLine,
   Homography,
@@ -58,7 +57,7 @@ export class SurfaceCardLocator implements CardLocator {
       if (!snapped) continue;
       const candidate = {
         quad: snapped.quad,
-        confidence: snapped.confidence * shapeScore(snapped.quad, format),
+        confidence: snapped.confidence * shapeScore(small, snapped.quad, format),
       };
       if (!best || candidate.confidence > best.confidence) best = candidate;
     }
@@ -71,33 +70,41 @@ export class SurfaceCardLocator implements CardLocator {
       const fine = snapToEdges(photo, quad, Math.max(long * 0.006, 3 / scale), MIN_EDGE_STEP);
       if (fine) {
         quad = fine.quad;
-        confidence = fine.confidence * shapeScore(fine.quad, format);
+        confidence = fine.confidence * shapeScore(photo, fine.quad, format);
       }
     }
-    if (this.fullResolution && hasSquareCorners(photo, quad, format)) {
-      confidence = Math.min(confidence, 0.5);
+    if (this.fullResolution) {
+      quad = moveOffPrintedFrame(photo, quad, format);
+      if (
+        shapeError(photo, quad, format) > SUSPICIOUS_SHAPE ||
+        sidesOnPrintedFrame(photo, quad, format).length > 0
+      ) {
+        confidence = Math.min(confidence, 0.5);
+      }
     }
     return { quad, confidence };
   }
 }
 
 /**
- * Cards have rounded corners, so the surface shows just inside each corner of the outline.
- * Where it does not, the outline probably follows the printed frame, which happens when a
- * light border lies on a light surface.
+ * Sides that probably follow the printed frame instead of the card's edge, which happens
+ * when a light border lies on a light surface. Cards have rounded corners, so the surface
+ * shows just inside each corner of a true outline. Here it shows at neither end of a side.
  */
-function hasSquareCorners(photo: Raster, quad: Quad, format: CardFormat): boolean {
+function sidesOnPrintedFrame(photo: Raster, quad: Quad, format: CardFormat): number[] {
   const { widthMm, heightMm, cornerRadiusMm } = format;
   const map = Homography.fromRectangle(widthMm, heightMm, quad);
   const inside = cornerRadiusMm * 0.14;
-  const filled = [
-    [0, 0, 1, 1],
-    [widthMm, 0, -1, 1],
-    [widthMm, heightMm, -1, -1],
-    [0, heightMm, 1, -1],
-  ].filter(([x, y, dx, dy]) => {
+  const filled = (
+    [
+      [0, 0, 1, 1],
+      [widthMm, 0, -1, 1],
+      [widthMm, heightMm, -1, -1],
+      [0, heightMm, 1, -1],
+    ] as const
+  ).map(([x, y, dx, dy]) => {
     const colourAt = (mm: number) => {
-      const p = map.apply(x! + dx! * mm, y! + dy! * mm);
+      const p = map.apply(x + dx * mm, y + dy * mm);
       return photo.sample(p.x, p.y);
     };
     const corner = colourAt(inside);
@@ -105,15 +112,66 @@ function hasSquareCorners(photo: Raster, quad: Quad, format: CardFormat): boolea
     const card = colourAt(cornerRadiusMm * 0.6);
     return colourDistance(corner, card) < colourDistance(corner, surface);
   });
-  return filled.length >= 3;
+  return [0, 1, 2, 3].filter((side) => filled[side] && filled[(side + 1) % 4]);
+}
+
+/** How far outside a printed frame the edge of the card can be. */
+const FRAME_TO_EDGE_MM = [0.8, 5.5] as const;
+/** A white border on a light table differs from it by little more than this. */
+const FAINT_STEP = 3;
+/** The proportions are this far off when one side follows the frame of a usual border. */
+const SUSPICIOUS_SHAPE = 0.025;
+
+/**
+ * Looks outside every side for a fainter edge, and moves the sides that make the outline
+ * more like a card. A light border on a light surface leaves the frame as the first clear edge.
+ */
+function moveOffPrintedFrame(photo: Raster, found: Quad, format: CardFormat): Quad {
+  const pxPerMm = sideLengths(found)[0] / format.widthMm;
+  const [near, far] = FRAME_TO_EDGE_MM;
+  const inner = sidesOf(found);
+  const outer = inner.map((line) => {
+    const start = moveLine(line, ((near + far) / 2) * pxPerMm);
+    const edge = snapSide(photo, start, ((far - near) / 2) * pxPerMm, FAINT_STEP, 0.3 * pxPerMm);
+    return edge && edge.support >= 0.6 ? edge.line : null;
+  });
+  let best = found;
+  let least = Infinity;
+  for (let choice = 0; choice < 16; choice++) {
+    const moves = outer.map((line, side) => ((choice >> side) & 1 ? line : inner[side]!));
+    if (moves.includes(null)) continue;
+    const quad = cornersOf(moves as SideLine[]);
+    if (!quad) continue;
+    // Moving a side needs a reason, because a sleeve has edges outside the card too.
+    const moved = moves.filter((line, side) => line !== inner[side]).length;
+    const cost =
+      shapeError(photo, quad, format) +
+      0.001 * moved +
+      0.01 * sidesOnPrintedFrame(photo, quad, format).length;
+    if (cost < least) [best, least] = [quad, cost];
+  }
+  return best;
 }
 
 /** Full marks near the format's proportions, none for a shape that is not a card. */
-function shapeScore(quad: Quad, format: CardFormat): number {
+function shapeScore(photo: Raster, quad: Quad, format: CardFormat): number {
   if (!isConvex(orderPortrait(quad))) return 0;
-  const ratio = aspectRatio(orderPortrait(quad)) / (format.widthMm / format.heightMm);
-  const error = Math.abs(Math.log(ratio));
+  const error = shapeError(photo, quad, format);
   return error < 0.06 ? 1 : Math.max(0, 1 - (error - 0.06) / 0.14);
+}
+
+/**
+ * The focal length of a phone's main camera, as a share of the longer side of its photo. In
+ * a cropped photo this is wrong, which matters only when the card is also strongly tilted.
+ */
+const USUAL_FOCAL_LENGTH = 0.75;
+
+/** How far the proportions are from those of a card, after allowing for tilt. */
+function shapeError(photo: Raster, quad: Quad, { widthMm, heightMm }: CardFormat): number {
+  const map = Homography.fromRectangle(widthMm, heightMm, orderPortrait(quad));
+  const middle = { x: photo.width / 2, y: photo.height / 2 };
+  const focal = USUAL_FOCAL_LENGTH * Math.max(photo.width, photo.height);
+  return Math.abs(Math.log(map.stretch(middle, focal)));
 }
 
 /** The few colours that make up the rim of the photo, and how much each varies. */
@@ -303,6 +361,38 @@ function maskToRaster(mask: Uint8Array, width: number, height: number): Raster {
   return image;
 }
 
+/** A side of the outline, with the direction that leads away from the card. */
+type SideLine = { from: Point; to: Point; normal: Point };
+
+function sidesOf(quad: Quad): SideLine[] {
+  const middle = lerp(lerp(quad[0], quad[2], 0.5), lerp(quad[1], quad[3], 0.5), 0.5);
+  return quad.map((from, side) => {
+    const to = quad[(side + 1) % 4]!;
+    const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    const normal = { x: (to.y - from.y) / length, y: -(to.x - from.x) / length };
+    const inwards = (middle.x - from.x) * normal.x + (middle.y - from.y) * normal.y > 0;
+    return { from, to, normal: inwards ? { x: -normal.x, y: -normal.y } : normal };
+  });
+}
+
+/** Moves the ends of a line outwards by the given distances. */
+function moveLine(
+  { from, to, normal }: SideLine,
+  distance: number,
+  distanceAtEnd = distance,
+): SideLine {
+  const move = (p: Point, by: number) => ({ x: p.x + normal.x * by, y: p.y + normal.y * by });
+  return { from: move(from, distance), to: move(to, distanceAtEnd), normal };
+}
+
+function cornersOf(lines: SideLine[]): Quad | null {
+  const corners = lines.map((line, side) => {
+    const before = lines[(side + 3) % 4]!;
+    return intersect(before.from, before.to, line.from, line.to);
+  });
+  return corners.some((p) => p === null) ? null : (corners as unknown as Quad);
+}
+
 /**
  * Move every side to the straight edge nearest to it. Reading from the outside in and
  * taking the first strong step prefers the card's edge to the printed frame inside it.
@@ -313,38 +403,37 @@ export function snapToEdges(
   reach: number,
   minStep: number,
 ): Location | null {
-  const lines: [Point, Point][] = [];
-  let confidence = 1;
-  const middle = lerp(lerp(quad[0], quad[2], 0.5), lerp(quad[1], quad[3], 0.5), 0.5);
-  for (let side = 0; side < 4; side++) {
-    const a = quad[side]!;
-    const b = quad[(side + 1) % 4]!;
-    const length = Math.hypot(b.x - a.x, b.y - a.y);
-    if (length < 8) return null;
-    let normal = { x: (b.y - a.y) / length, y: -(b.x - a.x) / length };
-    if ((middle.x - a.x) * normal.x + (middle.y - a.y) * normal.y > 0) {
-      normal = { x: -normal.x, y: -normal.y };
-    }
-    const samples: { t: number; offset: number }[] = [];
-    for (let i = 0; i < SAMPLES_PER_SIDE; i++) {
-      const t = SIDE_MARGIN + ((1 - 2 * SIDE_MARGIN) * i) / (SAMPLES_PER_SIDE - 1);
-      const offset = firstStrongStep(image, lerp(a, b, t), normal, reach, minStep);
-      if (offset !== null) samples.push({ t, offset });
-    }
-    const tolerance = Math.max(0.8, reach * 0.12);
-    const fit = fitLine(samples, SAMPLES_PER_SIDE, tolerance, reach * 2);
-    if (!fit) return null;
-    confidence = Math.min(confidence, fit.support);
-    const move = (p: Point, offset: number) => ({
-      x: p.x + normal.x * offset,
-      y: p.y + normal.y * offset,
-    });
-    lines.push([move(a, fit.offset), move(b, fit.offset + fit.slope)]);
+  if (Math.min(...sideLengths(quad)) < 8) return null;
+  const snapped = sidesOf(quad).map((line) => snapSide(image, line, reach, minStep));
+  if (snapped.some((side) => side === null)) return null;
+  const corners = cornersOf(snapped.map((side) => side!.line));
+  if (!corners) return null;
+  return { quad: corners, confidence: Math.min(...snapped.map((side) => side!.support)) };
+}
+
+/**
+ * The straight edge within `reach` of a line, and the share of the line that follows it.
+ * `smooth` averages that many pixels to both sides along the line, for an edge that is
+ * fainter than the noise of the photo.
+ */
+function snapSide(
+  image: Raster,
+  line: SideLine,
+  reach: number,
+  minStep: number,
+  smooth = 0,
+): { line: SideLine; support: number } | null {
+  const samples: { t: number; offset: number }[] = [];
+  for (let i = 0; i < SAMPLES_PER_SIDE; i++) {
+    const t = SIDE_MARGIN + ((1 - 2 * SIDE_MARGIN) * i) / (SAMPLES_PER_SIDE - 1);
+    const at = lerp(line.from, line.to, t);
+    const offset = firstStrongStep(image, at, line.normal, reach, minStep, Math.round(smooth));
+    if (offset !== null) samples.push({ t, offset });
   }
-  const corner = (first: number, second: number) => intersect(...lines[first]!, ...lines[second]!);
-  const corners = [corner(3, 0), corner(0, 1), corner(1, 2), corner(2, 3)];
-  if (corners.some((p) => p === null)) return null;
-  return { quad: corners as unknown as Quad, confidence };
+  const tolerance = Math.max(0.8, reach * 0.12);
+  const fit = fitLine(samples, SAMPLES_PER_SIDE, tolerance, reach * 2);
+  if (!fit) return null;
+  return { line: moveLine(line, fit.offset, fit.offset + fit.slope), support: fit.support };
 }
 
 /** Distance along the normal, positive outwards, of the outermost clear colour step. */
@@ -354,6 +443,7 @@ function firstStrongStep(
   normal: Point,
   reach: number,
   minStep: number,
+  smooth: number,
 ): number | null {
   const window = 2;
   const count = Math.ceil(reach) + window + 1;
@@ -367,7 +457,7 @@ function firstStrongStep(
       colours.length = 0;
       continue;
     }
-    colours.push(image.sample(x, y));
+    colours.push(meanAlong(image, x, y, normal, smooth));
   }
   const steps: number[] = [];
   for (let i = window; i <= colours.length - window; i++) {
@@ -399,4 +489,16 @@ function firstStrongStep(
     return last - index - count;
   }
   return null;
+}
+
+/** Mean colour of the pixels beside a point, across the normal. */
+function meanAlong(image: Raster, x: number, y: number, normal: Point, reach: number): Rgb {
+  if (reach === 0) return image.sample(x, y);
+  const sum: [number, number, number] = [0, 0, 0];
+  for (let k = -reach; k <= reach; k++) {
+    const colour = image.sample(x - normal.y * k, y + normal.x * k);
+    for (const channel of [0, 1, 2] as const) sum[channel] += colour[channel];
+  }
+  const count = 2 * reach + 1;
+  return [sum[0] / count, sum[1] / count, sum[2] / count];
 }

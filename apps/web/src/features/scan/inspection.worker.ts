@@ -2,7 +2,7 @@ import type { Pixels, RequestMessage, Requests, ResponseMessage } from "./protoc
 import { cardFormats } from "./vision/card-format";
 import { scaleQuad } from "./vision/geometry";
 import { CardInspector } from "./vision/inspector";
-import { SurfaceCardLocator } from "./vision/locate";
+import { CardOutlineLocator } from "./vision/locate";
 import { outlineChecks } from "./vision/quality";
 import { Raster } from "./vision/raster";
 import type { CardSide } from "./vision/standards";
@@ -10,7 +10,7 @@ import type { CardSide } from "./vision/standards";
 /** Runs the measurements away from the page, which stays responsive on a phone. */
 class InspectionWorker {
   private readonly inspector = new CardInspector();
-  private readonly previewLocator = new SurfaceCardLocator(320, false);
+  private readonly previewLocator = new CardOutlineLocator(320, false);
   private readonly checks = outlineChecks();
   private readonly photos = new Map<CardSide, Raster>();
 

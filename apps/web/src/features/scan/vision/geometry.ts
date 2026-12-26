@@ -27,7 +27,7 @@ export function sideLengths([a, b, c, d]: Quad): [number, number, number, number
   return [distance(a, b), distance(b, c), distance(c, d), distance(d, a)];
 }
 
-/** Mean width divided by mean height. */
+/** Mean width divided by mean height, as it looks in the photo. */
 export function aspectRatio(quad: Quad): number {
   const [top, right, bottom, left] = sideLengths(quad);
   return (top + bottom) / (left + right);
@@ -128,6 +128,18 @@ export class Homography {
     const w = g * x + h * y + 1;
     return { x: (a * x + b * y + c) / w, y: (d * x + e * y + f) / w };
   }
+
+  /**
+   * How much wider the flat object is, compared with its height, than the rectangle this map
+   * was made from. Tilt makes one direction look shorter; the camera's focal length in
+   * pixels, and the middle of the picture, undo that.
+   */
+  stretch(middle: Point, focal: number): number {
+    const [a, b, , d, e, , g, h] = this.m as Eight;
+    const size = (x: number, y: number, w: number) =>
+      Math.hypot((x - middle.x * w) / focal, (y - middle.y * w) / focal, w);
+    return size(a, d, g) / size(b, e, h);
+  }
 }
 
 export type LineFit = {
@@ -193,4 +205,32 @@ export function median(values: readonly number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = sorted.length >> 1;
   return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+}
+
+export function quadArea([a, b, c, d]: Quad): number {
+  return (Math.abs(cross(a, b, c)) + Math.abs(cross(a, c, d))) / 2;
+}
+
+/** The quadrilateral whose sides lie on four lines, given in order around it. */
+export function cornersOfLines(lines: readonly (readonly [Point, Point])[]): Quad | null {
+  const corners = lines.map((line, side) => intersect(...lines[(side + 3) % 4]!, ...line));
+  return corners.some((p) => p === null) ? null : (corners as unknown as Quad);
+}
+
+/**
+ * The focal length of a phone's main camera, as a share of the longer side of its photo. In
+ * a cropped photo this is wrong, which matters only when the card is also strongly tilted.
+ */
+const USUAL_FOCAL_LENGTH = 0.75;
+
+/** How far the proportions are from those of a card, after allowing for tilt. */
+export function shapeError(
+  photo: { width: number; height: number },
+  quad: Quad,
+  card: { widthMm: number; heightMm: number },
+): number {
+  const map = Homography.fromRectangle(card.widthMm, card.heightMm, orderPortrait(quad));
+  const middle = { x: photo.width / 2, y: photo.height / 2 };
+  const focal = USUAL_FOCAL_LENGTH * Math.max(photo.width, photo.height);
+  return Math.abs(Math.log(map.stretch(middle, focal)));
 }

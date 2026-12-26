@@ -25,8 +25,13 @@ function setCode(text: string): string | null {
   // Text printed just before the number may have been read as part of it.
   const letters =
     /[A-Z]{2,4}$/.exec(start)?.[0] ?? [...start].map((c) => asLetter[c] ?? c).join("");
-  return /^[A-Z]{1,4}$/.test(letters) ? letters + (end ?? "") : null;
+  if (!/^[A-Z]{1,4}$/.test(letters)) return null;
+  // Specks beside the print are read as letters: "NOP16" is OP16.
+  return (/(?:OP|EB|ST|PRB)$/.exec(letters)?.[0] ?? letters) + (end ?? "");
 }
+
+/** A number, a slash read as 7, and the size of a set, which has never reached 400 cards. */
+const LOST_SLASH = /(?<!\d)\d?(\d{3})7([0-3]\d{2})\d?(?!\d)/g;
 
 /**
  * Collector numbers in text read from a card, most often read first. Two forms are known:
@@ -45,10 +50,19 @@ export function findCardNumbers(text: string): string[] {
   for (const [, set, number] of upper.matchAll(/\b([A-Z]{2,4}\d{2})(\d{3})(?!\d)/g)) {
     count(`${set}-${number}`);
   }
+  // The slash leans like a 7 and is read as one beside itself: "2067/165" is 206/165.
+  for (const [, number, total] of upper.matchAll(/(\d{3})7\/(\d{3})/g)) {
+    count(`${number}/${total}`);
+  }
   for (const [, before, after] of upper.matchAll(/([A-Z0-9]{1,3})\s?\/\s?([A-Z0-9]{2,3})/g)) {
     const number = digits(before!);
     const total = digits(after!);
     if (number && total) count(`${number}/${total}`);
+  }
+  if (found.size === 0) {
+    // Or as a 7 in its place, at times with a speck at either end: "1357131" is 135/131.
+    // Any long number may look like this, so it only counts when nothing clearer was read.
+    for (const [, number, total] of upper.matchAll(LOST_SLASH)) count(`${number}/${total}`);
   }
   return [...found].sort((a, b) => b[1] - a[1]).map(([number]) => number);
 }

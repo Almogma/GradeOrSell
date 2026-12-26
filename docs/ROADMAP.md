@@ -119,7 +119,9 @@ The card scanner was moved forward at the owner's request:
    be too few.
 5. [ ] **Evaluate** the scanner once at least 30 cards could be checked.
 
-Still to check with photographs of real cards: how often the number is read, and measurements against real cards measured with a caliper.
+Outlines and number reading were checked on public photos of real cards, see
+[ADR 0011](adr/0011-measure-card-photos-in-the-browser.md). Still to check: a physical phone,
+and centering against real cards measured with a caliper.
 
 ## Phase 7: Production and commercial readiness
 

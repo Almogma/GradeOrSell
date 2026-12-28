@@ -17,6 +17,9 @@ Status: accepted, 2026-12-25
 - **Graded values and expected gains** (added later) are compared with the kept advice, or
   with the last alert when that is newer, and only while the user's own numbers are the same.
   A new advice already says it, so it gives no second alert.
+- **A target price** (added 2026-12-28) is the one rule for a single card, because only its owner
+  knows it. There is one for each printing, in the owner's currency. It is told once, also when
+  alerts about prices are off, and then waits for a new target.
 - **Not told**: a change to "not enough data" or "watch the price". There is nothing to do.
 - **A source** that brought no prices for three days gives one alert for each outage.
 - **One alert per printing**, linked to one of its copies.
@@ -26,8 +29,8 @@ Status: accepted, 2026-12-25
 
 - **Check right after each sync.** It would miss a source that stopped, which is the case
   where no sync succeeds.
-- **A rule per card.** More control, and hundreds of rules to keep. It can be added beside
-  these.
+- **A rule per card.** More control, and hundreds of rules to keep. Only a target price can be
+  set for one card.
 
 ## Consequences
 

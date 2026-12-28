@@ -23,7 +23,7 @@ import {
 } from "./queries";
 import { SettingsForm } from "./settings-form";
 
-const kinds = ["price", "graded", "gain", "advice", "source", "server"] as const;
+const kinds = ["price", "graded", "gain", "advice", "target", "source", "server"] as const;
 
 /** What changed in the market since the last visit, from the newest. */
 export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
@@ -181,7 +181,15 @@ function useSentence() {
       format.number(Number(amount), { style: "currency", currency: move.currency });
     return { before: money(move.before), now: money(move.amount) };
   };
-  return ({ price, graded, gain, advice: change, source, server }: Alert) => {
+  return ({ price, graded, gain, advice: change, source, server, target }: Alert) => {
+    if (target) {
+      const money = (amount: string) =>
+        format.number(Number(amount), { style: "currency", currency: target.currency });
+      return t(target.direction === "above" ? "targetAbove" : "targetBelow", {
+        target: money(target.target),
+        now: money(target.amount),
+      });
+    }
     const move = price ?? graded;
     if (move) {
       const fraction = Number(move.fraction);

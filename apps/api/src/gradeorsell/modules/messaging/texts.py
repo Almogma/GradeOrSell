@@ -18,6 +18,7 @@ from gradeorsell.modules.notifications.values import (
     LateBackup,
     PriceMove,
     SilentSource,
+    TargetReached,
 )
 from gradeorsell.modules.recommendations.rules import Category
 
@@ -37,6 +38,8 @@ class _Texts:
     graded_down: str
     gain: str
     advice: str
+    target_above: str
+    target_below: str
     source: str
     backup: str
     offsite: str
@@ -65,6 +68,8 @@ _TEXTS: dict[Locale, _Texts] = {
         graded_down="{card}: value at the top grade down {change}, from {before} to {now}.",
         gain="{card}: expected gain from grading up, from {before} to {now}, with your odds.",
         advice="{card}: the advice changed from “{before}” to “{now}”.",
+        target_above="{card}: the raw price reached your target of {target}. It is now {now}.",
+        target_below=("{card}: the raw price fell to your target of {target}. It is now {now}."),
         source="{name} has sent no prices since {date}. Values can be out of date.",
         backup="The server has made no backup since {date}.",
         offsite="The encrypted copy of the backups elsewhere has not worked since {date}.",
@@ -110,6 +115,8 @@ _TEXTS: dict[Locale, _Texts] = {
         graded_down="{card}: השווי בציון הגבוה ירד ב־{change}, מ־{before} ל־{now}.",
         gain="{card}: הרווח הצפוי מדירוג עלה, מ־{before} ל־{now}, לפי הסיכויים שלך.",
         advice='{card}: ההמלצה השתנתה מ"{before}" ל"{now}".',
+        target_above="{card}: מחיר ה־RAW הגיע ליעד שלך, {target}. עכשיו הוא {now}.",
+        target_below="{card}: מחיר ה־RAW ירד ליעד שלך, {target}. עכשיו הוא {now}.",
         source="לא הגיעו מחירים מ־{name} מאז {date}. ייתכן שהשווי לא מעודכן.",
         backup="השרת לא יצר גיבוי מאז {date}.",
         offsite="ההעתק המוצפן של הגיבויים במקום אחר לא מצליח מאז {date}.",
@@ -210,6 +217,13 @@ def _line(texts: _Texts, card: str, item: Details) -> str:
             names = texts.categories
             return texts.advice.format(
                 card=_ltr(card), before=names[item.before], now=names[item.now]
+            )
+        case TargetReached():
+            text = texts.target_above if item.direction == "above" else texts.target_below
+            return text.format(
+                card=_ltr(card),
+                target=_money(item.target, item.currency),
+                now=_money(item.amount, item.currency),
             )
         case SilentSource():
             return texts.source.format(

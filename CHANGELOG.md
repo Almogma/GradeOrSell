@@ -21,6 +21,7 @@
   alert when backups stop.
 - A page for each game with its value and how much of every set is here, and a checklist for each
   set with what is missing and what it costs to complete.
+- A target price for a card, with one alert when its estimate rises or falls to it.
 - Filters by set, rarity and artwork, and a card form that follows the game.
 - Plans with limits and feature switches for accounts, without payments.
 - Looking a card up on eBay, at PSA and at PriceCharting, each as soon as it has its key, and

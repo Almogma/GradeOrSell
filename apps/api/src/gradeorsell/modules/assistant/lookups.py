@@ -397,7 +397,7 @@ LOOKUPS: tuple[Lookup[Any], ...] = (
     ),
     Lookup(
         "alerts",
-        "The newest alerts: large price moves, changed advice, and silent price sources.",
+        "The newest alerts: large price moves, targets reached, changed advice, silent sources.",
         Nothing,
         _alerts,
     ),

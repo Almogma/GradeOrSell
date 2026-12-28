@@ -1,8 +1,9 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -18,7 +19,7 @@ class Alert(Base):
     __table_args__ = (
         within_workspace("owned_card_id", "owned_cards", ondelete="CASCADE"),
         CheckConstraint(
-            "kind IN ('price', 'graded', 'gain', 'advice', 'source', 'server')",
+            "kind IN ('price', 'graded', 'gain', 'advice', 'source', 'server', 'target')",
             name="kind",
         ),
         CheckConstraint(
@@ -41,6 +42,29 @@ class Alert(Base):
     details: Mapped[dict[str, Any]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     read_at: Mapped[datetime | None]
+
+
+class PriceTarget(Base):
+    """A price that the user waits for, for all ungraded copies of a printing."""
+
+    __tablename__ = "price_targets"
+    __table_args__ = (
+        CheckConstraint("direction IN ('above', 'below')", name="direction"),
+        CheckConstraint("amount > 0", name="positive"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True
+    )
+    variant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("card_variants.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    direction: Mapped[str] = mapped_column(String(5))
+    amount: Mapped[Decimal] = mapped_column(Numeric(19, 4))
+    currency: Mapped[str] = mapped_column(String(3))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    # Told once. The user can then set another one.
+    reached_at: Mapped[datetime | None]
 
 
 class AlertPreferences(Base):

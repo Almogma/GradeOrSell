@@ -6,29 +6,39 @@ from decimal import Decimal
 from typing import Literal, cast
 from uuid import UUID
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import ColumnElement, Row, func, select, text, update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.db import bind_workspace, session_scope
+from gradeorsell.core.db import bind_workspace, one_of, session_scope
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.audit import service as audit
+from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.identity.service import Actor, owner_of
+from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.inventory.service import CardFilter
-from gradeorsell.modules.notifications.models import Alert, AlertPreferences
-from gradeorsell.modules.notifications.rules import PERIOD, gain_move, is_news, price_move
+from gradeorsell.modules.notifications.models import Alert, AlertPreferences, PriceTarget
+from gradeorsell.modules.notifications.rules import (
+    PERIOD,
+    gain_move,
+    is_news,
+    is_reached,
+    price_move,
+)
 from gradeorsell.modules.notifications.values import (
     AdviceChange,
     AlertSettings,
     Details,
+    Direction,
     GainMove,
     GradedMove,
     Kind,
     LateBackup,
     PriceMove,
     SilentSource,
+    TargetReached,
 )
 from gradeorsell.modules.pricing import history
 from gradeorsell.modules.pricing import service as pricing
@@ -58,6 +68,7 @@ def check(workspace_id: UUID, *, now: datetime | None = None) -> int:
         actor = owner_of(session, workspace_id)
         wanted = settings_of(session, actor)
         found = [
+            *_target_alerts(session, actor, now),
             *_price_alerts(session, actor, wanted, now),
             *_advice_alerts(session, actor, wanted, now),
             *_source_alerts(session, actor, wanted, now),
@@ -86,12 +97,11 @@ def _alert(
     )
 
 
-def _price_alerts(
-    session: Session, actor: Actor, wanted: AlertSettings, now: datetime
-) -> list[Alert]:
-    if not wanted.prices:
-        return []
-    owned = session.execute(
+def _ungraded_with_price(
+    session: Session, actor: Actor, *only: ColumnElement[bool]
+) -> Sequence[Row[UUID, UUID, PriceProduct]]:
+    """Each printing with its first copy and the product that gives its price."""
+    return session.execute(
         select(OwnedCard.variant_id, OwnedCard.id, PriceProduct)
         .join(PriceMatch, pricing.is_match_of_copy())
         .join(PriceMatch.product)
@@ -99,10 +109,54 @@ def _price_alerts(
             held_by(actor.workspace_id),
             OwnedCard.grading_company.is_(None),
             PriceProduct.amount > 0,
+            *only,
         )
         .ext(distinct_on(OwnedCard.variant_id))
         .order_by(OwnedCard.variant_id, OwnedCard.created_at, OwnedCard.id)
     ).all()
+
+
+def _target_alerts(session: Session, actor: Actor, now: datetime) -> list[Alert]:
+    """The user asked for each of these, so no setting turns them off."""
+    waiting = {
+        target.variant_id: target
+        for target in session.scalars(
+            select(PriceTarget).where(
+                PriceTarget.workspace_id == actor.workspace_id, PriceTarget.reached_at.is_(None)
+            )
+        )
+    }
+    if not waiting:
+        return []
+    rates = currencies.latest(session)
+    alerts = []
+    for variant_id, card_id, product in _ungraded_with_price(
+        session, actor, one_of(OwnedCard.variant_id, waiting)
+    ):
+        target = waiting[variant_id]
+        amount = product.amount and rates.convert(
+            product.amount, product.currency or "", target.currency
+        )
+        direction = cast(Direction, target.direction)
+        if not amount or not is_reached(direction, target.amount, amount):
+            continue
+        target.reached_at = now
+        details = TargetReached(
+            direction=direction,
+            target=target.amount,
+            amount=amount,
+            currency=cast(Currency, target.currency),
+        )
+        alerts.append(_alert(actor, "target", details, now, card_id=card_id, variant_id=variant_id))
+    return alerts
+
+
+def _price_alerts(
+    session: Session, actor: Actor, wanted: AlertSettings, now: datetime
+) -> list[Alert]:
+    if not wanted.prices:
+        return []
+    owned = _ungraded_with_price(session, actor)
     weekly = history.recent_changes(session, [row[2] for row in owned], [PERIOD.days], now)
     told = _last_told_prices(session, actor, now)
     alerts = []
@@ -293,6 +347,36 @@ def save_settings(session: Session, actor: Actor, wanted: AlertSettings) -> None
         .on_conflict_do_update(index_elements=["workspace_id"], set_=values)
     )
     audit.record(session, "alerts.settings_changed", actor_user_id=actor.user.id, details=inputs)
+
+
+def target_of(session: Session, actor: Actor, card_id: UUID) -> PriceTarget | None:
+    card = inventory.get(session, actor, card_id)
+    return session.get(PriceTarget, (actor.workspace_id, card.variant_id))
+
+
+def set_target(
+    session: Session, actor: Actor, card_id: UUID, direction: Direction, amount: Decimal
+) -> PriceTarget:
+    """Replaces the one that is there, and waits again if it was reached."""
+    actor.require_editor()
+    card = inventory.get(session, actor, card_id)
+    return session.merge(
+        PriceTarget(
+            workspace_id=actor.workspace_id,
+            variant_id=card.variant_id,
+            direction=direction,
+            amount=amount,
+            currency=actor.user.preferences.currency,
+            created_at=utcnow(),
+            reached_at=None,
+        )
+    )
+
+
+def remove_target(session: Session, actor: Actor, card_id: UUID) -> None:
+    actor.require_editor()
+    if target := target_of(session, actor, card_id):
+        session.delete(target)
 
 
 def search(

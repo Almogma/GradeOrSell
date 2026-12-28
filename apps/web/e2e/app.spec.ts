@@ -300,6 +300,17 @@ test("choose the right product for a price", async ({ page }) => {
   await expect(page.getByText("$12.50").first()).toBeVisible();
   await expect(page.getByRole("img", { name: /between \$8.00 and \$12.50/ })).toBeVisible();
   await expect(page.getByText("+25%")).toBeVisible();
+
+  // The estimate is $12.50, so $20 is a price to rise to and $5 one to fall to.
+  const target = page.getByRole("region", { name: "Tell me at a price" });
+  await target.getByLabel("Price in USD").fill("20");
+  await target.getByRole("button", { name: "Set target" }).click();
+  await expect(target.getByText("when the raw price rises to $20.00")).toBeVisible();
+  await target.getByRole("button", { name: "Remove target" }).click();
+  await target.getByLabel("Price in USD").fill("5");
+  await target.getByRole("button", { name: "Set target" }).click();
+  await page.reload();
+  await expect(target.getByText("when the raw price falls to $5.00")).toBeVisible();
   await expectAccessible(page);
 });
 

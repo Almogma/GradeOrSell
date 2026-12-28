@@ -175,6 +175,9 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    ([ADR 0036](adr/0036-one-profile-per-game.md)).
    *Accept:* a game has a page with its value and sets; a set says what is missing and what it
    costs to complete; form and filters follow the game; another game is one definition.
+11. [x] **A target price for a card.** Alerts were only about large moves, the same for all cards.
+   *Accept:* one alert when the estimate reaches the price, in the user's currency, also when
+   other price alerts are off; a new target waits again.
 
 Security and the separation of accounts are reviewed on their own.
 

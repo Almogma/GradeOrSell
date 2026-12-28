@@ -677,7 +677,8 @@
     "compare": "Compare",
     "compareCard": "Compare {name}",
     "compared": "{count} of at most {most} cards chosen",
-    "compareNone": "Clear"
+    "compareNone": "Clear",
+    "lookUp": "Look up prices"
   },
   "submissions": {
     "title": "Grading submissions",
@@ -1178,9 +1179,33 @@
     "candidates": "{count, plural, one {# card is} other {# cards are}} worth grading by your numbers",
     "inspect": "{count, plural, one {# card needs} other {# cards need}} a close look before deciding",
     "sell": "{count, plural, one {# card brings} other {# cards bring}} more when sold raw",
-    "missing": "{count, plural, one {# card has} other {# cards have}} not enough data for advice",
+    "missing": "{count, plural, one {# card needs} other {# cards need}} a graded price before there is advice",
     "away": "{count, plural, one {# submission is} other {# submissions are}} on the way or at the grading company",
     "late": "{count, plural, one {# submission is} other {# submissions are}} later than expected",
     "best": "Most promising to grade"
+  },
+  "priceChecks": {
+    "title": "Prices to look up",
+    "intro": "No free source has prices of graded cards, so they have to be looked up. The cards that grading can pay for most easily come first.",
+    "range": "A top grade must reach",
+    "upTo": "At most {times} times the raw price",
+    "any": "Any price",
+    "progress": "{left, plural, =0 {Nothing left to look up} one {# card to look up} other {# cards to look up}}{answered, plural, =0 {.} other {, # answered.}}",
+    "question": "Grading pays only if a <grade></grade> sells for more than",
+    "compared": "The card is worth <amount></amount> raw, so that is <times></times> times as much.",
+    "look": "See what sold on eBay",
+    "record": "Record the sales",
+    "sells_for_less": "It sells for less",
+    "nothing_sold": "Nothing sold",
+    "later": "Later",
+    "next": "Next",
+    "undo": "Undo",
+    "open": "Open the card",
+    "done_sells_for_less": "<name></name>: not worth grading for now. It comes back in 90 days, or sooner if the raw price falls.",
+    "done_nothing_sold": "<name></name>: no sales found. It comes back in 30 days.",
+    "done_recorded": "<name></name>: the sales were saved. Three sales of the last year make a value.",
+    "empty": "There is nothing to look up in this range.",
+    "onlySkipped": "Only the cards you left for later remain.",
+    "again": "Show them"
   }
 }

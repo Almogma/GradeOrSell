@@ -3311,6 +3311,171 @@
         }
       }
     },
+    "/api/v1/price-checks": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "List Price Checks",
+        "description": "Graded prices worth looking up, those that need the smallest rise first.",
+        "operationId": "list_price_checks_api_v1_price_checks_get",
+        "parameters": [
+          {
+            "name": "max_times",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Times"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceTasks"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}/price-checks": {
+      "post": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Answer Price Check",
+        "description": "Looked it up, and there is no price to record. It holds for every copy of the printing.",
+        "operationId": "answer_price_check_api_v1_cards__card_id__price_checks_post",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Answer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answered"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/price-checks/{check_id}": {
+      "delete": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Take Back Price Check",
+        "operationId": "take_back_price_check_api_v1_price_checks__check_id__delete",
+        "parameters": [
+          {
+            "name": "check_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Check Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/submissions": {
       "get": {
         "tags": [
@@ -6093,6 +6258,37 @@
         },
         "type": "object",
         "title": "AlertSettings"
+      },
+      "Answer": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "sells_for_less",
+              "nothing_sold"
+            ],
+            "title": "Verdict"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict"
+        ],
+        "title": "Answer"
+      },
+      "Answered": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Answered"
       },
       "AssessmentOut": {
         "properties": {
@@ -10751,6 +10947,87 @@
           "high_at"
         ],
         "title": "PriceRange"
+      },
+      "PriceTask": {
+        "properties": {
+          "opportunity": {
+            "$ref": "#/components/schemas/OpportunityOut"
+          },
+          "company": {
+            "type": "string",
+            "enum": [
+              "PSA",
+              "BGS",
+              "CGC",
+              "SGC",
+              "TAG",
+              "ACE",
+              "Other"
+            ],
+            "title": "Company"
+          },
+          "grade": {
+            "type": "string",
+            "title": "Grade",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "needed": {
+            "type": "string",
+            "title": "Needed",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "times": {
+            "type": "string",
+            "title": "Times",
+            "examples": [
+              "-12.5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "opportunity",
+          "company",
+          "grade",
+          "needed",
+          "times"
+        ],
+        "title": "PriceTask"
+      },
+      "PriceTasks": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PriceTask"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "needs_costs": {
+            "type": "boolean",
+            "title": "Needs Costs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "answered",
+          "needs_costs"
+        ],
+        "title": "PriceTasks"
       },
       "ProblemRow": {
         "properties": {

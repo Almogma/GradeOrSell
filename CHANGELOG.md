@@ -22,6 +22,8 @@
   `gos connect` to set keys on a server.
 - The first page says what needs attention: alerts, cards to grade, inspect or sell, late
   submissions and missing data.
+- Prices to look up: the cards that grading could pay for most easily come first, one at a time,
+  with a link to eBay's sold items and an answer in one tap.
 - Physical copies of cards and sealed products: condition or grade, cost, search,
   filters, and moving or removing many at once.
 - Import from CSV and XLSX with preview, corrections, safe repeats and undo, and export

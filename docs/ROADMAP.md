@@ -140,6 +140,28 @@ Still open:
 
 - An external security review, a staging server, and payments if this becomes a product.
 
+## Next: useful on the first day, for any collector
+
+Found on 2026-12-28 by walking through the application as a new user with a real collection of
+2,472 items and real estimates. In order of value:
+
+1. [x] **Prices to look up.** 2,083 cards said "not enough data" and nothing said where to begin
+   ([ADR 0032](adr/0032-look-up-graded-prices-in-order.md)).
+   *Accept:* the card that needs the smallest rise is first; an answer takes one tap, can be
+   undone, and comes back when it no longer holds.
+2. [ ] **First steps.** A new account sees an empty page. It should lead from the first cards to
+   the first advice, and disappear when done.
+   *Accept:* every step is ticked by what is in the account, not by a click.
+3. [ ] **Lists on a phone.** Filters fill the first screen, and copies of one printing repeat.
+   *Accept:* the first card is visible without scrolling; copies can be shown as one line.
+4. [ ] **Frozen estimates.** A card showed $3,998 for more than 90 days without any change and was
+   called steady. An estimate that stands still means that nothing sells.
+   *Accept:* it is said beside the estimate, and the advice does not call it a steady market.
+5. [ ] **Structure that is checked.** The rules in ARCHITECTURE.md are followed by agreement only.
+   *Accept:* a test fails when a rule module reaches the database or a module skips a service.
+
+Security and the separation of accounts are reviewed on their own.
+
 ## Risks
 
 | Risk | Response |

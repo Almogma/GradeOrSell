@@ -21,7 +21,7 @@ from gradeorsell.modules.messaging.models import Destination
 from gradeorsell.modules.notifications.models import Alert, AlertPreferences
 from gradeorsell.modules.plans.models import Plan
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, PriceSnapshot, Sale
-from gradeorsell.modules.recommendations.models import PastAdvice
+from gradeorsell.modules.recommendations.models import PastAdvice, PriceCheck
 from gradeorsell.modules.saved_filters.models import SavedFilter
 from gradeorsell.modules.submissions.models import Submission, SubmissionItem
 from gradeorsell.modules.system.models import JobRun
@@ -51,6 +51,7 @@ __all__ = [
     "OwnedCard",
     "PastAdvice",
     "Plan",
+    "PriceCheck",
     "PriceMatch",
     "PriceProduct",
     "PriceSnapshot",

@@ -953,6 +953,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/price-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Price Checks
+         * @description Graded prices worth looking up, those that need the smallest rise first.
+         */
+        get: operations["list_price_checks_api_v1_price_checks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{card_id}/price-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Price Check
+         * @description Looked it up, and there is no price to record. It holds for every copy of the printing.
+         */
+        post: operations["answer_price_check_api_v1_cards__card_id__price_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/price-checks/{check_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take Back Price Check */
+        delete: operations["take_back_price_check_api_v1_price_checks__check_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/submissions": {
         parameters: {
             query?: never;
@@ -1966,6 +2023,22 @@ export interface components {
              * @default true
              */
             server?: boolean;
+        };
+        /** Answer */
+        Answer: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "sells_for_less" | "nothing_sold";
+        };
+        /** Answered */
+        Answered: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /** AssessmentOut */
         AssessmentOut: {
@@ -3691,6 +3764,41 @@ export interface components {
              * Format: date-time
              */
             high_at: string;
+        };
+        /** PriceTask */
+        PriceTask: {
+            opportunity: components["schemas"]["OpportunityOut"];
+            /**
+             * Company
+             * @enum {string}
+             */
+            company: "PSA" | "BGS" | "CGC" | "SGC" | "TAG" | "ACE" | "Other";
+            /**
+             * Grade
+             * @example 129.90
+             */
+            grade: string;
+            /**
+             * Needed
+             * @example -12.5
+             */
+            needed: string;
+            /**
+             * Times
+             * @example -12.5
+             */
+            times: string;
+        };
+        /** PriceTasks */
+        PriceTasks: {
+            /** Items */
+            items: components["schemas"]["PriceTask"][];
+            /** Total */
+            total: number;
+            /** Answered */
+            answered: number;
+            /** Needs Costs */
+            needs_costs: boolean;
         };
         /** ProblemRow */
         ProblemRow: {
@@ -6610,6 +6718,103 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CardAdvice"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_price_checks_api_v1_price_checks_get: {
+        parameters: {
+            query?: {
+                max_times?: number | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceTasks"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer_price_check_api_v1_cards__card_id__price_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Answer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answered"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    take_back_price_check_api_v1_price_checks__check_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

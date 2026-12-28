@@ -65,6 +65,12 @@ The opportunity score is 70% profit and 30% market, and never higher than the da
 quality. The condition is shown beside it and not mixed in. The score exists only when
 there is an expected result. Equal scores are ordered by profit.
 
+## Prices to look up
+
+A card without a price for the top grade has no advice. The page "Prices to look up" orders
+those cards by `V*` divided by the raw value, lowest first, and remembers what the user found:
+see [ADR 0032](adr/0032-look-up-graded-prices-in-order.md).
+
 ## Finding and comparing
 
 The list can be limited by expected gain, return on grading, worst loss, grading cost and raw

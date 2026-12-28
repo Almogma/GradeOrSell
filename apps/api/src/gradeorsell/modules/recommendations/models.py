@@ -1,8 +1,9 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, Index, String
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -34,4 +35,26 @@ class PastAdvice(Base):
     currency: Mapped[str] = mapped_column(String(3))
     scenario: Mapped[dict[str, Any]] = mapped_column(JSONB)
     facts: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class PriceCheck(Base):
+    """The user looked up a graded price and found none worth recording. Kept, not rewritten."""
+
+    __tablename__ = "price_checks"
+    __table_args__ = (
+        CheckConstraint("verdict IN ('sells_for_less', 'nothing_sold')", name="verdict"),
+        CheckConstraint("needed > 0", name="needed"),
+        Index(None, "workspace_id", "variant_id", "id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    variant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("card_variants.id", ondelete="CASCADE"), index=True
+    )
+    verdict: Mapped[str] = mapped_column(String(20))
+    # What the top grade had to sell for on that day, which the verdict is about.
+    needed: Mapped[Decimal] = mapped_column(Numeric(19, 4))
+    currency: Mapped[str] = mapped_column(String(3))
     created_at: Mapped[datetime] = mapped_column(default=utcnow)

@@ -90,7 +90,10 @@ export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }
         className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface px-2 md:static md:flex-1 md:flex-col md:gap-1 md:border-0 md:px-0"
       >
         {shown.map(({ href, label, icon: Icon, onTop }) => {
-          const current = href === "/" ? path === href : path.startsWith(href);
+          const current =
+            href === "/"
+              ? path === href
+              : path.startsWith(href) || (label === "advice" && path === "/price-checks");
           return (
             <Link
               key={href}

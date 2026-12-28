@@ -57,10 +57,13 @@ export function OpportunitiesView() {
           <p className="mt-2 text-muted">{t("intro")}</p>
         </div>
         {costs.data && !needsCosts && (
-          <Button variant="secondary" onClick={() => setEditing(true)}>
-            <SlidersHorizontal size={18} aria-hidden="true" />
-            {t("costs")}
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="secondary" onClick={() => setEditing(true)}>
+              <SlidersHorizontal size={18} aria-hidden="true" />
+              {t("costs")}
+            </Button>
+            <ButtonLink href="/price-checks">{t("lookUp")}</ButtonLink>
+          </div>
         )}
       </div>
       {costs.data && (

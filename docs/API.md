@@ -68,6 +68,8 @@ While developing, browse it at `/api/docs`.
 | `GET /sales/imports/template`, `POST /sales/imports/preview` | A workbook with the owned printings to fill in; what a file with completed sales would add |
 | `GET, POST /sales/imports`, `DELETE /sales/imports/{id}` | Files that were read before; record the sales of a file; take them back |
 | `GET /opportunities` | Ungraded cards with advice, filtered and ranked |
+| `GET /price-checks` | Printings whose graded price is worth looking up, in order |
+| `POST /cards/{id}/price-checks` | Looked it up, and there is no price to record |
 | `GET /cards/{id}/advice` | The advice for one card, with its reasons |
 | `GET, PUT /grading-costs` | What grading and selling usually cost |
 | `GET, POST /submissions`, `GET, PUT, DELETE /submissions/{id}` | Grading submissions with their totals |

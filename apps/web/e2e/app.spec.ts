@@ -681,6 +681,64 @@ test("change many cards at once, see them as pictures and keep the filters", asy
   await page.goto("/");
   const attention = page.getByRole("region", { name: "What needs you now" });
   await expectAccessible(page);
-  await attention.getByRole("link", { name: "1 card has not enough data for advice" }).click();
-  await expect(page).toHaveURL("/opportunities?category=insufficient_data");
+  await attention.getByRole("link", { name: /card needs a graded price/ }).click();
+  await expect(page).toHaveURL("/price-checks");
+});
+
+test("look up graded prices one card at a time", async ({ page }) => {
+  await register(page);
+  await page.evaluate(async () => {
+    const send = async (path: string, body: object) => {
+      const response = await fetch(`/api/v1${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return response.json();
+    };
+    const { id } = await send("/collections", { name: "Binder" });
+    const card = { game: "one-piece", language: "en", set_code: "T1", set_name: "Test Set" };
+    for (const [number, name, amount] of [
+      ["T1-001", "Test Pirate", "300"],
+      ["T1-002", "Test Navigator", "100"],
+    ]) {
+      const [owned] = await send("/cards", {
+        card: { ...card, number, name },
+        copy_info: { collection_id: id },
+        quantity: 1,
+      });
+      const sale = { sold_on: new Date().toISOString().slice(0, 10), amount, currency: "USD" };
+      await send(`/cards/${owned}/sales/several`, {
+        sales: [1, 2, 3].map(() => ({ ...sale, condition: "near_mint" })),
+      });
+    }
+  });
+  await page.goto("/price-checks");
+  await page.getByLabel("Grading fee").fill("30");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("2 cards to look up.")).toBeVisible();
+  const pirate = page.getByRole("region", { name: "Test Pirate" });
+  await expect(pirate.getByText("$330.00")).toBeVisible();
+  await expect(pirate.getByRole("link", { name: "See what sold on eBay" })).toHaveAttribute(
+    "href",
+    /PSA\+10.*LH_Sold=1/,
+  );
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await pirate.getByRole("button", { name: "It sells for less" }).click();
+
+  const navigator = page.getByRole("region", { name: "Test Navigator" });
+  await expect(navigator).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(pirate).toBeVisible();
+  await pirate.getByRole("button", { name: "Later" }).click();
+  await navigator.getByRole("button", { name: "Record the sales" }).click();
+  const dialog = page.getByRole("dialog", { name: "Record the sales" });
+  for (const [row, amount] of ["400", "420", "410"].entries()) {
+    await dialog.getByLabel("Price", { exact: true }).nth(row).fill(amount);
+    await dialog.getByLabel("Date sold").nth(row).fill(new Date().toISOString().slice(0, 10));
+  }
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Test Navigator: the sales were saved.")).toBeVisible();
+  await expect(page.getByText("1 card to look up.")).toBeVisible();
 });

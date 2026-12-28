@@ -10,10 +10,7 @@ from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
 from gradeorsell.core.errors import AppError
-from gradeorsell.core.rate_limit import Limit
 
-FILES_PER_USER = Limit("files-user", 60, 3600)
-"""Reading one can take seconds, and everybody shares the server."""
 MAX_BYTES = 10_000_000
 MAX_UNPACKED_BYTES = 200_000_000
 MAX_ELEMENTS = 4_500_000

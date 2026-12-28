@@ -80,6 +80,8 @@
 - Continuous integration.
 - Encrypted copies of the daily backups in another place, and photos in S3-compatible storage.
 - One script that installs everything on a new server, and `gos update` to update it.
+- The first page is an overview, and a card page shows what is recorded, with the form one tap
+  away.
 
 ### Security
 
@@ -95,7 +97,8 @@
 ### Fixed
 
 - Files with completed sales between 1 and 10 MB were refused.
-
+- In Hebrew, a form field turned text around that begins with a number, like "500 Years in the
+  Future".
 - The scanner finds cards in sleeves, beside other things and on dark or uneven surfaces, no
   longer takes the printed frame of most white-bordered cards for the edge, and reads numbers
   whose slash looks like a 7.

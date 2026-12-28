@@ -1,8 +1,9 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
+// "plaintext" gives each text its own direction, so "500 Years" stays in order in Hebrew.
 const control =
-  "min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base text-ink aria-invalid:border-danger aria-invalid:outline-danger";
+  "[unicode-bidi:plaintext] min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base text-ink aria-invalid:border-danger aria-invalid:outline-danger";
 
 type FieldProps = { label: ReactNode; hint?: string; error?: string };
 

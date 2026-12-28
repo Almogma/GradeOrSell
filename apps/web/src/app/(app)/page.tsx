@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { CollectionsView } from "./collections-view";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getTranslations("collections"))("title") };
+  return { title: (await getTranslations("collections"))("overview") };
 }
 
 export default function CollectionsPage() {

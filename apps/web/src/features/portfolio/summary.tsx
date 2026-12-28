@@ -8,6 +8,7 @@ import { useMoney } from "@/features/cards/describe";
 import { noFilters, toAddress } from "@/features/cards/filters";
 import { useSignedMoney } from "@/features/grading/result";
 import type { Portfolio } from "@/lib/api/client";
+import { cn } from "@/lib/cn";
 
 /** The value of everything, with what is missing from it next to it. */
 export function PortfolioSummary({ portfolio }: { portfolio: Portfolio }) {
@@ -22,7 +23,12 @@ export function PortfolioSummary({ portfolio }: { portfolio: Portfolio }) {
     amounts.map(({ amount, currency }) => money(amount, currency)).join(" + ") ||
     t("unknown");
   return (
-    <dl className="mb-8 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3">
+    <dl
+      className={cn(
+        "mb-8 grid gap-px overflow-hidden rounded-xl border border-line bg-line",
+        source ? "sm:grid-cols-3" : "sm:grid-cols-2",
+      )}
+    >
       {source && (
         <Figure
           name={t("estimate")}

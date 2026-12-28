@@ -159,6 +159,9 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    *Accept:* it is said beside the estimate, and the advice does not call it a steady market.
 5. [x] **Structure that is checked.** The rules in ARCHITECTURE.md are followed by agreement only.
    *Accept:* a test fails when a rule reaches the database or a module writes another's tables.
+6. [x] **A card page to read.** Twenty form fields were always open between the price and the
+   grading calculation.
+   *Accept:* the page says what is recorded; the form opens on request and returns to the page.
 
 Security and the separation of accounts are reviewed on their own.
 

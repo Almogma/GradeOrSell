@@ -5,7 +5,7 @@
   },
   "nav": {
     "main": "Main",
-    "collections": "Collections",
+    "overview": "Overview",
     "settings": "Settings",
     "system": "System",
     "signOut": "Sign out",
@@ -28,6 +28,8 @@
     "registrationClosed": "New accounts cannot be created here. Ask the administrator."
   },
   "collections": {
+    "overview": "Overview",
+    "addCard": "Add card",
     "title": "Collections",
     "new": "New collection",
     "emptyTitle": "Start with one collection",
@@ -377,7 +379,12 @@
     "showCopies": "{count} copies",
     "showCopiesOf": "Show {count} copies of {name}",
     "selectCopy": "Select copy {number} of {name}",
-    "each": "each"
+    "each": "each",
+    "set": "Set",
+    "unknown": "Unknown",
+    "printing": "Printing",
+    "edit": "Edit",
+    "noPhotos": "The pictures are your own photos. <scan>Scan a card</scan> to add the first ones."
   },
   "imports": {
     "title": "Import a spreadsheet",

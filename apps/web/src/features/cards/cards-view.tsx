@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FileUp, HandCoins, LayoutGrid, List, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
@@ -15,6 +15,7 @@ import { Pager } from "@/components/ui/pager";
 import { queryOf, SavedFilters } from "@/features/saved-filters/saved-filters";
 import { SellButton } from "@/features/selling/sell-dialog";
 import { api, unwrap, type Card } from "@/lib/api/client";
+import { replaceAddress } from "@/lib/address";
 import { cn } from "@/lib/cn";
 import { BulkForm } from "./bulk-form";
 import { CardGrid } from "./card-grid";
@@ -26,6 +27,7 @@ import {
   noFilters,
   PAGE_SIZE,
   parseFilters,
+  costStates,
   priceStates,
   sorts,
   states,
@@ -42,7 +44,6 @@ import { cardPage, cardsKey, cardValues, collectionList, gameList } from "./quer
 
 export function CardsView({ currency }: { currency: string }) {
   const t = useTranslations("cards");
-  const router = useRouter();
   const filters = parseFilters(useSearchParams());
   const cards = useQuery(cardPage(filters));
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -50,7 +51,7 @@ export function CardsView({ currency }: { currency: string }) {
   const show = (change: Partial<CardFilters>) => {
     // A hidden selection could be removed by accident.
     setSelected(new Set());
-    router.replace(toAddress({ ...filters, page: 1, ...change }), { scroll: "page" in change });
+    replaceAddress(toAddress({ ...filters, page: 1, ...change }), { toTop: "page" in change });
   };
   const total = cards.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -247,6 +248,18 @@ function Filters({
             {priceStates.map((state) => (
               <option key={state} value={state}>
                 {t(`price_${state}`)}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label={t("costState")}
+            value={filters.cost}
+            onChange={(event) => onChange({ cost: event.target.value as CardFilters["cost"] })}
+          >
+            <option value="">{t("allStates")}</option>
+            {costStates.map((state) => (
+              <option key={state} value={state}>
+                {t(`cost_${state}`)}
               </option>
             ))}
           </SelectField>

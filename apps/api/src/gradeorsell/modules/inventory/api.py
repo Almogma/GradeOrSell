@@ -220,6 +220,7 @@ class WhichCards(BaseModel):
     artwork: Annotated[str | None, Field(max_length=60)] = None
     state: service.State | None = None
     price: service.PriceState | None = None
+    cost: service.CostState | None = None
 
     def filter(self) -> service.CardFilter:
         return service.CardFilter(
@@ -232,6 +233,7 @@ class WhichCards(BaseModel):
             artwork=self.artwork,
             state=self.state,
             price=self.price,
+            cost=self.cost,
         )
 
 

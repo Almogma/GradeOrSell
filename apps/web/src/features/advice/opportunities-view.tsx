@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -17,6 +17,7 @@ import { collectionList, gameList } from "@/features/cards/queries";
 import { useSignedMoney } from "@/features/grading/result";
 import { queryOf, SavedFilters } from "@/features/saved-filters/saved-filters";
 import type { Opportunity } from "@/lib/api/client";
+import { replaceAddress } from "@/lib/address";
 import { compareAddress, MOST_COMPARED } from "./comparison";
 import { CostsForm } from "./costs-form";
 import { useReasons, Verdict } from "./describe";
@@ -37,7 +38,6 @@ import { opportunities, usualCosts } from "./queries";
 /** Every ungraded card with what the rules say about it, the most promising first. */
 export function OpportunitiesView() {
   const t = useTranslations("advice");
-  const router = useRouter();
   const filters = parseFilters(useSearchParams());
   const found = useQuery(opportunities(filters));
   const costs = useQuery(usualCosts);
@@ -45,7 +45,7 @@ export function OpportunitiesView() {
   // Kept while the filters and the page change.
   const [compared, setCompared] = useState<string[]>([]);
   const show = (change: Partial<AdviceFilters>) =>
-    router.replace(toAddress({ ...filters, page: 1, ...change }), { scroll: "page" in change });
+    replaceAddress(toAddress({ ...filters, page: 1, ...change }), { toTop: "page" in change });
   const isFiltered = toAddress({ ...filters, sort: "score", page: 1 }) !== "/opportunities";
   const total = found.data?.total ?? 0;
   const needsCosts = costs.data?.grading_fee === null;

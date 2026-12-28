@@ -388,7 +388,10 @@
     "edit": "עריכה",
     "noPhotos": "התמונות הן צילומים שלך. <scan>סריקת קלף</scan> תוסיף את הראשונות.",
     "soldCards": "נמכרו",
-    "anyValue": "הכול"
+    "anyValue": "הכול",
+    "costState": "מחיר קנייה",
+    "cost_known": "ידוע",
+    "cost_missing": "לא ידוע"
   },
   "imports": {
     "title": "ייבוא קובץ אקסל",

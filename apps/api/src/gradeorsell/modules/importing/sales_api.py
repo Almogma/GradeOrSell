@@ -9,7 +9,8 @@ from gradeorsell.api_deps import CurrentActor, Db, RedisClient
 from gradeorsell.core.money import Amount, Currency
 from gradeorsell.core.rate_limit import enforce
 from gradeorsell.modules.importing import sales_service as service
-from gradeorsell.modules.importing.reading import FILES_PER_USER, MAX_BYTES
+from gradeorsell.modules.importing.limits import FILES_PER_USER
+from gradeorsell.modules.importing.reading import MAX_BYTES
 from gradeorsell.modules.importing.sales_reading import SaleIssue, SaleRow
 
 router = APIRouter(prefix="/sales/imports", tags=["sales"])

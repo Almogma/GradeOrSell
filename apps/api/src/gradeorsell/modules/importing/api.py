@@ -13,9 +13,10 @@ from gradeorsell.core.rate_limit import enforce
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.importing import service
 from gradeorsell.modules.importing.interpreting import FieldName, ImportPlan, Issue, cell_texts
+from gradeorsell.modules.importing.limits import FILES_PER_USER
 from gradeorsell.modules.importing.models import ImportJob
 from gradeorsell.modules.importing.planning import PlannedRow, RowStatus
-from gradeorsell.modules.importing.reading import FILES_PER_USER, MAX_BYTES
+from gradeorsell.modules.importing.reading import MAX_BYTES
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 

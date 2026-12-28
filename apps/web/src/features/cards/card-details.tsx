@@ -14,18 +14,25 @@ import { CertificateCheck } from "@/features/lookups/certificate-check";
 import { LookupPanel } from "@/features/lookups/lookup-panel";
 import { CardAssessments } from "@/features/scan/card-assessments";
 import { api, unwrap } from "@/lib/api/client";
+import { CardFacts } from "./card-facts";
 import { CardForm } from "./card-form";
 import { useCopyState } from "./describe";
 import { PricePanel } from "./price-panel";
 import { SalesPanel } from "./sales-panel";
 import { cardDetails, cardsKey, collectionList, gameList } from "./queries";
 
+/** The button that opened the form is gone, so the keyboard continues at its heading. */
+const focus = (heading: HTMLElement | null) => heading?.focus();
+
 export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurrency: string }) {
   const t = useTranslations("cards");
+  const common = useTranslations("common");
   const router = useRouter();
   const client = useQueryClient();
   const copyState = useCopyState();
   const [confirming, setConfirming] = useState(false);
+  const [mode, setMode] = useState<"reading" | "editing" | "saved" | "closed">("reading");
+  const isEditing = mode === "editing";
   const card = useQuery(cardDetails(id));
   const games = useQuery(gameList);
   const collections = useQuery(collectionList);
@@ -55,43 +62,80 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
           <bdi>{name}</bdi>
         </h1>
         <p className="text-muted">
-          <bdi>{number}</bdi> <bdi>{copyState(card.data)}</bdi>
+          {number && (
+            <>
+              <bdi>{number}</bdi> ·{" "}
+            </>
+          )}
+          <bdi>{copyState(card.data)}</bdi>
         </p>
       </div>
-      <CertificateCheck cardId={id} copy={card.data.copy_info} />
-      <PricePanel cardId={id} isGraded={isGraded} />
-      {kind === "card" && !isGraded && <AdvicePanel cardId={id} />}
-      <SalesPanel cardId={id} card={card.data.card} currency={defaultCurrency} />
-      <LookupPanel cardId={id} isSealed={kind === "sealed"} />
-      {kind === "card" && !isGraded && <GradingPanel cardId={id} />}
-      <CardForm
-        card={card.data.card}
-        copy={card.data.copy_info}
-        games={games.data}
-        collections={collections.data}
-        defaultCurrency={defaultCurrency}
-        submitLabel={t("saveCard")}
-        save={({ card, copy_info }) =>
-          unwrap(
-            api.PUT("/api/v1/cards/{card_id}", {
-              params: { path: { card_id: id } },
-              body: { card, copy_info },
-            }),
-          )
-        }
-        onSaved={() => undefined}
-      >
-        <ButtonLink href={`/cards/new?like=${id}`} variant="secondary">
-          {t("addSimilar")}
-        </ButtonLink>
-        <Button variant="quiet" className="text-danger" onClick={() => setConfirming(true)}>
-          {t("remove")}
-        </Button>
-      </CardForm>
-      <CardAssessments
-        cardId={id}
-        canAdd={card.data.card.kind === "card" && !card.data.copy_info.grading_company}
-      />
+      {isEditing ? (
+        <section aria-labelledby="edit-card">
+          <h2
+            id="edit-card"
+            ref={focus}
+            tabIndex={-1}
+            className="label-type mb-6 text-2xl outline-none"
+          >
+            {t("edit")}
+          </h2>
+          <CardForm
+            card={card.data.card}
+            copy={card.data.copy_info}
+            games={games.data}
+            collections={collections.data}
+            defaultCurrency={defaultCurrency}
+            submitLabel={t("saveCard")}
+            save={({ card, copy_info }) =>
+              unwrap(
+                api.PUT("/api/v1/cards/{card_id}", {
+                  params: { path: { card_id: id } },
+                  body: { card, copy_info },
+                }),
+              )
+            }
+            onSaved={() => setMode("saved")}
+          >
+            <Button variant="secondary" onClick={() => setMode("closed")}>
+              {common("cancel")}
+            </Button>
+          </CardForm>
+        </section>
+      ) : (
+        <>
+          <CertificateCheck cardId={id} copy={card.data.copy_info} />
+          <PricePanel cardId={id} isGraded={isGraded} />
+          {kind === "card" && !isGraded && <AdvicePanel cardId={id} />}
+          <CardFacts
+            item={card.data}
+            actions={
+              <>
+                <Button
+                  variant="secondary"
+                  autoFocus={mode !== "reading"}
+                  onClick={() => setMode("editing")}
+                >
+                  {t("edit")}
+                </Button>
+                <ButtonLink href={`/cards/new?like=${id}`} variant="secondary">
+                  {t("addSimilar")}
+                </ButtonLink>
+                <Button variant="quiet" className="text-danger" onClick={() => setConfirming(true)}>
+                  {t("remove")}
+                </Button>
+                <p role="status" className="text-sm font-semibold text-good">
+                  {mode === "saved" ? t("saved") : ""}
+                </p>
+              </>
+            }
+          />
+          <SalesPanel cardId={id} card={card.data.card} currency={defaultCurrency} />
+          <LookupPanel cardId={id} isSealed={kind === "sealed"} />
+          {kind === "card" && !isGraded && <GradingPanel cardId={id} />}
+          <CardAssessments cardId={id} canAdd={kind === "card" && !isGraded} />
+        </>
+      )}
       <Confirm
         open={confirming}
         onClose={() => setConfirming(false)}

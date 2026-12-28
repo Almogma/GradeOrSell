@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import {
   Activity,
   GalleryVerticalEnd,
-  Library,
+  LayoutDashboard,
   LogOut,
   MessagesSquare,
   PackageCheck,
@@ -24,7 +24,7 @@ import { cn } from "@/lib/cn";
 
 // The bottom bar of a phone has no room for those that are on top.
 const pages = [
-  { href: "/", label: "collections", icon: Library, adminOnly: false, onTop: false },
+  { href: "/", label: "overview", icon: LayoutDashboard, adminOnly: false, onTop: false },
   { href: "/cards", label: "cards", icon: GalleryVerticalEnd, adminOnly: false, onTop: false },
   { href: "/opportunities", label: "advice", icon: Scale, adminOnly: false, onTop: false },
   {

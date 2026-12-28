@@ -25,17 +25,13 @@ export function CollectionsView() {
   const [editing, setEditing] = useState<Collection | null>(null);
   const collections = useQuery(collectionList);
   const summary = useQuery(portfolio());
+  const hasCollections = Boolean(collections.data?.length);
 
   return (
     <>
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="label-type text-3xl">{t("title")}</h1>
-        {collections.data && collections.data.length > 0 && (
-          <Button onClick={() => setCreating(true)}>
-            <Plus size={18} aria-hidden="true" />
-            {t("new")}
-          </Button>
-        )}
+        <h1 className="label-type text-3xl">{t("overview")}</h1>
+        {hasCollections && <ButtonLink href="/cards/new">{t("addCard")}</ButtonLink>}
       </div>
 
       {collections.isPending && (
@@ -64,6 +60,13 @@ export function CollectionsView() {
           {summary.data && summary.data.copies > 0 && <PortfolioSummary portfolio={summary.data} />}
           {summary.data && <FirstSteps portfolio={summary.data} />}
           {summary.data && summary.data.copies > 0 && <Attention />}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="label-type text-2xl">{t("title")}</h2>
+            <Button variant="secondary" onClick={() => setCreating(true)}>
+              <Plus size={18} aria-hidden="true" />
+              {t("new")}
+            </Button>
+          </div>
           <ul className={grid}>
             {collections.data.map((collection) => (
               <CollectionTile
@@ -112,14 +115,14 @@ function CollectionTile({
   return (
     <li className="flex flex-col rounded-xl border border-line bg-surface p-2">
       <div className="flex items-start justify-between gap-2 rounded-md bg-raised py-1 ps-4 pe-1">
-        <h2 className="label-type min-w-0 py-2 text-lg leading-snug break-words">
+        <h3 className="label-type min-w-0 py-2 text-lg leading-snug break-words">
           <Link
             href={toAddress({ ...noFilters, collection: collection.id })}
             className="hover:underline"
           >
             <bdi>{collection.name}</bdi>
           </Link>
-        </h2>
+        </h3>
         <Button
           variant="quiet"
           className="size-11 shrink-0 px-0"

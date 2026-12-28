@@ -5,7 +5,7 @@
   },
   "nav": {
     "main": "ראשי",
-    "collections": "אוספים",
+    "overview": "מבט כללי",
     "settings": "הגדרות",
     "system": "מערכת",
     "signOut": "יציאה",
@@ -28,6 +28,8 @@
     "registrationClosed": "אי אפשר ליצור כאן חשבונות חדשים. יש לפנות למנהל המערכת."
   },
   "collections": {
+    "overview": "מבט כללי",
+    "addCard": "הוספת קלף",
     "title": "אוספים",
     "new": "אוסף חדש",
     "emptyTitle": "מתחילים מאוסף אחד",
@@ -377,7 +379,12 @@
     "showCopies": "{count, plural, two {שני עותקים} other {# עותקים}}",
     "showCopiesOf": "להציג {count} עותקים של {name}",
     "selectCopy": "לבחור עותק {number} של {name}",
-    "each": "לאחד"
+    "each": "לאחד",
+    "set": "סט",
+    "unknown": "לא ידוע",
+    "printing": "הדפסה",
+    "edit": "עריכה",
+    "noPhotos": "התמונות הן צילומים שלך. <scan>סריקת קלף</scan> תוסיף את הראשונות."
   },
   "imports": {
     "title": "ייבוא קובץ אקסל",

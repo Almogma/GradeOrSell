@@ -7,5 +7,5 @@ if curl -fsS -o /dev/null http://localhost:8080/api/health/ready; then
   printf '\nGradeOrSell is ready. Open:\n\n  %s\n\n' "$address"
 else
   docker compose ps --all
-  printf '\nGradeOrSell did not start. Try again with:\n\n  docker compose up --build --detach --wait\n\n'
+  printf '\nGradeOrSell did not start. Try again with:\n\n  bash .devcontainer/start.sh\n\n'
 fi

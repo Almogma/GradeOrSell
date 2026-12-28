@@ -3,13 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FileUp, LayoutGrid, List, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
 import { SelectField, TextField } from "@/components/ui/field";
+import { FilterPanel } from "@/components/ui/filter-panel";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { Pager } from "@/components/ui/pager";
 import { queryOf, SavedFilters } from "@/features/saved-filters/saved-filters";
@@ -17,8 +17,10 @@ import { api, unwrap, type Card } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { BulkForm } from "./bulk-form";
 import { CardGrid } from "./card-grid";
-import { printing, setLabel, useCopyState, useLanguageName, useMoney } from "./describe";
+import { CardList } from "./card-list";
+import { useLanguageName } from "./describe";
 import {
+  countLimits,
   isFiltered,
   noFilters,
   PAGE_SIZE,
@@ -53,9 +55,9 @@ export function CardsView() {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
         <h1 className="label-type text-3xl">{t("title")}</h1>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2 sm:gap-3">
           {total > 0 && (
             <a
               href="/api/v1/cards/export"
@@ -63,12 +65,12 @@ export function CardsView() {
               className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink"
             >
               <Download size={18} aria-hidden="true" />
-              {t("export")}
+              <span className="sr-only sm:not-sr-only">{t("export")}</span>
             </a>
           )}
           <ButtonLink href="/import" variant="secondary">
             <FileUp size={18} aria-hidden="true" />
-            {t("import")}
+            <span className="sr-only sm:not-sr-only">{t("import")}</span>
           </ButtonLink>
           <ButtonLink href="/cards/new">
             <Plus size={18} aria-hidden="true" />
@@ -160,80 +162,82 @@ function Filters({
         />
       </form>
       <SelectField
-        label={t("state")}
-        value={filters.state}
-        onChange={(event) => onChange({ state: event.target.value as CardFilters["state"] })}
+        label={t("sort")}
+        value={filters.sort}
+        onChange={(event) => onChange({ sort: event.target.value as CardFilters["sort"] })}
       >
-        <option value="">{t("allStates")}</option>
-        {states.map((state) => (
-          <option key={state} value={state}>
-            {t(state)}
+        {sorts.map((sort) => (
+          <option key={sort} value={sort}>
+            {t(`sort_${sort}`)}
           </option>
         ))}
       </SelectField>
-      <SelectField
-        label={t("collection")}
-        value={filters.collection}
-        onChange={(event) => onChange({ collection: event.target.value })}
-      >
-        <option value="">{t("allCollections")}</option>
-        {collections.data?.map(({ id, name }) => (
-          <option key={id} value={id}>
-            {name}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
-        label={t("game")}
-        value={filters.game}
-        onChange={(event) => onChange({ game: event.target.value })}
-      >
-        <option value="">{t("allGames")}</option>
-        {games.data?.map(({ slug, name }) => (
-          <option key={slug} value={slug}>
-            {name}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
-        label={t("language")}
-        value={filters.language}
-        onChange={(event) => onChange({ language: event.target.value as CardFilters["language"] })}
-      >
-        <option value="">{t("allLanguages")}</option>
-        {languages.map((code) => (
-          <option key={code} value={code}>
-            {languageName(code)}
-          </option>
-        ))}
-      </SelectField>
-      <div className="lg:col-start-5">
+      <FilterPanel active={countLimits(filters)}>
         <SelectField
-          label={t("estimate")}
-          value={filters.price}
-          onChange={(event) => onChange({ price: event.target.value as CardFilters["price"] })}
+          label={t("state")}
+          value={filters.state}
+          onChange={(event) => onChange({ state: event.target.value as CardFilters["state"] })}
         >
           <option value="">{t("allStates")}</option>
-          {priceStates.map((state) => (
+          {states.map((state) => (
             <option key={state} value={state}>
-              {t(`price_${state}`)}
+              {t(state)}
             </option>
           ))}
         </SelectField>
-      </div>
-      <div>
         <SelectField
-          label={t("sort")}
-          value={filters.sort}
-          onChange={(event) => onChange({ sort: event.target.value as CardFilters["sort"] })}
+          label={t("collection")}
+          value={filters.collection}
+          onChange={(event) => onChange({ collection: event.target.value })}
         >
-          {sorts.map((sort) => (
-            <option key={sort} value={sort}>
-              {t(`sort_${sort}`)}
+          <option value="">{t("allCollections")}</option>
+          {collections.data?.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
             </option>
           ))}
         </SelectField>
-      </div>
+        <SelectField
+          label={t("game")}
+          value={filters.game}
+          onChange={(event) => onChange({ game: event.target.value })}
+        >
+          <option value="">{t("allGames")}</option>
+          {games.data?.map(({ slug, name }) => (
+            <option key={slug} value={slug}>
+              {name}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          label={t("language")}
+          value={filters.language}
+          onChange={(event) =>
+            onChange({ language: event.target.value as CardFilters["language"] })
+          }
+        >
+          <option value="">{t("allLanguages")}</option>
+          {languages.map((code) => (
+            <option key={code} value={code}>
+              {languageName(code)}
+            </option>
+          ))}
+        </SelectField>
+        <>
+          <SelectField
+            label={t("estimate")}
+            value={filters.price}
+            onChange={(event) => onChange({ price: event.target.value as CardFilters["price"] })}
+          >
+            <option value="">{t("allStates")}</option>
+            {priceStates.map((state) => (
+              <option key={state} value={state}>
+                {t(`price_${state}`)}
+              </option>
+            ))}
+          </SelectField>
+        </>
+      </FilterPanel>
     </div>
   );
 }
@@ -289,9 +293,14 @@ function Selection({
       unwrap(api.GET("/api/v1/cards/ids", { params: { query: toConditions(filters) } })),
     onSuccess: (ids) => onSelect(new Set(ids)),
   });
-  const toggle = (id: string) => {
+  /** All of them, or none when all were chosen. */
+  const toggle = (...ids: string[]) => {
+    const isAdding = ids.some((id) => !selected.has(id));
     const next = new Set(selected);
-    if (!next.delete(id)) next.add(id);
+    for (const id of ids) {
+      if (isAdding) next.add(id);
+      else next.delete(id);
+    }
     onSelect(next);
   };
   const allSelected = cards.every((card) => selected.has(card.id));
@@ -324,76 +333,6 @@ function Selection({
         <CardList cards={cards} selected={selected} onToggle={toggle} />
       )}
     </>
-  );
-}
-
-function CardList({
-  cards,
-  selected,
-  onToggle,
-}: {
-  cards: Card[];
-  selected: ReadonlySet<string>;
-  onToggle: (id: string) => void;
-}) {
-  const t = useTranslations("cards");
-  const languageName = useLanguageName();
-  const copyState = useCopyState();
-  const money = useMoney();
-
-  return (
-    <div className="overflow-hidden rounded-xl border border-line bg-surface">
-      <ul className="divide-y divide-line">
-        {cards.map((item) => {
-          const { card, copy_info: copy } = item;
-          return (
-            <li key={item.id} className="flex items-stretch hover:bg-raised">
-              <label className="grid shrink-0 place-items-center ps-4 pe-3">
-                <span className="sr-only">{t("select", { name: card.name })}</span>
-                <input
-                  type="checkbox"
-                  className="size-5 accent-action"
-                  checked={selected.has(item.id)}
-                  onChange={() => onToggle(item.id)}
-                />
-              </label>
-              <Link
-                href={`/cards/${item.id}`}
-                className="grid min-w-0 flex-1 gap-x-4 gap-y-0.5 py-3 pe-4 sm:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,2fr)] sm:items-center"
-              >
-                <span className="min-w-0">
-                  <bdi className="font-semibold break-words">{card.name}</bdi>{" "}
-                  <bdi className="text-sm text-muted">{card.number}</bdi>
-                  <span className="block text-sm break-words text-muted">
-                    <bdi>{[printing(card), card.rarity].filter(Boolean).join(" · ")}</bdi>
-                  </span>
-                </span>
-                <span className="min-w-0 text-sm text-muted">
-                  <span className="block truncate">
-                    <bdi>{setLabel(card)}</bdi>
-                  </span>
-                  {languageName(card.language)} · <bdi>{item.collection_name}</bdi>
-                </span>
-                <span className="flex flex-wrap justify-between gap-x-3 text-sm sm:block sm:text-end">
-                  <bdi>{copyState(item)}</bdi>
-                  {item.estimate && (
-                    <span className="font-semibold sm:block">
-                      <span className="sr-only">{t("estimate")}: </span>
-                      <bdi>{money(item.estimate.amount, item.estimate.currency)}</bdi>
-                    </span>
-                  )}
-                  {copy.price && (
-                    <span className="text-muted sm:block">
-                      {t("paid", { amount: money(copy.price, copy.currency) ?? "" })}
-                    </span>
-                  )}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
   );
 }
 

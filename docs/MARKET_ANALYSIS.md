@@ -15,6 +15,9 @@ The estimate of a source is kept as a list of changes, so a price is valid until
   with at least 8 of them. Below 3% is steady, from 10% is unstable. A price that rises by
   the same percentage every week is steady: the change says that it rises.
 
+A price that stands still for a quarter is not a calm market. A source's price follows its sales,
+so none may have happened. Cheap cards stand still because of rounding and are left out.
+
 ## From recorded sales
 
 Only sales of the same printing, grade, company or condition, and currency are compared.
@@ -38,6 +41,7 @@ always names the doubts.
 | The source does not say for which condition | yes | |
 | Less than 90 days of prices | yes | |
 | Unstable, as above | yes | |
+| The lowest and the highest price of 90 days are within 0.5%, from a price of 5 | yes | |
 | Fewer than 5 sales in a year | | yes |
 | No sale in 90 days | | yes |
 | The usual distance from the median is over 25% of it | | yes |

@@ -25,7 +25,7 @@ from gradeorsell.modules.importing.interpreting import (
     parse_grade,
 )
 from gradeorsell.modules.pricing.matching import details_of
-from gradeorsell.modules.pricing.sales import Bucket, SaleDetails
+from gradeorsell.modules.pricing.sale_values import Bucket, SaleDetails
 
 SaleField = Literal[
     "card",

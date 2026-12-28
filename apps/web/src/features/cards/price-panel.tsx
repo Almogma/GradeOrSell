@@ -140,7 +140,7 @@ function History({ price: { history, changes, product, analysis } }: { price: Ca
 
 /** The lowest and highest prices, and how much the price moves in a usual week. */
 function Movement({
-  analysis: { volatility, ranges },
+  analysis: { volatility, ranges, confidence },
   currency,
 }: {
   analysis: NonNullable<CardPrice["analysis"]>;
@@ -183,16 +183,19 @@ function Movement({
           </tbody>
         </table>
       )}
-      <p className="mt-3 text-sm">
-        {volatility
-          ? t(volatility.stability, {
-              weekly: format.number(Number(volatility.weekly), {
-                style: "percent",
-                maximumFractionDigits: 1,
-              }),
-            })
-          : t("volatilityUnknown")}
-      </p>
+      {/* A price without sales looks steady, and is not. */}
+      {!confidence.doubts.includes("frozen") && (
+        <p className="mt-3 text-sm">
+          {volatility
+            ? t(volatility.stability, {
+                weekly: format.number(Number(volatility.weekly), {
+                  style: "percent",
+                  maximumFractionDigits: 1,
+                }),
+              })
+            : t("volatilityUnknown")}
+        </p>
+      )}
     </>
   );
 }

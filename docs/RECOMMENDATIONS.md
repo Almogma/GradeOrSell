@@ -5,7 +5,7 @@ How GradeOrSell decides between grading, holding and selling an ungraded card. T
 [GRADING_ECONOMICS.md](GRADING_ECONOMICS.md).
 
 These are fixed rules, not a prediction. The odds are the user's own. Every answer carries
-the version of the method, and this page describes version **2**.
+the version of the method, and this page describes version **3**.
 
 ## Inputs
 
@@ -54,10 +54,12 @@ Each is from 0 to 100, and "not known" when nothing supports it.
 
 - **Profit from grading**: 50 is break-even after risk. Each unit of risk-adjusted gain
   per unit of grading cost adds 50.
-- **Market trend**: 50 is a steady price. A change of 50% in 90 days moves it to 0 or 100.
+- **Market trend**: 50 is a steady price. A change of 50% in 90 days moves it to 0 or 100. Not
+  known when the estimate stood still, within 0.5% over 30 and 90 days, because then there may
+  have been no market at all.
 - **Condition checked**: how much of the card its owner examined: corners, edges, surface and
   the centering of each side, 20 each. It says how sure one can be, not how good the card is.
-- **Data quality**: up to 30 for the raw value (15 if typed in or old), up to 50 for the
+- **Data quality**: up to 30 for the raw value (15 if typed in, old or standing still), up to 50 for the
   values of the grades (full for recorded sales, half for typed in), 20 for a price
   history of 90 days.
 

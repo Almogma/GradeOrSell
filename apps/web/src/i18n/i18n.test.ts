@@ -20,7 +20,10 @@ describe("messages", () => {
   });
 
   it("use the same placeholders", () => {
-    const placeholders = (text = "") => (text.match(/\{\w+\}/g) ?? []).sort();
+    // Both {name} and {count, plural, ...}, but not the text of a branch: =0 {Filters}.
+    const argument = /(?<!(?:=\d+|zero|one|two|few|many|other)\s*)\{(\w+)(?=[,}])/g;
+    const placeholders = (text = "") =>
+      [...new Set([...text.matchAll(argument)].map((match) => match[1]))].sort();
     for (const [key, text] of english) {
       expect(placeholders(hebrew.get(key)), key).toEqual(placeholders(text));
     }

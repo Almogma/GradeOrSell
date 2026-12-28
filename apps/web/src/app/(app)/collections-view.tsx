@@ -5,7 +5,7 @@ import { Pencil, Plus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { TextAreaField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
@@ -14,6 +14,7 @@ import { useMoney } from "@/features/cards/describe";
 import { collectionList, portfolio } from "@/features/cards/queries";
 import { Attention } from "@/features/portfolio/attention";
 import { Dashboard } from "@/features/portfolio/dashboard";
+import { FirstSteps } from "@/features/portfolio/first-steps";
 import { PortfolioSummary } from "@/features/portfolio/summary";
 import { api, unwrap, type Collection, type Portfolio } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
@@ -50,12 +51,18 @@ export function CollectionsView() {
         <section className="max-w-lg rounded-xl border border-line bg-surface p-8">
           <h2 className="label-type text-xl">{t("emptyTitle")}</h2>
           <p className="mt-2 mb-6 text-muted">{t("emptyBody")}</p>
-          <Button onClick={() => setCreating(true)}>{t("create")}</Button>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink href="/import">{t("importFile")}</ButtonLink>
+            <Button variant="secondary" onClick={() => setCreating(true)}>
+              {t("create")}
+            </Button>
+          </div>
         </section>
       )}
       {collections.data && collections.data.length > 0 && (
         <>
           {summary.data && summary.data.copies > 0 && <PortfolioSummary portfolio={summary.data} />}
+          {summary.data && <FirstSteps portfolio={summary.data} />}
           {summary.data && summary.data.copies > 0 && <Attention />}
           <ul className={grid}>
             {collections.data.map((collection) => (

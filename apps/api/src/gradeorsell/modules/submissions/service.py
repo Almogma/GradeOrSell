@@ -24,6 +24,7 @@ from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.inventory.service import CardFilter, Holder
 from gradeorsell.modules.pricing import sales
+from gradeorsell.modules.pricing.sale_values import Bucket
 from gradeorsell.modules.recommendations import service as recommendations
 from gradeorsell.modules.recommendations.service import Opportunity, Wanted
 from gradeorsell.modules.submissions.models import Submission, SubmissionItem
@@ -312,7 +313,7 @@ def returns(
         current = _current_assumptions(session, actor, submission.items, submission.currency)
         share = _cost_share(submission)
         for item in submission.items:
-            bucket = sales.Bucket(submission.company, item.grade, None, submission.currency)
+            bucket = Bucket(submission.company, item.grade, None, submission.currency)
             found[item.id] = return_of(
                 _assumed(submission, item, current),
                 item.outcome,

@@ -1,0 +1,136 @@
+"""The rules of docs/ARCHITECTURE.md, checked in the code itself."""
+
+import ast
+from collections.abc import Iterator
+from functools import cache
+from pathlib import Path
+
+import pytest
+
+import gradeorsell
+
+ROOT = Path(gradeorsell.__file__).parent
+MODULES = ROOT / "modules"
+FILES = [path for path in sorted(MODULES.rglob("*.py")) if path.name != "__init__.py"]
+
+RULES = [
+    "catalog/identity.py",
+    "catalog/naming.py",
+    "grading/economics.py",
+    "grading/scenario.py",
+    "importing/interpreting.py",
+    "importing/planning.py",
+    "importing/reading.py",
+    "importing/sales_reading.py",
+    "integrations/rules.py",
+    "messaging/texts.py",
+    "notifications/rules.py",
+    "pricing/analysis.py",
+    "pricing/matching.py",
+    "pricing/sale_values.py",
+    "recommendations/rules.py",
+    "submissions/returns.py",
+]
+"""Money, matching and wording. They take values and return values."""
+OUTSIDE = (
+    "boto3",
+    "celery",
+    "fastapi",
+    "httpx",
+    "redis",
+    "sqlalchemy",
+    "gradeorsell.core.clock",
+    "gradeorsell.core.db",
+)
+
+WRITES_FOR_OTHERS = {
+    # Thousands of rows at once, and the undo of that.
+    "importing/service.py": {"OwnedCard", "CardAcquisition", "Collection"},
+    "importing/sales_service.py": {"Sale"},
+    # Deleting an account. The database removes the rest.
+    "own_data/service.py": {"User", "Workspace"},
+}
+
+
+def name_of(path: Path) -> str:
+    return path.relative_to(MODULES).as_posix()
+
+
+@cache
+def tree(path: Path) -> ast.Module:
+    return ast.parse(path.read_text())
+
+
+def imports(path: Path) -> Iterator[str]:
+    for node in ast.walk(tree(path)):
+        if isinstance(node, ast.Import):
+            yield from (item.name for item in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            yield from (f"{node.module}.{item.name}" for item in node.names)
+
+
+def is_from(imported: str, packages: tuple[str, ...]) -> bool:
+    return any(imported == name or imported.startswith(f"{name}.") for name in packages)
+
+
+@pytest.mark.parametrize("name", RULES)
+def test_rules_reach_nothing_outside(name: str) -> None:
+    """Directly or through what they import from this application."""
+    seen: set[Path] = set()
+    waiting = [MODULES / name]
+    while waiting:
+        path = waiting.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        for imported in imports(path):
+            assert not is_from(imported, OUTSIDE), f"{path.relative_to(ROOT)} uses {imported}"
+            if imported.startswith("gradeorsell."):
+                module = ROOT.joinpath(*imported.split(".")[1:])
+                waiting += [
+                    found
+                    for found in (module.with_suffix(".py"), module.parent.with_suffix(".py"))
+                    if found.is_file()
+                ]
+
+
+def test_only_the_http_layer_knows_http() -> None:
+    http = {
+        name_of(path) for path in FILES for item in imports(path) if is_from(item, ("fastapi",))
+    }
+    assert {name for name in http if not name.endswith("api.py")} == set()
+
+
+def test_the_http_layer_has_no_queries() -> None:
+    allowed = {"sqlalchemy.orm.Session"}
+    found = {
+        (name_of(path), item)
+        for path in FILES
+        if path.name.endswith("api.py")
+        for item in imports(path)
+        if is_from(item, ("sqlalchemy",)) and item not in allowed
+    }
+    assert found == set()
+
+
+def test_a_module_writes_its_own_tables_only() -> None:
+    """Reading those of another module in a join is fine. Its rules guard what is written."""
+    owner = {
+        node.name: path.parent.name
+        for path in FILES
+        if path.name == "models.py"
+        for node in tree(path).body
+        if isinstance(node, ast.ClassDef)
+    }
+    found: dict[str, set[str]] = {}
+    for path in FILES:
+        module = path.relative_to(MODULES).parts[0]
+        for node in ast.walk(tree(path)):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+                continue
+            target = node.func.id
+            if target in ("insert", "update", "delete") and node.args:
+                target = getattr(node.args[0], "id", "")
+            if owner.get(target, module) != module:
+                found.setdefault(name_of(path), set()).add(target)
+    assert found == WRITES_FOR_OTHERS

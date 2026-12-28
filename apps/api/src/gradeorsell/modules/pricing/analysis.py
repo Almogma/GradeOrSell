@@ -27,6 +27,11 @@ WIDE = Decimal("0.25")
 _SCALE = Decimal("1.4826")
 _LEAST_DISTANCE = Decimal("0.20")
 
+STILL = Decimal("0.005")
+"""A price that moved no more than this in a quarter stood still."""
+WORTH_WATCHING = Decimal(5)
+"""Below this, prices stand still because they are rounded and near the lowest there is."""
+
 type Observed = tuple[datetime, Decimal | None]
 """A price from this moment until the next one. None: there was no price."""
 
@@ -37,6 +42,7 @@ Doubt = Literal[
     "any_condition",
     "short_history",
     "unstable",
+    "frozen",
     "few_sales",
     "old_sales",
     "wide_range",
@@ -109,6 +115,22 @@ def volatility(history: Sequence[Observed], now: datetime) -> Volatility | None:
     return Volatility(weekly, stability)
 
 
+def is_frozen(price: Decimal | None, changes: Iterable[Decimal]) -> bool:
+    """A price that others pay moves. One that stands still may have had no sales for long."""
+    return (
+        price is not None
+        and price >= WORTH_WATCHING
+        and all(abs(change) <= STILL for change in changes)
+    )
+
+
+def _stood_still(history: Sequence[Observed], now: datetime) -> bool:
+    quarter = next((item for item in ranges(history, now) if item.days == RANGES[0]), None)
+    if quarter is None or not quarter.low or price_at(history, now) is None:
+        return False
+    return is_frozen(quarter.low, [quarter.high / quarter.low - 1])
+
+
 def estimate_confidence(
     history: Sequence[Observed], *, seen_at: datetime, is_near_mint: bool, now: datetime
 ) -> Confidence:
@@ -119,6 +141,7 @@ def estimate_confidence(
             "any_condition": not is_near_mint,
             "short_history": not history or now - history[0][0] < SHORT_HISTORY,
             "unstable": moving is not None and moving.stability == "unstable",
+            "frozen": _stood_still(history, now),
         }
     )
 

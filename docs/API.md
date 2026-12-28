@@ -55,6 +55,7 @@ While developing, browse it at `/api/docs`.
 | `GET /me` | The signed-in user |
 | `PATCH /me/preferences` | Change some preferences |
 | `POST /me/password` | Change password and end other sessions |
+| `GET /me/sessions`, `DELETE /me/sessions/{id}`, `POST /me/sessions/end-others` | Where the account is signed in, and signing out there |
 | `GET, POST /collections` | List and create |
 | `GET, PUT, DELETE /collections/{id}` | One collection |
 | `GET /catalog/games`, `/catalog/sets?game=` | Choices for the card form |

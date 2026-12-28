@@ -18,6 +18,7 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { ErrorNotice } from "@/components/ui/notice";
 import { AlertsLink } from "@/features/alerts/alerts-link";
+import { forgetThisBrowser } from "@/features/messages/browser-push";
 import { api, unwrap } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 
@@ -48,7 +49,10 @@ export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }
   const path = usePathname();
   const shown = pages.filter((page) => isAdmin || !page.adminOnly);
   const signOut = useMutation({
-    mutationFn: () => unwrap(api.POST("/api/v1/auth/logout")),
+    mutationFn: async () => {
+      await forgetThisBrowser();
+      await unwrap(api.POST("/api/v1/auth/logout"));
+    },
     // A full load, so no private data stays in memory.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     onSuccess: () => window.location.assign("/login"),

@@ -47,6 +47,10 @@ class _Texts:
     password_body: str
     email_title: str
     email_body: str
+    new_password_title: str
+    new_password_body: str
+    one_step_title: str
+    one_step_body: str
     categories: Mapping[Category, str]
 
 
@@ -74,6 +78,17 @@ _TEXTS: dict[Locale, _Texts] = {
         ),
         email_title="GradeOrSell: confirm your email",
         email_body="Follow this link within a day to get alerts about your cards by email.",
+        new_password_title="GradeOrSell: your password was changed",  # noqa: S106
+        new_password_body=(  # noqa: S106
+            "The password of your account was just changed, and other devices were signed out. "
+            "If it was not you, choose a new password now with “Forgot password” on the sign-in "
+            "page."
+        ),
+        one_step_title="GradeOrSell: two-step sign-in was turned off",
+        one_step_body=(
+            "From now on the password alone opens your account. If it was not you, change the "
+            "password now and turn two-step sign-in on again."
+        ),
         categories={
             "strong_grade": "Strong candidate to grade",
             "grade": "Worth grading",
@@ -108,6 +123,16 @@ _TEXTS: dict[Locale, _Texts] = {
         ),
         email_title="GradeOrSell: אישור כתובת האימייל",
         email_body="כדי לקבל באימייל התראות על הקלפים שלך, יש לפתוח את הקישור בתוך יממה.",
+        new_password_title="GradeOrSell: הסיסמה שלך שונתה",  # noqa: S106
+        new_password_body=(  # noqa: S106
+            "הסיסמה של החשבון שלך שונתה עכשיו, ומכשירים אחרים נותקו. אם זה לא היה ביוזמתך, "
+            'יש לבחור מיד סיסמה חדשה דרך "שכחתי סיסמה" בעמוד הכניסה.'
+        ),
+        one_step_title="GradeOrSell: הכניסה בשני שלבים בוטלה",
+        one_step_body=(
+            "מעכשיו הסיסמה לבדה פותחת את החשבון שלך. אם זה לא היה ביוזמתך, יש לשנות מיד את "
+            "הסיסמה ולהפעיל שוב כניסה בשני שלבים."
+        ),
         categories={
             "strong_grade": "מועמד חזק לדירוג",
             "grade": "כדאי לדרג",
@@ -145,6 +170,15 @@ def new_password(locale: str, url: str) -> Message:
 def confirm_email(locale: str, url: str) -> Message:
     texts = _of(locale)
     return Message(texts.email_title, texts.email_body, url)
+
+
+def account_changed(
+    locale: str, change: Literal["password", "two_factor_off"], url: str
+) -> Message:
+    texts = _of(locale)
+    if change == "password":
+        return Message(texts.new_password_title, texts.new_password_body, url)
+    return Message(texts.one_step_title, texts.one_step_body, url)
 
 
 def _of(locale: str) -> _Texts:

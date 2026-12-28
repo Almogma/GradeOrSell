@@ -26,8 +26,16 @@ from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.plans import service as plans
 
 MAX_PHOTOS_PER_CARD = 60
+KEPT_FREE_BYTES = 2_000_000_000
+"""The database and the backups are on the same disk, and one user must not fill it for all."""
 # Longer than any upload takes, so a file is never removed before its row is committed.
 UNCLAIMED_AFTER = timedelta(days=1)
+
+
+class StorageFullError(AppError):
+    status = 507
+    code = "storage_full"
+    message = "The server has no room for more photos."
 
 
 class NotAssessableError(AppError):
@@ -88,6 +96,9 @@ def add_image(
     )
     if (count or 0) >= MAX_PHOTOS_PER_CARD:
         raise TooManyPhotosError
+    free = storage.free_bytes()
+    if free is not None and free < KEPT_FREE_BYTES:
+        raise StorageFullError
     photo = clean_photo(content)
     if (megabytes := plan.most_photo_megabytes) is not None:
         wanted = photo_bytes(session, actor) + len(photo.content)

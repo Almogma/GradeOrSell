@@ -55,6 +55,10 @@ class UserSession(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     last_seen_at: Mapped[datetime] = mapped_column(default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(index=True)
+    # Names the session in the list that its user sees. Unlike the hash, it opens nothing.
+    id: Mapped[UUID] = mapped_column(default=uuid7, unique=True)
+    # As the browser introduced itself, to recognize the device by.
+    user_agent: Mapped[str] = mapped_column(String(300), default="")
 
     user: Mapped[User] = relationship()
 

@@ -22,6 +22,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from fastapi.testclient import TestClient
+from kombu.exceptions import OperationalError
 from pydantic import SecretStr
 from sqlalchemy import Engine, text
 
@@ -32,11 +33,12 @@ from gradeorsell.core.config import Settings, SmtpSecurity, get_settings
 from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.core.queue import get_queue
 from gradeorsell.core.redis import get_redis
-from gradeorsell.modules.identity import password_links
+from gradeorsell.modules.identity import notices, password_links
 from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.messaging import service, texts
 from gradeorsell.modules.notifications.models import Alert
 from gradeorsell.modules.notifications.values import Details, GainMove, GradedMove, PriceMove
+from gradeorsell.worker.app import app as worker
 
 MESSAGES = "/api/v1/messages"
 LOGIN = "/api/v1/auth/login"
@@ -129,6 +131,8 @@ def _run_tasks_at_once(browser: TestClient) -> None:
         if task == service.CONFIRM_EMAIL_TASK:
             workspace_id, user_id = map(UUID, arguments)
             service.send_email_link(get_settings(), get_redis(), workspace_id, user_id)
+        elif task == notices.SEND_TASK:
+            worker.tasks[task](*arguments)
         else:
             assert task == password_links.SEND_TASK
             password_links.send(get_settings(), get_redis(), *arguments)
@@ -315,7 +319,16 @@ def test_a_forgotten_password(ada: TestClient, client: TestClient, mailbox: _Mai
 
     new = {"new_password": "a brand new password"}
     assert client.post(reset, json={"token": first, "new_password": "short"}).status_code == 422
+    # A refused password does not use up the link.
+    weak = client.post(reset, json={"token": first, "new_password": "password1234"})
+    assert weak.json()["error"]["code"] == "weak_password"
     assert client.post(reset, json={"token": first, **new}).status_code == 204
+    notice = mailbox.mails[-1]
+    assert (notice["to"], notice["subject"]) == (
+        "ada@example.com",
+        "GradeOrSell: your password was changed",
+    )
+    assert new["new_password"] not in body_of(notice)
     # Every session ended, and the other link is worthless now.
     assert ada.get("/api/v1/me").status_code == 401
     for token in (first, second, "made-up"):
@@ -325,6 +338,29 @@ def test_a_forgotten_password(ada: TestClient, client: TestClient, mailbox: _Mai
     assert old.status_code == 401
     now = client.post(LOGIN, json={"email": "ada@example.com", "password": new["new_password"]})
     assert now.status_code == 200
+
+
+def test_a_changed_password_is_told_by_email(ada: TestClient, mailbox: _Mailbox) -> None:
+    ada.patch("/api/v1/me/preferences", json={"locale": "he"})
+    body = {"current_password": PASSWORD, "new_password": "a brand new password"}
+    assert ada.post("/api/v1/me/password", json=body).is_success
+    [mail] = mailbox.mails
+    assert mail["to"] == "ada@example.com"
+    assert mail["subject"] == texts.account_changed("he", "password", "").title
+    assert "http://testserver/settings" in body_of(mail)
+
+
+def test_the_password_changes_even_when_the_notice_cannot_be_queued(
+    ada: TestClient, mailbox: _Mailbox
+) -> None:
+    def broken(*_: str) -> None:
+        raise OperationalError
+
+    app: Any = ada.app
+    app.dependency_overrides[get_queue] = lambda: broken
+    body = {"current_password": PASSWORD, "new_password": "a brand new password"}
+    assert ada.post("/api/v1/me/password", json=body).is_success
+    assert mailbox.mails == []
 
 
 def test_no_password_links_without_a_mail_server(client: TestClient) -> None:

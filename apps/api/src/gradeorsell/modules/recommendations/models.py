@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.db import Base
+from gradeorsell.core.db import Base, within_workspace
 from gradeorsell.core.ids import uuid7
 
 
@@ -19,7 +19,10 @@ class PastAdvice(Base):
     """
 
     __tablename__ = "recommendations"
-    __table_args__ = (Index(None, "workspace_id", "variant_id", "created_at"),)
+    __table_args__ = (
+        within_workspace("owned_card_id", "owned_cards", ondelete="CASCADE"),
+        Index(None, "workspace_id", "variant_id", "created_at"),
+    )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
     workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
@@ -27,9 +30,7 @@ class PastAdvice(Base):
         ForeignKey("card_variants.id", ondelete="CASCADE"), index=True
     )
     # Null for the advice that copies of a printing share.
-    owned_card_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("owned_cards.id", ondelete="CASCADE"), index=True
-    )
+    owned_card_id: Mapped[UUID | None] = mapped_column(index=True)
     method: Mapped[str] = mapped_column(String(8))
     category: Mapped[str] = mapped_column(String(24))
     currency: Mapped[str] = mapped_column(String(3))

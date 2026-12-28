@@ -1,6 +1,7 @@
 """Shared FastAPI dependencies."""
 
 from collections.abc import Iterator
+from ipaddress import IPv4Address, ip_address, ip_network
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -47,5 +48,16 @@ def _admin(actor: CurrentActor) -> Actor:
 AdminActor = Annotated[Actor, Depends(_admin, scope="function")]
 
 
-def client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+def client_network(request: Request) -> str:
+    """Whom to count attempts for: an IPv4 address, or the 64 bits of IPv6 that one customer
+    gets. Everybody with IPv6 has more addresses in there than any limit could count."""
+    host = request.client.host if request.client else ""
+    try:
+        address = ip_address(host)
+    except ValueError:
+        return "unknown"
+    if isinstance(address, IPv4Address):
+        return str(address)
+    if address.ipv4_mapped:
+        return str(address.ipv4_mapped)
+    return str(ip_network((address.packed[:8] + bytes(8), 64)))

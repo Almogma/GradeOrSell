@@ -5,12 +5,20 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, Numeric, String
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Numeric,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.db import Base
+from gradeorsell.core.db import Base, within_workspace
 from gradeorsell.core.ids import uuid7
 
 SIDES = "side IN ('front', 'back')"
@@ -35,6 +43,7 @@ class CardImage(Base):
     __table_args__ = (
         _owned_card("card_images"),
         CheckConstraint(SIDES, name="side"),
+        UniqueConstraint("id", "workspace_id"),
         Index(None, "owned_card_id"),
     )
 
@@ -59,6 +68,7 @@ class ConditionAssessment(Base):
         _observation("corners"),
         _observation("edges"),
         _observation("surface"),
+        UniqueConstraint("id", "workspace_id"),
         Index(None, "owned_card_id", "created_at"),
     )
 
@@ -84,6 +94,8 @@ class AssessedSide(Base):
 
     __tablename__ = "assessed_sides"
     __table_args__ = (
+        within_workspace("assessment_id", "condition_assessments", ondelete="CASCADE"),
+        within_workspace("image_id", "card_images", ondelete="SET NULL (image_id)"),
         CheckConstraint(SIDES, name="side"),
         CheckConstraint(
             "num_nonnulls(border_top, border_right, border_bottom, border_left) IN (0, 4)",
@@ -92,13 +104,11 @@ class AssessedSide(Base):
         Index(None, "image_id"),
     )
 
-    assessment_id: Mapped[UUID] = mapped_column(
-        ForeignKey("condition_assessments.id", ondelete="CASCADE"), primary_key=True
-    )
+    assessment_id: Mapped[UUID] = mapped_column(primary_key=True)
     side: Mapped[str] = mapped_column(String(5), primary_key=True)
     workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
     # The measurements outlive a photo that the owner deletes.
-    image_id: Mapped[UUID | None] = mapped_column(ForeignKey("card_images.id", ondelete="SET NULL"))
+    image_id: Mapped[UUID | None]
     card_format: Mapped[str] = mapped_column(String(20))
     border_top: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     border_right: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))

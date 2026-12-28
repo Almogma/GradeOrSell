@@ -8,6 +8,7 @@
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
+		Cross-Origin-Opener-Policy same-origin
 		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
 		{$GOS_HSTS_HEADER}
 		-Server
@@ -20,7 +21,8 @@
 	import extra/*.caddy
 
 	# Slightly more than the 10 MB file, for the form around it.
-	handle /api/v1/imports {
+	@files path /api/v1/imports /api/v1/sales/imports /api/v1/sales/imports/preview
+	handle @files {
 		request_body {
 			max_size 11MB
 		}

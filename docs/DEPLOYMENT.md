@@ -238,6 +238,13 @@ server every few months too.
 - `gos logs --follow api` shows JSON logs. Search by `request_id`.
 - Watch free disk space and `docker stats`.
 
+## Networks
+
+Only the proxy listens to the outside. The database and Redis are on a Docker network without a
+way to the internet. `GOS_IPV6=true` in `.env` lets the application see the addresses of visitors
+with IPv6, which its limits on sign-in need. Without it they share one. The install script sets it
+where the server has IPv6. Where it has none, the application cannot start with it.
+
 ## Managed database and Redis
 
 On the managed database, as its owner role, run
@@ -245,7 +252,8 @@ On the managed database, as its owner role, run
 `gradeorsell_app` role, `GOS_MIGRATION_DATABASE_URL` to the owner, and `GOS_REDIS_URL`.
 Require TLS in the URLs (`?sslmode=verify-full`, `rediss://`). Redis must use the
 `noeviction` policy, or queued tasks can vanish. With a connection pooler, use
-transaction mode at most; the workspace setting is transaction-local by design.
+transaction mode at most; the workspace setting is transaction-local by design. Add the
+`outbound` network to `migrate` and `scheduler`, which otherwise reach only the local ones.
 
 ## Measured load
 

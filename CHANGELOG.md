@@ -8,6 +8,8 @@
   decision records.
 - Accounts with server-side sessions, preferences and command-line administration.
 - Optional two-step sign-in with an authenticator app and recovery codes.
+- Settings show where you are signed in, and can sign those devices out.
+- An email when a password changes or two-step sign-in is turned off.
 - Download of every record and photo in one file, and deleting an account.
 - Private workspaces enforced by PostgreSQL row-level security.
 - Collections: create, edit and delete.
@@ -76,7 +78,20 @@
 - Encrypted copies of the daily backups in another place, and photos in S3-compatible storage.
 - One script that installs everything on a new server, and `gos update` to update it.
 
+### Security
+
+- References between private records include the workspace, so the database refuses to mix users.
+- A test tries every route with the ids of another user.
+- Signing out empties the browser's cache and stops notifications on that browser.
+- Passwords that are guessed first are refused.
+- Limits on files, photos, certificate checks and the contents of spreadsheets, counted by network
+  for IPv6.
+- The database and Redis run on a network of their own, and every container without the privileges
+  it does not need.
+
 ### Fixed
+
+- Files with completed sales between 1 and 10 MB were refused.
 
 - The scanner finds cards in sleeves, beside other things and on dark or uneven surfaces, no
   longer takes the printed frame of most white-bordered cards for the edge, and reads numbers

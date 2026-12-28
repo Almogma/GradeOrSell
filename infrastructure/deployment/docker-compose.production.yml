@@ -70,5 +70,18 @@ services:
       postgres: { condition: service_healthy }
       # Creates the table that the result of each backup goes into.
       migrate: { condition: service_completed_successfully }
+    # The second one is for the copy away from the server.
+    networks: [data, outbound]
+    cap_drop: [ALL]
+    # The photos belong to another user. It may read them, and change nothing.
+    cap_add: [DAC_READ_SEARCH]
+    security_opt: [no-new-privileges:true]
     restart: unless-stopped
     logging: *logging
+
+networks:
+  front:
+    # Otherwise every visitor with IPv6 comes from the same address, that of Docker itself, and
+    # they share the limits on sign-in. Docker cannot start such a network where the server
+    # has no IPv6 at all.
+    enable_ipv6: ${GOS_IPV6:-false}

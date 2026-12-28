@@ -7,14 +7,15 @@ from fastapi import APIRouter, Query, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from gradeorsell.api_deps import CurrentActor, Db
+from gradeorsell.api_deps import CurrentActor, Db, RedisClient
 from gradeorsell.core.money import Amount, Currency
+from gradeorsell.core.rate_limit import enforce
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.importing import service
 from gradeorsell.modules.importing.interpreting import FieldName, ImportPlan, Issue, cell_texts
 from gradeorsell.modules.importing.models import ImportJob
 from gradeorsell.modules.importing.planning import PlannedRow, RowStatus
-from gradeorsell.modules.importing.reading import MAX_BYTES
+from gradeorsell.modules.importing.reading import FILES_PER_USER, MAX_BYTES
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 
@@ -137,8 +138,9 @@ def list_imports(actor: CurrentActor, db: Db) -> list[ImportJob]:
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def upload_file(file: UploadFile, actor: CurrentActor, db: Db) -> ImportReview:
+def upload_file(file: UploadFile, actor: CurrentActor, db: Db, redis: RedisClient) -> ImportReview:
     """Read a CSV or XLSX file and propose how to import it. Adds no cards."""
+    enforce(redis, FILES_PER_USER, str(actor.user.id))
     job = service.upload(
         db,
         actor,

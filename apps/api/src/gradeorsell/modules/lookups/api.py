@@ -17,6 +17,8 @@ from gradeorsell.modules.lookups.source import Kind, WantedGrade
 router = APIRouter(tags=["lookups"])
 
 LOOKUPS_PER_USER = Limit("lookups-user", 120, 3600)
+CERTIFICATES_PER_USER = Limit("certificates-user", 40, 24 * 3600)
+"""PSA allows 100 a day for the whole server, so one user must leave some for the others."""
 
 
 class LookupPlace(BaseModel):
@@ -104,7 +106,7 @@ def get_certificate(
     card_id: UUID, actor: CurrentActor, db: Db, redis: RedisClient, settings: Config
 ) -> CertificateOut:
     card = inventory.get(db, actor, card_id)
-    enforce(redis, LOOKUPS_PER_USER, str(actor.user.id))
+    enforce(redis, CERTIFICATES_PER_USER, str(actor.user.id))
     found = service.certificate(redis, settings, card)
     return CertificateOut.model_validate(
         {**vars(found), "is_same_grade": found.grade == (card.grade or Decimal(-1))}

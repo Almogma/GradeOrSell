@@ -51,7 +51,10 @@ cd ../web && pnpm api:types
 - Follow the module rules in [ARCHITECTURE.md](docs/ARCHITECTURE.md#code-structure).
 - A new private table needs `workspace_id`, a row-level security policy in its
   migration, and an isolation test. A test fails if a table has neither a policy nor
-  an entry in the list of exceptions.
+  an entry in the list of exceptions. Refer to another private table with
+  `within_workspace`, never by its id alone.
+- A new route that takes an id is tried with the id of another user by
+  `tests/test_other_peoples_ids.py`. Add its valid input there.
 - Money is `Decimal` in Python, `numeric` in SQL and a string in JSON. Never `float`.
 - Market data in tests must be obviously invented and live in test fixtures.
 - Interface text goes in both `messages/en.json` and `messages/he.json`. Use logical

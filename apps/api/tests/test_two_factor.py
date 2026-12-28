@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,7 +11,9 @@ from sqlalchemy import Engine, text
 from conftest import PASSWORD, Register
 from gradeorsell import cli
 from gradeorsell.core import totp
-from gradeorsell.modules.identity import two_factor
+from gradeorsell.core.config import Settings
+from gradeorsell.core.queue import get_queue
+from gradeorsell.modules.identity import notices, two_factor
 
 LOGIN = "/api/v1/auth/login"
 BASE = "/api/v1/me/two-factor"
@@ -197,3 +200,15 @@ def test_deleting_the_account_needs_a_code_too(turn_on: TurnOn, phone: Phone) ->
     assert without.json()["error"]["code"] == "wrong_code"
     body = {"password": PASSWORD, "code": phone.next_code()}
     assert browser.post("/api/v1/me/delete", json=body).status_code == 204
+
+
+def test_turning_it_off_is_told_by_email(turn_on: TurnOn, phone: Phone, settings: Settings) -> None:
+    settings.smtp_host, settings.email_from = "mail.example.com", "cards@example.com"
+    browser, codes = turn_on()
+    sent: list[tuple[str, ...]] = []
+    app: Any = browser.app
+    app.dependency_overrides[get_queue] = lambda: lambda *task: sent.append(task)
+    body = {"password": PASSWORD, "code": codes[0]}
+    assert browser.post(f"{BASE}/turn-off", json=body).is_success
+    [(task, _, change)] = sent
+    assert (task, change) == (notices.SEND_TASK, "two_factor_off")

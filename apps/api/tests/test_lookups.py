@@ -12,8 +12,9 @@ from sqlalchemy import Engine, text
 
 from conftest import Register
 from gradeorsell.core.config import RegistrationMode, Settings
+from gradeorsell.core.rate_limit import Limit
 from gradeorsell.core.redis import get_redis
-from gradeorsell.modules.lookups import ebay, pricecharting, psa, service
+from gradeorsell.modules.lookups import api, ebay, pricecharting, psa, service
 from gradeorsell.modules.lookups.source import Wanted, WantedGrade, fits
 from gradeorsell.modules.marketplaces.client import PoliteClient
 from test_cards import add, make_collection
@@ -273,6 +274,19 @@ def test_certificates(
         connection.execute(text("UPDATE users SET role = 'admin'"))
     [used] = [item for item in ada.get("/api/v1/admin/connections").json() if item["key"] == "psa"]
     assert (used["is_on"], used["used_today"], used["calls_per_day"]) == (True, 2, 100)
+
+
+def test_one_user_leaves_certificate_checks_for_the_others(
+    keys: Settings,
+    asked: list[httpx2.Request],
+    ada: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(api, "CERTIFICATES_PER_USER", Limit("certificates-user", 1, 3600))
+    graded: Answers = {"grading_company": "PSA", "grade": "9", "certification_number": "12345678"}
+    [card_id] = add(ada, make_collection(ada), **graded).json()
+    codes = [ada.get(f"/api/v1/cards/{card_id}/certificate").status_code for _ in range(2)]
+    assert codes == [200, 429]
 
 
 def test_an_authentic_card_has_no_grade() -> None:

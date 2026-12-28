@@ -1,3 +1,4 @@
+import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
 /** Notifications of this browser, which arrive also when the application is closed. */
@@ -46,6 +47,35 @@ export async function subscribe(serverKey: string): Promise<NewSubscription | nu
     auth: keys.auth ?? "",
     label: deviceName(navigator.userAgent),
   };
+}
+
+const LONGEST_WAIT = 3000;
+
+/**
+ * Before signing out: alerts of this user must not reach whoever uses the browser next.
+ * Signing out goes on whatever happens here.
+ */
+export async function forgetThisBrowser(): Promise<void> {
+  const tooLong = new Promise<void>((resolve) => setTimeout(resolve, LONGEST_WAIT));
+  await Promise.race([unsubscribe().catch(() => undefined), tooLong]);
+}
+
+async function unsubscribe(): Promise<void> {
+  if (!("serviceWorker" in navigator)) return;
+  const registration = await navigator.serviceWorker.getRegistration(WORKER);
+  const subscription = await registration?.pushManager?.getSubscription();
+  if (!subscription) return;
+  // Either of the two is enough to stop them, so one failure does not prevent the other.
+  await Promise.allSettled([subscription.unsubscribe(), forgetAddress(subscription.endpoint)]);
+}
+
+async function forgetAddress(endpoint: string): Promise<void> {
+  const [address, { data }] = await Promise.all([sha256(endpoint), api.GET("/api/v1/messages")]);
+  const own = data?.destinations.find((item) => item.address_hash === address);
+  if (!own) return;
+  await api.DELETE("/api/v1/messages/{destination_id}", {
+    params: { path: { destination_id: own.id } },
+  });
 }
 
 async function sha256(text: string): Promise<string> {

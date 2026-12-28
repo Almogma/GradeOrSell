@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Devices } from "@/features/devices/devices";
 import { MessagesSettings } from "@/features/messages/messages-settings";
 import { OwnData } from "@/features/own-data/own-data";
 import { TwoFactor } from "@/features/two-factor/two-factor";
@@ -42,6 +43,12 @@ export default async function SettingsPage() {
           {t("twoFactor")}
         </h2>
         <TwoFactor />
+      </section>
+      <section aria-labelledby="devices" className="border-t border-line py-8">
+        <h2 id="devices" className="label-type mb-6 text-xl">
+          {t("devices")}
+        </h2>
+        <Devices />
       </section>
       <section aria-labelledby="usage" className="border-t border-line py-8">
         <h2 id="usage" className="label-type mb-6 text-xl">

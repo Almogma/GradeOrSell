@@ -1,19 +1,21 @@
+from datetime import datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
 from zoneinfo import available_timezones
 
 from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, SecretStr, StringConstraints
+from sqlalchemy.orm import Session
 
-from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient, SessionToken, client_ip
+from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient, SessionToken, client_network
 from gradeorsell.core.config import Settings
 from gradeorsell.core.errors import NotFoundError
 from gradeorsell.core.money import Currency
 from gradeorsell.core.queue import Enqueue, get_queue
 from gradeorsell.core.rate_limit import Limit, enforce
 from gradeorsell.modules.audit import service as audit
-from gradeorsell.modules.identity import password_links, service, two_factor
-from gradeorsell.modules.identity.models import User
+from gradeorsell.modules.identity import notices, password_links, service, two_factor
+from gradeorsell.modules.identity.models import User, UserSession
 from gradeorsell.modules.identity.two_factor_api import CODES_PER_USER, Code
 
 router = APIRouter(tags=["identity"])
@@ -104,6 +106,43 @@ class PasswordFromLink(BaseModel):
     new_password: NewPassword
 
 
+class SessionOut(BaseModel):
+    """A device or browser where the user is signed in."""
+
+    id: UUID
+    user_agent: str
+    created_at: datetime
+    last_seen_at: datetime
+    is_current: bool
+
+    @classmethod
+    def of(cls, found: UserSession, actor: service.Actor) -> Self:
+        return cls(
+            id=found.id,
+            user_agent=found.user_agent,
+            created_at=found.created_at,
+            last_seen_at=found.last_seen_at,
+            is_current=found.token_hash == actor.token_hash,
+        )
+
+
+Queue = Annotated[Enqueue, Depends(get_queue)]
+
+
+def _sign_in(
+    db: Session,
+    settings: Settings,
+    request: Request,
+    response: Response,
+    user: User,
+    old_token: str | None,
+) -> None:
+    """The browser forgets its earlier session, so that one must not stay open either."""
+    service.log_out(db, old_token)
+    token = service.start_session(db, settings, user, request.headers.get("user-agent", ""))
+    _set_cookie(response, settings, token)
+
+
 def _set_cookie(response: Response, settings: Settings, token: str) -> None:
     response.set_cookie(
         settings.session_cookie_name,
@@ -132,8 +171,11 @@ def register(
     db: Db,
     settings: Config,
     redis: RedisClient,
+    old_token: SessionToken,
 ) -> CurrentUser:
-    enforce(redis, Limit("register-ip", settings.registrations_per_hour, 3600), client_ip(request))
+    enforce(
+        redis, Limit("register-ip", settings.registrations_per_hour, 3600), client_network(request)
+    )
     user = service.register(
         db,
         settings,
@@ -141,7 +183,7 @@ def register(
         password=body.password.get_secret_value(),
         display_name=body.display_name,
     )
-    _set_cookie(response, settings, service.start_session(db, settings, user))
+    _sign_in(db, settings, request, response, user, old_token)
     return CurrentUser.of(user)
 
 
@@ -153,8 +195,9 @@ def log_in(
     db: Db,
     settings: Config,
     redis: RedisClient,
+    old_token: SessionToken,
 ) -> CurrentUser:
-    ip, email = client_ip(request), body.email.lower()
+    ip, email = client_network(request), body.email.lower()
     enforce(redis, LOGIN_PER_IP, ip)
     enforce(redis, LOGIN_PER_IP_AND_EMAIL, f"{ip}|{email}")
     enforce(redis, LOGIN_PER_EMAIL, email)
@@ -163,7 +206,7 @@ def log_in(
         enforce(redis, CODES_PER_USER, str(user.id))
     code = body.code.get_secret_value() if body.code else None
     two_factor.check_sign_in(db, settings, user, code)
-    _set_cookie(response, settings, service.start_session(db, settings, user))
+    _sign_in(db, settings, request, response, user, old_token)
     return CurrentUser.of(user)
 
 
@@ -173,25 +216,31 @@ def forgot_password(
     request: Request,
     settings: Config,
     redis: RedisClient,
-    enqueue: Annotated[Enqueue, Depends(get_queue)],
+    enqueue: Queue,
 ) -> None:
     """The answer is the same whether or not there is such an account."""
     if not settings.has_email:
         raise NotFoundError
-    enforce(redis, FORGOT_PER_IP, client_ip(request))
+    enforce(redis, FORGOT_PER_IP, client_network(request))
     enforce(redis, FORGOT_PER_EMAIL, body.email.lower())
     enqueue(password_links.SEND_TASK, body.email)
 
 
 @router.post("/auth/password/reset", status_code=status.HTTP_204_NO_CONTENT)
 def reset_password(
-    body: PasswordFromLink, request: Request, db: Db, settings: Config, redis: RedisClient
+    body: PasswordFromLink,
+    request: Request,
+    db: Db,
+    settings: Config,
+    redis: RedisClient,
+    enqueue: Queue,
 ) -> None:
     """Ends every session. Signing in asks for the second step as usual."""
-    enforce(redis, LOGIN_PER_IP, client_ip(request))
-    password_links.use(
+    enforce(redis, LOGIN_PER_IP, client_network(request))
+    user_id = password_links.use(
         db, redis, body.token.get_secret_value(), body.new_password.get_secret_value()
     )
+    notices.announce(enqueue, settings, user_id, "password")
 
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -201,6 +250,8 @@ def log_out(response: Response, db: Db, settings: Config, token: SessionToken) -
 
 
 def clear_cookie(response: Response, settings: Settings) -> None:
+    # Card photos stay in the browser for a day, where the next person at this device finds them.
+    response.headers["Clear-Site-Data"] = '"cache"'
     response.delete_cookie(
         settings.session_cookie_name,
         path="/",
@@ -227,7 +278,14 @@ def update_preferences(body: PreferencesUpdate, actor: CurrentActor, db: Db) -> 
 
 
 @router.post("/me/password", status_code=status.HTTP_204_NO_CONTENT)
-def change_password(body: PasswordChange, actor: CurrentActor, db: Db, redis: RedisClient) -> None:
+def change_password(
+    body: PasswordChange,
+    actor: CurrentActor,
+    db: Db,
+    settings: Config,
+    redis: RedisClient,
+    enqueue: Queue,
+) -> None:
     enforce(redis, PASSWORD_PER_USER, str(actor.user.id))
     service.change_password(
         db,
@@ -235,3 +293,22 @@ def change_password(body: PasswordChange, actor: CurrentActor, db: Db, redis: Re
         current=body.current_password.get_secret_value(),
         new=body.new_password.get_secret_value(),
     )
+    notices.announce(enqueue, settings, actor.user.id, "password")
+
+
+@router.get("/me/sessions")
+def list_sessions(actor: CurrentActor, db: Db, settings: Config) -> list[SessionOut]:
+    """Where the user is signed in, the last used first."""
+    return [SessionOut.of(found, actor) for found in service.sessions(db, settings, actor)]
+
+
+@router.post("/me/sessions/end-others", status_code=status.HTTP_204_NO_CONTENT)
+def end_other_sessions(actor: CurrentActor, db: Db) -> None:
+    """Sign out everywhere else."""
+    service.end_other_sessions(db, actor)
+    audit.record(db, "session.others_ended", actor_user_id=actor.user.id)
+
+
+@router.delete("/me/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def end_session(session_id: UUID, actor: CurrentActor, db: Db) -> None:
+    service.end_session(db, actor, session_id)

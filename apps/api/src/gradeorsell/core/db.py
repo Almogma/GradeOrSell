@@ -13,6 +13,7 @@ from sqlalchemy import (
     Connection,
     DateTime,
     Engine,
+    ForeignKeyConstraint,
     MetaData,
     any_,
     create_engine,
@@ -69,6 +70,17 @@ def _apply_workspace(session: Session, _: SessionTransaction, connection: Connec
     workspace_id: Any = session.info.get(WORKSPACE_KEY)
     if workspace_id is not None:
         connection.execute(_SET_WORKSPACE, {"workspace_id": str(workspace_id)})
+
+
+def within_workspace(column: str, table: str, *, ondelete: str) -> ForeignKeyConstraint:
+    """A reference to a private row of the same workspace.
+
+    PostgreSQL checks foreign keys without row-level security. With the id alone, a bug could
+    tie one user's record to another user's.
+    """
+    return ForeignKeyConstraint(
+        [column, WORKSPACE_KEY], [f"{table}.id", f"{table}.{WORKSPACE_KEY}"], ondelete=ondelete
+    )
 
 
 def bind_workspace(session: Session, workspace_id: UUID) -> None:

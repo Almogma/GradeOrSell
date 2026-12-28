@@ -189,6 +189,17 @@ def test_limits(ada: TestClient, queue: list[tuple[str, ...]], owner_engine: Eng
     assert ada.post(f"{API}/questions", json=body).json()["error"]["code"] == "too_many_questions"
 
 
+def test_deleting_a_conversation_does_not_give_the_questions_back(
+    ada: TestClient, queue: list[tuple[str, ...]]
+) -> None:
+    for _ in range(3):
+        answered = ask(ada, queue, "Hello?", Pretend(says("Yes.")))
+        conversation = f"{API}/conversations/{answered['conversation_id']}"
+        assert ada.delete(conversation).status_code == 204
+    again = ada.post(f"{API}/questions", json={"question": "Hello?"})
+    assert again.json()["error"]["code"] == "too_many_questions"
+
+
 def test_the_worker_gets_the_question() -> None:
     assert service.ANSWER_TASK in worker.tasks
     enqueue(service.ANSWER_TASK, "a", "b")
@@ -316,6 +327,11 @@ def test_every_lookup_works_and_leaves_private_notes_out(
 )
 def test_numbers_are_compared_with_the_records(answer: str, missing: list[str]) -> None:
     assert unsupported_numbers(answer, ['{"amount":"1234.5","fraction":"0.123"}']) == missing
+
+
+def test_digits_inside_an_id_prove_nothing() -> None:
+    record = '{"id":"01a2bc58-ff69-7162-99b9-e48e44afec29"}'
+    assert unsupported_numbers("It cost $99 or $7162.", [record]) == ["$99", "$7162"]
 
 
 def test_links_lead_only_to_cards_that_were_looked_up() -> None:

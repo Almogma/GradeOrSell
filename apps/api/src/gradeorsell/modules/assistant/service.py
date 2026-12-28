@@ -31,6 +31,8 @@ from gradeorsell.modules.assistant.model import (
     ModelUnavailableError,
 )
 from gradeorsell.modules.assistant.models import AssistantQuestion
+from gradeorsell.modules.audit import service as audit
+from gradeorsell.modules.audit.models import AuditLog
 from gradeorsell.modules.identity.service import Actor, member_of
 from gradeorsell.modules.plans import service as plans
 from gradeorsell.modules.plans.models import Plan
@@ -39,6 +41,7 @@ log = structlog.get_logger("gradeorsell.assistant")
 
 Failure = Literal["unavailable", "not_set_up", "refused", "too_many_steps"]
 ANSWER_TASK = "assistant.answer"
+_ASKED = "assistant.asked"
 GIVEN_UP_AFTER = timedelta(minutes=20)
 """After the worker's hard time limit. A question older than this gets no answer."""
 REMEMBERED = 10
@@ -107,13 +110,18 @@ def ask(
         session.delete(asked)
         session.commit()
         raise ServiceUnavailableError from error
+    audit.record(session, _ASKED, actor_user_id=actor.user.id)
     return asked
 
 
 def asked_today(session: Session, actor: Actor) -> int:
-    """In the last 24 hours."""
-    since = utcnow() - timedelta(days=1)
-    recent = select(func.count()).where(*_mine(actor), AssistantQuestion.created_at > since)
+    """In the last 24 hours. From the audit log, because a deleted question cost money too."""
+    recent = select(func.count()).where(
+        AuditLog.workspace_id == actor.workspace_id,
+        AuditLog.actor_user_id == actor.user.id,
+        AuditLog.action == _ASKED,
+        AuditLog.occurred_at > utcnow() - timedelta(days=1),
+    )
     return session.scalar(recent) or 0
 
 

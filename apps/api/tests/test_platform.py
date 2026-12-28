@@ -75,6 +75,8 @@ def test_responses_carry_an_id_and_are_not_cached(client: TestClient) -> None:
     response = client.get("/api/v1/me", headers={"X-Request-ID": "bad id\twith spaces"})
     assert response.headers["x-request-id"] != "bad id\twith spaces"
     assert response.headers["cache-control"] == "no-store"
+    assert response.headers["cross-origin-resource-policy"] == "same-origin"
+    assert response.headers["content-security-policy"].startswith("default-src 'none'")
     kept = client.get("/api/v1/me", headers={"X-Request-ID": "trace-12345"})
     assert kept.headers["x-request-id"] == "trace-12345"
 
@@ -112,7 +114,7 @@ def test_system_status_is_for_admins(register: Register, owner_engine: Engine) -
     system.beat(get_redis())
     status = browser.get("/api/v1/admin/system").json()
     assert status["worker_last_seen"] is not None
-    assert status["schema_revision"] == "0022"
+    assert status["schema_revision"] == "0023"
 
 
 @pytest.mark.parametrize(

@@ -2,12 +2,14 @@
 
 from dataclasses import replace
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
 from conftest import Register
+from gradeorsell.modules.marketplaces.provider import Quote
 from test_cards import URL, add, make_collection
 from test_currencies import forget_rates, set_rates  # noqa: F401
 from test_notifications import Later, later  # noqa: F401
@@ -160,3 +162,51 @@ def test_a_part_of_the_collection(
     found = get(ada, "/movers", days=7, collection=box)
     assert (found["up"], [item["name"] for item in found["down"]]) == ([], ["Zoro"])
     assert ada.get(PORTFOLIO, params={"state": "lost"}).status_code == 422
+
+
+EUROS = replace(ZORO, quote=Quote(Decimal(100), "EUR", None))
+
+
+def test_prices_in_two_currencies_add_up(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    later: Later,  # noqa: F811
+) -> None:
+    set_rates(date(2026, 3, 6), USD="1.25")
+    publish(replace(PLAIN, quote=usd("10")), EUROS)
+    binder = make_collection(ada)
+    add(ada, binder, quantity=2)
+    add(ada, binder, {"number": "OP01-001", "name": "Zoro"})
+    later(10)
+    publish(replace(PLAIN, quote=usd("20")), replace(ZORO, quote=Quote(Decimal(200), "EUR", None)))
+
+    found = get(ada)
+    assert found["estimate_total"] == "290"
+    for part in ("by_game", "by_collection", "by_set", "by_kind"):
+        [only] = found[part]
+        assert (only["copies"], only["priced"], only["amount"]) == (3, 3, "290")
+
+    history = get(ada, "/history", days=7)
+    assert (history["copies"], history["rate_day"]) == (3, "2026-03-06")
+    assert (history["points"][0]["amount"], history["points"][-1]["amount"]) == ("145", "290")
+    assert [
+        (item["name"], item["before"], item["amount"]) for item in get(ada, "/movers", days=7)["up"]
+    ] == [("Zoro", "125", "250"), ("Nami", "10", "20")]
+
+
+def test_without_rates_only_one_currency_is_counted(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    later: Later,  # noqa: F811
+) -> None:
+    publish(replace(PLAIN, quote=usd("10")), EUROS)
+    ada.patch("/api/v1/me/preferences", json={"currency": "ILS"})
+    binder = make_collection(ada)
+    add(ada, binder)
+    add(ada, binder, {"number": "OP01-001", "name": "Zoro"}, quantity=2)
+    later(10)
+
+    assert get(ada)["estimate_total"] is None
+    assert get(ada)["by_kind"][0]["amount"] is None
+    history = get(ada, "/history", days=7)
+    assert (history["currency"], history["copies"], history["priced"]) == ("EUR", 2, 3)

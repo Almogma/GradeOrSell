@@ -99,6 +99,10 @@
 
 ### Fixed
 
+- The parts of the portfolio, the value over time and the largest changes add up when prices
+  come in several currencies. Before, dollars were converted as if they were euros.
+- Past prices are filled in from the latest day back, so "30 days ago" is never a price of
+  years ago while they are still coming in.
 - Files with completed sales between 1 and 10 MB were refused.
 - In Hebrew, a form field turned text around that begins with a number, like "500 Years in the
   Future".

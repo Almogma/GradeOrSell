@@ -137,19 +137,20 @@ def summarize(session: Session, actor: Actor, wanted: CardFilter, currency: str)
         names: dict[Any, str] | None = None,
         *only: ColumnElement[bool],
     ) -> list[Slice]:
-        # A source has one currency, so its amounts can be added.
+        # One part can have prices of several sources, and so in several currencies.
         amount = func.coalesce(func.sum(PriceProduct.amount).filter(has_estimate), 0)
-        rows = grouped((key,), func.count(), priced, amount, only=only)
-        source = next(iter(estimates), currency)
+        parts: dict[Any, list[Any]] = {}
+        for row in grouped((key, PriceProduct.currency), func.count(), priced, amount, only=only):
+            parts.setdefault(row[0], []).append(row)
         found = [
             Slice(
-                str(row[0]),
-                names[row[0]] if names else str(row[0]),
-                row[1],
-                row[2],
-                rates.convert(row[3], source, currency),
+                str(part),
+                names[part] if names else str(part),
+                sum(row[2] for row in rows),
+                sum(row[3] for row in rows),
+                _total(rates.convert(row[4], row[1] or currency, currency) for row in rows),
             )
-            for row in rows
+            for part, rows in parts.items()
         ]
         return sorted(found, key=lambda item: (-(item.amount or 0), -item.copies))
 

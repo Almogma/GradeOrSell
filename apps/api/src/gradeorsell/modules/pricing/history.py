@@ -21,13 +21,14 @@ PERIODS = (7, 30, 90, 180, 365)
 def fill(provider: PriceProvider, *, limit: int) -> int:
     """Fetch up to `limit` past days that are not here yet. Return how many were fetched.
 
-    The oldest day comes first. Each day is one job run, so an interruption loses at most
-    one day and nothing is fetched twice.
+    The latest day comes first. The other way around, "30 days ago" would be a price of
+    years ago until the last day is here. Each day is one job run, so an interruption loses
+    at most one day and nothing is fetched twice.
     """
     if not isinstance(provider, HasPastPrices):
         return 0
     source, fetched = provider, 0
-    for day in provider.past_days(utcnow().date()):
+    for day in sorted(provider.past_days(utcnow().date()), reverse=True):
         if fetched == limit:
             break
 
@@ -41,7 +42,8 @@ def fill(provider: PriceProvider, *, limit: int) -> int:
     return fetched
 
 
-# A row only where the price differs from the one before it, like in a sync.
+# A row only where the price differs from the one before it, like in a sync. "No price" is
+# also kept, or the price of a still earlier day would seem to last through this one.
 _SAVE = text(
     """
     INSERT INTO price_snapshots (product_id, observed_at, amount, currency)
@@ -50,11 +52,11 @@ _SAVE = text(
     JOIN price_products AS product
       ON product.provider = :provider AND product.external_id = past.external_id
     LEFT JOIN LATERAL (
-        SELECT amount FROM price_snapshots
+        SELECT product_id, amount FROM price_snapshots
         WHERE product_id = product.id AND observed_at < :observed_at
         ORDER BY observed_at DESC LIMIT 1
     ) AS earlier ON true
-    WHERE past.amount IS DISTINCT FROM earlier.amount
+    WHERE earlier.product_id IS NULL OR past.amount IS DISTINCT FROM earlier.amount
     ON CONFLICT DO NOTHING
     RETURNING 1
     """
@@ -63,6 +65,31 @@ _SAVE = text(
     bindparam("amounts", type_=ARRAY(Numeric)),
     bindparam("currencies", type_=ARRAY(String)),
 )
+
+
+# The row after it says nothing new if it has the same price. The last row stays, because
+# it tells until when the price is known.
+_DROP_REPEATED = text(
+    """
+    DELETE FROM price_snapshots AS repeated
+    USING unnest(:external_ids) AS past (external_id)
+    JOIN price_products AS product
+      ON product.provider = :provider AND product.external_id = past.external_id
+    JOIN price_snapshots AS saved
+      ON saved.product_id = product.id AND saved.observed_at = :observed_at
+    CROSS JOIN LATERAL (
+        SELECT observed_at, amount FROM price_snapshots
+        WHERE product_id = product.id AND observed_at > :observed_at
+        ORDER BY observed_at LIMIT 1
+    ) AS next
+    WHERE repeated.product_id = product.id AND repeated.observed_at = next.observed_at
+      AND next.amount IS NOT DISTINCT FROM saved.amount
+      AND EXISTS (
+          SELECT 1 FROM price_snapshots
+          WHERE product_id = product.id AND observed_at > next.observed_at
+      )
+    """
+).bindparams(bindparam("external_ids", type_=ARRAY(String)))
 
 
 def save_past(session: Session, provider: str, past: PastPrices) -> int:
@@ -77,7 +104,12 @@ def save_past(session: Session, provider: str, past: PastPrices) -> int:
             "currencies": [quote and quote.currency for quote in quotes.values()],
         },
     )
-    return len(rows.all())
+    saved = len(rows.all())
+    session.execute(
+        _DROP_REPEATED,
+        {"provider": provider, "observed_at": past.observed_at, "external_ids": list(quotes)},
+    )
+    return saved
 
 
 def has_products(session: Session, provider: str) -> bool:

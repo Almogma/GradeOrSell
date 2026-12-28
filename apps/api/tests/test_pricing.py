@@ -320,10 +320,16 @@ def test_past_prices_are_filled_in_once(ada: TestClient, publish: Sync) -> None:
     publish(PLAIN)
     [card] = add(ada, make_collection(ada)).json()
     source = WithArchive(PLAIN, past={400: "1", 100: "2", 60: "2", 40: None, 20: "2.5"})
-    assert fill(source, limit=2) == 2
-    assert fill(source, limit=10) == 3
+    assert fill(source, limit=3) == 3
+    # The latest days come first, so no old price stands in for one that is not here yet.
+    changes_so_far = price_of(ada, card)["changes"]
+    assert [(item["days"], item["fraction"]) for item in changes_so_far] == [
+        (7, "0"),
+        (30, "0.25"),
+    ]
+    assert fill(source, limit=10) == 2
     assert fill(source, limit=10) == 0
-    assert source.asked == [400, 100, 60, 40, 20]
+    assert source.asked == [20, 40, 60, 100, 400]
 
     price = price_of(ada, card)
     assert price["analysis"]["confidence"] == {"level": "high", "doubts": []}

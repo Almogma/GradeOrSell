@@ -1,0 +1,8 @@
+# The port forwarding of Codespaces can replace the address in Origin by localhost, and the
+# API then takes the application's own requests for those of another site. The browser itself
+# says in Sec-Fetch-Site whether a request came from the same site, so only those are mended.
+@forwarded {
+	header_regexp Origin ^https?://localhost(:8080)?$
+	header Sec-Fetch-Site same-origin
+}
+request_header @forwarded Origin {$GOS_PUBLIC_ORIGIN}

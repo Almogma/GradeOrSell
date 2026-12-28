@@ -11,6 +11,7 @@
 - Download of every record and photo in one file, and deleting an account.
 - Private workspaces enforced by PostgreSQL row-level security.
 - Collections: create, edit and delete.
+- Trying the application in GitHub Codespaces, without a server or an installation.
 - Card catalog for One Piece, Pokémon, Naruto and other games, with every printing apart.
 - Cards as pictures from your own photos, changing up to 500 cards at once, filters saved by
   name, and the dashboard for one collection, game or type.

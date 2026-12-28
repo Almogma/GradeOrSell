@@ -4,6 +4,7 @@
 
 | Environment | How | Differences |
 | --- | --- | --- |
+| Trial | GitHub Codespaces | HTTPS, development passwords, open only to the owner of the codespace |
 | Development | `docker compose up` or the processes directly | HTTP, development passwords |
 | Test | CI | Separate database, wiped by tests |
 | Staging | Production files with `GOS_ENVIRONMENT=staging` | Its own server, domain and secrets |
@@ -11,6 +12,21 @@
 
 All settings are environment variables: see [`.env.example`](../.env.example) and
 `apps/api/src/gradeorsell/core/config.py`.
+
+## Try it without a server
+
+[Open the repository in GitHub Codespaces](https://codespaces.new/Almogma/GradeOrSell) and
+choose "Create codespace". GitHub starts a private computer and builds the application there.
+When the terminal shows the address, open it and create the first account. Any
+device that is signed in to the same GitHub account can open it, a phone included. In the
+list of ports, leave port 8080 private: the passwords inside are the development ones.
+
+It is for trying, not for keeping: GitHub pauses a codespace that is not used, and later
+deletes it with everything in it. Export your collection before that. To continue, start the
+same codespace from [the list](https://github.com/codespaces) instead of creating another.
+
+Estimated prices are on here, from sources for personal use only: see [Prices](#prices). To
+turn them off, run `GOS_PRICE_PROVIDERS= docker compose up --detach` in the terminal.
 
 ## One server
 

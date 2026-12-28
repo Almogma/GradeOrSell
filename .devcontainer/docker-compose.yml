@@ -1,0 +1,20 @@
+# Added to the main file in GitHub Codespaces, which shows port 8080 at an https address of its
+# own. Only the owner of the codespace can open it.
+
+x-environment: &environment
+  GOS_PUBLIC_ORIGIN: &origin https://${CODESPACE_NAME:?}-8080.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}
+  # For personal use only. An empty value turns them off.
+  GOS_PRICE_PROVIDERS: ${GOS_PRICE_PROVIDERS-tcgcsv,cardmarket}
+
+services:
+  api:
+    environment: *environment
+  worker:
+    environment: *environment
+  scheduler:
+    environment: *environment
+  proxy:
+    environment:
+      GOS_PUBLIC_ORIGIN: *origin
+    volumes:
+      - ./.devcontainer/forwarded-origin.caddy:/etc/caddy/extra/forwarded-origin.caddy:ro

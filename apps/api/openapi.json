@@ -5377,7 +5377,7 @@
           "imports"
         ],
         "summary": "Undo Import",
-        "description": "Remove the copies this import added, except those changed since.",
+        "description": "Remove what this import added and take back what it changed, except changes since.",
         "operationId": "undo_import_api_v1_imports__job_id__undo_post",
         "parameters": [
           {
@@ -5442,6 +5442,7 @@
               "enum": [
                 "new",
                 "partly_new",
+                "changed",
                 "present",
                 "in_other_list",
                 "watched",
@@ -7414,6 +7415,42 @@
         ],
         "title": "ChangeCards"
       },
+      "ChangedRow": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "set_name": {
+            "type": "string",
+            "title": "Set Name"
+          },
+          "before": {
+            "$ref": "#/components/schemas/CopyValues"
+          },
+          "after": {
+            "$ref": "#/components/schemas/CopyValues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "name",
+          "number",
+          "set_name",
+          "before",
+          "after"
+        ],
+        "title": "ChangedRow"
+      },
       "CollectionInput": {
         "properties": {
           "name": {
@@ -7477,6 +7514,12 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Expected Copies"
+          },
+          "expected_changes": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Expected Changes",
+            "default": ""
           }
         },
         "type": "object",
@@ -7813,6 +7856,85 @@
         ],
         "title": "CopyInfo",
         "description": "This physical copy. Null amounts are unknown, not zero."
+      },
+      "CopyValues": {
+        "properties": {
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "acquired_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquired On"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "expenses": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expenses"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "CopyValues",
+        "description": "The values of a copy that a file can change."
       },
       "CoverageOut": {
         "properties": {
@@ -8490,7 +8612,8 @@
                 "unknown_currency",
                 "too_long",
                 "name_conflict",
-                "certification_taken"
+                "certification_taken",
+                "mixed_currency"
               ]
             },
             "type": "array",
@@ -8994,7 +9117,8 @@
                 "currency",
                 "source",
                 "notes",
-                "watchlist"
+                "watchlist",
+                "copy_id"
               ]
             },
             "type": "object",
@@ -9063,6 +9187,16 @@
             ],
             "title": "Overview"
           },
+          "updates": {
+            "type": "string",
+            "enum": [
+              "none",
+              "fill",
+              "replace"
+            ],
+            "title": "Updates",
+            "default": "fill"
+          },
           "corrections": {
             "additionalProperties": {
               "additionalProperties": {
@@ -9097,7 +9231,8 @@
                   "currency",
                   "source",
                   "notes",
-                  "watchlist"
+                  "watchlist",
+                  "copy_id"
                 ]
               },
               "type": "object"
@@ -9129,6 +9264,21 @@
             "type": "integer",
             "title": "In Other List"
           },
+          "changed": {
+            "type": "integer",
+            "title": "Changed",
+            "default": 0
+          },
+          "differ": {
+            "type": "integer",
+            "title": "Differ",
+            "default": 0
+          },
+          "other_card": {
+            "type": "integer",
+            "title": "Other Card",
+            "default": 0
+          },
           "rows": {
             "additionalProperties": {
               "type": "integer"
@@ -9137,6 +9287,7 @@
               "enum": [
                 "new",
                 "partly_new",
+                "changed",
                 "present",
                 "in_other_list",
                 "watched",
@@ -9157,6 +9308,17 @@
             ],
             "title": "Removed"
           },
+          "restored": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restored"
+          },
           "kept": {
             "anyOf": [
               {
@@ -9174,7 +9336,13 @@
           "added",
           "present",
           "in_other_list",
-          "rows"
+          "changed",
+          "differ",
+          "other_card",
+          "rows",
+          "removed",
+          "restored",
+          "kept"
         ],
         "title": "ImportReport"
       },
@@ -9220,6 +9388,17 @@
             "type": "array",
             "title": "Samples"
           },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedRow"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "changes_fingerprint": {
+            "type": "string",
+            "title": "Changes Fingerprint"
+          },
           "imported_before_at": {
             "anyOf": [
               {
@@ -9242,6 +9421,8 @@
           "report",
           "problems",
           "samples",
+          "changes",
+          "changes_fingerprint",
           "imported_before_at"
         ],
         "title": "ImportReview",
@@ -11392,7 +11573,8 @@
                 "unknown_currency",
                 "too_long",
                 "name_conflict",
-                "certification_taken"
+                "certification_taken",
+                "mixed_currency"
               ]
             },
             "type": "array",
@@ -11430,7 +11612,8 @@
                 "currency",
                 "source",
                 "notes",
-                "watchlist"
+                "watchlist",
+                "copy_id"
               ]
             },
             "type": "object",
@@ -12516,6 +12699,7 @@
             "enum": [
               "new",
               "partly_new",
+              "changed",
               "present",
               "in_other_list",
               "watched",

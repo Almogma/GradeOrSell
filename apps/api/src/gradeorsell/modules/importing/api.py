@@ -1,4 +1,3 @@
-from collections import Counter
 from datetime import datetime
 from typing import Annotated, Any, Literal, cast
 from uuid import UUID
@@ -17,20 +16,32 @@ from gradeorsell.modules.importing.limits import FILES_PER_USER
 from gradeorsell.modules.importing.models import ImportJob
 from gradeorsell.modules.importing.planning import PlannedRow, RowStatus
 from gradeorsell.modules.importing.reading import MAX_BYTES
+from gradeorsell.modules.importing.updating import CopyValues, replaces
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 
 MAX_PROBLEMS = 200
 MAX_SAMPLES = 20
+MAX_CHANGES = 200
 
 
 class ImportReport(BaseModel):
+    # An import from before a number existed did none of it.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     added: int
     present: int
     in_other_list: int
+    changed: int = 0
+    """Copies that are here and get values from the file."""
+    differ: int = 0
+    """Copies for which the file has another value, that keep the one they have."""
+    other_card: int = 0
+    """Rows that name a copy and describe another card, so they change nothing."""
     rows: dict[RowStatus, int]
     # Only after undoing.
     removed: int | None = None
+    restored: int | None = None
     kept: int | None = None
 
 
@@ -70,6 +81,15 @@ class SampleRow(BaseModel):
     grade_label: str
 
 
+class ChangedRow(BaseModel):
+    line: int
+    name: str
+    number: str
+    set_name: str
+    before: CopyValues
+    after: CopyValues
+
+
 class ImportReview(BaseModel):
     """What would happen, worked out from the current plan and collection."""
 
@@ -80,6 +100,9 @@ class ImportReview(BaseModel):
     report: ImportReport
     problems: list[ProblemRow]
     samples: list[SampleRow]
+    changes: list[ChangedRow]
+    """The first ones, and those that replace a value before those that only fill one in."""
+    changes_fingerprint: str
     imported_before_at: datetime | None
 
 
@@ -92,12 +115,7 @@ def _review(session: Session, actor: Actor, job: ImportJob) -> ImportReview:
         plan=plan,
         collections=result.collections,
         example_cells=list(result.cells.values())[:3],
-        report=ImportReport(
-            added=result.copies,
-            present=sum(row.present for row in result.rows),
-            in_other_list=sum(row.in_other_list for row in result.rows),
-            rows=dict(Counter(row.status for row in result.rows)),
-        ),
+        report=ImportReport(**result.counts),
         problems=[
             ProblemRow(
                 line=row.line,
@@ -109,8 +127,28 @@ def _review(session: Session, actor: Actor, job: ImportJob) -> ImportReview:
             if row.issues
         ][:MAX_PROBLEMS],
         samples=[_sample(row) for row in result.rows if row.reading.item][:MAX_SAMPLES],
+        changes=_changes(result.rows),
+        changes_fingerprint=result.fingerprint,
         imported_before_at=earlier.committed_at if earlier else None,
     )
+
+
+def _changes(rows: list[PlannedRow]) -> list[ChangedRow]:
+    changed = [
+        (row, change, item) for row in rows if (change := row.change) and (item := row.reading.item)
+    ]
+    changed.sort(key=lambda each: not replaces(each[1].before, each[1].after))
+    return [
+        ChangedRow(
+            line=row.line,
+            name=item.card.name,
+            number=item.card.number,
+            set_name=item.card.set_name or item.card.set_code,
+            before=change.before,
+            after=change.after,
+        )
+        for row, change, item in changed[:MAX_CHANGES]
+    ]
 
 
 def _sample(row: PlannedRow) -> SampleRow:
@@ -177,16 +215,24 @@ def change_plan(job_id: UUID, body: ImportPlan, actor: CurrentActor, db: Db) -> 
 class CommitInput(BaseModel):
     expected_copies: Annotated[int, Field(ge=0)]
     """The number that the review showed. If it changed since, nothing is saved."""
+    expected_changes: Annotated[str, Field(max_length=64)] = ""
+    """The review's `changes_fingerprint`. The same rule."""
 
 
 @router.post("/{job_id}/commit", response_model=ImportOut)
 def commit_import(job_id: UUID, body: CommitInput, actor: CurrentActor, db: Db) -> ImportJob:
-    return service.commit(db, actor, job_id, expected_copies=body.expected_copies)
+    return service.commit(
+        db,
+        actor,
+        job_id,
+        expected_copies=body.expected_copies,
+        expected_changes=body.expected_changes,
+    )
 
 
 @router.post("/{job_id}/undo", response_model=ImportOut)
 def undo_import(job_id: UUID, actor: CurrentActor, db: Db) -> ImportJob:
-    """Remove the copies this import added, except those changed since."""
+    """Remove what this import added and take back what it changed, except changes since."""
     return service.undo(db, actor, job_id)
 
 

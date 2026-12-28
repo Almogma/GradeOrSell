@@ -30,7 +30,11 @@ export function ReportView({ job }: { job: ImportJob }) {
     <div className="grid gap-8">
       <div role="status">
         <h1 className="label-type text-3xl">
-          {job.status === "undone" ? t("undone") : t("done", { count: report.added })}
+          {job.status === "undone"
+            ? t("undone")
+            : report.changed === 0
+              ? t("done", { count: report.added })
+              : t("doneChanges", { added: report.added, changed: report.changed })}
         </h1>
         <p className="mt-2 text-muted">
           <bdi className="break-all">{job.filename}</bdi>
@@ -39,7 +43,8 @@ export function ReportView({ job }: { job: ImportJob }) {
         </p>
         {job.status === "undone" && (
           <p className="mt-2">
-            {t("undoneBody", {
+            {t(report.restored == null ? "undoneBody" : "restoredBody", {
+              restored: format.number(report.restored ?? 0),
               removed: format.number(report.removed ?? 0),
               kept: format.number(report.kept ?? 0),
             })}
@@ -52,7 +57,9 @@ export function ReportView({ job }: { job: ImportJob }) {
             figures={[
               { label: t("added"), value: report.added, strong: true },
               { label: t("have"), value: report.present },
-              { label: t("countedOnce"), value: report.in_other_list },
+              report.changed > 0
+                ? { label: t("changed"), value: report.changed, strong: true }
+                : { label: t("countedOnce"), value: report.in_other_list },
               { label: t("notImported"), value: report.rows.problem ?? 0 },
             ]}
           />
@@ -68,8 +75,8 @@ export function ReportView({ job }: { job: ImportJob }) {
       <Confirm
         open={confirming}
         onClose={() => setConfirming(false)}
-        title={t("undoQuestion")}
-        body={t("undoBody")}
+        title={t(report.changed > 0 ? "undoChangesQuestion" : "undoQuestion")}
+        body={t(report.changed > 0 ? "undoChangesBody" : "undoBody")}
         action={t("undo")}
         onConfirm={() => undo.mutate()}
         busy={undo.isPending}

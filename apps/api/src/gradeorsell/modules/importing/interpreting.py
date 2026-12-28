@@ -13,6 +13,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from functools import cached_property
 from typing import Annotated, Literal, get_args
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -48,6 +49,7 @@ FieldName = Literal[
     "source",
     "notes",
     "watchlist",
+    "copy_id",
 ]
 
 # Header texts, normalized. The first is the one our own export writes.
@@ -94,6 +96,8 @@ HEADERS: dict[FieldName, tuple[str, ...]] = {
     "source": ("source", "purchase source", "seller", "bought from", "מקור"),
     "notes": ("notes", "note", "comments", "הערות"),
     "watchlist": ("watchlist",),
+    # Only our own export has it.
+    "copy_id": ("copy id",),
 }
 
 Language = Literal["en", "ja", "zh-Hans", "zh-Hant", "ko", "fr", "de", "it", "es", "pt", "th", "id"]
@@ -191,7 +195,12 @@ Issue = Literal[
     "too_long",
     "name_conflict",
     "certification_taken",
+    "mixed_currency",
 ]
+
+Updates = Literal["none", "fill", "replace"]
+"""What to do with a value for a copy that is already here: nothing, fill in what is
+unknown, or also replace what is known."""
 
 
 class ImportPlan(BaseModel):
@@ -208,6 +217,7 @@ class ImportPlan(BaseModel):
     ignore_condition: bool = False
     # A list that repeats the items of the other lists, so they are not counted twice.
     overview: str | None = Field(default=None, max_length=120)
+    updates: Updates = "fill"
     # What the user typed over a cell, by line number. The original stays in the file.
     corrections: dict[int, dict[FieldName, Annotated[str, Field(max_length=4000)]]] = Field(
         default={}, max_length=1000
@@ -232,6 +242,9 @@ class Item:
     currency: str | None = None
     source: str = ""
     notes: str = ""
+    currency_is_assumed: bool = False
+    """The row has an amount and no currency, so it is the plan's."""
+    copy_id: UUID | None = None
 
     @cached_property
     def key(self) -> str:
@@ -403,6 +416,13 @@ def parse_date(text: str) -> date | None:
     return None
 
 
+def _parse_id(text: str) -> UUID | None:
+    try:
+        return UUID(text)
+    except ValueError:
+        return None
+
+
 _TRUE = {"true", "yes", "1", "x", "כן"}
 
 
@@ -559,5 +579,7 @@ def read_row(row: Sequence[str], plan: ImportPlan, line: int = 0) -> Reading:
             currency=currency,
             source=cell("source"),
             notes=cell("notes"),
+            currency_is_assumed=currency is not None and not cell("currency"),
+            copy_id=_parse_id(cell("copy_id")),
         )
     return result

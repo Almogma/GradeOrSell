@@ -1677,7 +1677,7 @@ export interface paths {
         put?: never;
         /**
          * Undo Import
-         * @description Remove the copies this import added, except those changed since.
+         * @description Remove what this import added and take back what it changed, except changes since.
          */
         post: operations["undo_import_api_v1_imports__job_id__undo_post"];
         delete?: never;
@@ -2456,6 +2456,19 @@ export interface components {
             ids: string[];
             change: components["schemas"]["SharedValues"];
         };
+        /** ChangedRow */
+        ChangedRow: {
+            /** Line */
+            line: number;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Set Name */
+            set_name: string;
+            before: components["schemas"]["CopyValues"];
+            after: components["schemas"]["CopyValues"];
+        };
         /** CollectionInput */
         CollectionInput: {
             /** Name */
@@ -2492,6 +2505,11 @@ export interface components {
         CommitInput: {
             /** Expected Copies */
             expected_copies: number;
+            /**
+             * Expected Changes
+             * @default
+             */
+            expected_changes?: string;
         };
         /**
          * ConfidenceOut
@@ -2611,6 +2629,32 @@ export interface components {
              * @default
              */
             source?: string;
+        };
+        /**
+         * CopyValues
+         * @description The values of a copy that a file can change.
+         */
+        CopyValues: {
+            /** Condition */
+            condition?: string | null;
+            /** Acquired On */
+            acquired_on?: string | null;
+            /** Price */
+            price?: string | null;
+            /** Expenses */
+            expenses?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /**
+             * Source
+             * @default
+             */
+            source?: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
         };
         /**
          * CoverageOut
@@ -2880,7 +2924,7 @@ export interface components {
             /** Line */
             line: number;
             /** Issues */
-            issues: ("no_name" | "no_set" | "unknown_game" | "unknown_language" | "unknown_condition" | "unknown_grade" | "bad_quantity" | "bad_amount" | "bad_date" | "unknown_currency" | "too_long" | "name_conflict" | "certification_taken")[];
+            issues: ("no_name" | "no_set" | "unknown_game" | "unknown_language" | "unknown_condition" | "unknown_grade" | "bad_quantity" | "bad_amount" | "bad_date" | "unknown_currency" | "too_long" | "name_conflict" | "certification_taken" | "mixed_currency")[];
             /** Cells */
             cells: string[];
         };
@@ -3099,6 +3143,12 @@ export interface components {
             /** Overview */
             overview?: string | null;
             /**
+             * Updates
+             * @default fill
+             * @enum {string}
+             */
+            updates?: "none" | "fill" | "replace";
+            /**
              * Corrections
              * @default {}
              */
@@ -3116,14 +3166,31 @@ export interface components {
             present: number;
             /** In Other List */
             in_other_list: number;
+            /**
+             * Changed
+             * @default 0
+             */
+            changed: number;
+            /**
+             * Differ
+             * @default 0
+             */
+            differ: number;
+            /**
+             * Other Card
+             * @default 0
+             */
+            other_card: number;
             /** Rows */
             rows: {
                 [key: string]: number;
             };
             /** Removed */
-            removed?: number | null;
+            removed: number | null;
+            /** Restored */
+            restored: number | null;
             /** Kept */
-            kept?: number | null;
+            kept: number | null;
         };
         /**
          * ImportReview
@@ -3141,6 +3208,10 @@ export interface components {
             problems: components["schemas"]["ProblemRow"][];
             /** Samples */
             samples: components["schemas"]["SampleRow"][];
+            /** Changes */
+            changes: components["schemas"]["ChangedRow"][];
+            /** Changes Fingerprint */
+            changes_fingerprint: string;
             /** Imported Before At */
             imported_before_at: string | null;
         };
@@ -3940,7 +4011,7 @@ export interface components {
             /** Line */
             line: number;
             /** Issues */
-            issues: ("no_name" | "no_set" | "unknown_game" | "unknown_language" | "unknown_condition" | "unknown_grade" | "bad_quantity" | "bad_amount" | "bad_date" | "unknown_currency" | "too_long" | "name_conflict" | "certification_taken")[];
+            issues: ("no_name" | "no_set" | "unknown_game" | "unknown_language" | "unknown_condition" | "unknown_grade" | "bad_quantity" | "bad_amount" | "bad_date" | "unknown_currency" | "too_long" | "name_conflict" | "certification_taken" | "mixed_currency")[];
             /** Values */
             values: {
                 [key: string]: string;
@@ -4301,7 +4372,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "new" | "partly_new" | "present" | "in_other_list" | "watched" | "problem";
+            status: "new" | "partly_new" | "changed" | "present" | "in_other_list" | "watched" | "problem";
             /** Name */
             name: string;
             /** Number */
@@ -8476,7 +8547,7 @@ export interface operations {
     list_rows_api_v1_imports__job_id__rows_get: {
         parameters: {
             query: {
-                status: "new" | "partly_new" | "present" | "in_other_list" | "watched" | "problem";
+                status: "new" | "partly_new" | "changed" | "present" | "in_other_list" | "watched" | "problem";
                 limit?: number;
                 offset?: number;
             };

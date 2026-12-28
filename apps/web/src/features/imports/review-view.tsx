@@ -10,6 +10,7 @@ import { ErrorNotice } from "@/components/ui/notice";
 import { useLanguageName } from "@/features/cards/describe";
 import { currencies, languages } from "@/features/cards/options";
 import { api, unwrap, type ImportPlan, type ImportReview } from "@/lib/api/client";
+import { Changes } from "./changes";
 import { assignColumn, fieldOf, type FieldName } from "./fields";
 import messages from "@/messages/en.json";
 import { Numbers } from "./numbers";
@@ -35,7 +36,10 @@ export function ReviewView({ review }: { review: ImportReview }) {
       unwrap(
         api.POST("/api/v1/imports/{job_id}/commit", {
           params,
-          body: { expected_copies: report.added },
+          body: {
+            expected_copies: report.added,
+            expected_changes: review.changes_fingerprint,
+          },
         }),
       ),
     onSuccess: async (saved) => {
@@ -54,6 +58,8 @@ export function ReviewView({ review }: { review: ImportReview }) {
       await client.invalidateQueries({ queryKey: ["imports", "list"] });
     },
   });
+  // Only our own export names the copies.
+  const isOwnExport = "copy_id" in (plan.mapping ?? {});
   const isBusy = change.isPending || commit.isPending;
 
   return (
@@ -76,7 +82,9 @@ export function ReviewView({ review }: { review: ImportReview }) {
           figures={[
             { label: t("willAdd"), value: report.added, strong: true },
             { label: t("have"), value: report.present },
-            { label: t("countedOnce"), value: report.in_other_list },
+            isOwnExport
+              ? { label: t("willChange"), value: report.changed, strong: true }
+              : { label: t("countedOnce"), value: report.in_other_list },
             { label: t("problems"), value: report.rows.problem ?? 0 },
           ]}
         />
@@ -95,13 +103,24 @@ export function ReviewView({ review }: { review: ImportReview }) {
           })
         }
       />
-      <Samples samples={review.samples} />
+      {isOwnExport && (
+        <Changes review={review} busy={isBusy} onChange={(next) => change.mutate(next)} />
+      )}
+      {report.added > 0 && <Samples samples={review.samples} />}
       <Settings review={review} busy={isBusy} onChange={(next) => change.mutate(next)} />
       <Columns review={review} busy={isBusy} onChange={(mapping) => change.mutate({ mapping })} />
 
       <div className="sticky bottom-20 flex flex-wrap gap-3 rounded-xl border border-line bg-surface p-3 shadow-lg md:bottom-4">
-        <Button disabled={report.added === 0} busy={isBusy} onClick={() => commit.mutate()}>
-          {t("commit", { count: report.added })}
+        <Button
+          disabled={report.added + report.changed === 0}
+          busy={isBusy}
+          onClick={() => commit.mutate()}
+        >
+          {report.changed === 0
+            ? t("commit", { count: report.added })
+            : report.added === 0
+              ? t("commitChanges", { count: report.changed })
+              : t("commitBoth", { added: report.added, changed: report.changed })}
         </Button>
         <Button variant="quiet" busy={discard.isPending} onClick={() => discard.mutate()}>
           {t("discard")}

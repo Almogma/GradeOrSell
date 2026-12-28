@@ -4,11 +4,22 @@ from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Literal
+from uuid import UUID
 
 from gradeorsell.modules.catalog.identity import same_name
-from gradeorsell.modules.importing.interpreting import ImportPlan, Issue, Item, Reading, read_row
+from gradeorsell.modules.importing.interpreting import (
+    ImportPlan,
+    Issue,
+    Item,
+    Reading,
+    Updates,
+    read_row,
+)
+from gradeorsell.modules.importing.updating import CopyValues, MixedCurrencyError, compare
 
-RowStatus = Literal["new", "partly_new", "present", "in_other_list", "watched", "problem"]
+RowStatus = Literal[
+    "new", "partly_new", "changed", "present", "in_other_list", "watched", "problem"
+]
 
 
 @dataclass(frozen=True)
@@ -18,6 +29,16 @@ class Existing:
     key: str
     import_key: str | None
     certification: tuple[str, str] | None
+    id: UUID | None = None
+    values: CopyValues = field(default_factory=CopyValues)
+    is_sold: bool = False
+
+
+@dataclass(frozen=True)
+class Change:
+    copy_id: UUID
+    before: CopyValues
+    after: CopyValues
 
 
 @dataclass
@@ -29,6 +50,11 @@ class PlannedRow:
     in_other_list: int = 0
     issues: list[Issue] = field(default_factory=list)
     conflicting_name: str | None = None
+    change: Change | None = None
+    differs: bool = False
+    """The file has another value for a copy, and the plan leaves the present one."""
+    is_other_card: bool = False
+    """The row names a copy, and describes another card or grade than that copy has."""
 
     @property
     def status(self) -> RowStatus:
@@ -38,6 +64,8 @@ class PlannedRow:
             return "watched"
         if self.add:
             return "partly_new" if self.present else "new"
+        if self.change:
+            return "changed"
         return "present" if self.present else "in_other_list"
 
 
@@ -47,7 +75,7 @@ def plan_rows(
     existing: Iterable[Existing],
     names: Mapping[tuple[str, str, str], str] | None = None,
 ) -> list[PlannedRow]:
-    """Decide for every row how many copies to add. Nothing existing is ever changed.
+    """Decide for every row how many copies to add, and what it changes about one that is here.
 
     `names` are the catalog's names for cards. A row that gives another name to the same
     set and number is wrong or belongs elsewhere, so it is left for the user.
@@ -60,9 +88,15 @@ def plan_rows(
     counted = [row for row in planned if row.reading.item and not row.reading.is_watched]
     _check_names(counted, names or {})
     counted = [row for row in counted if not row.issues]
-    _count_once(counted, plan.overview)
     existing = list(existing)
-    _subtract_existing(counted, existing)
+    named = _find_named(counted, existing)
+    for row, copy in named:
+        _compare(row, copy, plan.updates)
+    done = {row.line for row, _ in named}
+    counted = [row for row in counted if row.line not in done]
+    _count_once(counted, plan.overview)
+    seen = {copy.id for _, copy in named}
+    _subtract_existing(counted, [copy for copy in existing if copy.id not in seen])
     _check_certifications(counted, existing)
     return planned
 
@@ -86,6 +120,44 @@ def _check_names(rows: Sequence[PlannedRow], names: Mapping[tuple[str, str, str]
         if not same_name(name, card.name):
             row.issues.append("name_conflict")
             row.conflicting_name = name
+
+
+def _find_named(
+    rows: Sequence[PlannedRow], existing: Iterable[Existing]
+) -> list[tuple[PlannedRow, Existing]]:
+    """The rows that name a copy. Each copy is named once, so a repeated line is a new copy."""
+    unused = {copy.id: copy for copy in existing if copy.id is not None}
+    candidates = [
+        (row, unused[copy_id])
+        for row in rows
+        if (copy_id := _item(row).copy_id) and copy_id in unused and _item(row).quantity == 1
+    ]
+    # The rows that still describe their copy come first. A line that was copied to write
+    # another card into it then does not take the place of the original.
+    candidates.sort(key=lambda pair: _item(pair[0]).key != pair[1].key)
+    return [
+        (row, copy) for row, copy in candidates if copy.id and unused.pop(copy.id, None) is not None
+    ]
+
+
+def _compare(row: PlannedRow, copy: Existing, updates: Updates) -> None:
+    item = _item(row)
+    row.present = 1
+    if item.key != copy.key:
+        # Sorting only some of the columns puts a price beside another card, so nothing of
+        # this row can be trusted.
+        row.is_other_card = True
+        return
+    if copy.is_sold or copy.id is None:
+        return
+    try:
+        result = compare(copy.values, item, updates)
+    except MixedCurrencyError:
+        row.issues.append("mixed_currency")
+        return
+    row.differs = result.differs
+    if result.after != copy.values:
+        row.change = Change(copy.id, copy.values, result.after)
 
 
 def _count_once(rows: Sequence[PlannedRow], overview: str | None) -> None:

@@ -22,6 +22,7 @@ RULES = [
     "importing/planning.py",
     "importing/reading.py",
     "importing/sales_reading.py",
+    "importing/updating.py",
     "integrations/rules.py",
     "messaging/texts.py",
     "notifications/rules.py",

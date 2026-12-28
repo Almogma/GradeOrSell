@@ -81,7 +81,7 @@ and the new Bandai game), so each is its own row in `games`.
 | `card_disposals` | What a sold copy brought: date, price, fees, currency, buyer. `owned_cards.sold_on` keeps it out of every list and total, see [ADR 0033](adr/0033-sold-copies-stay.md) |
 | `card_acquisitions` | What a copy cost: date, price, expenses, currency, source. Null is unknown, not free |
 | `import_jobs` | File checksum, how to read it, state, report |
-| `import_rows` | The original row exactly as read, and what became of it |
+| `import_rows` | The original row exactly as read, what became of it, and the values it changed |
 
 A spreadsheet row with quantity 3 becomes three copies linked to one import row,
 because each may later be graded or sold separately.

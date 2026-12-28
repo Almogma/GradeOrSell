@@ -115,6 +115,50 @@ test("import a spreadsheet, fix a row, browse and undo", async ({ page }) => {
   await expect(page.getByText("6 removed. 0 stayed")).toBeVisible();
 });
 
+test("fill in what cards cost in a file and take it back", async ({ page }) => {
+  await register(page);
+  const send = async (name: string, content: string) => {
+    await page.goto("/import");
+    await page
+      .getByLabel("Choose a file")
+      .setInputFiles({ name, mimeType: "text/csv", buffer: Buffer.from(content) });
+  };
+  await send("cards.csv", spreadsheet);
+  await page.getByRole("button", { name: "Add 5 items" }).click();
+  await expect(page.getByRole("heading", { name: "5 items were added" })).toBeVisible();
+
+  // The columns of our own export that matter here.
+  const { items } = await (await page.request.get("/api/v1/cards?q=Booster")).json();
+  const { id, card } = items[0];
+  const row = (price: string) =>
+    [
+      "Item type,Game,Set,Name,Number,Language,Rarity,Artwork,Detail,Purchase price,Currency,Copy id",
+      ["sealed", "Pokemon", card.set_name, card.name, "", "English", ""]
+        .concat("Standard", "", price, "EUR", id)
+        .join(","),
+    ].join("\n");
+  await send("filled.csv", row("12.50"));
+  await expect(page.getByRole("heading", { name: "Changes to cards you have" })).toBeVisible();
+  await expect(page.getByText("€12.50")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("button", { name: "Update 1 item" }).click();
+  await expect(page.getByRole("heading", { name: "1 item was updated" })).toBeVisible();
+
+  // A known price is only replaced on request.
+  await send("changed.csv", row("15"));
+  await expect(page.getByText("1 card keeps its value")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nothing to add" })).toBeDisabled();
+  await page.getByLabel(/When the file has a value/).selectOption("replace");
+  await expect(page.getByText("€15.00 instead of €12.50")).toBeVisible();
+  await page.getByRole("button", { name: "Update 1 item" }).click();
+  await page.getByRole("button", { name: "Undo this import" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Undo this import" }).click();
+  await expect(page.getByText("1 have their earlier values again")).toBeVisible();
+  await page.goto(`/cards/${id}`);
+  await expect(page.getByRole("region", { name: "Your copy" }).getByText(/12\.50/)).toBeVisible();
+});
+
 test("the assistant says that it is off", async ({ page }) => {
   await register(page);
   await page.getByRole("link", { name: "Assistant" }).click();

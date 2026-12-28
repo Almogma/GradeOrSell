@@ -48,6 +48,7 @@ def _values(copy: OwnedCard) -> dict[FieldName, str | Decimal | date | None]:
         "currency": paid.currency,
         "source": paid.source,
         "notes": copy.notes,
+        "copy_id": str(copy.id),
     }
 
 

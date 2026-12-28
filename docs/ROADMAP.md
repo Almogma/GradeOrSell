@@ -167,6 +167,10 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    *Accept:* it leaves every total and keeps its history; an unknown cost is never zero; an old
    file does not bring it back.
 8. [x] **Background work under test.** Every scheduled task runs in the tests, twice in a row.
+9. [x] **What cards cost, from a spreadsheet.** 2,447 of 2,472 items had no price, and prices that
+   were filled in in an export were ignored ([ADR 0034](adr/0034-changing-cards-from-an-export.md)).
+   *Accept:* a price reaches the copy its row came from; a known value is replaced only on
+   request; every change is shown first and can be undone.
 
 Security and the separation of accounts are reviewed on their own.
 

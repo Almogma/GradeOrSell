@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
+import { Download } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ErrorNotice } from "@/components/ui/notice";
@@ -41,6 +42,18 @@ export function UploadView() {
       </div>
       <ErrorNotice error={upload.error} />
       <FilePicker busy={upload.isPending} onFile={(file) => upload.mutate(file)} />
+      <section className="rounded-xl border border-line bg-surface p-5">
+        <h2 className="label-type text-xl">{t("fillIn")}</h2>
+        <p className="mt-1 text-muted">{t("fillInBody")}</p>
+        <a
+          href="/api/v1/cards/export"
+          download
+          className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-action hover:underline"
+        >
+          <Download size={18} aria-hidden="true" />
+          {t("fillInDownload")}
+        </a>
+      </section>
       <p>
         <Link href="/import/sales" className="font-semibold text-action hover:underline">
           {t("salesInstead")}

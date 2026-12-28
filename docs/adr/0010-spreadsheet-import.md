@@ -1,6 +1,6 @@
 # 0010: An import only adds what is missing
 
-Status: accepted, 2026-12-25
+Status: accepted, 2026-12-25. Extended by [0034](0034-changing-cards-from-an-export.md)
 
 ## Decision
 

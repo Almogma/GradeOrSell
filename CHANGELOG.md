@@ -26,6 +26,8 @@
   submissions and missing data.
 - Prices to look up: the cards that grading could pay for most easily come first, one at a time,
   with a link to eBay's sold items and an answer in one tap.
+- Prices, dates and notes that were filled in in an exported file are taken over when it is
+  imported again. Every change is shown first and can be undone.
 - The first steps of a new account, from the first cards to the first advice.
 - On a phone the filters of a list wait behind one button, and equal copies share one line.
 - An estimate that stands still for 90 days is doubted, because it may have had no sales.

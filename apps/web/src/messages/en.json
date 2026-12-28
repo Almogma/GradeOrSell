@@ -399,7 +399,7 @@
     "draft": "Not saved yet",
     "committed": "Saved",
     "undone": "Undone",
-    "before": "You imported exactly this file on {date}. Only copies you do not have yet will be added.",
+    "before": "You imported exactly this file on {date}. Copies you already have will not be added again.",
     "willAdd": "Will be added",
     "have": "Already in your collection",
     "countedOnce": "Repeated in another list, counted once",
@@ -434,7 +434,30 @@
     "conflict": "This number is already “{name}”",
     "added": "Added",
     "salesInstead": "Import completed sales instead",
-    "notImportedCount": "{count, plural, one {# row} other {# rows}} not imported"
+    "notImportedCount": "{count, plural, one {# row} other {# rows}} not imported",
+    "willChange": "Will be updated",
+    "changed": "Updated",
+    "changes": "Changes to cards you have",
+    "updates": "When the file has a value for a card you have",
+    "updatesFill": "Fill in only what is missing",
+    "updatesReplace": "Fill in, and replace what is different",
+    "updatesNone": "Change nothing",
+    "updatesHint": "Taken from the file: price, shipping and fees, currency, purchase date, seller, condition and notes. An empty cell never deletes anything.",
+    "differ": "{count, plural, one {# card keeps its value, although the file says something else.} other {# cards keep their values, although the file says something else.}} To use the file’s values, choose to replace.",
+    "otherCard": "{count, plural, one {# row describes} other {# rows describe}} another card or grade than the copy the row came from, so nothing in it was used. This happens when only some of the columns were sorted, or when the card or its grade was changed.",
+    "noChanges": "The file changes nothing about the cards you have.",
+    "insteadOf": "instead of",
+    "showChanges": "Show {count} changes",
+    "moreChanges": "And {count, plural, one {# more} other {# more}}.",
+    "commitChanges": "{count, plural, one {Update # item} other {Update # items}}",
+    "commitBoth": "Add {added, number} and update {changed, number}",
+    "doneChanges": "{added, plural, =0 {} one {# item was added. } other {# items were added. }}{changed, plural, one {# item was updated} other {# items were updated}}",
+    "restoredBody": "{removed} removed. {restored} have their earlier values again. {kept} stayed because you changed them.",
+    "undoChangesQuestion": "Take back this import?",
+    "undoChangesBody": "What it added is removed, and the cards it updated get their earlier values. What you changed since then stays.",
+    "fillIn": "Fill in what your cards cost",
+    "fillInBody": "Download your cards, fill in prices and dates in Excel, and choose the file here. You see every change before it is saved.",
+    "fillInDownload": "Download my cards"
   },
   "issues": {
     "no_name": "The name is missing",
@@ -449,7 +472,8 @@
     "unknown_currency": "This currency is not supported",
     "too_long": "A value in this row is too long",
     "name_conflict": "Two names for one card number",
-    "certification_taken": "You already have this certification number"
+    "certification_taken": "You already have this certification number",
+    "mixed_currency": "The currency changed, but one of the amounts in the old currency has no new one"
   },
   "importFields": {
     "collection": "Collection",
@@ -478,7 +502,8 @@
     "currency": "Currency",
     "source": "Bought from",
     "notes": "Notes",
-    "watchlist": "Watchlist (skipped)"
+    "watchlist": "Watchlist (skipped)",
+    "copy_id": "Copy id (from an export)"
   },
   "prices": {
     "title": "Estimated value",

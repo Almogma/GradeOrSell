@@ -19,6 +19,7 @@ export const fieldOf = {
   too_long: "name",
   name_conflict: "name",
   certification_taken: "certification_number",
+  mixed_currency: "currency",
 } as const satisfies Record<Issue, FieldName>;
 
 /** Use a column for one field. Neither a column nor a field is used twice. */

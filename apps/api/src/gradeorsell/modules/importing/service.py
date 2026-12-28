@@ -5,12 +5,14 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import PurePath
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
+from gradeorsell.core.db import one_of
 from gradeorsell.core.errors import AppError, NotFoundError
 from gradeorsell.core.ids import uuid7
 from gradeorsell.core.money import Currency
@@ -28,11 +30,27 @@ from gradeorsell.modules.importing.interpreting import (
     read_row,
 )
 from gradeorsell.modules.importing.models import ImportJob, ImportRow
-from gradeorsell.modules.importing.planning import Existing, PlannedRow, plan_rows
+from gradeorsell.modules.importing.planning import Change, Existing, PlannedRow, plan_rows
 from gradeorsell.modules.importing.reading import read_lines
+from gradeorsell.modules.importing.updating import (
+    CopyValues,
+    changed_names,
+    fingerprint,
+    give_back,
+)
 from gradeorsell.modules.inventory import service as inventory
-from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard, ever_held_by
+from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard, ever_held_by, held_by
 from gradeorsell.modules.pricing import service as pricing
+
+_VALUES = (
+    OwnedCard.condition,
+    CardAcquisition.acquired_on,
+    CardAcquisition.price,
+    CardAcquisition.expenses,
+    CardAcquisition.currency,
+    CardAcquisition.source,
+    OwnedCard.notes,
+)
 
 
 class ImportFinishedError(AppError):
@@ -56,6 +74,26 @@ class Preview:
     @property
     def copies(self) -> int:
         return sum(row.add for row in self.rows)
+
+    @property
+    def changes(self) -> list[Change]:
+        return [row.change for row in self.rows if row.change]
+
+    @property
+    def fingerprint(self) -> str:
+        return fingerprint((item.copy_id, item.before, item.after) for item in self.changes)
+
+    @property
+    def counts(self) -> dict[str, Any]:
+        return {
+            "added": self.copies,
+            "changed": len(self.changes),
+            "differ": sum(row.differs for row in self.rows),
+            "other_card": sum(row.is_other_card for row in self.rows),
+            "present": sum(row.present for row in self.rows),
+            "in_other_list": sum(row.in_other_list for row in self.rows),
+            "rows": dict(Counter(row.status for row in self.rows)),
+        }
 
 
 def upload(
@@ -198,27 +236,39 @@ def _existing(session: Session, actor: Actor) -> Iterable[Existing]:
             OwnedCard.grade_label,
             OwnedCard.certification_number,
             OwnedCard.import_key,
+            OwnedCard.id,
+            OwnedCard.sold_on,
+            *_VALUES,
         )
         .join(OwnedCard.variant)
         .join(CardVariant.definition)
         .join(CardDefinition.card_set)
+        .join(OwnedCard.acquisition)
         # A sold copy is still in the old file, and must not come back with it.
         .where(ever_held_by(actor.workspace_id))
     )
-    for game, set_key, key, variant_key, company, grade, label, certification, was in copies:
+    for copy in copies:
+        company, certification = copy.grading_company, copy.certification_number
         yield Existing(
-            copy_key(game, set_key, key, variant_key, company, grade, label, certification),
-            was,
-            (company, certification) if company and certification else None,
+            key=copy_key(*copy[:8]),
+            import_key=copy.import_key,
+            certification=(company, certification) if company and certification else None,
+            id=copy.id,
+            values=CopyValues.model_construct(
+                **{column.key: getattr(copy, column.key) for column in _VALUES}
+            ),
+            is_sold=copy.sold_on is not None,
         )
 
 
-def commit(session: Session, actor: Actor, job_id: UUID, *, expected_copies: int) -> ImportJob:
-    """Add the copies, all or none. Refused if it would do something else than was shown."""
+def commit(
+    session: Session, actor: Actor, job_id: UUID, *, expected_copies: int, expected_changes: str
+) -> ImportJob:
+    """Add and change copies, all or none. Refused if it would differ from what was shown."""
     inventory.start_change(session, actor)
     job = get_draft(session, actor, job_id)
     result = preview(session, actor, job)
-    if result.copies != expected_copies:
+    if (result.copies, result.fingerprint) != (expected_copies, expected_changes):
         raise ImportChangedError
     inventory.require_room(session, actor, result.copies)
     now = utcnow()
@@ -270,6 +320,12 @@ def commit(session: Session, actor: Actor, job_id: UUID, *, expected_copies: int
         session.execute(insert(CardAcquisition), acquisitions)
         session.execute(select(func.refresh_card_statistics()))
         pricing.match_cards(session, actor.workspace_id, only_new=True)
+    if result.changes:
+        inventory.change_each(
+            session,
+            actor,
+            {item.copy_id: changed_names(item.before, item.after) for item in result.changes},
+        )
     session.execute(
         update(ImportRow),
         [
@@ -281,21 +337,30 @@ def commit(session: Session, actor: Actor, job_id: UUID, *, expected_copies: int
                     "present": row.present,
                     "in_other_list": row.in_other_list,
                     "issues": row.issues,
-                },
+                }
+                | _change_outcome(row.change),
             }
             for row in result.rows
         ],
     )
     job.status, job.committed_at = "committed", now
     job.report = {
-        "added": len(copies),
-        "present": sum(row.present for row in result.rows),
-        "in_other_list": sum(row.in_other_list for row in result.rows),
-        "rows": dict(Counter(row.status for row in result.rows)),
+        **result.counts,
         "collections_created": [str(collection_id) for collection_id in created],
     }
     _audit(session, actor, "import.committed", job)
     return job
+
+
+def _change_outcome(change: Change | None) -> dict[str, Any]:
+    """Kept with the row, so that the import can be undone."""
+    if change is None:
+        return {}
+    return {
+        "copy_id": str(change.copy_id),
+        "before": change.before.model_dump(mode="json"),
+        "after": change.after.model_dump(mode="json"),
+    }
 
 
 def _find_collections(
@@ -312,11 +377,15 @@ def _find_collections(
 
 
 def undo(session: Session, actor: Actor, job_id: UUID) -> ImportJob:
-    """Remove what the import added, except copies that someone has changed since."""
+    """Remove what the import added and take back what it changed.
+
+    What someone has changed since stays.
+    """
     inventory.start_change(session, actor)
     job = get(session, actor, job_id)
     if job.status != "committed" or job.report is None:
         raise ImportFinishedError
+    restored, left = _take_back_changes(session, actor, job)
     added = OwnedCard.import_row_id.in_(select(ImportRow.id).where(ImportRow.job_id == job.id))
     removed = session.execute(
         delete(OwnedCard)
@@ -337,9 +406,47 @@ def undo(session: Session, actor: Actor, job_id: UUID) -> ImportJob:
         .execution_options(synchronize_session=False)
     )
     job.status = "undone"
-    job.report = {**job.report, "removed": len(removed), "kept": kept}
+    job.report = {**job.report, "removed": len(removed), "kept": kept + left}
+    if restored or left:
+        job.report["restored"] = restored
     _audit(session, actor, "import.undone", job)
     return job
+
+
+def _take_back_changes(session: Session, actor: Actor, job: ImportJob) -> tuple[int, int]:
+    """How many copies are again as they were, and how many are not entirely."""
+    outcomes = session.scalars(
+        select(ImportRow.outcome).where(
+            ImportRow.job_id == job.id, ImportRow.outcome["status"].astext == "changed"
+        )
+    ).all()
+    changes = {
+        UUID(outcome["copy_id"]): (
+            CopyValues.model_validate(outcome["before"]),
+            CopyValues.model_validate(outcome["after"]),
+        )
+        for outcome in outcomes
+        if outcome
+    }
+    if not changes:
+        return 0, 0
+    # A copy that was sold or removed since has nothing to take back.
+    present = session.execute(
+        select(OwnedCard.id, *_VALUES)
+        .join(OwnedCard.acquisition)
+        .where(held_by(actor.workspace_id), one_of(OwnedCard.id, set(changes)))
+    ).all()
+    values, restored = {}, 0
+    for copy in present:
+        before, after = changes[copy.id]
+        now = CopyValues.model_validate(copy)
+        result = give_back(now, before, after)
+        restored += result == before
+        if result != now:
+            values[copy.id] = changed_names(now, result)
+    if values:
+        inventory.change_each(session, actor, values)
+    return restored, len(present) - restored
 
 
 def _audit(session: Session, actor: Actor, action: str, job: ImportJob) -> None:

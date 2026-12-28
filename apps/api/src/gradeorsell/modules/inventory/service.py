@@ -351,19 +351,26 @@ def change_many(
     session: Session, actor: Actor, card_ids: set[UUID], change: Mapping[str, Any]
 ) -> None:
     """Give all these copies the same values. What is not in the change stays as it is."""
+    change_each(session, actor, dict.fromkeys(card_ids, change))
+
+
+def change_each(session: Session, actor: Actor, changes: Mapping[UUID, Mapping[str, Any]]) -> None:
+    """Give each of these copies its own values. All or nothing."""
     start_change(session, actor)
+    card_ids = set(changes)
     _owned(session, actor, card_ids)
     copies = session.scalars(
         _with_everything(select(OwnedCard)).where(one_of(OwnedCard.id, card_ids))
     ).all()
-    if "condition" in change and any(
-        copy.grading_company is not None or copy.variant.definition.kind == "sealed"
+    if any(
+        "condition" in changes[copy.id]
+        and (copy.grading_company is not None or copy.variant.definition.kind == "sealed")
         for copy in copies
     ):
         raise NoConditionError
     for copy in copies:
         before = _snapshot(copy)
-        for name, value in change.items():
+        for name, value in changes[copy.id].items():
             setattr(copy if name in ("condition", "notes") else copy.acquisition, name, value)
         paid = copy.acquisition
         if paid.currency is None and (paid.price is not None or paid.expenses is not None):

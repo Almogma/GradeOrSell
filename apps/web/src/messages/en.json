@@ -388,7 +388,10 @@
     "edit": "Edit",
     "noPhotos": "The pictures are your own photos. <scan>Scan a card</scan> to add the first ones.",
     "soldCards": "Sold cards",
-    "anyValue": "All"
+    "anyValue": "All",
+    "costState": "Price paid is",
+    "cost_known": "Known",
+    "cost_missing": "Unknown"
   },
   "imports": {
     "title": "Import a spreadsheet",

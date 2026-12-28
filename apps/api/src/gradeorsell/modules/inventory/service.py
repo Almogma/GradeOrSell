@@ -20,6 +20,7 @@ from gradeorsell.modules.catalog.identity import CardIdentity
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant
 from gradeorsell.modules.catalog.service import forget_unused, resolve_variant
 from gradeorsell.modules.collections import service as collections
+from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard, ever_held_by, held_by
 from gradeorsell.modules.plans import service as plans
@@ -30,6 +31,7 @@ from gradeorsell.modules.submissions.models import SubmissionItem
 SortKey = Literal["added", "name", "set", "price", "acquired", "value"]
 State = Literal["raw", "graded", "sealed"]
 PriceState = Literal["priced", "review", "missing"]
+CostState = Literal["known", "missing"]
 
 
 class CertificationTakenError(AppError):
@@ -85,6 +87,7 @@ class CardFilter:
     artwork: str | None = None
     state: State | None = None
     price: PriceState | None = None
+    cost: CostState | None = None
 
 
 def _with_everything(query: Select[OwnedCard]) -> Select[OwnedCard]:
@@ -141,6 +144,9 @@ def conditions_of(actor: Actor, wanted: CardFilter) -> list[Any]:
                 PriceProduct.amount.is_(None),
                 PriceMatch.status.is_distinct_from("review"),
             ]
+    if wanted.cost is not None:
+        has_cost = OwnedCard.acquisition.has(CardAcquisition.price.is_not(None))
+        conditions.append(has_cost if wanted.cost == "known" else ~has_cost)
     # Every word must appear somewhere: "luffy op05" finds Luffy in OP05.
     conditions.extend(
         or_(
@@ -163,15 +169,30 @@ def conditions_of(actor: Actor, wanted: CardFilter) -> list[Any]:
     return conditions
 
 
-_SORT_COLUMNS: dict[SortKey, Sequence[Any]] = {
+_SORT_COLUMNS: dict[str, Sequence[Any]] = {
     "added": (OwnedCard.created_at,),
     "name": (func.lower(CardDefinition.name),),
     "set": (func.lower(CardSet.code), func.lower(CardSet.name), CardDefinition.number),
     # Amounts in different currencies cannot be ordered, so each currency is a group.
     "price": (CardAcquisition.currency, CardAcquisition.price),
     "acquired": (CardAcquisition.acquired_on,),
-    "value": (case((OwnedCard.grading_company.is_(None), PriceProduct.amount)),),
 }
+
+
+def _sort_columns(session: Session, sort: SortKey) -> Sequence[Any]:
+    if sort != "value":
+        return _SORT_COLUMNS[sort]
+    is_raw = OwnedCard.grading_company.is_(None)
+    rates = currencies.latest(session)
+    if rates.day is None:
+        # Without rates, each currency is a group.
+        return [case((is_raw, column)) for column in (PriceProduct.currency, PriceProduct.amount)]
+    in_euros = case(
+        {currencies.EURO: PriceProduct.amount}
+        | {code: PriceProduct.amount / rate for code, rate in rates.per_euro.items()},
+        value=PriceProduct.currency,
+    )
+    return [case((is_raw, in_euros))]
 
 
 def search(
@@ -196,7 +217,7 @@ def search(
     ).one()
     order = [
         (column.desc() if descending else column.asc()).nulls_last()
-        for column in _SORT_COLUMNS[sort]
+        for column in _sort_columns(session, sort)
     ]
     # The ID makes the order complete, so no card is repeated or skipped between pages.
     cards = session.scalars(query.order_by(*order, OwnedCard.id).limit(limit).offset(offset)).all()

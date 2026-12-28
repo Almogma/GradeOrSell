@@ -210,3 +210,24 @@ def test_without_rates_only_one_currency_is_counted(
     assert get(ada)["by_kind"][0]["amount"] is None
     history = get(ada, "/history", days=7)
     assert (history["currency"], history["copies"], history["priced"]) == ("EUR", 2, 3)
+
+
+def test_values_in_two_currencies_are_sorted_together(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    publish(replace(PLAIN, quote=usd("110")), EUROS)
+    binder = make_collection(ada)
+    add(ada, binder, price="5", currency="USD")
+    add(ada, binder, {"number": "OP01-001", "name": "Zoro"})
+
+    def names(**query: Any) -> list[str]:
+        items = ada.get(URL, params=query).json()["items"]
+        return [item["card"]["name"] for item in items]
+
+    assert sorted(names(sort="value")) == ["Nami", "Zoro"]
+    # 100 euros are 125 dollars.
+    set_rates(date(2026, 3, 6), USD="1.25")
+    assert names(sort="value", descending=True) == ["Zoro", "Nami"]
+    assert names(sort="value", descending=False) == ["Nami", "Zoro"]
+    assert (names(cost="known"), names(cost="missing")) == (["Nami"], ["Zoro"])

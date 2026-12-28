@@ -22,7 +22,7 @@
 - A page for each game with its value and how much of every set is here, and a checklist for each
   set with what is missing and what it costs to complete.
 - A target price for a card, with one alert when its estimate rises or falls to it.
-- Filters by set, rarity and artwork, and a card form that follows the game.
+- Filters by set, rarity, artwork and whether the price paid is known, and a card form that follows the game.
 - Plans with limits and feature switches for accounts, without payments.
 - Looking a card up on eBay, at PSA and at PriceCharting, each as soon as it has its key, and
   `gos connect` to set keys on a server.
@@ -103,6 +103,7 @@
 
 ### Fixed
 
+- Sorting by value compares euros and dollars by their value.
 - The parts of the portfolio, the value over time and the largest changes add up when prices
   come in several currencies. Before, dollars were converted as if they were euros.
 - Past prices are filled in from the latest day back, so "30 days ago" is never a price of

@@ -1652,6 +1652,26 @@
             }
           },
           {
+            "name": "cost",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "known",
+                    "missing"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cost"
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -1991,6 +2011,26 @@
                 }
               ],
               "title": "Price"
+            }
+          },
+          {
+            "name": "cost",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "known",
+                    "missing"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cost"
             }
           }
         ],

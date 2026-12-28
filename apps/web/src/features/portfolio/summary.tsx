@@ -45,11 +45,15 @@ export function PortfolioSummary({
           {portfolio.rate_day && <ConvertedNote day={portfolio.rate_day} />}
         </Figure>
       )}
-      <Figure
-        name={t("invested")}
-        value={total(portfolio.invested, portfolio.invested_total)}
-        note={without_cost > 0 ? t("withoutCost", { count: without_cost }) : undefined}
-      >
+      <Figure name={t("invested")} value={total(portfolio.invested, portfolio.invested_total)}>
+        {without_cost > 0 && (
+          <Link
+            href={toAddress({ ...noFilters, game, cost: "missing" })}
+            className="block font-semibold text-action hover:underline"
+          >
+            {t("withoutCost", { count: without_cost })}
+          </Link>
+        )}
         {portfolio.gain && (
           <span className="block">
             {t.rich("gain", {

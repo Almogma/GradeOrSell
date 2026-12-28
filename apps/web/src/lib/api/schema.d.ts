@@ -6416,6 +6416,7 @@ export interface operations {
                 artwork?: string | null;
                 state?: ("raw" | "graded" | "sealed") | null;
                 price?: ("priced" | "review" | "missing") | null;
+                cost?: ("known" | "missing") | null;
                 sort?: "added" | "name" | "set" | "price" | "acquired" | "value";
                 descending?: boolean;
                 limit?: number;
@@ -6523,6 +6524,7 @@ export interface operations {
                 artwork?: string | null;
                 state?: ("raw" | "graded" | "sealed") | null;
                 price?: ("priced" | "review" | "missing") | null;
+                cost?: ("known" | "missing") | null;
             };
             header?: never;
             path?: never;

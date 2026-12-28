@@ -24,7 +24,7 @@ from gradeorsell.core.errors import AppError
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
 from gradeorsell.modules.identity.service import Actor
-from gradeorsell.modules.inventory.models import OwnedCard
+from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.marketplaces.registry import PROVIDERS
 from gradeorsell.modules.pricing.matching import (
     Match,
@@ -141,9 +141,7 @@ def match_cards(session: Session, workspace_id: UUID, *, only_new: bool) -> int:
         is_current(),
         *([] if only_new else [PriceMatch.is_manual]),
     )
-    owned = exists().where(
-        OwnedCard.workspace_id == workspace_id, OwnedCard.variant_id == CardVariant.id
-    )
+    owned = exists().where(held_by(workspace_id), OwnedCard.variant_id == CardVariant.id)
     variants = session.scalars(
         select(CardVariant)
         .join(CardVariant.definition)
@@ -232,7 +230,7 @@ def coverage(session: Session, actor: Actor) -> list[Coverage]:
         .join(Game, Game.slug == CardSet.game_slug)
         .outerjoin(PriceMatch, is_match_of_copy())
         .outerjoin(PriceMatch.product)
-        .where(OwnedCard.workspace_id == actor.workspace_id, OwnedCard.grading_company.is_(None))
+        .where(held_by(actor.workspace_id), OwnedCard.grading_company.is_(None))
         .group_by(Game.name, CardVariant.language)
         .order_by(copies.desc(), Game.name, CardVariant.language)
     )

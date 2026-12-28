@@ -80,6 +80,7 @@
 - Continuous integration.
 - Encrypted copies of the daily backups in another place, and photos in S3-compatible storage.
 - One script that installs everything on a new server, and `gos update` to update it.
+- Recording that cards were sold, what they earned after fees and grading, and taking it back.
 - The first page is an overview, and a card page shows what is recorded, with the form one tap
   away.
 

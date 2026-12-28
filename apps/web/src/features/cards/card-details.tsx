@@ -13,6 +13,8 @@ import { GradingPanel } from "@/features/grading/grading-panel";
 import { CertificateCheck } from "@/features/lookups/certificate-check";
 import { LookupPanel } from "@/features/lookups/lookup-panel";
 import { CardAssessments } from "@/features/scan/card-assessments";
+import { SellButton } from "@/features/selling/sell-dialog";
+import { SoldPanel } from "@/features/selling/sold-panel";
 import { api, unwrap } from "@/lib/api/client";
 import { CardFacts } from "./card-facts";
 import { CardForm } from "./card-form";
@@ -52,6 +54,8 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
   }
   const { name, number, kind } = card.data.card;
   const isGraded = card.data.copy_info.grading_company !== null;
+  const isRaw = kind === "card" && !isGraded;
+  const isSold = Boolean(card.data.sold_on);
   return (
     <>
       <Link href="/cards" className="text-sm font-semibold text-action hover:underline">
@@ -104,9 +108,10 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
         </section>
       ) : (
         <>
+          {isSold && <SoldPanel cardId={id} currency={defaultCurrency} />}
           <CertificateCheck cardId={id} copy={card.data.copy_info} />
-          <PricePanel cardId={id} isGraded={isGraded} />
-          {kind === "card" && !isGraded && <AdvicePanel cardId={id} />}
+          {!isSold && <PricePanel cardId={id} isGraded={isGraded} />}
+          {!isSold && isRaw && <AdvicePanel cardId={id} />}
           <CardFacts
             item={card.data}
             actions={
@@ -118,6 +123,7 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
                 >
                   {t("edit")}
                 </Button>
+                {!isSold && <SellButton ids={[id]} currency={defaultCurrency} />}
                 <ButtonLink href={`/cards/new?like=${id}`} variant="secondary">
                   {t("addSimilar")}
                 </ButtonLink>
@@ -131,9 +137,9 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
             }
           />
           <SalesPanel cardId={id} card={card.data.card} currency={defaultCurrency} />
-          <LookupPanel cardId={id} isSealed={kind === "sealed"} />
-          {kind === "card" && !isGraded && <GradingPanel cardId={id} />}
-          <CardAssessments cardId={id} canAdd={kind === "card" && !isGraded} />
+          {!isSold && <LookupPanel cardId={id} isSealed={kind === "sealed"} />}
+          {!isSold && isRaw && <GradingPanel cardId={id} />}
+          <CardAssessments cardId={id} canAdd={!isSold && isRaw} />
         </>
       )}
       <Confirm

@@ -210,7 +210,7 @@
     "service_unavailable": "The server is not ready. Try again in a minute.",
     "network": "The server could not be reached. Check your connection.",
     "unknown": "Something went wrong and nothing was changed. Try again.",
-    "collection_not_empty": "Move or remove the cards in this collection first.",
+    "collection_not_empty": "Move or remove the cards in this collection first, also the sold ones.",
     "certification_taken": "You already have a card with this certification number.",
     "card_name_conflict": "This number in this set already belongs to a card with another name. Check the number and the name.",
     "unknown_game": "This game is not supported.",
@@ -256,7 +256,9 @@
     "source_quota": "The source allows no more requests today.",
     "certificate_unknown": "PSA knows no certificate with this number.",
     "weak_password": "This password is too easy to guess. A few unrelated words work well.",
-    "storage_full": "The server has no room for more photos. Ask the administrator."
+    "storage_full": "The server has no room for more photos. Ask the administrator.",
+    "already_sold": "A card was already sold.",
+    "in_submission": "A card is in a grading submission. Take it out, or enter its result first."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",
@@ -384,7 +386,8 @@
     "unknown": "Unknown",
     "printing": "Printing",
     "edit": "Edit",
-    "noPhotos": "The pictures are your own photos. <scan>Scan a card</scan> to add the first ones."
+    "noPhotos": "The pictures are your own photos. <scan>Scan a card</scan> to add the first ones.",
+    "soldCards": "Sold cards"
   },
   "imports": {
     "title": "Import a spreadsheet",
@@ -1251,5 +1254,34 @@
     "price": "Look up the first price",
     "priceWhy": "No free source has prices of graded cards. The list starts with the cards that grading could pay for most easily.",
     "priceGo": "Start looking up"
+  },
+  "selling": {
+    "sold": "Sold",
+    "title": "Sold cards",
+    "back": "All cards",
+    "formTitle": "{count, plural, one {Record a sale} other {Record the sale of # cards}}",
+    "formIntro": "The card leaves your collection and its totals. Its cost, photos and grade stay in the history.",
+    "price": "Price",
+    "each": "For each copy",
+    "currency": "Currency",
+    "fees": "Fees and shipping",
+    "feesHint": "What you paid of them",
+    "soldOn": "Date sold",
+    "soldTo": "Where or to whom",
+    "optional": "Optional",
+    "save": "Save the sale",
+    "empty": "Nothing sold yet. When you sell a card, press “Sold” on its page, or select several in the list. Then you see here what you really earned.",
+    "profit": "Profit",
+    "proceeds": "Received after fees",
+    "unknown": "Unknown",
+    "cost": "What it cost you",
+    "copies": "{count, plural, one {# card} other {# cards}}",
+    "counted": "From {counted} of {copies} cards. The others have a cost that is not known.",
+    "missing_cost": "What you paid is not known.",
+    "missing_grading_cost": "The cost of the grading submission is not known.",
+    "missing_rate": "There is no exchange rate for that day.",
+    "soldTitle": "Sold on {date}",
+    "takeBack": "It was not sold",
+    "note": "{count, plural, one {# card sold} other {# cards sold}}"
   }
 }

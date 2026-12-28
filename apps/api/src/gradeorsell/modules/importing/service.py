@@ -31,7 +31,7 @@ from gradeorsell.modules.importing.models import ImportJob, ImportRow
 from gradeorsell.modules.importing.planning import Existing, PlannedRow, plan_rows
 from gradeorsell.modules.importing.reading import read_lines
 from gradeorsell.modules.inventory import service as inventory
-from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
+from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard, ever_held_by
 from gradeorsell.modules.pricing import service as pricing
 
 
@@ -202,7 +202,8 @@ def _existing(session: Session, actor: Actor) -> Iterable[Existing]:
         .join(OwnedCard.variant)
         .join(CardVariant.definition)
         .join(CardDefinition.card_set)
-        .where(OwnedCard.workspace_id == actor.workspace_id)
+        # A sold copy is still in the old file, and must not come back with it.
+        .where(ever_held_by(actor.workspace_id))
     )
     for game, set_key, key, variant_key, company, grade, label, certification, was in copies:
         yield Existing(

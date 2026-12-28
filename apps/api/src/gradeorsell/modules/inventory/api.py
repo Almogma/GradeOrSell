@@ -150,6 +150,8 @@ class CardOut(BaseModel):
     copy_info: CopyInfo
     estimate: Estimate | None = None
     """Only for ungraded cards and sealed products that match a product with a price."""
+    sold_on: date | None = None
+    """None while it is here."""
     photo_id: UUID | None = None
     """The last photo of its front. Only in the list of cards."""
     created_at: datetime
@@ -196,6 +198,7 @@ class CardOut(BaseModel):
                 source=paid.source,
             ),
             estimate=estimate if copy.grading_company is None else None,
+            sold_on=copy.sold_on,
             created_at=copy.created_at,
             updated_at=copy.updated_at,
         )

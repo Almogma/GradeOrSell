@@ -21,7 +21,7 @@ from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVari
 from gradeorsell.modules.catalog.service import forget_unused, resolve_variant
 from gradeorsell.modules.collections import service as collections
 from gradeorsell.modules.identity.service import Actor
-from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
+from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard, ever_held_by, held_by
 from gradeorsell.modules.plans import service as plans
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, Sale
@@ -36,6 +36,12 @@ class CertificationTakenError(AppError):
     status = 409
     code = "certification_taken"
     message = "You already have a card with this certification number."
+
+
+class AlreadySoldError(AppError):
+    status = 409
+    code = "already_sold"
+    message = "A card was already sold."
 
 
 class NoConditionError(AppError):
@@ -99,7 +105,7 @@ def _with_everything(query: Select[OwnedCard]) -> Select[OwnedCard]:
 
 def conditions_of(actor: Actor, wanted: CardFilter) -> list[Any]:
     """For a query that joins what the filter needs: the card, its set and its price."""
-    conditions: list[Any] = [OwnedCard.workspace_id == actor.workspace_id]
+    conditions: list[Any] = [held_by(actor.workspace_id)]
     if wanted.collection_id is not None:
         conditions.append(OwnedCard.collection_id == wanted.collection_id)
     if wanted.game is not None:
@@ -204,7 +210,7 @@ def ids_of(session: Session, actor: Actor, wanted: CardFilter, limit: int) -> Se
 def list_all(session: Session, actor: Actor) -> Sequence[OwnedCard]:
     return session.scalars(
         _with_everything(select(OwnedCard))
-        .where(OwnedCard.workspace_id == actor.workspace_id)
+        .where(held_by(actor.workspace_id))
         .order_by(OwnedCard.created_at, OwnedCard.id)
     ).all()
 
@@ -212,7 +218,7 @@ def list_all(session: Session, actor: Actor) -> Sequence[OwnedCard]:
 def get(session: Session, actor: Actor, card_id: UUID) -> OwnedCard:
     card = session.scalar(
         _with_everything(select(OwnedCard)).where(
-            OwnedCard.id == card_id, OwnedCard.workspace_id == actor.workspace_id
+            OwnedCard.id == card_id, ever_held_by(actor.workspace_id)
         )
     )
     if card is None:
@@ -234,12 +240,12 @@ def ungraded_cards(session: Session, actor: Actor, wanted: CardFilter) -> list[t
 
 
 def get_many(session: Session, actor: Actor, card_ids: Sequence[UUID]) -> list[OwnedCard]:
-    """In the given order."""
+    """In the given order, also those that were sold since."""
     found = {
         card.id: card
         for card in session.scalars(
             _with_everything(select(OwnedCard)).where(
-                one_of(OwnedCard.id, card_ids), OwnedCard.workspace_id == actor.workspace_id
+                one_of(OwnedCard.id, card_ids), ever_held_by(actor.workspace_id)
             )
         )
     }
@@ -291,9 +297,7 @@ def change(
 def _owned(session: Session, actor: Actor, card_ids: set[UUID]) -> None:
     """All or nothing: a bulk action never silently skips a card."""
     found = session.scalars(
-        select(func.count()).where(
-            one_of(OwnedCard.id, card_ids), OwnedCard.workspace_id == actor.workspace_id
-        )
+        select(func.count()).where(one_of(OwnedCard.id, card_ids), ever_held_by(actor.workspace_id))
     ).one()
     if found != len(card_ids):
         raise NotFoundError
@@ -383,8 +387,32 @@ def remove(session: Session, actor: Actor, card_ids: set[UUID]) -> None:
     forget_unused_catalog(session, actor)
 
 
+def let_go(session: Session, actor: Actor, card_ids: set[UUID], day: date) -> None:
+    """The copies were sold. All or nothing."""
+    start_change(session, actor)
+    _owned(session, actor, card_ids)
+    gone = session.scalars(
+        update(OwnedCard)
+        .where(OwnedCard.id.in_(card_ids), held_by(actor.workspace_id))
+        .values(sold_on=day, updated_at=utcnow())
+        .returning(OwnedCard.id)
+    ).all()
+    if len(gone) != len(card_ids):
+        raise AlreadySoldError
+
+
+def take_back(session: Session, actor: Actor, card_id: UUID) -> None:
+    """It was not sold after all."""
+    start_change(session, actor)
+    copy = get(session, actor, card_id)
+    require_room(session, actor, 1)
+    copy.sold_on, copy.updated_at = None, utcnow()
+    _save(session)
+    pricing.match_cards(session, actor.workspace_id, only_new=True)
+
+
 def count_copies(session: Session, actor: Actor) -> int:
-    mine = OwnedCard.workspace_id == actor.workspace_id
+    mine = held_by(actor.workspace_id)
     return session.scalar(select(func.count()).select_from(OwnedCard).where(mine)) or 0
 
 

@@ -3573,6 +3573,173 @@
         }
       }
     },
+    "/api/v1/sold": {
+      "post": {
+        "tags": [
+          "sold cards"
+        ],
+        "summary": "Sell Cards",
+        "description": "All of them, or none. They leave the collection and stay in its history.",
+        "operationId": "sell_cards_api_v1_sold_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDisposal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "sold cards"
+        ],
+        "summary": "List Sold",
+        "operationId": "list_sold_api_v1_sold_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoldPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/sold/{card_id}": {
+      "get": {
+        "tags": [
+          "sold cards"
+        ],
+        "summary": "Get Sold",
+        "operationId": "get_sold_api_v1_sold__card_id__get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoldOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sold cards"
+        ],
+        "summary": "Take Back",
+        "description": "The copy is in the collection again.",
+        "operationId": "take_back_api_v1_sold__card_id__delete",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/submissions": {
       "get": {
         "tags": [
@@ -6951,6 +7118,18 @@
               }
             ]
           },
+          "sold_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold On"
+          },
           "photo_id": {
             "anyOf": [
               {
@@ -9777,6 +9956,70 @@
         ],
         "title": "NewCard"
       },
+      "NewDisposal": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "uniqueItems": true,
+            "title": "Ids"
+          },
+          "sold_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Sold On"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "fees": {
+            "type": "string",
+            "title": "Fees",
+            "default": "0",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "sold_to": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Sold To",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids",
+          "sold_on",
+          "price",
+          "currency"
+        ],
+        "title": "NewDisposal",
+        "description": "Copies of the user that were sold together. The amounts are for each copy."
+      },
       "NewFilter": {
         "properties": {
           "list": {
@@ -11634,6 +11877,73 @@
         ],
         "title": "ResultInput"
       },
+      "ResultOut": {
+        "properties": {
+          "proceeds": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proceeds"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          },
+          "missing": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "cost",
+                "grading_cost",
+                "rate"
+              ]
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "proceeds",
+          "cost",
+          "profit",
+          "missing"
+        ],
+        "title": "ResultOut",
+        "description": "In the user's currency, each amount at the rate of its own day."
+      },
       "Results": {
         "properties": {
           "results": {
@@ -12794,6 +13104,135 @@
           "amount"
         ],
         "title": "Slice"
+      },
+      "SoldOut": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CardOut"
+          },
+          "sold_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Sold On"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "fees": {
+            "type": "string",
+            "title": "Fees",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "sold_to": {
+            "type": "string",
+            "title": "Sold To"
+          },
+          "result": {
+            "$ref": "#/components/schemas/ResultOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card",
+          "sold_on",
+          "price",
+          "fees",
+          "currency",
+          "sold_to",
+          "result"
+        ],
+        "title": "SoldOut"
+      },
+      "SoldPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SoldOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          },
+          "proceeds": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proceeds"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          },
+          "counted": {
+            "type": "integer",
+            "title": "Counted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "currency",
+          "copies",
+          "proceeds",
+          "profit",
+          "counted"
+        ],
+        "title": "SoldPage"
       },
       "SourceOut": {
         "properties": {

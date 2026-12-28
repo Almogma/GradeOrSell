@@ -162,6 +162,11 @@ Found on 2026-12-28 by walking through the application as a new user with a real
 6. [x] **A card page to read.** Twenty form fields were always open between the price and the
    grading calculation.
    *Accept:* the page says what is recorded; the form opens on request and returns to the page.
+7. [x] **Sold cards.** A card that was sold could only be deleted, and nothing said what it earned
+   ([ADR 0033](adr/0033-sold-copies-stay.md)).
+   *Accept:* it leaves every total and keeps its history; an unknown cost is never zero; an old
+   file does not bring it back.
+8. [x] **Background work under test.** Every scheduled task runs in the tests, twice in a row.
 
 Security and the separation of accounts are reviewed on their own.
 

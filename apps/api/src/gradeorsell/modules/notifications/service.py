@@ -15,7 +15,7 @@ from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.identity.service import Actor, owner_of
-from gradeorsell.modules.inventory.models import OwnedCard
+from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.notifications.models import Alert, AlertPreferences
 from gradeorsell.modules.notifications.rules import PERIOD, gain_move, is_news, price_move
@@ -96,7 +96,7 @@ def _price_alerts(
         .join(PriceMatch, pricing.is_match_of_copy())
         .join(PriceMatch.product)
         .where(
-            OwnedCard.workspace_id == actor.workspace_id,
+            held_by(actor.workspace_id),
             OwnedCard.grading_company.is_(None),
             PriceProduct.amount > 0,
         )

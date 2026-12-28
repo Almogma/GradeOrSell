@@ -51,6 +51,7 @@ export type AssistantQuestion = components["schemas"]["QuestionOut"];
 export type PastSaleImport = components["schemas"]["PastSaleImport"];
 export type SalesPreview = components["schemas"]["SalesPreview"];
 export type Sales = components["schemas"]["SalesOut"];
+export type SoldCard = components["schemas"]["SoldOut"];
 export type SaleSummary = components["schemas"]["SaleSummary"];
 export type Confidence = components["schemas"]["ConfidenceOut"];
 export type Scenario = components["schemas"]["Scenario"];

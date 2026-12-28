@@ -134,3 +134,22 @@ def test_a_module_writes_its_own_tables_only() -> None:
             if owner.get(target, module) != module:
                 found.setdefault(name_of(path), set()).add(target)
     assert found == WRITES_FOR_OTHERS
+
+
+def test_every_query_says_whether_sold_copies_count() -> None:
+    """With `held_by` or `ever_held_by`. A plain comparison would count sold copies silently."""
+    allowed = {
+        "inventory/models.py",
+        # Joins a price to a copy that the query already chose.
+        "pricing/service.py",
+    }
+    found = {
+        name_of(path)
+        for path in FILES
+        for node in ast.walk(tree(path))
+        if isinstance(node, ast.Attribute)
+        and node.attr == "workspace_id"
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "OwnedCard"
+    }
+    assert found == allowed

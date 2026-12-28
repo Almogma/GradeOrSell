@@ -7,10 +7,11 @@ from decimal import Decimal
 from typing import Literal, cast
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from gradeorsell.core.clock import utcnow
+from gradeorsell.core.db import one_of
 from gradeorsell.core.errors import AppError, NotFoundError
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.audit import service as audit
@@ -21,7 +22,7 @@ from gradeorsell.modules.grading.scenario import Scenario
 from gradeorsell.modules.grading.service import NotGradableError
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
-from gradeorsell.modules.inventory.models import OwnedCard
+from gradeorsell.modules.inventory.models import OwnedCard, ever_held_by
 from gradeorsell.modules.inventory.service import CardFilter, Holder
 from gradeorsell.modules.pricing import sales
 from gradeorsell.modules.pricing.sale_values import Bucket
@@ -172,7 +173,7 @@ def add_cards(
     if len(submission.items) + len(card_ids) > MAX_CARDS:
         raise TooManyCardsError
     cards = inventory.get_many(session, actor, sorted(card_ids))
-    if len(cards) != len(card_ids):
+    if len(cards) != len(card_ids) or any(card.sold_on for card in cards):
         raise NotFoundError
     if in_progress(session, actor) & set(card_ids) or {
         item.owned_card_id for item in submission.items
@@ -289,7 +290,7 @@ def _current_assumptions(
         (row[0], row[1])
         for row in session.execute(
             select(OwnedCard.id, OwnedCard.variant_id).where(
-                OwnedCard.id.in_(waiting), OwnedCard.workspace_id == actor.workspace_id
+                OwnedCard.id.in_(waiting), ever_held_by(actor.workspace_id)
             )
         )
     ]
@@ -337,6 +338,40 @@ def _cost_share(submission: Submission) -> Decimal | None:
     if submission.actual_cost is None or not submission.items:
         return None
     return submission.actual_cost / len(submission.items)
+
+
+@dataclass(frozen=True)
+class Spent:
+    """What grading one card once cost. Null means that it was not entered."""
+
+    amount: Decimal | None
+    currency: str
+    day: date | None
+
+
+def spent_on(session: Session, actor: Actor, card_ids: Collection[UUID]) -> dict[UUID, list[Spent]]:
+    """For each of these cards that came back from grading, every time it did."""
+    found = session.scalars(
+        select(Submission)
+        .options(selectinload(Submission.items))
+        .where(
+            Submission.workspace_id == actor.workspace_id,
+            Submission.items.any(
+                and_(
+                    one_of(SubmissionItem.owned_card_id, card_ids),
+                    SubmissionItem.outcome != "pending",
+                )
+            ),
+        )
+    )
+    spent: dict[UUID, list[Spent]] = {}
+    for submission in found:
+        once = Spent(_cost_share(submission), submission.currency, submission.submitted_on)
+        for item in submission.items:
+            card_id = item.owned_card_id
+            if card_id is not None and card_id in card_ids and item.outcome != "pending":
+                spent.setdefault(card_id, []).append(once)
+    return spent
 
 
 def _assumed(

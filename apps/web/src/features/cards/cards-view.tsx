@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, FileUp, LayoutGrid, List, Plus } from "lucide-react";
+import { Download, FileUp, HandCoins, LayoutGrid, List, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -13,6 +13,7 @@ import { FilterPanel } from "@/components/ui/filter-panel";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { Pager } from "@/components/ui/pager";
 import { queryOf, SavedFilters } from "@/features/saved-filters/saved-filters";
+import { SellButton } from "@/features/selling/sell-dialog";
 import { api, unwrap, type Card } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { BulkForm } from "./bulk-form";
@@ -37,7 +38,7 @@ import {
 import { languages } from "./options";
 import { cardPage, cardsKey, collectionList, gameList } from "./queries";
 
-export function CardsView() {
+export function CardsView({ currency }: { currency: string }) {
   const t = useTranslations("cards");
   const router = useRouter();
   const filters = parseFilters(useSearchParams());
@@ -62,12 +63,16 @@ export function CardsView() {
             <a
               href="/api/v1/cards/export"
               download
-              className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink"
+              className="hidden min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink sm:inline-flex"
             >
               <Download size={18} aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only">{t("export")}</span>
+              {t("export")}
             </a>
           )}
+          <ButtonLink href="/sold" variant="quiet">
+            <HandCoins size={18} aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">{t("soldCards")}</span>
+          </ButtonLink>
           <ButtonLink href="/import" variant="secondary">
             <FileUp size={18} aria-hidden="true" />
             <span className="sr-only sm:not-sr-only">{t("import")}</span>
@@ -107,7 +112,11 @@ export function CardsView() {
           {cards.data && total > 0 && (
             <>
               {selected.size > 0 ? (
-                <BulkActions selected={selected} onDone={() => setSelected(new Set())} />
+                <BulkActions
+                  selected={selected}
+                  currency={currency}
+                  onDone={() => setSelected(new Set())}
+                />
               ) : (
                 <div className="mb-3 flex min-h-11 items-center justify-between gap-4">
                   <p className="text-sm text-muted" role="status">
@@ -336,7 +345,15 @@ function Selection({
   );
 }
 
-function BulkActions({ selected, onDone }: { selected: ReadonlySet<string>; onDone: () => void }) {
+function BulkActions({
+  selected,
+  currency,
+  onDone,
+}: {
+  selected: ReadonlySet<string>;
+  currency: string;
+  onDone: () => void;
+}) {
   const t = useTranslations("cards");
   const client = useQueryClient();
   const collections = useQuery(collectionList);
@@ -393,6 +410,7 @@ function BulkActions({ selected, onDone }: { selected: ReadonlySet<string>; onDo
       >
         <BulkForm ids={ids} onDone={onSuccess} />
       </Dialog>
+      <SellButton ids={ids} currency={currency} onSold={onDone} />
       <Button variant="danger" onClick={() => setConfirming(true)}>
         {t("remove")}
       </Button>

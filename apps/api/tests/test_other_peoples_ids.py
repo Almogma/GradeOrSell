@@ -19,7 +19,7 @@ from gradeorsell.core.config import Settings
 from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.core.queue import get_queue
 from gradeorsell.modules.notifications.models import Alert
-from test_cards import NAMI, make_collection
+from test_cards import NAMI, add, make_collection
 from test_grading import SCENARIO
 from test_imports import upload as import_file
 from test_inspection import findings
@@ -73,6 +73,9 @@ def fill(browser: TestClient) -> Ids:
     ok(browser.post(f"{V1}/messages/browsers", json=Browser().subscription()))
     ok(browser.put(f"{V1}/grading-costs", json=USUAL))
     looked_up = with_raw_value(browser, collection, "OP01-001", "20")
+    [sold] = ok(add(browser, collection, NAMI | {"number": "OP01-002"}))
+    terms = {"ids": [sold], "sold_on": "2026-12-01", "price": "5", "currency": "USD"}
+    ok(browser.post(f"{V1}/sold", json=terms))
     answer = {"verdict": "nothing_sold"}
     check = ok(browser.post(f"{V1}/cards/{looked_up}/price-checks", json=answer))
     asked = ok(browser.post(f"{V1}/assistant/questions", json={"question": "How many?"}))
@@ -89,6 +92,7 @@ def fill(browser: TestClient) -> Ids:
         "import_id": ok(import_sales(browser, write(SALE), expected=1))["id"],
         "destination_id": ok(browser.get(f"{V1}/messages"))["destinations"][0]["id"],
         "check_id": check["id"],
+        "sold_id": sold,
         "conversation_id": asked["conversation_id"],
         "session_id": ok(browser.get(f"{V1}/me/sessions"))[0]["id"],
     }
@@ -140,6 +144,8 @@ def body_of(method: str, path: str, ids: Ids) -> Any:
 
 
 def call(browser: TestClient, method: str, path: str, ids: Ids, plan: Any) -> Any:
+    if path.startswith(f"{V1}/sold/"):
+        ids = ids | {"card_id": ids["sold_id"]}
     url = path.format(**ids, side="front", source="ebay")
     if path.endswith("/images/{side}") and method == "POST":
         return take_photo(browser, ids["card_id"])
@@ -194,6 +200,11 @@ def test_no_list_shows_anything_of_someone_else(people: tuple[TestClient, TestCl
 
 Attack = Callable[[Ids, Ids], tuple[str, str, Any]]
 ATTACKS: dict[str, Attack] = {
+    "sell her card": lambda her, _: (
+        "POST",
+        "/sold",
+        {"ids": [her["card_id"]], "sold_on": "2026-12-01", "price": "5", "currency": "USD"},
+    ),
     "move her card here": lambda her, his: (
         "POST",
         "/cards/move",

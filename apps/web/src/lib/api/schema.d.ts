@@ -1067,6 +1067,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sold */
+        get: operations["list_sold_api_v1_sold_get"];
+        put?: never;
+        /**
+         * Sell Cards
+         * @description All of them, or none. They leave the collection and stay in its history.
+         */
+        post: operations["sell_cards_api_v1_sold_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sold/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sold */
+        get: operations["get_sold_api_v1_sold__card_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Take Back
+         * @description The copy is in the collection again.
+         */
+        delete: operations["take_back_api_v1_sold__card_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/submissions": {
         parameters: {
             query?: never;
@@ -2328,6 +2370,8 @@ export interface components {
             card: components["schemas"]["CardInfo"];
             copy_info: components["schemas"]["CopyInfo"];
             estimate?: components["schemas"]["Estimate"] | null;
+            /** Sold On */
+            sold_on?: string | null;
             /** Photo Id */
             photo_id?: string | null;
             /**
@@ -3342,6 +3386,40 @@ export interface components {
              */
             quantity?: number;
         };
+        /**
+         * NewDisposal
+         * @description Copies of the user that were sold together. The amounts are for each copy.
+         */
+        NewDisposal: {
+            /** Ids */
+            ids: string[];
+            /**
+             * Sold On
+             * Format: date
+             */
+            sold_on: string;
+            /**
+             * Price
+             * @example 129.90
+             */
+            price: string;
+            /**
+             * Fees
+             * @default 0
+             * @example 129.90
+             */
+            fees?: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /**
+             * Sold To
+             * @default
+             */
+            sold_to?: string;
+        };
         /** NewFilter */
         NewFilter: {
             /**
@@ -4021,6 +4099,20 @@ export interface components {
              */
             certification_number?: string;
         };
+        /**
+         * ResultOut
+         * @description In the user's currency, each amount at the rate of its own day.
+         */
+        ResultOut: {
+            /** Proceeds */
+            proceeds: string | null;
+            /** Cost */
+            cost: string | null;
+            /** Profit */
+            profit: string | null;
+            /** Missing */
+            missing: ("cost" | "grading_cost" | "rate")[];
+        };
         /** Results */
         Results: {
             /** Results */
@@ -4421,6 +4513,51 @@ export interface components {
             priced: number;
             /** Amount */
             amount: string | null;
+        };
+        /** SoldOut */
+        SoldOut: {
+            card: components["schemas"]["CardOut"];
+            /**
+             * Sold On
+             * Format: date
+             */
+            sold_on: string;
+            /**
+             * Price
+             * @example 129.90
+             */
+            price: string;
+            /**
+             * Fees
+             * @example 129.90
+             */
+            fees: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Sold To */
+            sold_to: string;
+            result: components["schemas"]["ResultOut"];
+        };
+        /** SoldPage */
+        SoldPage: {
+            /** Items */
+            items: components["schemas"]["SoldOut"][];
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Copies */
+            copies: number;
+            /** Proceeds */
+            proceeds: string | null;
+            /** Profit */
+            profit: string | null;
+            /** Counted */
+            counted: number;
         };
         /** SourceOut */
         SourceOut: {
@@ -6971,6 +7108,129 @@ export interface operations {
             header?: never;
             path: {
                 check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sold_api_v1_sold_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoldPage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sell_cards_api_v1_sold_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDisposal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_sold_api_v1_sold__card_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoldOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    take_back_api_v1_sold__card_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
             };
             cookie?: never;
         };

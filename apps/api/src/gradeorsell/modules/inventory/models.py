@@ -6,12 +6,14 @@ from uuid import UUID
 
 from sqlalchemy import (
     CheckConstraint,
+    ColumnElement,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
     Numeric,
     String,
     UniqueConstraint,
+    and_,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -54,7 +56,8 @@ class OwnedCard(Base):
             "grading_company",
             "certification_number",
             unique=True,
-            postgresql_where="certification_number <> ''",
+            # A graded card can be sold and bought back.
+            postgresql_where="certification_number <> '' AND sold_on IS NULL",
         ),
         Index(None, "workspace_id", "created_at"),
         Index(None, "collection_id"),
@@ -74,6 +77,9 @@ class OwnedCard(Base):
     certification_number: Mapped[str] = mapped_column(String(40), default="")
     notes: Mapped[str] = mapped_column(String(4000), default="")
     import_row_id: Mapped[UUID | None] = mapped_column(index=True)
+    # Null while the copy is here. A sold one keeps its photos, grade and cost, but it is in no
+    # list and no total. See `held_by`.
+    sold_on: Mapped[date | None]
     # What the imported file called this copy. Recognizes it in the next file, even
     # after it was corrected or graded here.
     import_key: Mapped[str | None] = mapped_column(String(64))
@@ -108,3 +114,13 @@ class CardAcquisition(Base):
     source: Mapped[str] = mapped_column(String(160), default="")
 
     card: Mapped[OwnedCard] = relationship(back_populates="acquisition")
+
+
+def held_by(workspace_id: UUID) -> ColumnElement[bool]:
+    """The copies that are here now. For everything that lists, counts or adds up."""
+    return and_(OwnedCard.workspace_id == workspace_id, OwnedCard.sold_on.is_(None))
+
+
+def ever_held_by(workspace_id: UUID) -> ColumnElement[bool]:
+    """Also the sold ones. For looking one up by its id, and for its history."""
+    return OwnedCard.workspace_id == workspace_id

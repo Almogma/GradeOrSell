@@ -23,6 +23,7 @@ from gradeorsell.modules.plans.models import Plan
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, PriceSnapshot, Sale
 from gradeorsell.modules.recommendations.models import PastAdvice, PriceCheck
 from gradeorsell.modules.saved_filters.models import SavedFilter
+from gradeorsell.modules.selling.models import CardDisposal
 from gradeorsell.modules.submissions.models import Submission, SubmissionItem
 from gradeorsell.modules.system.models import JobRun
 
@@ -35,6 +36,7 @@ __all__ = [
     "Base",
     "CardAcquisition",
     "CardDefinition",
+    "CardDisposal",
     "CardImage",
     "CardSet",
     "CardVariant",

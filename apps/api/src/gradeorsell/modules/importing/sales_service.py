@@ -33,7 +33,7 @@ from gradeorsell.modules.importing.sales_reading import (
 )
 from gradeorsell.modules.importing.service import ImportChangedError
 from gradeorsell.modules.inventory import service as inventory
-from gradeorsell.modules.inventory.models import OwnedCard
+from gradeorsell.modules.inventory.models import OwnedCard, ever_held_by
 from gradeorsell.modules.pricing.models import Sale
 from gradeorsell.modules.pricing.sales import bucket_of
 
@@ -45,7 +45,7 @@ class NoSoldPriceError(AppError):
 
 
 def owned_printings(session: Session, actor: Actor) -> list[OwnedPrinting]:
-    owned = select(OwnedCard.variant_id).where(OwnedCard.workspace_id == actor.workspace_id)
+    owned = select(OwnedCard.variant_id).where(ever_held_by(actor.workspace_id))
     rows = session.execute(
         select(CardVariant, CardDefinition, CardSet)
         .join(CardVariant.definition)

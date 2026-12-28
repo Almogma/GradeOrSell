@@ -799,6 +799,61 @@ test("look up graded prices one card at a time", async ({ page }) => {
   await expect(page.getByText("1 card to look up.")).toBeVisible();
 });
 
+test("sell a card, see what it earned, and take it back", async ({ page }) => {
+  await register(page);
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const send = async (path: string, body: unknown) =>
+      (
+        await fetch(`/api/v1${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        })
+      ).json();
+    const { id } = await send("/collections", { name: "Box" });
+    await send("/cards", {
+      card: {
+        game: "one-piece",
+        language: "en",
+        set_code: "T1",
+        set_name: "Test Set",
+        number: "T1-001",
+        name: "Test Pirate",
+      },
+      copy_info: { collection_id: id, price: "20", currency: "USD" },
+      quantity: 2,
+    });
+  });
+  await page.goto("/cards");
+  await page.getByRole("checkbox", { name: "Select 2 copies of Test Pirate" }).check();
+  await page.getByRole("button", { name: "Sold" }).click();
+  await expectAccessible(page);
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Price").fill("100");
+  await form.getByLabel("Fees and shipping").fill("13");
+  await form.getByLabel("Date sold").fill("2026-12-01");
+  await form.getByRole("button", { name: "Save the sale" }).click();
+  await expect(page.getByText("No cards yet")).toBeVisible();
+
+  await page.getByRole("link", { name: "Sold cards" }).click();
+  await expect(page.getByText("+$134.00")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page
+    .getByRole("link", { name: /Test Pirate/ })
+    .first()
+    .click();
+  const sale = page.getByRole("region", { name: /Sold on/ });
+  await expect(sale.getByText("+$67.00")).toBeVisible();
+  await expectAccessible(page);
+  await sale.getByRole("button", { name: "It was not sold" }).click();
+  await expect(sale).toBeHidden();
+  await expect(page.getByRole("button", { name: "Sold" })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "1 card sold" })).toBeVisible();
+});
+
 test("follow the first steps and see equal copies as one line", async ({ page }) => {
   await register(page);
   await expect(page.getByRole("link", { name: "Import a spreadsheet" })).toBeVisible();

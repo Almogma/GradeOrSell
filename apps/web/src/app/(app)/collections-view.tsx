@@ -16,6 +16,7 @@ import { Attention } from "@/features/portfolio/attention";
 import { Dashboard } from "@/features/portfolio/dashboard";
 import { FirstSteps } from "@/features/portfolio/first-steps";
 import { PortfolioSummary } from "@/features/portfolio/summary";
+import { SoldNote } from "@/features/selling/sold-note";
 import { api, unwrap, type Collection, type Portfolio } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
@@ -58,6 +59,7 @@ export function CollectionsView() {
       {collections.data && collections.data.length > 0 && (
         <>
           {summary.data && summary.data.copies > 0 && <PortfolioSummary portfolio={summary.data} />}
+          <SoldNote />
           {summary.data && <FirstSteps portfolio={summary.data} />}
           {summary.data && summary.data.copies > 0 && <Attention />}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

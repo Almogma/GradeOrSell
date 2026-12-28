@@ -5,6 +5,7 @@ export type ErrorKey = keyof (typeof messages)["errors"];
 
 /** Naming every message here is checked by the compiler, so none can be forgotten. */
 const KNOWN = {
+  already_sold: true,
   already_submitted: true,
   assistant_off: true,
   card_changed: true,
@@ -23,6 +24,7 @@ const KNOWN = {
   forbidden: true,
   import_changed: true,
   import_finished: true,
+  in_submission: true,
   invalid_credentials: true,
   invalid_input: true,
   last_administrator: true,

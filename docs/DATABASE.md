@@ -29,6 +29,7 @@ erDiagram
   card_definitions ||--o{ card_variants : "printed as"
   card_variants ||--o{ owned_cards : "copies of"
   owned_cards ||--|| card_acquisitions : "bought for"
+  owned_cards ||--o| card_disposals : "sold for"
   card_variants ||--o{ market_observations : "observed as"
   marketplace_providers ||--o{ raw_records : returned
   raw_records ||--o| market_observations : "normalized to"
@@ -77,6 +78,7 @@ and the new Bandai game), so each is its own row in `games`.
 | Table | Notes |
 | --- | --- |
 | `owned_cards` | One row per **physical copy**: condition, or grading company, grade, label and certification number; notes |
+| `card_disposals` | What a sold copy brought: date, price, fees, currency, buyer. `owned_cards.sold_on` keeps it out of every list and total, see [ADR 0033](adr/0033-sold-copies-stay.md) |
 | `card_acquisitions` | What a copy cost: date, price, expenses, currency, source. Null is unknown, not free |
 | `import_jobs` | File checksum, how to read it, state, report |
 | `import_rows` | The original row exactly as read, and what became of it |

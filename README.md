@@ -27,6 +27,9 @@ administrator, and registration then closes.
 
 `docker compose down` stops it and keeps your data. Adding `--volumes` deletes the data.
 
+Without Docker, [open it in GitHub Codespaces](https://codespaces.new/Almogma/GradeOrSell):
+[how that works](docs/DEPLOYMENT.md#try-it-without-a-server).
+
 ## Develop
 
 You need [uv](https://docs.astral.sh/uv/) and Node.js 26. See

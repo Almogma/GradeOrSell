@@ -1,0 +1,16 @@
+// Runs the complete application in GitHub Codespaces. See "Try it without a server" in docs/DEPLOYMENT.md.
+{
+  "name": "GradeOrSell",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": { "ghcr.io/devcontainers/features/docker-in-docker:2": {} },
+  "hostRequirements": { "cpus": 2, "memory": "8gb", "storage": "32gb" },
+  "containerEnv": { "COMPOSE_FILE": "docker-compose.yml:.devcontainer/docker-compose.yml" },
+  // Also after a pause. Without changes the build comes from the cache.
+  "postStartCommand": "docker compose up --build --detach --wait --wait-timeout 300",
+  "postAttachCommand": "bash .devcontainer/show-address.sh",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "GradeOrSell", "onAutoForward": "openBrowserOnce" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" }
+}

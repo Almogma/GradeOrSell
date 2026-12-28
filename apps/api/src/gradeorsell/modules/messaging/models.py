@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String
+from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gradeorsell.core.clock import utcnow
@@ -14,6 +14,12 @@ class Destination(Base):
 
     __tablename__ = "message_destinations"
     __table_args__ = (
+        # Only who works in the workspace. It goes when they leave it.
+        ForeignKeyConstraint(
+            ["workspace_id", "user_id"],
+            ["workspace_members.workspace_id", "workspace_members.user_id"],
+            ondelete="CASCADE",
+        ),
         CheckConstraint("channel IN ('email', 'telegram', 'push')", name="channel"),
         Index(None, "user_id", "channel", "address_hash", unique=True),
         Index(None, "workspace_id"),
@@ -21,7 +27,7 @@ class Destination(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
     workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
-    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    user_id: Mapped[UUID]
     channel: Mapped[str] = mapped_column(String(12))
     # Whoever has one can write to the user, so it is encrypted. The hash finds it again.
     encrypted_address: Mapped[str]

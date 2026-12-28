@@ -1,8 +1,10 @@
 """One user must never reach another user's data, through the API or a careless query."""
 
+from uuid import UUID
+
 import pytest
 from sqlalchemy import Engine, delete, insert, select, text, update
-from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 
 from conftest import Register
 from gradeorsell.core.db import Base, bind_workspace, role_bypasses_row_security, session_scope
@@ -10,6 +12,9 @@ from gradeorsell.core.ids import uuid7
 from gradeorsell.modules.audit.models import AuditLog
 from gradeorsell.modules.collections.models import Collection
 from gradeorsell.modules.identity.models import Workspace
+from gradeorsell.modules.identity.service import workspace_ids
+from gradeorsell.modules.inventory.models import OwnedCard
+from test_inspection import add_card, findings, upload
 
 COLLECTIONS = "/api/v1/collections"
 
@@ -27,6 +32,15 @@ NOT_ISOLATED = {
     "workspace_members",
     "job_runs",
 }
+
+
+def workspace_of(card: UUID) -> UUID:
+    with session_scope() as session:
+        for workspace in workspace_ids(session):
+            bind_workspace(session, workspace)
+            if session.get(OwnedCard, card):
+                return workspace
+    raise LookupError(card)
 
 
 def test_api_hides_other_workspaces(register: Register) -> None:
@@ -121,3 +135,36 @@ def test_every_new_table_is_isolated_or_listed_as_an_exception(owner_engine: Eng
             ).scalars()
         )
     assert set(Base.metadata.tables) == isolated | NOT_ISOLATED
+
+
+def test_private_records_refer_only_to_their_own_workspace(owner_engine: Engine) -> None:
+    """Foreign keys are checked without row-level security, so each one must name the workspace."""
+    # Shared with everybody: some of their rows belong to no workspace.
+    catalog = {"card_sets", "card_definitions", "card_variants"}
+    tables = Base.metadata.tables
+    private = {name for name, table in tables.items() if "workspace_id" in table.columns} - catalog
+    loose = [
+        f"{name}: {constraint.column_keys} -> {constraint.referred_table.name}"
+        for name in sorted(private)
+        for constraint in tables[name].foreign_key_constraints
+        if constraint.referred_table.name in private
+        and "workspace_id" not in constraint.column_keys
+    ]
+    assert loose == []
+
+
+def test_the_database_refuses_a_reference_to_another_workspace(register: Register) -> None:
+    cards = {}
+    for name in ("ada", "bob"):
+        browser = register(f"{name}@example.com")
+        cards[name] = (browser, add_card(browser))
+    ada, bob = cards["ada"], cards["bob"]
+    image = upload(ada[0], ada[1]).json()["id"]
+    own = findings(upload(bob[0], bob[1]).json()["id"])
+    assert bob[0].post(f"/api/v1/cards/{bob[1]}/assessments", json=own).status_code == 201
+    workspace = workspace_of(UUID(bob[1]))
+    with session_scope() as session:
+        bind_workspace(session, workspace)
+        with pytest.raises(IntegrityError, match="image_id"):
+            session.execute(text("UPDATE assessed_sides SET image_id = :id"), {"id": image})
+        session.rollback()

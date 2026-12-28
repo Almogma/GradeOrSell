@@ -148,6 +148,7 @@ GOS_OWNER_DB_PASSWORD=$(openssl rand -hex 32)
 GOS_APP_DB_PASSWORD=$(openssl rand -hex 32)
 GOS_SECRETS_KEY=$(openssl rand -hex 32)
 GOS_BACKUP_DIR=$BACKUPS
+GOS_IPV6=$([ -d /proc/sys/net/ipv6 ] && echo true || echo false)
 GOS_OFFSITE_PASSWORD=$(openssl rand -hex 32)
 SETTINGS
   mv "$DIRECTORY/.env.partial" "$DIRECTORY/.env"

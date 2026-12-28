@@ -1,7 +1,9 @@
 """Uploading, previewing, saving and undoing. All rows here are invented."""
 
 import io
+import re
 import zipfile
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -9,7 +11,9 @@ from fastapi.testclient import TestClient
 from openpyxl import Workbook
 
 from conftest import Register
+from gradeorsell.core.rate_limit import Limit
 from gradeorsell.modules.catalog.identity import normalize
+from gradeorsell.modules.importing import api, reading, sales_api
 from gradeorsell.modules.importing.interpreting import GAMES
 
 URL = "/api/v1/imports"
@@ -206,6 +210,50 @@ def test_oversized_files_are_refused(ada: TestClient) -> None:
     with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("xl/workbook.xml", b"0" * 200_000_001)
     assert code(packed.getvalue()) == "file_too_large"
+
+
+def _excel(change: Callable[[bytes], bytes]) -> bytes:
+    """A small workbook whose sheet was edited by hand."""
+    made, edited = io.BytesIO(), io.BytesIO()
+    workbook = Workbook()
+    sheet = workbook.active
+    assert sheet is not None
+    sheet.append(["Name"])
+    sheet.append(["Pikachu"])
+    workbook.save(made)
+    with (
+        zipfile.ZipFile(made) as source,
+        zipfile.ZipFile(edited, "w", zipfile.ZIP_DEFLATED) as target,
+    ):
+        for name in source.namelist():
+            content = source.read(name)
+            target.writestr(name, change(content) if name.endswith("sheet1.xml") else content)
+    return edited.getvalue()
+
+
+def test_a_small_file_cannot_ask_for_endless_work() -> None:
+    def far_away(sheet: bytes) -> bytes:
+        sheet = re.sub(rb"<dimension[^>]*>", b"", sheet)
+        return sheet.replace(b'r="2"', b'r="900000000"').replace(b'"A2"', b'"A900000000"')
+
+    def crowded(sheet: bytes) -> bytes:
+        return sheet.replace(b"</sheetData>", b"<c/>" * reading.MAX_ELEMENTS + b"</sheetData>")
+
+    assert len(reading.read_lines(_excel(lambda sheet: sheet))) == 2
+    for change in (far_away, crowded):
+        with pytest.raises(reading.FileTooLargeError):
+            reading.read_lines(_excel(change))
+
+
+def test_files_per_hour_are_limited(ada: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Of both kinds together."""
+    once = Limit("files-user", 1, 3600)
+    for module in (api, sales_api):
+        monkeypatch.setattr(module, "FILES_PER_USER", once)
+    upload(ada, ROWS[0])
+    file = {"file": ("cards.csv", b"a\nb")}
+    assert ada.post(URL, files=file).status_code == 429
+    assert ada.post("/api/v1/sales/imports/preview", files=file).status_code == 429
 
 
 def test_excel_cells_are_read_as_text(ada: TestClient) -> None:

@@ -33,6 +33,7 @@ export type UsualCosts = components["schemas"]["UsualCosts"];
 export type Mover = components["schemas"]["MoverOut"];
 export type ValueOverTime = components["schemas"]["ValueOverTime"];
 export type SavedFilter = components["schemas"]["SavedFilterOut"];
+export type OpenSession = components["schemas"]["SessionOut"];
 export type SharedValues = components["schemas"]["SharedValues"];
 export type Plan = components["schemas"]["PlanOut"];
 export type PlanInput = components["schemas"]["PlanInput"];

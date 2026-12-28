@@ -5,7 +5,8 @@ from collections.abc import Iterable
 from decimal import Decimal
 
 _LINK = re.compile(r"\[([^\]\n]+)\]\(([^)\s]*)\)")
-_CARD = re.compile(r"/cards/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})")
+_ID = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+_CARD = re.compile(rf"/cards/({_ID})")
 _DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 # Not a part of a word or a card number such as OP01-016.
 _NUMBER = re.compile(
@@ -35,9 +36,12 @@ def unsupported_numbers(answer: str, sources: Iterable[str]) -> list[str]:
     """
     text = _DATE.sub(" ", _LINK.sub(r"\1", answer))
     known = {
-        Decimal(number.replace(",", ""))
+        Decimal(number)
         for source in sources
-        for number in _ANY_NUMBER.findall(re.sub(r"(?<=\d),(?=\d{3}\b)", "", source))
+        # The digits inside an id say nothing about a card.
+        for number in _ANY_NUMBER.findall(
+            re.sub(r"(?<=\d),(?=\d{3}\b)", "", re.sub(_ID, " ", source))
+        )
     }
     found = []
     for match in _NUMBER.finditer(text):

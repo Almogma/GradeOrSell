@@ -12,7 +12,9 @@ rest is the target design, refined when its phase starts.
 - Enumerations are `text` with a `CHECK`, which can be changed inside a transaction.
 - History tables are append-only. A correction is a new row pointing to the old one.
 - Every private row has `workspace_id`, and row-level security enforces it
-  ([ADR 0002](adr/0002-workspace-tenancy-with-row-level-security.md)).
+  ([ADR 0002](adr/0002-workspace-tenancy-with-row-level-security.md)). A reference from one to
+  another is over `(id, workspace_id)`, so it cannot leave the workspace
+  ([ADR 0031](adr/0031-limits-between-users.md)).
 
 ## Overview
 

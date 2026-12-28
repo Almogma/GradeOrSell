@@ -16,7 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.db import Base
+from gradeorsell.core.db import Base, within_workspace
 from gradeorsell.core.ids import uuid7
 from gradeorsell.modules.catalog.models import CardVariant
 from gradeorsell.modules.collections.models import Collection
@@ -35,6 +35,7 @@ class OwnedCard(Base):
             ["collections.id", "collections.workspace_id"],
             name="fk_owned_cards_collection",
         ),
+        within_workspace("import_row_id", "import_rows", ondelete="SET NULL (import_row_id)"),
         CheckConstraint(
             "condition IN ("
             "'near_mint', 'lightly_played', 'moderately_played', 'heavily_played', 'damaged')",
@@ -72,9 +73,7 @@ class OwnedCard(Base):
     grade_label: Mapped[str] = mapped_column(String(40), default="")
     certification_number: Mapped[str] = mapped_column(String(40), default="")
     notes: Mapped[str] = mapped_column(String(4000), default="")
-    import_row_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("import_rows.id", ondelete="SET NULL"), index=True
-    )
+    import_row_id: Mapped[UUID | None] = mapped_column(index=True)
     # What the imported file called this copy. Recognizes it in the next file, even
     # after it was corrected or graded here.
     import_key: Mapped[str | None] = mapped_column(String(64))
@@ -93,15 +92,14 @@ class CardAcquisition(Base):
 
     __tablename__ = "card_acquisitions"
     __table_args__ = (
+        within_workspace("owned_card_id", "owned_cards", ondelete="CASCADE"),
         CheckConstraint("price >= 0 AND expenses >= 0", name="not_negative"),
         CheckConstraint(
             "currency IS NOT NULL OR (price IS NULL AND expenses IS NULL)", name="has_currency"
         ),
     )
 
-    owned_card_id: Mapped[UUID] = mapped_column(
-        ForeignKey("owned_cards.id", ondelete="CASCADE"), primary_key=True
-    )
+    owned_card_id: Mapped[UUID] = mapped_column(primary_key=True)
     workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
     acquired_on: Mapped[date | None]
     price: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))

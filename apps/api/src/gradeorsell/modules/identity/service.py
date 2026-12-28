@@ -1,10 +1,11 @@
 """Accounts, sessions and preferences."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import CursorResult, delete, func, or_, select, text
+from sqlalchemy import ColumnElement, CursorResult, delete, func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -28,9 +29,11 @@ from gradeorsell.modules.identity.models import (
     Workspace,
     WorkspaceMember,
 )
+from gradeorsell.modules.identity.passwords import require_strong
 
 _LAST_SEEN_PRECISION = timedelta(minutes=5)
 _REGISTRATION_LOCK = 7_201_001
+_LONGEST_USER_AGENT = 300
 
 
 class RegistrationClosedError(AppError):
@@ -136,6 +139,7 @@ def register(
 def create_user(
     session: Session, *, email: str, password: str, display_name: str, is_admin: bool
 ) -> User:
+    require_strong(password, email, display_name)
     user = User(
         email=email.strip(),
         display_name=display_name,
@@ -183,7 +187,7 @@ def log_in(session: Session, *, email: str, password: str) -> User:
     return user
 
 
-def start_session(session: Session, settings: Settings, user: User) -> str:
+def start_session(session: Session, settings: Settings, user: User, user_agent: str = "") -> str:
     """Return the token for the cookie. Only its hash is stored."""
     token = new_session_token()
     session.add(
@@ -191,11 +195,19 @@ def start_session(session: Session, settings: Settings, user: User) -> str:
             token_hash=hash_token(token),
             user_id=user.id,
             expires_at=utcnow() + timedelta(days=settings.session_absolute_days),
+            user_agent=user_agent.replace("\0", "")[:_LONGEST_USER_AGENT],
         )
     )
     audit.record(session, "session.started", actor_user_id=user.id)
     session.flush()
     return token
+
+
+def _is_alive(settings: Settings, now: datetime) -> tuple[ColumnElement[bool], ...]:
+    return (
+        UserSession.expires_at > now,
+        UserSession.last_seen_at > now - timedelta(days=settings.session_idle_days),
+    )
 
 
 def authenticate(session: Session, settings: Settings, token: str | None) -> Actor:
@@ -206,11 +218,7 @@ def authenticate(session: Session, settings: Settings, token: str | None) -> Act
     found = session.scalar(
         select(UserSession)
         .options(joinedload(UserSession.user).joinedload(User.preferences))
-        .where(
-            UserSession.token_hash == hash_token(token),
-            UserSession.expires_at > now,
-            UserSession.last_seen_at > now - timedelta(days=settings.session_idle_days),
-        )
+        .where(UserSession.token_hash == hash_token(token), *_is_alive(settings, now))
     )
     if found is None or not found.user.is_active:
         raise NotAuthenticatedError
@@ -245,6 +253,27 @@ def require_password(actor: Actor, password: str) -> None:
         raise WrongPasswordError
 
 
+def sessions(session: Session, settings: Settings, actor: Actor) -> Sequence[UserSession]:
+    """Where the user is signed in, the last used first."""
+    return session.scalars(
+        select(UserSession)
+        .where(UserSession.user_id == actor.user.id, *_is_alive(settings, utcnow()))
+        .order_by(UserSession.last_seen_at.desc(), UserSession.id.desc())
+    ).all()
+
+
+def end_session(session: Session, actor: Actor, session_id: UUID) -> None:
+    found = session.scalar(
+        select(UserSession).where(
+            UserSession.id == session_id, UserSession.user_id == actor.user.id
+        )
+    )
+    if found is None:
+        raise NotFoundError
+    session.delete(found)
+    audit.record(session, "session.ended", actor_user_id=actor.user.id)
+
+
 def end_other_sessions(session: Session, actor: Actor) -> None:
     session.execute(
         delete(UserSession).where(
@@ -256,6 +285,7 @@ def end_other_sessions(session: Session, actor: Actor) -> None:
 def change_password(session: Session, actor: Actor, *, current: str, new: str) -> None:
     """Change the password and end every other session."""
     require_password(actor, current)
+    require_strong(new, actor.user.email, actor.user.display_name)
     actor.user.password_hash = hash_password(new)
     end_other_sessions(session, actor)
     audit.record(session, "user.password_changed", actor_user_id=actor.user.id)
@@ -277,6 +307,7 @@ def user_with_email(session: Session, email: str) -> User:
 
 def reset_password(session: Session, *, email: str, new: str) -> None:
     """For administrators at the command line."""
+    require_strong(new, email)
     set_password(session, user_with_email(session, email), new)
 
 

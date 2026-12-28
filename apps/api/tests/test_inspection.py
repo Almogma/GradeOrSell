@@ -14,8 +14,9 @@ from sqlalchemy import Engine, text
 from conftest import Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import get_settings
+from gradeorsell.core.rate_limit import Limit
 from gradeorsell.core.storage import FileStorage, get_storage
-from gradeorsell.modules.inspection import service
+from gradeorsell.modules.inspection import api, service
 from gradeorsell.modules.inspection.images import UnusablePhotoError, clean_photo
 from test_cards import add, make_collection
 
@@ -273,6 +274,26 @@ def test_photos_per_card_are_limited(register: Register, monkeypatch: pytest.Mon
     card_id = add_card(ada)
     assert upload(ada, card_id).status_code == 201
     assert upload(ada, card_id).json()["error"]["code"] == "too_many_photos"
+
+
+def test_photos_leave_room_for_everything_else(
+    register: Register, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ada = register("ada@example.com")
+    card_id = add_card(ada)
+    monkeypatch.setattr(FileStorage, "free_bytes", lambda _: service.KEPT_FREE_BYTES - 1)
+    full = upload(ada, card_id)
+    assert (full.status_code, full.json()["error"]["code"]) == (507, "storage_full")
+    # Where the space is not known, as in a bucket, there is no limit.
+    monkeypatch.setattr(FileStorage, "free_bytes", lambda _: None)
+    assert upload(ada, card_id).status_code == 201
+
+
+def test_photos_per_hour_are_limited(register: Register, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(api, "PHOTOS_PER_USER", Limit("photos-user", 1, 3600))
+    ada = register("ada@example.com")
+    card_id = add_card(ada)
+    assert [upload(ada, card_id).status_code for _ in range(2)] == [201, 429]
 
 
 def test_clean_up_removes_only_old_unclaimed_files(

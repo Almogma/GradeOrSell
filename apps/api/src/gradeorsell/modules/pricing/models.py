@@ -8,7 +8,7 @@ from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.db import Base
+from gradeorsell.core.db import Base, within_workspace
 from gradeorsell.core.ids import uuid7
 
 
@@ -93,6 +93,7 @@ class Sale(Base):
 
     __tablename__ = "sales"
     __table_args__ = (
+        within_workspace("import_id", "sale_imports", ondelete="CASCADE"),
         CheckConstraint("amount > 0", name="amount"),
         CheckConstraint(
             "CASE WHEN grading_company IS NULL THEN grade IS NULL AND condition IS NOT NULL "
@@ -128,7 +129,5 @@ class Sale(Base):
     marketplace: Mapped[str] = mapped_column(String(80), default="")
     url: Mapped[str] = mapped_column(String(1000), default="")
     # The file that it came from. Null: recorded by hand.
-    import_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("sale_imports.id", ondelete="CASCADE")
-    )
+    import_id: Mapped[UUID | None]
     created_at: Mapped[datetime] = mapped_column(default=utcnow)

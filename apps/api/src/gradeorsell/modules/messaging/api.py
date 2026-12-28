@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, Field, SecretStr, StringConstraints
 
-from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient, client_ip
+from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient, client_network
 from gradeorsell.core.queue import Enqueue, get_queue
 from gradeorsell.core.rate_limit import Limit, enforce
 from gradeorsell.core.web_push import Subscription
@@ -91,7 +91,7 @@ def ask_for_email(
 def confirm_email(
     body: ConfirmEmail, request: Request, db: Db, settings: Config, redis: RedisClient
 ) -> None:
-    enforce(redis, CONFIRM_PER_IP, client_ip(request))
+    enforce(redis, CONFIRM_PER_IP, client_network(request))
     service.confirm_email(db, settings, redis, body.token.get_secret_value())
 
 

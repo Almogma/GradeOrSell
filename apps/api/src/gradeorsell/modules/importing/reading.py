@@ -10,9 +10,18 @@ from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
 from gradeorsell.core.errors import AppError
+from gradeorsell.core.rate_limit import Limit
 
+FILES_PER_USER = Limit("files-user", 60, 3600)
+"""Reading one can take seconds, and everybody shares the server."""
 MAX_BYTES = 10_000_000
 MAX_UNPACKED_BYTES = 200_000_000
+MAX_ELEMENTS = 4_500_000
+"""XML elements in all parts together. A full file of the largest size has 4 million. Each one
+takes a hundred bytes of memory, so a small file with many empty ones could fill it."""
+MAX_LINE_NUMBER = 1_048_576
+"""The last line that Excel has. A file can claim any number, and the lines before it are gone
+through one by one."""
 MAX_ROWS = 10_000
 MAX_COLUMNS = 100
 MAX_CELL = 5_000
@@ -54,7 +63,7 @@ def _collect(source: Iterable[Iterable[str]]) -> Lines:
             line.pop()
         if line:
             lines[number] = line
-        if len(lines) > MAX_ROWS + 1:
+        if len(lines) > MAX_ROWS + 1 or number > MAX_LINE_NUMBER:
             raise FileTooLargeError
     return lines
 
@@ -91,6 +100,8 @@ def _read_xlsx(content: bytes) -> Lines:
             # A small file can unpack to one that fills the memory.
             if sum(item.file_size for item in archive.infolist()) > MAX_UNPACKED_BYTES:
                 raise FileTooLargeError
+            if _count_elements(archive) > MAX_ELEMENTS:
+                raise FileTooLargeError
         workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
         try:
             sheet = workbook.worksheets[0]
@@ -107,6 +118,16 @@ def _read_xlsx(content: bytes) -> Lines:
         SyntaxError,  # what the XML parser raises for malformed XML
     ) as error:
         raise UnreadableFileError from error
+
+
+def _count_elements(archive: zipfile.ZipFile) -> int:
+    """At least as many as there are. Reads piece by piece, so it needs no memory itself."""
+    count = 0
+    for item in archive.infolist():
+        with archive.open(item) as part:
+            while piece := part.read(1 << 20):
+                count += piece.count(b"<") - piece.count(b"</")
+    return count
 
 
 def _text(cell: object) -> str:

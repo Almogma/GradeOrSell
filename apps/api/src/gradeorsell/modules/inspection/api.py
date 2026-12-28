@@ -13,13 +13,16 @@ from pydantic import (
     model_validator,
 )
 
-from gradeorsell.api_deps import CurrentActor, Db
+from gradeorsell.api_deps import CurrentActor, Db, RedisClient
+from gradeorsell.core.rate_limit import Limit, enforce
 from gradeorsell.core.storage import ObjectStorage, get_storage
 from gradeorsell.modules.inspection import service
 from gradeorsell.modules.inspection.models import AssessedSide, ConditionAssessment
 from gradeorsell.modules.inventory.api import CardOut
 
 router = APIRouter(tags=["inspection"])
+PHOTOS_PER_USER = Limit("photos-user", 2000, 3600)
+"""More than anybody scans by hand."""
 Storage = Annotated[ObjectStorage, Depends(get_storage)]
 
 CardSide = Literal["front", "back"]
@@ -190,9 +193,11 @@ def add_image(
     content: Annotated[bytes, Body(media_type="image/jpeg")],
     actor: CurrentActor,
     db: Db,
+    redis: RedisClient,
     storage: Storage,
 ) -> ImageOut:
     """Add a JPEG photo. Location and other hidden details are removed from it."""
+    enforce(redis, PHOTOS_PER_USER, str(actor.user.id))
     return ImageOut.model_validate(service.add_image(db, storage, actor, card_id, side, content))
 
 

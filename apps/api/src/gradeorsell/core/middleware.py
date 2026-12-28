@@ -12,6 +12,7 @@ from gradeorsell.core.ids import uuid7
 
 log = structlog.get_logger("gradeorsell.request")
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+_NOTHING = "default-src 'none'; frame-ancestors 'none'"
 _REQUEST_ID = re.compile(r"[A-Za-z0-9-]{8,64}")
 
 
@@ -39,6 +40,10 @@ class RequestContextMiddleware:
                 headers["X-Request-ID"] = request_id
                 headers["X-Content-Type-Options"] = "nosniff"
                 headers.setdefault("Cache-Control", "no-store")
+                headers["Cross-Origin-Resource-Policy"] = "same-origin"
+                # An answer is data. Opened as a page, it may load and run nothing.
+                if not scope["path"].startswith("/api/docs"):
+                    headers["Content-Security-Policy"] = _NOTHING
             await send(message)
 
         with structlog.contextvars.bound_contextvars(request_id=request_id):

@@ -1,11 +1,12 @@
 from typing import Annotated
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field, SecretStr
 
 from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient
+from gradeorsell.core.queue import Enqueue, get_queue
 from gradeorsell.core.rate_limit import Limit, enforce
-from gradeorsell.modules.identity import service, two_factor
+from gradeorsell.modules.identity import notices, service, two_factor
 
 router = APIRouter(prefix="/me/two-factor", tags=["identity"])
 
@@ -87,8 +88,14 @@ def renew_recovery_codes(
 
 @router.post("/turn-off", status_code=status.HTTP_204_NO_CONTENT)
 def turn_off(
-    body: PasswordAndCode, actor: CurrentActor, db: Db, settings: Config, redis: RedisClient
+    body: PasswordAndCode,
+    actor: CurrentActor,
+    db: Db,
+    settings: Config,
+    redis: RedisClient,
+    enqueue: Annotated[Enqueue, Depends(get_queue)],
 ) -> None:
     enforce(redis, CODES_PER_USER, str(actor.user.id))
     service.require_password(actor, body.password.get_secret_value())
     two_factor.turn_off(db, settings, actor.user, body.code.get_secret_value())
+    notices.announce(enqueue, settings, actor.user.id, "two_factor_off")

@@ -27,6 +27,8 @@ flowchart LR
 
 - The browser sees one origin, so session cookies stay first-party and no CORS
   configuration exists to get wrong.
+- The proxy and the web application share a network with the API only. PostgreSQL and Redis
+  are on another one, without a way to the internet.
 - PostgreSQL is the only source of truth. Redis holds rate-limit counters, the
   task queue and heartbeats, all of which can be lost and rebuilt.
 - API and worker processes are stateless and use the same image, so either can

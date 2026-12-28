@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.db import Base
+from gradeorsell.core.db import Base, within_workspace
 from gradeorsell.core.ids import uuid7
 
 
@@ -16,6 +16,7 @@ class Alert(Base):
 
     __tablename__ = "alerts"
     __table_args__ = (
+        within_workspace("owned_card_id", "owned_cards", ondelete="CASCADE"),
         CheckConstraint(
             "kind IN ('price', 'graded', 'gain', 'advice', 'source', 'server')",
             name="kind",
@@ -33,9 +34,7 @@ class Alert(Base):
     workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
     kind: Mapped[str] = mapped_column(String(12))
     # One copy stands for all copies of its printing.
-    owned_card_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("owned_cards.id", ondelete="CASCADE")
-    )
+    owned_card_id: Mapped[UUID | None]
     variant_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("card_variants.id", ondelete="CASCADE")
     )

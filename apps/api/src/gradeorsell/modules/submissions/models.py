@@ -18,7 +18,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.db import Base
+from gradeorsell.core.db import Base, within_workspace
 from gradeorsell.core.ids import uuid7
 
 
@@ -68,6 +68,7 @@ class SubmissionItem(Base):
             name="fk_grading_submission_items_submission",
             ondelete="CASCADE",
         ),
+        within_workspace("owned_card_id", "owned_cards", ondelete="SET NULL (owned_card_id)"),
         CheckConstraint("outcome IN ('pending', 'graded', 'not_graded')", name="outcome"),
         CheckConstraint("grade BETWEEN 1 AND 10 AND grade * 2 = trunc(grade * 2)", name="grade"),
         CheckConstraint(
@@ -85,9 +86,7 @@ class SubmissionItem(Base):
     workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
     submission_id: Mapped[UUID]
     # Null when the card was removed later. The result still counts in the statistics.
-    owned_card_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("owned_cards.id", ondelete="SET NULL")
-    )
+    owned_card_id: Mapped[UUID | None]
     variant_id: Mapped[UUID] = mapped_column(ForeignKey("card_variants.id"))
     # The scenario with all values, as it was when the cards were sent.
     # Null while the submission is still being put together.

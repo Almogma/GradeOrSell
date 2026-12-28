@@ -3,10 +3,12 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 from conftest import PASSWORD, Register
+from gradeorsell.api_deps import client_network
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import RegistrationMode, Settings
 from gradeorsell.core.db import session_scope
@@ -193,3 +195,106 @@ def test_preferences_change_one_at_a_time(register: Register) -> None:
 def test_invalid_preferences_are_rejected(register: Register, change: dict[str, object]) -> None:
     response = register("ada@example.com").patch("/api/v1/me/preferences", json=change)
     assert response.status_code == 422
+
+
+SESSIONS = "/api/v1/me/sessions"
+
+
+def test_open_sessions_are_listed_and_can_be_ended(
+    register: Register, new_client: Callable[[], TestClient]
+) -> None:
+    here, phone, tablet = register("ada@example.com"), new_client(), new_client()
+    phone.headers["user-agent"] = "Phone " + "x" * 400
+    for browser in (phone, tablet):
+        browser.post(LOGIN, json={"email": "ada@example.com", "password": PASSWORD})
+
+    found = here.get(SESSIONS).json()
+    assert [entry["is_current"] for entry in found].count(True) == 1
+    assert all("token" not in key for entry in found for key in entry)
+    [other] = [entry for entry in found if entry["user_agent"].startswith("Phone")]
+    assert len(other["user_agent"]) == 300
+
+    assert here.delete(f"{SESSIONS}/{other['id']}").status_code == 204
+    assert phone.get(ME).status_code == 401
+    assert tablet.get(ME).status_code == here.get(ME).status_code == 200
+    assert here.delete(f"{SESSIONS}/{other['id']}").status_code == 404
+
+    assert here.post(f"{SESSIONS}/end-others").status_code == 204
+    assert tablet.get(ME).status_code == 401
+    assert [entry["is_current"] for entry in here.get(SESSIONS).json()] == [True]
+
+
+def test_sessions_of_others_are_out_of_reach(register: Register) -> None:
+    ada, bob = register("ada@example.com"), register("bob@example.com")
+    [session] = ada.get(SESSIONS).json()
+    assert bob.delete(f"{SESSIONS}/{session['id']}").status_code == 404
+    assert bob.post(f"{SESSIONS}/end-others").status_code == 204
+    assert ada.get(ME).status_code == 200
+
+
+def test_signing_in_ends_the_earlier_session_of_the_browser(
+    register: Register, new_client: Callable[[], TestClient]
+) -> None:
+    browser, copy = register("ada@example.com"), new_client()
+    copy.cookies.set("gos_session", browser.cookies["gos_session"])
+    assert copy.get(ME).status_code == 200
+    browser.post(LOGIN, json={"email": "ada@example.com", "password": PASSWORD})
+    assert browser.get(ME).status_code == 200
+    assert copy.get(ME).status_code == 401
+
+
+def test_signing_out_clears_the_browser_cache(register: Register) -> None:
+    left = register("ada@example.com").post("/api/v1/auth/logout")
+    assert left.headers["clear-site-data"] == '"cache"'
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "password1234",
+        "Password!2026",
+        "passwordpassword",
+        "qwertyuiop12",
+        "aaaaaaaaaaaaaa",
+        "121212121212",
+        "0541234567890",
+        "ada.collector1",
+        "ada.collector@example.com",
+    ],
+)
+def test_passwords_that_are_easy_to_guess_are_refused(client: TestClient, password: str) -> None:
+    body = _account("ada.collector@example.com") | {"password": password}
+    refused = client.post(REGISTER, json=body)
+    assert (refused.status_code, refused.json()["error"]["code"]) == (422, "weak_password")
+    assert password not in refused.text
+
+
+@pytest.mark.parametrize(
+    "password",
+    ["correct horse battery", "my password is a long one", "סיסמה ארוכה מאוד", "xk29-vq81-mm30"],
+)
+def test_other_passwords_are_accepted(client: TestClient, password: str) -> None:
+    body = _account("ada@example.com") | {"password": password}
+    assert client.post(REGISTER, json=body).status_code == 201
+
+
+def test_a_weak_password_cannot_be_chosen_later(register: Register) -> None:
+    ada = register("ada@example.com")
+    body = {"current_password": PASSWORD, "new_password": "password1234"}
+    refused = ada.post("/api/v1/me/password", json=body)
+    assert refused.json()["error"]["code"] == "weak_password"
+
+
+@pytest.mark.parametrize(
+    ("host", "network"),
+    [
+        ("203.0.113.7", "203.0.113.7"),
+        ("::ffff:203.0.113.7", "203.0.113.7"),
+        ("2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64"),
+        ("2001:db8:1:2:ffff::1", "2001:db8:1:2::/64"),
+        ("2001:db8:1:3::1", "2001:db8:1:3::/64"),
+        ("testclient", "unknown"),
+    ],
+)
+def test_attempts_are_counted_by_network(host: str, network: str) -> None:
+    assert client_network(Request({"type": "http", "client": (host, 1)})) == network

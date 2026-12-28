@@ -570,6 +570,45 @@ test("sign in with a second step, and turn it off with a recovery code", async (
   await expect(page.getByText("Two-step sign-in is off")).toBeVisible();
 });
 
+test("see where the account is signed in, and sign another device out", async ({
+  page,
+  browser,
+}) => {
+  const email = await register(page);
+  const lost = await (
+    await browser.newContext({
+      userAgent: "Mozilla/5.0 (Linux; Android 16; Pixel 9) Chrome/144.0 Mobile Safari/537.36",
+    })
+  ).newPage();
+  await lost.goto("/login");
+  await lost.getByLabel("Email").fill(email);
+  await lost.getByLabel("Password").fill(password);
+  await lost.getByRole("button", { name: "Sign in" }).click();
+  await expect(lost.getByRole("heading", { name: "Start with one collection" })).toBeVisible();
+
+  await page.goto("/settings");
+  const devices = page.getByRole("region", { name: "Signed-in devices" });
+  await expect(devices.getByRole("listitem")).toHaveCount(2);
+  await expect(devices.getByText("This device")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await devices.getByRole("button", { name: "Sign out Chrome, Android" }).click();
+  await expect(devices.getByRole("listitem")).toHaveCount(1);
+
+  await lost.goto("/settings");
+  await expect(lost).toHaveURL(/\/login/);
+  await lost.context().close();
+});
+
+test("a password that is easy to guess is refused", async ({ page }) => {
+  await page.goto("/register");
+  await page.getByLabel("Your name").fill("Ada");
+  await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
+  await page.getByLabel("Password").fill("password1234");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("This password is too easy to guess")).toBeVisible();
+});
+
 test("download all own data, then delete the account", async ({ page }) => {
   const email = await register(page);
   await page.goto("/settings");

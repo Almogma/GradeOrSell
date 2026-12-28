@@ -18,7 +18,7 @@ from gradeorsell.core.storage import get_storage
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
 from gradeorsell.modules.assistant import service as assistant
 from gradeorsell.modules.currencies import sync as currencies
-from gradeorsell.modules.identity import password_links
+from gradeorsell.modules.identity import notices, password_links
 from gradeorsell.modules.identity.service import purge_expired_sessions, workspace_ids
 from gradeorsell.modules.inspection.service import remove_unclaimed_files
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
@@ -203,6 +203,11 @@ def send_email_confirmation(workspace_id: str, user_id: str) -> None:
 @app.task(name=password_links.SEND_TASK, **_SEND_AGAIN)
 def send_password_link(email: str) -> None:
     password_links.send(get_settings(), get_redis(), email)
+
+
+@app.task(name=notices.SEND_TASK, **_SEND_AGAIN)
+def send_notice(user_id: str, change: notices.Change) -> None:
+    notices.send(get_settings(), UUID(user_id), change)
 
 
 @app.task(

@@ -13,6 +13,7 @@ from gradeorsell.core.errors import LinkExpiredError, NotFoundError
 from gradeorsell.core.security import hash_token
 from gradeorsell.modules.identity import service
 from gradeorsell.modules.identity.models import User
+from gradeorsell.modules.identity.passwords import require_strong
 from gradeorsell.modules.messaging import texts
 from gradeorsell.modules.messaging.channels import EmailChannel
 
@@ -39,7 +40,10 @@ def send(settings: Settings, redis: Redis, email: str) -> None:
     EmailChannel(settings).send(address, texts.new_password(locale, url))
 
 
-def use(session: Session, redis: Redis, token: str, new: str) -> None:
+def use(session: Session, redis: Redis, token: str, new: str) -> UUID:
+    """Return whose password was replaced."""
+    # First, because the link works only once.
+    require_strong(new)
     subject = links.redeem(redis, "password", token)
     if subject is None:
         raise LinkExpiredError
@@ -49,3 +53,4 @@ def use(session: Session, redis: Redis, token: str, new: str) -> None:
     if user is None or not user.is_active or hash_token(user.password_hash) != password_then:
         raise LinkExpiredError
     service.set_password(session, user, new)
+    return user.id

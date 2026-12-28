@@ -5,10 +5,11 @@ from uuid import UUID
 from fastapi import APIRouter, Form, Response, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from gradeorsell.api_deps import CurrentActor, Db
+from gradeorsell.api_deps import CurrentActor, Db, RedisClient
 from gradeorsell.core.money import Amount, Currency
+from gradeorsell.core.rate_limit import enforce
 from gradeorsell.modules.importing import sales_service as service
-from gradeorsell.modules.importing.reading import MAX_BYTES
+from gradeorsell.modules.importing.reading import FILES_PER_USER, MAX_BYTES
 from gradeorsell.modules.importing.sales_reading import SaleIssue, SaleRow
 
 router = APIRouter(prefix="/sales/imports", tags=["sales"])
@@ -106,9 +107,14 @@ def get_template(actor: CurrentActor, db: Db) -> Response:
 
 @router.post("/preview")
 def preview_sales(
-    file: UploadFile, actor: CurrentActor, db: Db, are_all_sales: AllSales = False
+    file: UploadFile,
+    actor: CurrentActor,
+    db: Db,
+    redis: RedisClient,
+    are_all_sales: AllSales = False,
 ) -> SalesPreview:
     """Read a file with completed sales and say what recording it would do. Saves nothing."""
+    enforce(redis, FILES_PER_USER, str(actor.user.id))
     content = file.file.read(MAX_BYTES + 1)
     result = service.preview(db, actor, content, are_all_sales=are_all_sales)
     problems = [row for row in result.rows if row.issues]
@@ -136,9 +142,11 @@ def import_sales(
     expected: Annotated[int, Form(), Field(ge=0)],
     actor: CurrentActor,
     db: Db,
+    redis: RedisClient,
     are_all_sales: AllSales = False,
 ) -> SaleImportOut:
     """Record the new sales. `expected` is the number that the preview showed."""
+    enforce(redis, FILES_PER_USER, str(actor.user.id))
     job = service.commit(
         db,
         actor,

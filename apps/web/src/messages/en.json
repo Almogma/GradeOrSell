@@ -66,7 +66,8 @@
     "twoFactor": "Two-step sign-in",
     "ownData": "Your data",
     "messages": "Alerts outside the app",
-    "usage": "Usage"
+    "usage": "Usage",
+    "devices": "Signed-in devices"
   },
   "twoFactor": {
     "setup": "Set up two-step sign-in",
@@ -94,6 +95,17 @@
     "copy": "Copy",
     "copied": "Copied",
     "saved": "I saved them"
+  },
+  "devices": {
+    "intro": "Sign out a device that you no longer use or do not recognise. If you do not recognise one, change your password too.",
+    "current": "This device",
+    "unknown": "Unknown device",
+    "lastUsed": "Last used {date}",
+    "signedIn": "Signed in {date}",
+    "end": "Sign out",
+    "endNamed": "Sign out {name}, last used {date}",
+    "endOthers": "Sign out all other devices",
+    "alerts": "A lost phone can keep getting alerts. Remove it under “Alerts outside the app” too."
   },
   "ownData": {
     "downloadBody": "One file with all your cards, costs, sales, submissions, scans and photos. Large collections take a while to start.",
@@ -240,7 +252,9 @@
     "default_plan": "The default plan cannot be deleted.",
     "source_failed": "The source did not answer. Try again later.",
     "source_quota": "The source allows no more requests today.",
-    "certificate_unknown": "PSA knows no certificate with this number."
+    "certificate_unknown": "PSA knows no certificate with this number.",
+    "weak_password": "This password is too easy to guess. A few unrelated words work well.",
+    "storage_full": "The server has no room for more photos. Ask the administrator."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",

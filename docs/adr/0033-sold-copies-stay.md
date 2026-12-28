@@ -33,5 +33,6 @@ nothing said what was earned. The product asks for a transaction history of each
 
 ## Consequences
 
-- Going back to a release before this one loses the sold copies, because it cannot tell them apart.
+- An earlier release does not know the column. After a rollback it shows sold copies as owned, until
+  the update is installed again. Nothing is lost, unless the migration itself is reversed.
 - A collection cannot be deleted while a sold copy belongs to it. The message says so.

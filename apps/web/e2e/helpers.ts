@@ -15,6 +15,8 @@ export async function register(page: Page) {
 }
 
 export async function expectAccessible(page: Page) {
+  // The title arrives a moment after a page that was opened by a link.
+  await expect(page).toHaveTitle(/\S/);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((item) => `${item.id}: ${item.nodes[0]?.html}`)).toEqual([]);
 }

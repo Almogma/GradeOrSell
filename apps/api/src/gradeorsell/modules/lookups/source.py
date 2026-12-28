@@ -53,6 +53,8 @@ class LookupSource:
     is_on: Callable[[Settings], bool]
     create: Callable[[Settings, PoliteClient | None], "Lookup"]
     may_show_to_others: bool = True
+    may_keep: bool = True
+    """Whether an answer may be kept for an hour. Redis writes to disk, so keeping is storing."""
 
 
 class Lookup(Protocol):

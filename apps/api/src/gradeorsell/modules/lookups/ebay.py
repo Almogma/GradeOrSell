@@ -2,6 +2,8 @@
 
 The key is free. Sold items need eBay's approval of the "Marketplace Insights API", which few
 get, so they are a source of their own with its own switch. Pages of eBay are never read.
+
+Answers are never kept: the owner of the key declares to eBay that its data is not stored.
 """
 
 from datetime import datetime
@@ -120,6 +122,7 @@ LISTINGS = LookupSource(
     name="eBay",
     settings_needed=("GOS_EBAY_CLIENT_ID", "GOS_EBAY_CLIENT_SECRET"),
     calls_per_day=5000,
+    may_keep=False,
     is_on=lambda settings: settings.has_ebay,
     create=EbayListings,
 )
@@ -128,6 +131,7 @@ SALES = LookupSource(
     name="eBay, sold",
     settings_needed=("GOS_EBAY_SOLD",),
     calls_per_day=5000,
+    may_keep=False,
     is_on=lambda settings: settings.has_ebay and settings.ebay_sold,
     create=EbaySales,
 )

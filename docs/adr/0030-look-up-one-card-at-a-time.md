@@ -1,12 +1,15 @@
 # 0030: Look one card up at a time where a source allows no more
 
-Status: accepted, 2026-12-25
+Status: accepted, 2026-12-25, changed 2026-12-28
 
 ## Decision
 
 - **eBay, PSA and PriceCharting** are asked about one card, when a user presses a button. What
-  they answer is shown, kept for an hour in Redis, and never written to the database or used in a
-  calculation. The user records a sale that fits by hand.
+  they answer is shown, and never written to the database or used in a calculation. The user
+  records a sale that fits by hand.
+- **PSA's and PriceCharting's answers are kept for an hour in Redis. eBay's are not kept at all.**
+  Redis writes to disk, and eBay lets a key work without account deletion notices only when its
+  data is not stored.
 - Each works as soon as its key is set. Without a key it is not shown. PriceCharting is not
   offered where anyone can register, because its licence is for internal use.
 - Asking prices, running auctions, sales and estimates have different names everywhere.

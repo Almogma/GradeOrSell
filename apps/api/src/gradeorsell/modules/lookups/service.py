@@ -1,7 +1,7 @@
 """Looks one card up at an outside source, within what the source allows.
 
-Answers are kept in Redis for an hour, so that opening a card twice costs one request. They
-are never written to the database.
+Answers are kept in Redis for an hour where the source allows it, so that opening a card twice
+costs one request. They are never written to the database.
 """
 
 import hashlib
@@ -93,6 +93,7 @@ def look_up(
         lambda: lookup.find(wanted),
         calls=lookup.calls,
         per_day=source.calls_per_day,
+        may_keep=source.may_keep,
     )
 
 
@@ -165,11 +166,12 @@ def _remembered[T](
     *,
     calls: int,
     per_day: int | None,
+    may_keep: bool = True,
 ) -> T:
     digest = hashlib.sha256(question.encode()).hexdigest()
     key = f"gos:lookup:{source}:{digest}"
     try:
-        if (kept := redis.get(key)) is not None:
+        if may_keep and (kept := redis.get(key)) is not None:
             return shape.validate_json(str(kept))
         if per_day is not None and used_today(redis, source) + calls > per_day:
             raise SourceQuotaError
@@ -177,7 +179,8 @@ def _remembered[T](
         redis.incrby(_quota_key(source), calls)
         redis.expire(_quota_key(source), _TWO_DAYS)
         found = ask()
-        redis.set(key, shape.dump_json(found).decode(), ex=_KEEP_SECONDS)
+        if may_keep:
+            redis.set(key, shape.dump_json(found).decode(), ex=_KEEP_SECONDS)
     except RedisError as error:
         raise ServiceUnavailableError from error
     except (SourceUnavailableError, KeyError, TypeError, ValueError) as error:

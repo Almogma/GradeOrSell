@@ -12,6 +12,7 @@ from sqlalchemy import Engine, text
 
 from conftest import Register
 from gradeorsell.core.config import RegistrationMode, Settings
+from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.lookups import ebay, pricecharting, psa, service
 from gradeorsell.modules.lookups.source import Wanted, WantedGrade, fits
 from gradeorsell.modules.marketplaces.client import PoliteClient
@@ -191,9 +192,26 @@ def test_asking_prices_and_auctions_are_told_apart(
     search = asked[1]
     assert search.headers["authorization"] == "Bearer short"
     assert search.url.params["q"] == "Nami OP01-016"
-    # The same question within the hour costs nothing.
+
+
+def test_ebay_is_asked_again_and_leaves_nothing_behind(
+    keys: Settings, asked: list[httpx2.Request], look: Look
+) -> None:
+    keys.ebay_sold = True
+    for source, grade in (("ebay", "raw"), ("ebay_sold", "10")):
+        look(source, grade)
+        count = len(asked)
+        assert look(source, grade).status_code == 200
+        assert len(asked) > count
+        assert get_redis().keys(f"gos:lookup:{source}:*") == []
+
+
+def test_other_answers_are_kept_for_an_hour(
+    keys: Settings, asked: list[httpx2.Request], look: Look
+) -> None:
+    look("pricecharting")
     count = len(asked)
-    look("ebay")
+    look("pricecharting")
     assert len(asked) == count
 
 

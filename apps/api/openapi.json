@@ -4495,7 +4495,8 @@
                     "gain",
                     "advice",
                     "source",
-                    "server"
+                    "server",
+                    "target"
                   ],
                   "type": "string"
                 },
@@ -4695,6 +4696,143 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}/target": {
+      "get": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Get Target",
+        "description": "The price that all ungraded copies of this printing wait for.",
+        "operationId": "get_target_api_v1_cards__card_id__target_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Target"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Target Api V1 Cards  Card Id  Target Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Set Target",
+        "operationId": "set_target_api_v1_cards__card_id__target_put",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTarget"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Target"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Remove Target",
+        "operationId": "remove_target_api_v1_cards__card_id__target_delete",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
           }
         }
       }
@@ -6603,7 +6741,8 @@
               "gain",
               "advice",
               "source",
-              "server"
+              "server",
+              "target"
             ],
             "title": "Kind"
           },
@@ -6685,6 +6824,16 @@
                 "type": "null"
               }
             ]
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TargetReached"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -6699,7 +6848,8 @@
           "gain",
           "advice",
           "source",
-          "server"
+          "server",
+          "target"
         ],
         "title": "AlertOut",
         "description": "The field with the name of the kind has the details. The others are null."
@@ -10838,6 +10988,31 @@
         ],
         "title": "NewSide"
       },
+      "NewTarget": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Direction"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction",
+          "amount"
+        ],
+        "title": "NewTarget"
+      },
       "OffsiteCopy": {
         "properties": {
           "last": {
@@ -14498,6 +14673,108 @@
           "bytes"
         ],
         "title": "TableSize"
+      },
+      "Target": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Direction"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "reached_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reached At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction",
+          "amount",
+          "currency",
+          "reached_at"
+        ],
+        "title": "Target"
+      },
+      "TargetReached": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Direction"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction",
+          "target",
+          "amount",
+          "currency"
+        ],
+        "title": "TargetReached",
+        "description": "The estimate rose or fell to the price that the user waited for."
       },
       "TelegramLink": {
         "properties": {

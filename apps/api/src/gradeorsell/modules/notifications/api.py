@@ -3,9 +3,10 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from gradeorsell.api_deps import CurrentActor, Db
+from gradeorsell.core.money import Amount, Currency
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.api import CardOut, with_estimates
 from gradeorsell.modules.notifications import service
@@ -14,15 +15,18 @@ from gradeorsell.modules.notifications.values import (
     DETAILS,
     AdviceChange,
     AlertSettings,
+    Direction,
     GainMove,
     GradedMove,
     Kind,
     LateBackup,
     PriceMove,
     SilentSource,
+    TargetReached,
 )
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])
+target_router = APIRouter(prefix="/cards", tags=["alerts"])
 
 
 class AlertOut(BaseModel):
@@ -40,6 +44,7 @@ class AlertOut(BaseModel):
     advice: AdviceChange | None
     source: SilentSource | None
     server: LateBackup | None
+    target: TargetReached | None
 
     @classmethod
     def of(cls, alert: Alert, card: CardOut | None) -> "AlertOut":
@@ -120,3 +125,38 @@ def get_settings(actor: CurrentActor, db: Db) -> AlertSettings:
 def save_settings(body: AlertSettings, actor: CurrentActor, db: Db) -> AlertSettings:
     service.save_settings(db, actor, body)
     return body
+
+
+class NewTarget(BaseModel):
+    direction: Direction
+    amount: Annotated[Amount, Field(gt=0)]
+    """In the currency of the user."""
+
+
+class Target(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    direction: Direction
+    amount: Amount
+    currency: Currency
+    reached_at: datetime | None
+    """Null while it is waited for."""
+
+
+@target_router.get("/{card_id}/target")
+def get_target(card_id: UUID, actor: CurrentActor, db: Db) -> Target | None:
+    """The price that all ungraded copies of this printing wait for."""
+    found = service.target_of(db, actor, card_id)
+    return Target.model_validate(found) if found else None
+
+
+@target_router.put("/{card_id}/target")
+def set_target(card_id: UUID, body: NewTarget, actor: CurrentActor, db: Db) -> Target:
+    return Target.model_validate(
+        service.set_target(db, actor, card_id, body.direction, body.amount)
+    )
+
+
+@target_router.delete("/{card_id}/target", status_code=status.HTTP_204_NO_CONTENT)
+def remove_target(card_id: UUID, actor: CurrentActor, db: Db) -> None:
+    service.remove_target(db, actor, card_id)

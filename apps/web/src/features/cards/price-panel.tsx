@@ -7,6 +7,7 @@ import { useState } from "react";
 import { ConvertedNote } from "@/components/converted-note";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { PriceTarget } from "@/features/alerts/price-target";
 import { api, unwrap, type CardPrice, type PriceProduct } from "@/lib/api/client";
 import { ConfidenceNote } from "./confidence";
 import { useMoney } from "./describe";
@@ -20,6 +21,9 @@ export function PricePanel({ cardId, isGraded }: { cardId: string; isGraded: boo
   if (price.isPending) return <Skeleton className="mb-8 h-32 max-w-3xl" />;
   if (price.isError) return <ErrorNotice error={price.error} />;
   if (!price.data.source) return null;
+  const { product, converted } = price.data;
+  const amount = converted?.amount ?? product?.amount;
+  const currency = converted?.currency ?? product?.currency;
   return (
     <section
       aria-labelledby="price-title"
@@ -31,6 +35,9 @@ export function PricePanel({ cardId, isGraded }: { cardId: string; isGraded: boo
       <CurrentPrice price={price.data} />
       {isGraded && <p className="mt-2 text-sm font-semibold">{t("notForGraded")}</p>}
       <History price={price.data} />
+      {!isGraded && amount && currency && (
+        <PriceTarget cardId={cardId} today={{ amount, currency }} />
+      )}
       <Chooser cardId={cardId} price={price.data} />
     </section>
   );

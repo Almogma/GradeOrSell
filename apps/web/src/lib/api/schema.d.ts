@@ -1372,6 +1372,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cards/{card_id}/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Target
+         * @description The price that all ungraded copies of this printing wait for.
+         */
+        get: operations["get_target_api_v1_cards__card_id__target_get"];
+        /** Set Target */
+        put: operations["set_target_api_v1_cards__card_id__target_put"];
+        post?: never;
+        /** Remove Target */
+        delete: operations["remove_target_api_v1_cards__card_id__target_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/messages": {
         parameters: {
             query?: never;
@@ -2109,7 +2131,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "price" | "graded" | "gain" | "advice" | "source" | "server";
+            kind: "price" | "graded" | "gain" | "advice" | "source" | "server" | "target";
             /**
              * Created At
              * Format: date-time
@@ -2124,6 +2146,7 @@ export interface components {
             advice: components["schemas"]["AdviceChange"] | null;
             source: components["schemas"]["SilentSource"] | null;
             server: components["schemas"]["LateBackup"] | null;
+            target: components["schemas"]["TargetReached"] | null;
         };
         /** AlertPage */
         AlertPage: {
@@ -3685,6 +3708,19 @@ export interface components {
              */
             image_id: string;
         };
+        /** NewTarget */
+        NewTarget: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "above" | "below";
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+        };
         /** OffsiteCopy */
         OffsiteCopy: {
             /** Last */
@@ -4960,6 +4996,52 @@ export interface components {
             name: string;
             /** Bytes */
             bytes: number;
+        };
+        /** Target */
+        Target: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "above" | "below";
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Reached At */
+            reached_at: string | null;
+        };
+        /**
+         * TargetReached
+         * @description The estimate rose or fell to the price that the user waited for.
+         */
+        TargetReached: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "above" | "below";
+            /**
+             * Target
+             * @example 129.90
+             */
+            target: string;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
         };
         /** TelegramLink */
         TelegramLink: {
@@ -7922,7 +8004,7 @@ export interface operations {
     list_alerts_api_v1_alerts_get: {
         parameters: {
             query?: {
-                kind?: ("price" | "graded" | "gain" | "advice" | "source" | "server") | null;
+                kind?: ("price" | "graded" | "gain" | "advice" | "source" | "server" | "target") | null;
                 unread?: boolean;
                 limit?: number;
                 offset?: number;
@@ -8063,6 +8145,101 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AlertSettings"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_target_api_v1_cards__card_id__target_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Target"] | null;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_target_api_v1_cards__card_id__target_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTarget"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Target"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_target_api_v1_cards__card_id__target_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

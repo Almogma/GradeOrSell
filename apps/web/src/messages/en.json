@@ -1005,7 +1005,10 @@
     "offsiteLate": "The encrypted copy of the backups elsewhere has not worked since {date}.",
     "offsiteNever": "The encrypted copy of the backups elsewhere has not worked yet.",
     "server": "Backups that stop",
-    "serverHint": "Only for administrators, after a day and a half."
+    "serverHint": "Only for administrators, after a day and a half.",
+    "kind_target": "Targets",
+    "targetAbove": "The raw price reached your target of {target}. It is now {now}.",
+    "targetBelow": "The raw price fell to your target of {target}. It is now {now}."
   },
   "saleImports": {
     "title": "Import completed sales",
@@ -1355,5 +1358,14 @@
     "stage": "Stage",
     "family": "Family",
     "era": "Era"
+  },
+  "target": {
+    "title": "Tell me at a price",
+    "amount": "Price in {currency}",
+    "save": "Set target",
+    "remove": "Remove target",
+    "above": "You get an alert when the raw price rises to <amount></amount>.",
+    "below": "You get an alert when the raw price falls to <amount></amount>.",
+    "reached": "Your target of <amount></amount> was reached on {date}. You can set a new one."
   }
 }

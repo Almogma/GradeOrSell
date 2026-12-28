@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -21,6 +21,7 @@ from gradeorsell.modules.notifications.rules import price_move
 from gradeorsell.modules.notifications.values import AlertSettings
 from gradeorsell.modules.recommendations.rules import Facts, advise
 from test_cards import URL, add, make_collection
+from test_currencies import forget_rates, set_rates  # noqa: F401
 from test_grading import SCENARIO
 from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401
 from test_recommendations import USUAL, facts
@@ -315,3 +316,72 @@ def test_administrators_are_told_once_about_a_late_backup(
     assert (alert["server"]["copy_kind"], alert["card"]) == ("here", None)
     finished(0)
     assert check() == 0
+
+
+def test_a_target_is_told_once_when_it_is_reached(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    publish(replace(PLAIN, quote=usd("10")))
+    first, _ = add(ada, make_collection(ada), quantity=2).json()
+    target = f"{URL}/{first}/target"
+    assert ada.get(target).json() is None
+    wanted = {"direction": "above", "amount": "12"}
+    assert ada.put(target, json=wanted).json() == {**wanted, "currency": "USD", "reached_at": None}
+    # Even when nothing else is wanted.
+    ada.put(f"{ALERTS}/settings", json={"prices": False})
+    assert check() == 0
+
+    publish(replace(PLAIN, quote=usd("12.5")))
+    assert (check(), check()) == (1, 0)
+    [alert] = alerts(ada, kind="target")
+    assert alert["target"] == {
+        "direction": "above",
+        "target": "12",
+        "amount": "12.5",
+        "currency": "USD",
+    }
+    assert alert["card"]["id"] == first
+    assert ada.get(target).json()["reached_at"]
+
+    # A new one waits again.
+    ada.put(target, json={"direction": "below", "amount": "5"})
+    assert check() == 0
+    publish(replace(PLAIN, quote=usd("5")))
+    assert check() == 1
+
+    ada.put(target, json=wanted)
+    assert ada.delete(target).status_code == 204
+    assert ada.get(target).json() is None
+    publish(replace(PLAIN, quote=usd("50")))
+    assert check() == 0
+
+
+def test_a_target_is_in_the_currency_it_was_set_in(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    set_rates(date(2026, 3, 6), USD="1", ILS="4")
+    ada.patch("/api/v1/me/preferences", json={"currency": "ILS"})
+    publish(replace(PLAIN, quote=usd("10")))
+    [card] = add(ada, make_collection(ada)).json()
+    target = f"{URL}/{card}/target"
+    assert ada.put(target, json={"direction": "above", "amount": "41"}).json()["currency"] == "ILS"
+    assert check() == 0
+    publish(replace(PLAIN, quote=usd("10.5")))
+    assert check() == 1
+    assert alerts(ada, kind="target")[0]["target"]["amount"] == "42"
+
+
+def test_a_target_never_looks_at_graded_copies(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    publish(replace(PLAIN, quote=usd("10")))
+    [card] = add(
+        ada, make_collection(ada), grading_company="PSA", grade="10", certification_number="1"
+    ).json()
+    ada.put(f"{URL}/{card}/target", json={"direction": "above", "amount": "5"})
+    assert check() == 0
+    bad = ada.put(f"{URL}/{card}/target", json={"direction": "above", "amount": "0"})
+    assert bad.status_code == 422

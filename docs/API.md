@@ -92,6 +92,7 @@ While developing, browse it at `/api/docs`.
 | `GET /admin/integrations` | State of each data source, and what has a price. Administrators only |
 | `GET /checklists/sets?game=` | The sets you have cards of: how many cards each has, and how many are here |
 | `GET /checklists/set?game=&language=&name=` | Every card of a set, its printings with estimates, and which are here |
+| `GET, PUT, DELETE /cards/{id}/target` | The price that the ungraded copies of this printing wait for |
 | `GET /cards/values?game=` | The sets, rarities and artworks among the cards of a game, for filters |
 | `GET /portfolio` | Totals and their parts by type, game, set and rarity, and what is missing from them |
 | `GET /portfolio/history?days=` | Value over 7, 30, 90 or 365 days of the items owned today |

@@ -130,6 +130,7 @@ def body_of(method: str, path: str, ids: Ids) -> Any:
         ("POST", "/cards/{card_id}/price-checks"): {"verdict": "nothing_sold"},
         ("POST", "/cards/{card_id}/sales/several"): {"sales": [raw("5")]},
         ("PUT", "/cards/{card_id}/grading"): SCENARIO,
+        ("PUT", "/cards/{card_id}/target"): {"direction": "above", "amount": "12"},
         ("POST", "/cards/{card_id}/grading/preview"): SCENARIO,
         ("POST", "/cards/{card_id}/assessments"): findings(ids["image_id"]),
         ("PUT", "/submissions/{submission_id}"): BATCH | {"name": "Bob's now"},

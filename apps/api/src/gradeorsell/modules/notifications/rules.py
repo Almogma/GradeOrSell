@@ -3,7 +3,7 @@
 from datetime import timedelta
 from decimal import Decimal
 
-from gradeorsell.modules.notifications.values import AlertSettings
+from gradeorsell.modules.notifications.values import AlertSettings, Direction
 from gradeorsell.modules.recommendations.rules import Category
 
 PERIOD = timedelta(days=7)
@@ -24,6 +24,10 @@ def price_move(before: Decimal, now: Decimal, settings: AlertSettings) -> Decima
 def gain_move(before: Decimal, now: Decimal, settings: AlertSettings) -> bool:
     """Grading pays off, and by enough more than before."""
     return now > 0 and now - before >= settings.min_gain
+
+
+def is_reached(direction: Direction, target: Decimal, now: Decimal) -> bool:
+    return now >= target if direction == "above" else now <= target
 
 
 def is_news(now: Category) -> bool:

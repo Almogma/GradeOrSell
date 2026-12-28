@@ -4,7 +4,7 @@ from typing import Annotated, Literal, Self, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Query, Response, status
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import CurrentActor, Db
@@ -214,6 +214,10 @@ class WhichCards(BaseModel):
     collection: UUID | None = None
     game: str | None = None
     language: Language | None = None
+    set: Annotated[str | None, Field(max_length=160)] = None
+    """The name of a set, or its code where it has no name."""
+    rarity: Annotated[str | None, Field(max_length=60)] = None
+    artwork: Annotated[str | None, Field(max_length=60)] = None
     state: service.State | None = None
     price: service.PriceState | None = None
 
@@ -223,6 +227,9 @@ class WhichCards(BaseModel):
             collection_id=self.collection,
             game=self.game,
             language=self.language,
+            set_name=self.set,
+            rarity=self.rarity,
+            artwork=self.artwork,
             state=self.state,
             price=self.price,
         )
@@ -290,6 +297,27 @@ def list_cards(query: Annotated[CardQuery, Query()], actor: CurrentActor, db: Db
     for item in items:
         item.photo_id = fronts.get(item.id)
     return CardPage.model_construct(items=items, total=total)
+
+
+class ValueOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    value: str
+    copies: int
+
+
+class ValuesOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    sets: list[ValueOut]
+    rarities: list[ValueOut]
+    artworks: list[ValueOut]
+
+
+@router.get("/values")
+def list_values(game: str, actor: CurrentActor, db: Db) -> ValuesOut:
+    """The sets, rarities and artworks of your cards of one game, to filter by."""
+    return ValuesOut.model_validate(service.values_of(db, actor, game))
 
 
 @router.get("/ids")

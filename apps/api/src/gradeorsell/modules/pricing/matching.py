@@ -47,6 +47,21 @@ def number_key(kind: str, number: str, name: str) -> str:
     return _letters(name)
 
 
+def card_key(number: str, name: str) -> str:
+    """Which card of a set it is, whatever its printing. Empty without a number.
+
+    The name counts too: the decks of a trainer kit number their cards from 1 each.
+    """
+    return f"{number_key('card', number, name)} {_letters(name)}" if number else ""
+
+
+def set_keys(code: str, name: str) -> set[str]:
+    """Two sets are the same if they share one of these. See `_same_set`."""
+    names = {name, _SET_PREFIX.sub("", name)} if name else set()
+    keys = {f"name {_set_key(each)}" for each in names}
+    return keys | {f"code {_letters(code)}"} if code else keys
+
+
 def details_of(*texts: str) -> frozenset[str]:
     parts = {normalize(part) for text in texts for part in text.split(",")}
     return frozenset(parts - {"", normalize(STANDARD_ARTWORK)})

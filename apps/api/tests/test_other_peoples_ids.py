@@ -179,6 +179,10 @@ def test_no_route_accepts_the_id_of_someone_else(people: tuple[TestClient, TestC
     assert set(reads.values()) == {200}, reads
 
 
+NEED_A_GAME = ("/sets", "/set", "/cards/values")
+OF_A_GAME = {"game": "one-piece", "language": "en", "name": "Romance Dawn"}
+
+
 def test_no_list_shows_anything_of_someone_else(people: tuple[TestClient, TestClient]) -> None:
     ada, bob = people
     ids = fill(ada)
@@ -186,8 +190,10 @@ def test_no_list_shows_anything_of_someone_else(people: tuple[TestClient, TestCl
     for method, path, takes_id in routes(bob):
         if method != "GET" or takes_id:
             continue
-        answer = bob.get(path, params={"game": "one-piece"} if path.endswith("/sets") else None)
-        assert answer.status_code == 200, (path, answer.text)
+        answer = bob.get(path, params=OF_A_GAME if path.endswith(NEED_A_GAME) else None)
+        # No price source is on, so no set is known.
+        expected = 404 if path.endswith("/checklists/set") else 200
+        assert answer.status_code == expected, (path, answer.text)
         content = answer.content
         if path.endswith("/me/data"):
             archive = ZipFile(BytesIO(content))

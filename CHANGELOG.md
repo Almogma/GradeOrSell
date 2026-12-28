@@ -19,6 +19,9 @@
   name, and the dashboard for one collection, game or type.
 - The System page shows storage, starts background work on request, and administrators get an
   alert when backups stop.
+- A page for each game with its value and how much of every set is here, and a checklist for each
+  set with what is missing and what it costs to complete.
+- Filters by set, rarity and artwork, and a card form that follows the game.
 - Plans with limits and feature switches for accounts, without payments.
 - Looking a card up on eBay, at PSA and at PriceCharting, each as soon as it has its key, and
   `gos connect` to set keys on a server.

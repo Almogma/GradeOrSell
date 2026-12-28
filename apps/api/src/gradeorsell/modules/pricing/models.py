@@ -5,6 +5,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, String
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gradeorsell.core.clock import utcnow
@@ -19,6 +20,7 @@ class PriceProduct(Base):
     __table_args__ = (
         Index("uq_price_products_external", "provider", "external_id", unique=True),
         Index(None, "game_slug", "number_key"),
+        Index(None, "game_slug", "language", "set_name"),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
@@ -36,6 +38,10 @@ class PriceProduct(Base):
     rarity: Mapped[str]
     finish: Mapped[str]
     url: Mapped[str]
+    # Which card of its set it is. The printings of one card share it. Empty: not such a card.
+    card_key: Mapped[str] = mapped_column(server_default="")
+    traits: Mapped[dict[str, list[str]]] = mapped_column(JSONB, server_default="{}")
+    released_on: Mapped[date | None]
     # Null when the source has no price for it now.
     amount: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))
     low: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))

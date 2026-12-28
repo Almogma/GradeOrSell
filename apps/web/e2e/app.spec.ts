@@ -938,3 +938,83 @@ test("follow the first steps and see equal copies as one line", async ({ page })
   await page.getByRole("checkbox", { name: "Select 3 copies of Test Pirate" }).check();
   await expect(page.getByText("3 selected")).toBeVisible();
 });
+
+test("follow a game: its sets, what is missing and what fits its form", async ({ page }) => {
+  await register(page);
+  await page.getByRole("button", { name: "Create collection" }).click();
+  await page.getByLabel("Name").fill("Binder");
+  await page.getByRole("button", { name: "Create collection" }).click();
+
+  // The form follows the game: the set comes with a One Piece number.
+  await page.goto("/cards/new?game=one-piece");
+  await page.getByLabel("Name", { exact: true }).fill("Test Pirate");
+  await page.getByLabel("Card number").fill("OP99-001");
+  await page.getByLabel("Card number").blur();
+  await expect(page.getByLabel("Set code")).toHaveValue("OP99");
+  await page.getByLabel("Set name").fill("Test Set");
+  await page.getByText("More about this printing").click();
+  await page.getByLabel("Rarity").fill("SEC");
+  await page.getByRole("button", { name: "Add card" }).click();
+  await expect(page.getByRole("link", { name: /Test Pirate/ })).toBeVisible();
+
+  await page.goto("/");
+  await page.getByRole("link", { name: /One Piece Card Game/ }).click();
+  await expect(page.getByRole("heading", { name: "One Piece Card Game" })).toBeVisible();
+  // No source is on in this environment, so there is no list of the set yet.
+  await expect(page.getByText("1 different card")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+
+  const card = (number: string, name: string, copies: number, amount: string | null) => ({
+    number,
+    name,
+    rarity: copies ? "SEC" : "C",
+    traits: { color: [copies ? "Red" : "Blue"], type: ["Character"] },
+    copies,
+    card_id: null,
+    printings: [
+      { name: "", finish: "Foil", amount, currency: "USD", url: "https://example.com/1", copies },
+    ],
+  });
+  const set = { name: "Test Set", code: "OP99", language: "en", released_on: "2026-01-02" };
+  await page.route("**/api/v1/checklists/sets?*", (route) =>
+    route.fulfill({ json: [{ ...set, cards: 3, have: 1, copies: 1 }] }),
+  );
+  await page.route("**/api/v1/checklists/set?*", (route) =>
+    route.fulfill({
+      json: {
+        ...set,
+        cards: [
+          card("OP99-001", "Test Pirate", 1, "50"),
+          card("OP99-002", "Test Sailor", 0, "2.5"),
+          card("OP99-003", "Test Cook", 0, null),
+        ],
+      },
+    }),
+  );
+  await page.reload();
+  await page.getByRole("link", { name: /Test Set.*1 of 3 cards/ }).click();
+  await expect(page.getByText(/The missing card costs about \$2.50/)).toBeVisible();
+  await expect(page.getByText("1 missing card has no estimate.")).toBeVisible();
+  await page.getByLabel("Show").selectOption("Missing");
+  await page.getByLabel("Colour").selectOption("Blue");
+  await expect(page.getByText("2 cards", { exact: true })).toBeVisible();
+  await expect(page.getByText("Test Pirate")).toBeHidden();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+
+  await page.getByRole("link", { name: /Add.*Test Sailor/ }).click();
+  await expect(page.getByLabel("Card number")).toHaveValue("OP99-002");
+  await expect(page.getByLabel("Set name")).toHaveValue("Test Set");
+  await page.getByRole("button", { name: "Add card" }).click();
+
+  // Only a chosen game has its own filters.
+  await page.goto("/cards");
+  await openFilters(page);
+  await expect(page.getByLabel("Rarity")).toBeHidden();
+  await page.getByLabel("Game").selectOption("One Piece Card Game");
+  await page.getByLabel("Rarity").selectOption("SEC (Secret Rare)");
+  await expect(page).toHaveURL(/rarity=SEC/);
+  await expect(page.getByRole("link", { name: /Test Pirate/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Test Sailor/ })).toBeHidden();
+});

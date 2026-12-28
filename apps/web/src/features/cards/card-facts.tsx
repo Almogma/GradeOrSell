@@ -1,9 +1,13 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { rarityLabel } from "@/features/games/checklist-rules";
+import { useGame } from "@/features/games/game";
 import type { Card } from "@/lib/api/client";
 import { setLabel, useCopyState, useLanguageName, useMoney } from "./describe";
+import { cardPrice } from "./queries";
 
 /** What is recorded about this copy. What nobody filled in is left out. */
 export function CardFacts({ item, actions }: { item: Card; actions: ReactNode }) {
@@ -13,12 +17,21 @@ export function CardFacts({ item, actions }: { item: Card; actions: ReactNode })
   const copyState = useCopyState();
   const money = useMoney();
   const { card, copy_info: copy } = item;
+  const game = useGame(card.game);
+  const traitName = useTranslations("traits");
+  // The price source also tells what the card is in its game.
+  const known = useQuery(cardPrice(item.id)).data?.product?.traits;
+  const traits = (game?.traits ?? []).map((name): [string, ReactNode] => [
+    traitName(name),
+    known?.[name]?.join(", "),
+  ]);
 
   const facts: [string, ReactNode][] = [
     [t("set"), setLabel(card)],
     [t("language"), language(card.language)],
     [t("artwork"), card.artwork !== "Standard" && card.artwork],
-    [t("rarity"), card.rarity],
+    [t("rarity"), card.rarity && rarityLabel(game, card.rarity)],
+    ...traits,
     [t("finish"), card.finish !== "Normal" && card.finish],
     [t("edition"), card.edition],
     [t("detail"), card.detail],

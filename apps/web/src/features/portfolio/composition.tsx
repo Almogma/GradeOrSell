@@ -6,15 +6,21 @@ import { SelectField } from "@/components/ui/field";
 import { useMoney } from "@/features/cards/describe";
 import type { Portfolio } from "@/lib/api/client";
 
-const dimensions = ["by_kind", "by_game", "by_set", "by_rarity"] as const;
-type Dimension = (typeof dimensions)[number];
+const all = ["by_kind", "by_game", "by_set", "by_rarity"] as const;
+type Dimension = (typeof all)[number];
 
 /** Where the estimated value is. One bar for each part, from the same start. */
-export function Composition({ portfolio }: { portfolio: Portfolio }) {
+export function Composition({
+  portfolio,
+  dimensions = all,
+}: {
+  portfolio: Portfolio;
+  dimensions?: readonly [Dimension, ...Dimension[]];
+}) {
   const t = useTranslations("portfolio");
   const format = useFormatter();
   const money = useMoney();
-  const [dimension, setDimension] = useState<Dimension>("by_kind");
+  const [dimension, setDimension] = useState<Dimension>(dimensions[0]);
   const parts = portfolio[dimension].filter(({ amount }) => Number(amount) > 0);
   const largest = Math.max(...parts.map(({ amount }) => Number(amount)));
   const total = parts.reduce((sum, { amount }) => sum + Number(amount), 0);

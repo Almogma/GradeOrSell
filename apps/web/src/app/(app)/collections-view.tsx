@@ -12,6 +12,7 @@ import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { noFilters, toAddress } from "@/features/cards/filters";
 import { useMoney } from "@/features/cards/describe";
 import { collectionList, portfolio } from "@/features/cards/queries";
+import { GameTiles } from "@/features/games/game-tiles";
 import { Attention } from "@/features/portfolio/attention";
 import { Dashboard } from "@/features/portfolio/dashboard";
 import { FirstSteps } from "@/features/portfolio/first-steps";
@@ -62,6 +63,7 @@ export function CollectionsView() {
           <SoldNote />
           {summary.data && <FirstSteps portfolio={summary.data} />}
           {summary.data && summary.data.copies > 0 && <Attention />}
+          {summary.data && <GameTiles portfolio={summary.data} />}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="label-type text-2xl">{t("title")}</h2>
             <Button variant="secondary" onClick={() => setCreating(true)}>

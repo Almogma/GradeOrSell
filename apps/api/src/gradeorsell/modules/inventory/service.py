@@ -80,6 +80,9 @@ class CardFilter:
     collection_id: UUID | None = None
     game: str | None = None
     language: str | None = None
+    set_name: str | None = None
+    rarity: str | None = None
+    artwork: str | None = None
     state: State | None = None
     price: PriceState | None = None
 
@@ -112,6 +115,12 @@ def conditions_of(actor: Actor, wanted: CardFilter) -> list[Any]:
         conditions.append(CardSet.game_slug == wanted.game)
     if wanted.language is not None:
         conditions.append(CardVariant.language == wanted.language)
+    if wanted.set_name is not None:
+        conditions.append(or_(CardSet.name == wanted.set_name, CardSet.code == wanted.set_name))
+    if wanted.rarity is not None:
+        conditions.append(CardVariant.rarity == wanted.rarity)
+    if wanted.artwork is not None:
+        conditions.append(CardVariant.artwork == wanted.artwork)
     match wanted.state:
         case "sealed":
             conditions.append(CardDefinition.kind == "sealed")
@@ -192,6 +201,43 @@ def search(
     # The ID makes the order complete, so no card is repeated or skipped between pages.
     cards = session.scalars(query.order_by(*order, OwnedCard.id).limit(limit).offset(offset)).all()
     return cards, total
+
+
+@dataclass(frozen=True)
+class Value:
+    value: str
+    copies: int
+
+
+@dataclass(frozen=True)
+class Values:
+    """What the cards of a game have, to choose from."""
+
+    sets: list[Value]
+    rarities: list[Value]
+    artworks: list[Value]
+
+
+def values_of(session: Session, actor: Actor, game: str) -> Values:
+    def counted(column: Any) -> list[Value]:
+        copies = func.count()
+        rows = session.execute(
+            select(column, copies)
+            .select_from(OwnedCard)
+            .join(OwnedCard.variant)
+            .join(CardVariant.definition)
+            .join(CardDefinition.card_set)
+            .where(held_by(actor.workspace_id), CardSet.game_slug == game, column != "")
+            .group_by(column)
+            .order_by(column)
+        )
+        return [Value(value, count) for value, count in rows]
+
+    return Values(
+        sets=counted(case((CardSet.name == "", CardSet.code), else_=CardSet.name)),
+        rarities=counted(CardVariant.rarity),
+        artworks=counted(CardVariant.artwork),
+    )
 
 
 def ids_of(session: Session, actor: Actor, wanted: CardFilter, limit: int) -> Sequence[UUID]:

@@ -28,6 +28,10 @@ export type CardFilters = {
   collection: string;
   game: string;
   language: (typeof languages)[number] | "";
+  /** These three belong to one game, so another game clears them. */
+  set: string;
+  rarity: string;
+  artwork: string;
   state: (typeof states)[number] | "";
   price: (typeof priceStates)[number] | "";
   sort: Sort;
@@ -40,6 +44,9 @@ export const noFilters: CardFilters = {
   collection: "",
   game: "",
   language: "",
+  set: "",
+  rarity: "",
+  artwork: "",
   state: "",
   price: "",
   sort: "added",
@@ -58,6 +65,9 @@ export function parseFilters(params: Pick<URLSearchParams, "get">): CardFilters 
     collection: params.get("collection") ?? "",
     game: params.get("game") ?? "",
     language: oneOf(languages, params.get("language")) ?? "",
+    set: params.get("set")?.slice(0, 160) ?? "",
+    rarity: params.get("rarity")?.slice(0, 60) ?? "",
+    artwork: params.get("artwork")?.slice(0, 60) ?? "",
     state: oneOf(states, params.get("state")) ?? "",
     price: oneOf(priceStates, params.get("price")) ?? "",
     sort: oneOf(sorts, params.get("sort")) ?? "added",
@@ -77,12 +87,16 @@ export function toAddress(filters: CardFilters): string {
 }
 
 /** Which cards are shown, without their order. */
-export function toConditions({ q, collection, game, language, state, price }: CardFilters) {
+export function toConditions(filters: CardFilters) {
+  const { q, collection, game, language, set, rarity, artwork, state, price } = filters;
   return {
     q,
     collection: collection || undefined,
     game: game || undefined,
     language: language || undefined,
+    set: set || undefined,
+    rarity: rarity || undefined,
+    artwork: artwork || undefined,
     state: state || undefined,
     price: price || undefined,
   };
@@ -94,8 +108,9 @@ export function toQuery(filters: CardFilters): Query {
 }
 
 /** How many of the lists below the search leave something out. */
-export function countLimits({ collection, game, language, state, price }: CardFilters): number {
-  return [collection, game, language, state, price].filter(Boolean).length;
+export function countLimits(filters: CardFilters): number {
+  const { collection, game, language, set, rarity, artwork, state, price } = filters;
+  return [collection, game, language, set, rarity, artwork, state, price].filter(Boolean).length;
 }
 
 export function isFiltered(filters: CardFilters): boolean {

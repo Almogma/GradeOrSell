@@ -19,6 +19,7 @@ from gradeorsell.core.middleware import RequestContextMiddleware, SameOriginMidd
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
 from gradeorsell.modules.assistant.api import router as assistant_router
 from gradeorsell.modules.catalog.api import router as catalog_router
+from gradeorsell.modules.checklists.api import router as checklists_router
 from gradeorsell.modules.collections.api import router as collections_router
 from gradeorsell.modules.grading.api import costs_router as grading_costs_router
 from gradeorsell.modules.grading.api import router as grading_router
@@ -151,6 +152,7 @@ def create_app() -> FastAPI:
         own_data_router,
         plans_router,
         catalog_router,
+        checklists_router,
         collections_router,
         saved_filters_router,
         cards_router,

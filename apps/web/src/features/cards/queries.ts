@@ -68,6 +68,13 @@ export const gameList = queryOptions({
   staleTime: Infinity,
 });
 
+/** What the cards of a game have, to filter by. */
+export const cardValues = (game: string) =>
+  queryOptions({
+    queryKey: [...cardsKey, "values", game],
+    queryFn: () => unwrap(api.GET("/api/v1/cards/values", { params: { query: { game } } })),
+  });
+
 export const setList = (game: string) =>
   queryOptions({
     queryKey: [...cardsKey, "sets", game],

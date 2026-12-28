@@ -16,6 +16,7 @@ from typing import Any
 from py7zr import SevenZipFile
 from py7zr.io import BytesIOFactory
 
+from gradeorsell.modules.catalog.games import Trait
 from gradeorsell.modules.marketplaces.client import NotThereError, PoliteClient
 from gradeorsell.modules.marketplaces.provider import (
     ListedProduct,
@@ -42,6 +43,18 @@ CATEGORIES = (
     Category(71, "lorcana"),
 )
 
+
+# What they call the traits of a card. It differs by game, and nothing is called two things.
+TRAITS: dict[str, Trait] = {
+    "Color": "color",
+    "InkType": "color",
+    "CardType": "type",
+    "Card Type": "type",
+    "Stage": "stage",
+    "Subtypes": "family",
+    "Character Traits": "family",
+    "Era": "era",
+}
 
 FIRST_ARCHIVE = date(2024, 2, 8)
 # One a month, and one a week for the last months. Each is a few megabytes from a site
@@ -151,9 +164,25 @@ def parse_group(
                 finish=price["subTypeName"],
                 url=product["url"],
                 quote=_quote(price),
+                traits=_traits(details),
+                released_on=_day(group.get("publishedOn")),
             )
         )
     return listed
+
+
+def _traits(details: dict[str, str]) -> dict[Trait, list[str]]:
+    found = {}
+    for name, trait in TRAITS.items():
+        # "Red;Blue" is a card of two colours.
+        values = [value.strip() for value in details.get(name, "").split(";")]
+        if values := [value for value in values if value]:
+            found[trait] = values
+    return found
+
+
+def _day(text: str | None) -> date | None:
+    return datetime.fromisoformat(text).date() if text else None
 
 
 def _external_id(price: dict[str, Any]) -> str:

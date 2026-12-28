@@ -1046,6 +1046,122 @@
         }
       }
     },
+    "/api/v1/checklists/sets": {
+      "get": {
+        "tags": [
+          "checklists"
+        ],
+        "summary": "List Sets",
+        "description": "The sets of a game that you have a card of, and how much of each.",
+        "operationId": "list_sets_api_v1_checklists_sets_get",
+        "parameters": [
+          {
+            "name": "game",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "title": "Game"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnedSet"
+                  },
+                  "title": "Response List Sets Api V1 Checklists Sets Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/checklists/set": {
+      "get": {
+        "tags": [
+          "checklists"
+        ],
+        "summary": "Get Set",
+        "description": "Every card of a set, with those that you have. Prices are the source's estimates.",
+        "operationId": "get_set_api_v1_checklists_set_get",
+        "parameters": [
+          {
+            "name": "game",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "title": "Game"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "title": "Language"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Checklist"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/collections": {
       "get": {
         "tags": [
@@ -1443,6 +1559,57 @@
             }
           },
           {
+            "name": "set",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 160
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Set"
+            }
+          },
+          {
+            "name": "rarity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rarity"
+            }
+          },
+          {
+            "name": "artwork",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Artwork"
+            }
+          },
+          {
             "name": "state",
             "in": "query",
             "required": false,
@@ -1605,6 +1772,49 @@
         }
       }
     },
+    "/api/v1/cards/values": {
+      "get": {
+        "tags": [
+          "cards"
+        ],
+        "summary": "List Values",
+        "description": "The sets, rarities and artworks of your cards of one game, to filter by.",
+        "operationId": "list_values_api_v1_cards_values_get",
+        "parameters": [
+          {
+            "name": "game",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Game"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValuesOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/cards/ids": {
       "get": {
         "tags": [
@@ -1688,6 +1898,57 @@
                 }
               ],
               "title": "Language"
+            }
+          },
+          {
+            "name": "set",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 160
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Set"
+            }
+          },
+          {
+            "name": "rarity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rarity"
+            }
+          },
+          {
+            "name": "artwork",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Artwork"
             }
           },
           {
@@ -7451,6 +7712,50 @@
         ],
         "title": "ChangedRow"
       },
+      "Checklist": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "released_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released On"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/ListedCard"
+            },
+            "type": "array",
+            "title": "Cards"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "code",
+          "language",
+          "released_on",
+          "cards"
+        ],
+        "title": "Checklist"
+      },
       "CollectionInput": {
         "properties": {
           "name": {
@@ -8789,9 +9094,32 @@
             "type": "string",
             "title": "Name"
           },
-          "rarities": {
+          "mark": {
+            "type": "string",
+            "title": "Mark"
+          },
+          "hue": {
+            "type": "integer",
+            "title": "Hue"
+          },
+          "number_example": {
+            "type": "string",
+            "title": "Number Example"
+          },
+          "set_in_number": {
+            "type": "string",
+            "title": "Set In Number"
+          },
+          "languages": {
             "items": {
               "type": "string"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "rarities": {
+            "items": {
+              "$ref": "#/components/schemas/RarityOut"
             },
             "type": "array",
             "title": "Rarities"
@@ -8816,18 +9144,48 @@
             },
             "type": "array",
             "title": "Artworks"
+          },
+          "traits": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "color",
+                "type",
+                "stage",
+                "family",
+                "era"
+              ]
+            },
+            "type": "array",
+            "title": "Traits"
+          },
+          "card_size": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "small"
+            ],
+            "title": "Card Size"
           }
         },
         "type": "object",
         "required": [
           "slug",
           "name",
+          "mark",
+          "hue",
+          "number_example",
+          "set_in_number",
+          "languages",
           "rarities",
           "editions",
           "finishes",
-          "artworks"
+          "artworks",
+          "traits",
+          "card_size"
         ],
-        "title": "GameOut"
+        "title": "GameOut",
+        "description": "What is special about a game. The values are suggestions, and others are allowed."
       },
       "GradedMove": {
         "properties": {
@@ -9685,6 +10043,66 @@
         ],
         "title": "LightSpot",
         "description": "Millimetres along the edge from its top or left end."
+      },
+      "ListedCard": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rarity": {
+            "type": "string",
+            "title": "Rarity"
+          },
+          "traits": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Traits"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          },
+          "card_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "printings": {
+            "items": {
+              "$ref": "#/components/schemas/Printing"
+            },
+            "type": "array",
+            "title": "Printings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "name",
+          "rarity",
+          "traits",
+          "copies",
+          "card_id",
+          "printings"
+        ],
+        "title": "ListedCard"
       },
       "Live": {
         "properties": {
@@ -10594,6 +11012,64 @@
           "tens"
         ],
         "title": "OwnResult"
+      },
+      "OwnedSet": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "released_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released On"
+          },
+          "cards": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cards"
+          },
+          "have": {
+            "type": "integer",
+            "title": "Have"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "code",
+          "language",
+          "released_on",
+          "cards",
+          "have",
+          "copies"
+        ],
+        "title": "OwnedSet"
       },
       "PasswordAndCode": {
         "properties": {
@@ -11551,6 +12027,61 @@
         ],
         "title": "PriceTasks"
       },
+      "Printing": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "finish": {
+            "type": "string",
+            "title": "Finish"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "finish",
+          "amount",
+          "currency",
+          "url",
+          "copies"
+        ],
+        "title": "Printing"
+      },
       "ProblemRow": {
         "properties": {
           "line": {
@@ -11666,6 +12197,16 @@
             "type": "string",
             "title": "Url"
           },
+          "traits": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Traits"
+          },
           "amount": {
             "anyOf": [
               {
@@ -11719,6 +12260,7 @@
           "number",
           "finish",
           "url",
+          "traits",
           "amount",
           "low",
           "currency",
@@ -11805,6 +12347,24 @@
           "created_at"
         ],
         "title": "QuestionOut"
+      },
+      "RarityOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "RarityOut"
       },
       "RawEstimate": {
         "properties": {
@@ -14262,6 +14822,24 @@
         "title": "UsualCosts",
         "description": "What grading and selling cost. The same from card to card."
       },
+      "ValueOut": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "copies"
+        ],
+        "title": "ValueOut"
+      },
       "ValueOverTime": {
         "properties": {
           "copies": {
@@ -14328,6 +14906,38 @@
           "amount"
         ],
         "title": "ValuePoint"
+      },
+      "ValuesOut": {
+        "properties": {
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/ValueOut"
+            },
+            "type": "array",
+            "title": "Sets"
+          },
+          "rarities": {
+            "items": {
+              "$ref": "#/components/schemas/ValueOut"
+            },
+            "type": "array",
+            "title": "Rarities"
+          },
+          "artworks": {
+            "items": {
+              "$ref": "#/components/schemas/ValueOut"
+            },
+            "type": "array",
+            "title": "Artworks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sets",
+          "rarities",
+          "artworks"
+        ],
+        "title": "ValuesOut"
       },
       "VolatilityOut": {
         "properties": {

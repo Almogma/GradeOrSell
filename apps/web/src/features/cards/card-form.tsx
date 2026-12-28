@@ -14,6 +14,7 @@ import {
 import { ErrorNotice } from "@/components/ui/notice";
 import type { CardInfo, Collection, CopyInfo, Game } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
+import { rarityLabel, setCodeOf } from "@/features/games/checklist-rules";
 import { useLanguageName } from "./describe";
 import { conditions, currencies, grades, gradingCompanies, languages } from "./options";
 import { cardsKey, setList } from "./queries";
@@ -70,6 +71,11 @@ export function CardForm<T>({
   const invalid = (field: string) =>
     failure?.fields.includes(field) ? t("fields.check") : undefined;
   const isCard = kind === "card";
+  /** A game without editions has no field for them, unless this card has one all the same. */
+  const has = (name: "editions" | "finishes" | "artworks", value: string | undefined) =>
+    Boolean(options?.[name].length) || Boolean(value && value !== "Standard");
+  // The usual languages of the game come first.
+  const inOrder = [...languages].sort((a, b) => placeOf(options, a) - placeOf(options, b));
   const codes = sets.data?.map((set) => set.code).filter(Boolean) ?? [];
   const names = sets.data?.filter((set) => !setCode || set.code === setCode) ?? [];
 
@@ -115,7 +121,8 @@ export function CardForm<T>({
           name="number"
           defaultValue={card.number}
           maxLength={40}
-          hint={t("cards.numberHint")}
+          hint={options && t("cards.numberHint", { example: options.number_example })}
+          onBlur={(event) => setSetCode((code) => code || setCodeOf(options, event.target.value))}
           error={invalid("card.number")}
         />
         <SuggestField
@@ -138,22 +145,25 @@ export function CardForm<T>({
         <SelectField
           label={t("cards.language")}
           name="language"
-          defaultValue={card.language ?? "en"}
+          key={game}
+          defaultValue={card.language ?? inOrder[0]}
         >
-          {languages.map((code) => (
+          {inOrder.map((code) => (
             <option key={code} value={code}>
               {languageName(code)}
             </option>
           ))}
         </SelectField>
-        <SuggestField
-          label={<Optional>{t("cards.artwork")}</Optional>}
-          name="artwork"
-          defaultValue={card.artwork === "Standard" ? "" : card.artwork}
-          placeholder={t("cards.standard")}
-          suggestions={options?.artworks ?? []}
-          maxLength={60}
-        />
+        {has("artworks", card.artwork) && (
+          <SuggestField
+            label={<Optional>{t("cards.artwork")}</Optional>}
+            name="artwork"
+            defaultValue={card.artwork === "Standard" ? "" : card.artwork}
+            placeholder={t("cards.standard")}
+            suggestions={options?.artworks ?? []}
+            maxLength={60}
+          />
+        )}
       </Section>
 
       <details
@@ -166,23 +176,32 @@ export function CardForm<T>({
             label={t("cards.rarity")}
             name="rarity"
             defaultValue={card.rarity}
-            suggestions={options?.rarities ?? []}
+            suggestions={
+              options?.rarities.map(({ code }) => ({
+                value: code,
+                label: rarityLabel(options, code),
+              })) ?? []
+            }
             maxLength={60}
           />
-          <SuggestField
-            label={t("cards.finish")}
-            name="finish"
-            defaultValue={card.finish}
-            suggestions={options?.finishes ?? []}
-            maxLength={60}
-          />
-          <SuggestField
-            label={t("cards.edition")}
-            name="edition"
-            defaultValue={card.edition}
-            suggestions={options?.editions ?? []}
-            maxLength={60}
-          />
+          {has("finishes", card.finish) && (
+            <SuggestField
+              label={t("cards.finish")}
+              name="finish"
+              defaultValue={card.finish}
+              suggestions={options?.finishes ?? []}
+              maxLength={60}
+            />
+          )}
+          {has("editions", card.edition) && (
+            <SuggestField
+              label={t("cards.edition")}
+              name="edition"
+              defaultValue={card.edition}
+              suggestions={options?.editions ?? []}
+              maxLength={60}
+            />
+          )}
           <TextField
             label={t("cards.detail")}
             name="detail"
@@ -352,6 +371,11 @@ export function CardForm<T>({
       </div>
     </form>
   );
+}
+
+function placeOf(game: Game | undefined, language: string): number {
+  const place = game?.languages.indexOf(language) ?? -1;
+  return place < 0 ? languages.length : place;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

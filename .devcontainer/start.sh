@@ -4,5 +4,8 @@
 set -euo pipefail
 
 # Docker starts at the same time as this and may not answer yet.
-timeout 60 bash -c 'until docker info > /dev/null 2>&1; do sleep 1; done'
+if ! timeout 60 bash -c 'until docker info > /dev/null 2>&1; do sleep 1; done'; then
+  tail -n 30 /tmp/dockerd.log
+  exit 1
+fi
 docker compose up --build --detach --wait --wait-timeout 300

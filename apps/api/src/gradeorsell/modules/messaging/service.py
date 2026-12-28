@@ -33,12 +33,12 @@ from gradeorsell.modules.messaging.channels import (
     AddressGoneError,
     ChannelError,
     ChannelName,
-    Message,
     PushChannel,
     TelegramChannel,
     enabled_channels,
 )
 from gradeorsell.modules.messaging.models import Destination
+from gradeorsell.modules.messaging.values import Message
 from gradeorsell.modules.notifications import service as notifications
 from gradeorsell.modules.notifications.models import Alert
 from gradeorsell.modules.notifications.values import DETAILS, Kind

@@ -31,7 +31,7 @@
     "title": "Collections",
     "new": "New collection",
     "emptyTitle": "Start with one collection",
-    "emptyBody": "Use one for everything, or split by game, storage box or purpose.",
+    "emptyBody": "Have a list in Excel, or an export from another app? Import it, and its lists become collections. Or create an empty collection and add cards by hand.",
     "name": "Name",
     "description": "Description",
     "optional": "optional",
@@ -43,7 +43,8 @@
     "deleteBody": "This cannot be undone.",
     "updated": "Updated {date}",
     "cardCount": "{count, plural, =0 {Nothing here yet} one {# item} other {# items}}",
-    "estimate": "About {amount}, from {priced, plural, one {# item} other {# items}}"
+    "estimate": "About {amount}, from {priced, plural, one {# item} other {# items}}",
+    "importFile": "Import a spreadsheet"
   },
   "settings": {
     "title": "Settings",
@@ -179,7 +180,8 @@
     "notFoundBody": "The link may be old or mistyped.",
     "home": "Go to collections",
     "errorTitle": "This page could not load",
-    "converted": "Converted at the European Central Bank's rates of {date}."
+    "converted": "Converted at the European Central Bank's rates of {date}.",
+    "filters": "{count, plural, =0 {Filters} other {Filters (#)}}"
   },
   "errors": {
     "invalid_input": "Check the highlighted fields.",
@@ -356,7 +358,12 @@
     "bulkIntro": "Only what you fill in changes, and it changes for every selected copy.",
     "unchanged": "Do not change",
     "eachCopy": "For each copy",
-    "bulkSave": "{count, plural, one {Change 1 card} other {Change # cards}}"
+    "bulkSave": "{count, plural, one {Change 1 card} other {Change # cards}}",
+    "selectCopies": "Select {count} copies of {name}",
+    "showCopies": "{count} copies",
+    "showCopiesOf": "Show {count} copies of {name}",
+    "selectCopy": "Select copy {number} of {name}",
+    "each": "each"
   },
   "imports": {
     "title": "Import a spreadsheet",
@@ -678,7 +685,8 @@
     "compareCard": "Compare {name}",
     "compared": "{count} of at most {most} cards chosen",
     "compareNone": "Clear",
-    "lookUp": "Look up prices"
+    "lookUp": "Look up prices",
+    "why_price_frozen": "The raw price has not moved for {days} days. There may have been no sales, so check it before you rely on it."
   },
   "submissions": {
     "title": "Grading submissions",
@@ -1092,7 +1100,8 @@
     "unstable": "the price moves a lot",
     "few_sales": "fewer than 5 sales",
     "old_sales": "no sale in 90 days",
-    "wide_range": "prices far apart"
+    "wide_range": "prices far apart",
+    "frozen": "has not moved for 90 days, maybe because nothing sold"
   },
   "compare": {
     "title": "Compare cards",
@@ -1207,5 +1216,19 @@
     "empty": "There is nothing to look up in this range.",
     "onlySkipped": "Only the cards you left for later remain.",
     "again": "Show them"
+  },
+  "firstSteps": {
+    "title": "The way to your first advice",
+    "done": "done",
+    "cards": "Add your cards",
+    "cardsWhy": "Import a list from Excel or another app, or add one card to try it.",
+    "cardsGo": "Import a spreadsheet",
+    "cardsByHand": "Add a card",
+    "costs": "Enter what grading costs you",
+    "costsWhy": "Once, for all cards. Then each card shows what a top grade has to sell for.",
+    "costsGo": "Enter costs",
+    "price": "Look up the first price",
+    "priceWhy": "No free source has prices of graded cards. The list starts with the cards that grading could pay for most easily.",
+    "priceGo": "Start looking up"
   }
 }

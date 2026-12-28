@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   expectAccessible,
   expectNoSidewaysScroll,
@@ -9,6 +9,14 @@ import {
 } from "./helpers";
 
 failOnPageErrors(test);
+
+/** A phone keeps the filters of a list behind a button. */
+async function openFilters(page: Page) {
+  const button = page.getByRole("button", { name: /^Filters/ });
+  if ((await button.isVisible()) && (await button.getAttribute("aria-expanded")) === "false") {
+    await button.click();
+  }
+}
 
 test("a signed-out visitor is sent to sign in", async ({ page }) => {
   await page.goto("/settings");
@@ -90,6 +98,7 @@ test("import a spreadsheet, fix a row, browse and undo", async ({ page }) => {
   await expect(page.getByText("6 items")).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
+  await openFilters(page);
   await page.getByLabel("Type").selectOption("sealed");
   await expect(page.getByRole("link", { name: /Booster Box/ })).toBeVisible();
   await expect(page.getByText("1 item", { exact: true })).toBeVisible();
@@ -662,6 +671,7 @@ test("change many cards at once, see them as pictures and keep the filters", asy
 
   await page.getByRole("button", { name: "Pictures" }).click();
   await expect(page).toHaveURL(/view=grid/);
+  await openFilters(page);
   await page.getByLabel("Type").selectOption("raw");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
@@ -741,4 +751,45 @@ test("look up graded prices one card at a time", async ({ page }) => {
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Test Navigator: the sales were saved.")).toBeVisible();
   await expect(page.getByText("1 card to look up.")).toBeVisible();
+});
+
+test("follow the first steps and see equal copies as one line", async ({ page }) => {
+  await register(page);
+  await expect(page.getByRole("link", { name: "Import a spreadsheet" })).toBeVisible();
+  await expectAccessible(page);
+  await page.evaluate(async () => {
+    const send = (path: string, body: object) =>
+      fetch(`/api/v1${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }).then((response) => response.json());
+    const { id } = await send("/collections", { name: "Binder" });
+    const card = { game: "one-piece", language: "en", set_code: "T1", set_name: "Test Set" };
+    await send("/cards", {
+      card: { ...card, number: "T1-001", name: "Test Pirate" },
+      copy_info: { collection_id: id },
+      quantity: 3,
+    });
+  });
+  await page.reload();
+  const steps = page.getByRole("region", { name: "The way to your first advice" });
+  await expect(steps.getByText("Add your cards (done)")).toBeVisible();
+  await expectAccessible(page);
+  await steps.getByRole("link", { name: "Enter costs" }).click();
+  await page.getByLabel("Grading fee").fill("30");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Nothing left to look up.")).toBeVisible();
+
+  await page.goto("/cards");
+  await expect(
+    page.getByRole("checkbox", { name: "Select 3 copies of Test Pirate" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /Test Pirate/ })).toHaveCount(1);
+  await page.getByRole("button", { name: "Show 3 copies of Test Pirate" }).click();
+  await page.getByRole("checkbox", { name: "Select copy 2 of Test Pirate" }).check();
+  await expect(page.getByText("1 selected")).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("checkbox", { name: "Select 3 copies of Test Pirate" }).check();
+  await expect(page.getByText("3 selected")).toBeVisible();
 });

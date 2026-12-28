@@ -24,6 +24,9 @@
   submissions and missing data.
 - Prices to look up: the cards that grading could pay for most easily come first, one at a time,
   with a link to eBay's sold items and an answer in one tap.
+- The first steps of a new account, from the first cards to the first advice.
+- On a phone the filters of a list wait behind one button, and equal copies share one line.
+- An estimate that stands still for 90 days is doubted, because it may have had no sales.
 - Physical copies of cards and sealed products: condition or grade, cost, search,
   filters, and moving or removing many at once.
 - Import from CSV and XLSX with preview, corrections, safe repeats and undo, and export

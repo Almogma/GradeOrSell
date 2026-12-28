@@ -18,7 +18,8 @@ from gradeorsell.modules.currencies.models import ExchangeRate
 from gradeorsell.modules.currencies.service import NO_RATES, Rates, latest, on_days
 from gradeorsell.modules.currencies.sync import FIRST_DAY, sync
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
-from gradeorsell.modules.pricing.sales import Bucket, Summary, in_currency
+from gradeorsell.modules.pricing.sale_values import Bucket, Summary
+from gradeorsell.modules.pricing.sales import in_currency
 from test_cards import URL, add, make_collection
 from test_grading import SCENARIO
 from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401

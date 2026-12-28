@@ -4,7 +4,6 @@ import json
 import smtplib
 import ssl
 from collections.abc import Iterator
-from dataclasses import dataclass
 from email.message import EmailMessage
 from typing import Any, Literal, Protocol
 
@@ -13,18 +12,12 @@ import httpx2
 from gradeorsell.core import web_push
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings, SmtpSecurity
+from gradeorsell.modules.messaging.values import Message
 
 ChannelName = Literal["email", "telegram", "push"]
 _TIMEOUT = 10
 _CUT_AFTER = 3500
 """Telegram takes 4096 characters, a push service about 4000 bytes."""
-
-
-@dataclass(frozen=True)
-class Message:
-    title: str
-    body: str
-    url: str
 
 
 class ChannelError(Exception):

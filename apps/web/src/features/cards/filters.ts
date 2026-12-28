@@ -93,7 +93,11 @@ export function toQuery(filters: CardFilters): Query {
   return { ...toConditions(filters), sort, descending: orders[sort] };
 }
 
+/** How many of the lists below the search leave something out. */
+export function countLimits({ collection, game, language, state, price }: CardFilters): number {
+  return [collection, game, language, state, price].filter(Boolean).length;
+}
+
 export function isFiltered(filters: CardFilters): boolean {
-  const { q, collection, game, language, state, price } = filters;
-  return [q, collection, game, language, state, price].some(Boolean);
+  return filters.q !== "" || countLimits(filters) > 0;
 }

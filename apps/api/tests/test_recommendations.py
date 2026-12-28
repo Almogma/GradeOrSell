@@ -37,7 +37,7 @@ def facts(
         raw_value=raw_value,
         is_raw_value_checked=True,
         price_age_days=1,
-        changes={30: Decimal(0), 90: Decimal(0)},
+        changes={30: Decimal("0.02"), 90: Decimal(0)},
         costs=COSTS,
         top_value=outcomes[0].value,
         top_upcharge=Decimal(0),
@@ -98,6 +98,16 @@ def test_rules(given: Facts, category: str, code: str) -> None:
     assert advice.category == category
     assert code in codes(advice)
     assert len(set(codes(advice))) == len(codes(advice))
+
+
+def test_a_price_that_stands_still_is_not_a_steady_market() -> None:
+    still = {30: Decimal(0), 90: Decimal("0.004")}
+    advice = advise(facts(changes=still))
+    assert (advice.category, codes(advice)[-1]) == ("grade", "price_frozen")
+    assert advice.scores.market is None
+    assert advice.scores.data_quality == advise(facts()).scores.data_quality - 15
+    assert "price_frozen" not in codes(advise(facts(raw="4", changes=still)))
+    assert "price_frozen" not in codes(advise(facts(changes={30: Decimal(0)})))
 
 
 def test_weak_data_caps_the_score() -> None:

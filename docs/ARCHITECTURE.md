@@ -20,7 +20,7 @@ flowchart LR
   S[Scheduler: Celery beat] --> R
   R --> K[Workers: Celery]
   K --> PG
-  K -.->|Phase 3| M[Marketplace providers]
+  K --> M[Marketplace providers]
   A --> O[(Photo directory)]
   K --> O
 ```
@@ -36,53 +36,61 @@ flowchart LR
 
 ```
 apps/api/src/gradeorsell/
-  core/            configuration, database, errors, logging, telemetry, security
-  modules/
-    identity/      users, sessions, workspaces, preferences      built
-    collections/   a user's collections                          built (basic)
-    audit/         append-only audit trail                       built
-    inspection/    card photos and condition assessments         built
-    system/        health, job history, admin status             built
-    integrations/  state of each outside source, coverage        built
-  worker/          Celery application and scheduled tasks        built
+  core/       configuration, database, errors, logging, telemetry, security
+  modules/    one directory for each part of the product
+  worker/     Celery application and scheduled tasks
 apps/web/src/
-  app/             routes
-  components/      interface components
-  features/scan/   camera, photo checks, centering             built
-  lib/             typed API client, formatting
-  messages/        English and Hebrew text
+  app/        routes, thin
+  features/   one directory for each part of the product: queries, rules, components
+  components/ interface components without knowledge of the product
+  lib/        typed API client, formatting
+  messages/   English and Hebrew text
 ```
 
 A module contains `models.py` (tables), `service.py` (use cases), `api.py` (HTTP)
-and, where there are rules worth isolating, plain-Python domain files.
+and, where there are rules worth isolating, plain-Python domain files. A feature of the web
+application does the same: calculations stand in `.ts` files with tests beside them, and
+components only show the result.
 
-Rules:
+Rules. The first four are checked by `tests/test_architecture.py`:
 
-1. HTTP handlers parse input, call one service, and shape output. No queries.
-2. Services own transactions' content and authorization, and never import FastAPI.
-3. Financial and matching logic is pure: no database, no clock, no network. It
-   takes values and returns values, so it can be tested exhaustively.
-4. A module uses another module through its service, not its tables.
-5. SQLAlchemy sessions are the unit of work. We add a repository class only where
-   a query is shared or complex, not one per table by reflex.
+1. HTTP handlers parse input, call a service, and shape output. No queries. Nothing else
+   knows about HTTP.
+2. Financial and matching logic is pure: no database, no clock, no network, not even through
+   another file. It takes values and returns values, so it can be tested exhaustively.
+3. A module writes only its own tables. Another module's tables may be read in a join, because
+   filtering 25,000 cards by price takes one query. What is written goes through the service
+   that guards it. Bulk imports and the deletion of an account are the named exceptions.
+4. A new exception is a change to that test, so it is seen in review.
+5. Services own the content of transactions and authorization. SQLAlchemy sessions are the unit
+   of work. We add a repository class only where a query is shared or complex.
 
-### Planned modules
+### Modules
 
-| Module | Responsibility | Phase |
-| --- | --- | --- |
-| `catalog` | Games, sets, cards, variants, canonical identity | 2 |
-| `inventory` | Physical copies, acquisitions, disposals, images | 2 |
-| `importing` | File parsing, mapping, preview, commit, export | 2 |
-| `matching` | Confidence-scored matching and the review queue | 2, 3 |
-| `marketplaces` | Provider interface, adapters, usage rights (built) | 3 |
-| `pricing` | Estimates, matching and totals (built); sales, exchange rates, valuations | 3 |
-| `grading` | Calculation engine, scenarios, simulator (built); submissions | 4 |
-| `recommendations` | Explainable, versioned recommendations | 4 |
-| `portfolio` | Aggregated value and performance | 2, 3 |
-| `notifications` | Alerts in the app | 5 |
-| `messaging` | Alerts by push, Telegram and email | 5 |
-| `inspection` | Saved card photos and condition assessments. Measuring runs in the browser, in `features/scan` ([ADR 0011](adr/0011-measure-card-photos-in-the-browser.md)) | 6, started early |
-| `assistant` | Answers questions from the user's records through read-only lookups. *Built* | 6 |
+| Module | Responsibility |
+| --- | --- |
+| `identity` | Users, sessions, workspaces, preferences, two-step sign-in |
+| `plans` | Limits and feature switches for accounts |
+| `audit` | Append-only audit trail |
+| `own_data` | Download of everything a user has, and deleting an account |
+| `catalog` | Games, sets, cards, printings, canonical identity |
+| `collections`, `inventory` | A user's collections and physical copies |
+| `importing` | Files: reading, mapping, preview, commit, undo, export |
+| `marketplaces` | Provider interface, adapters, usage rights |
+| `pricing` | Estimates, matching, history, recorded sales, totals, analysis |
+| `currencies` | Exchange rates |
+| `lookups` | Answers about one card at eBay, PSA and PriceCharting, never stored |
+| `grading` | Calculation engine, scenarios, simulator |
+| `recommendations` | Explainable, versioned advice, and which prices to look up |
+| `submissions` | Grading batches, expected and actual results |
+| `inspection` | Card photos and condition assessments. Measuring runs in the browser, in `features/scan` ([ADR 0011](adr/0011-measure-card-photos-in-the-browser.md)) |
+| `notifications`, `messaging` | Alerts, and their way to a phone, Telegram and email |
+| `saved_filters` | Names for the filters of a list |
+| `assistant` | Answers from the user's records through read-only lookups |
+| `integrations`, `system` | State of each outside source, coverage, health, jobs, storage |
+
+`inventory` and `pricing` read each other's tables: cards are listed by price, and prices are
+summed over cards. They would have to become one service if the application were ever split.
 
 ## Marketplace provider interface
 

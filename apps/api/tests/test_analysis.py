@@ -71,7 +71,7 @@ def test_a_steady_rise_is_not_volatile() -> None:
 
 
 def test_confidence_in_an_estimate() -> None:
-    known = past((100, "10"))
+    known = past((100, "10"), (50, "10.5"))
 
     def judge(history: list[Observed], age: int = 0, near_mint: bool = True) -> Confidence:
         seen = NOW - timedelta(days=age)
@@ -83,6 +83,20 @@ def test_confidence_in_an_estimate() -> None:
     # One doubt is enough here.
     assert judge(known, age=15) == Confidence("low", ("stale",))
     assert judge(weekly(*["8", "10"] * 7)).doubts == ("unstable",)
+
+
+def test_a_price_that_stands_still_is_doubted() -> None:
+    def doubts(*changes: tuple[int, str | None]) -> tuple[str, ...]:
+        found = estimate_confidence(past(*changes), seen_at=NOW, is_near_mint=True, now=NOW)
+        return found.doubts
+
+    assert doubts((100, "4000")) == ("frozen",)
+    assert doubts((100, "4000"), (30, "4001"), (5, "4000")) == ("frozen",)
+    assert doubts((100, "4000"), (30, "4100"), (5, "4000")) == ()
+    # Cheap cards stand still because of rounding. An unknown past says nothing either.
+    assert doubts((100, "4.99")) == ()
+    assert doubts((50, "4000")) == ("short_history",)
+    assert doubts((100, "4000"), (5, None)) == ()
 
 
 def test_confidence_in_the_median_of_sales() -> None:

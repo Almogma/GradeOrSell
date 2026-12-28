@@ -9,7 +9,7 @@ from decimal import Decimal
 from typing import Literal
 
 from gradeorsell.core.money import Currency
-from gradeorsell.modules.messaging.channels import Message
+from gradeorsell.modules.messaging.values import Message
 from gradeorsell.modules.notifications.values import (
     AdviceChange,
     Details,

@@ -9,6 +9,7 @@ import { useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { SelectField, TextField } from "@/components/ui/field";
+import { FilterPanel } from "@/components/ui/filter-panel";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { Pager } from "@/components/ui/pager";
 import { printing, setLabel, useMoney } from "@/features/cards/describe";
@@ -170,23 +171,37 @@ function Filters({
     const form = new FormData(event.currentTarget);
     onChange(eachLimit((name) => amount(String(form.get(name)))));
   };
+  const active = [filters.game, filters.collection, ...limits.map((name) => filters[name])].filter(
+    Boolean,
+  ).length;
   return (
-    <div className="mb-5 grid gap-3">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <SelectField
-          label={t("advice.category")}
-          value={filters.category}
-          onChange={(event) =>
-            onChange({ category: event.target.value as AdviceFilters["category"] })
-          }
-        >
-          <option value="">{t("cards.allStates")}</option>
-          {categories.map((name) => (
-            <option key={name} value={name}>
-              {t("advice.option", { name: t(`advice.${name}`), count: counts[name] ?? 0 })}
-            </option>
-          ))}
-        </SelectField>
+    <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <SelectField
+        label={t("advice.category")}
+        value={filters.category}
+        onChange={(event) =>
+          onChange({ category: event.target.value as AdviceFilters["category"] })
+        }
+      >
+        <option value="">{t("cards.allStates")}</option>
+        {categories.map((name) => (
+          <option key={name} value={name}>
+            {t("advice.option", { name: t(`advice.${name}`), count: counts[name] ?? 0 })}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField
+        label={t("cards.sort")}
+        value={filters.sort}
+        onChange={(event) => onChange({ sort: event.target.value as AdviceFilters["sort"] })}
+      >
+        {sorts.map((sort) => (
+          <option key={sort} value={sort}>
+            {t(`advice.sort_${sort}`)}
+          </option>
+        ))}
+      </SelectField>
+      <FilterPanel active={active}>
         <SelectField
           label={t("cards.game")}
           value={filters.game}
@@ -211,42 +226,34 @@ function Filters({
             </option>
           ))}
         </SelectField>
-        <SelectField
-          label={t("cards.sort")}
-          value={filters.sort}
-          onChange={(event) => onChange({ sort: event.target.value as AdviceFilters["sort"] })}
+        <details
+          open={limits.some((name) => filters[name])}
+          className="col-span-2 text-sm lg:col-span-4"
         >
-          {sorts.map((sort) => (
-            <option key={sort} value={sort}>
-              {t(`advice.sort_${sort}`)}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <details open={limits.some((name) => filters[name])} className="text-sm">
-        <summary className="min-h-11 cursor-pointer content-center font-semibold">
-          {t("advice.limits")}
-        </summary>
-        <form
-          onSubmit={apply}
-          className="grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-3"
-          autoComplete="off"
-        >
-          {limits.map((name) => (
-            <TextField
-              key={name}
-              label={t(`advice.${name}`)}
-              name={name}
-              defaultValue={filters[name]}
-              inputMode="decimal"
-              dir="ltr"
-            />
-          ))}
-          <Button type="submit" variant="secondary" className="justify-self-start">
-            {t("advice.apply")}
-          </Button>
-        </form>
-      </details>
+          <summary className="min-h-11 cursor-pointer content-center font-semibold">
+            {t("advice.limits")}
+          </summary>
+          <form
+            onSubmit={apply}
+            className="grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-3"
+            autoComplete="off"
+          >
+            {limits.map((name) => (
+              <TextField
+                key={name}
+                label={t(`advice.${name}`)}
+                name={name}
+                defaultValue={filters[name]}
+                inputMode="decimal"
+                dir="ltr"
+              />
+            ))}
+            <Button type="submit" variant="secondary" className="justify-self-start">
+              {t("advice.apply")}
+            </Button>
+          </form>
+        </details>
+      </FilterPanel>
     </div>
   );
 }

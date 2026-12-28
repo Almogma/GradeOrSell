@@ -7228,6 +7228,7 @@
                 "any_condition",
                 "short_history",
                 "unstable",
+                "frozen",
                 "few_sales",
                 "old_sales",
                 "wide_range"
@@ -11364,7 +11365,8 @@
               "price_rising",
               "price_falling",
               "price_unstable",
-              "price_stale"
+              "price_stale",
+              "price_frozen"
             ],
             "title": "Code"
           },

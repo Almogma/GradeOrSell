@@ -32,7 +32,7 @@ from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.pricing import sales
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceProduct
-from gradeorsell.modules.pricing.sales import Summary
+from gradeorsell.modules.pricing.sale_values import Summary
 
 # Estimates and grading both assume a card in this condition.
 RAW = "near_mint"

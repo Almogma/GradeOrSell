@@ -9,8 +9,9 @@ from decimal import Decimal
 from typing import Literal
 
 from gradeorsell.modules.grading.economics import Costs, Evaluation, Expectation
+from gradeorsell.modules.pricing.analysis import is_frozen
 
-METHOD = "2"
+METHOD = "3"
 
 ZERO, ONE = Decimal(0), Decimal(1)
 STRONG_RETURN = Decimal("0.5")
@@ -51,6 +52,7 @@ ReasonCode = Literal[
     "price_falling",
     "price_unstable",
     "price_stale",
+    "price_frozen",
 ]
 
 
@@ -228,12 +230,19 @@ def _market_reasons(facts: Facts) -> list[Reason]:
     if facts.price_age_days is not None and facts.price_age_days > STALE_DAYS:
         reasons.append(Reason("price_stale", days=facts.price_age_days))
     month, quarter = facts.changes.get(30), facts.changes.get(90)
+    if _is_frozen(facts):
+        reasons.append(Reason("price_frozen", days=90))
     if month is not None and abs(month) >= UNSTABLE:
         reasons.append(Reason("price_unstable", fraction=month, days=30))
     if quarter is not None and abs(quarter) >= RISING:
         code: ReasonCode = "price_rising" if quarter > 0 else "price_falling"
         reasons.append(Reason(code, fraction=quarter, days=90))
     return reasons
+
+
+def _is_frozen(facts: Facts) -> bool:
+    known = [facts.changes[days] for days in (30, 90) if days in facts.changes]
+    return 90 in facts.changes and is_frozen(facts.raw_value, known)
 
 
 def _points(value: Decimal) -> int:
@@ -252,8 +261,11 @@ def _profitability(facts: Facts) -> int | None:
 
 
 def _market(facts: Facts) -> int | None:
-    """50 is a steady price. A change of 50% in 90 days moves it to 0 or 100."""
-    change = facts.changes.get(90)
+    """50 is a steady price. A change of 50% in 90 days moves it to 0 or 100.
+
+    Nothing is known about the market of a price that stands still.
+    """
+    change = None if _is_frozen(facts) else facts.changes.get(90)
     return None if change is None else _points(50 + 100 * change)
 
 
@@ -261,7 +273,8 @@ def _data_quality(facts: Facts) -> int:
     points = GRADED_POINTS * facts.graded_support
     is_stale = facts.price_age_days is not None and facts.price_age_days > STALE_DAYS
     if facts.raw_value is not None:
-        points += RAW_POINTS if facts.is_raw_value_checked and not is_stale else RAW_POINTS // 2
+        is_sure = facts.is_raw_value_checked and not is_stale and not _is_frozen(facts)
+        points += RAW_POINTS if is_sure else RAW_POINTS // 2
     if 90 in facts.changes:
         points += HISTORY_POINTS
     return _points(points)

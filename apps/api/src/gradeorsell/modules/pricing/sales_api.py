@@ -15,6 +15,7 @@ from gradeorsell.modules.inventory.values import Condition, Grade, GradingCompan
 from gradeorsell.modules.pricing import sales
 from gradeorsell.modules.pricing.analysis import Doubt, Level
 from gradeorsell.modules.pricing.models import Sale
+from gradeorsell.modules.pricing.sale_values import Bucket, SaleDetails, Summary
 
 router = APIRouter(prefix="/cards/{card_id}/sales", tags=["sales"])
 
@@ -48,12 +49,12 @@ class NewSale(BaseModel):
             raise ValueError("the sale is in the future")
         return self
 
-    def details(self) -> sales.SaleDetails:
-        return sales.SaleDetails(
+    def details(self) -> SaleDetails:
+        return SaleDetails(
             kind=self.kind,
             sold_on=self.sold_on,
             amount=self.amount,
-            bucket=sales.Bucket(self.grading_company, self.grade, self.condition, self.currency),
+            bucket=Bucket(self.grading_company, self.grade, self.condition, self.currency),
             marketplace=self.marketplace,
             url=self.url,
         )
@@ -112,7 +113,7 @@ class SaleSummary(BaseModel):
     confidence: ConfidenceOut | None
 
     @classmethod
-    def of(cls, summary: sales.Summary) -> "SaleSummary":
+    def of(cls, summary: Summary) -> "SaleSummary":
         return cls.model_validate(vars(summary) | vars(summary.bucket))
 
 

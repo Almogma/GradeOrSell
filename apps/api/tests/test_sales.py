@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from conftest import Register
 from gradeorsell.core.clock import utcnow
-from gradeorsell.modules.pricing.sales import Bucket, summarize
+from gradeorsell.modules.pricing.sale_values import Bucket, summarize
 from test_cards import URL, add, make_collection
 
 TODAY = date(2026, 1, 31)

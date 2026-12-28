@@ -32,10 +32,6 @@ class CardNameConflictError(AppError):
         self.context = {"existing": existing}
 
 
-def list_games(session: Session) -> Sequence[Game]:
-    return session.scalars(select(Game).order_by(Game.position)).all()
-
-
 def list_sets(session: Session, game: str) -> Sequence[CardSet]:
     return session.scalars(
         select(CardSet).where(CardSet.game_slug == game).order_by(CardSet.code, CardSet.name)

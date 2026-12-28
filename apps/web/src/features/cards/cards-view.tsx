@@ -36,7 +36,9 @@ import {
   type View,
 } from "./filters";
 import { languages } from "./options";
-import { cardPage, cardsKey, collectionList, gameList } from "./queries";
+import { byRarity, rarityLabel } from "@/features/games/checklist-rules";
+import { useGame } from "@/features/games/game";
+import { cardPage, cardsKey, cardValues, collectionList, gameList } from "./queries";
 
 export function CardsView({ currency }: { currency: string }) {
   const t = useTranslations("cards");
@@ -209,7 +211,9 @@ function Filters({
         <SelectField
           label={t("game")}
           value={filters.game}
-          onChange={(event) => onChange({ game: event.target.value })}
+          onChange={(event) =>
+            onChange({ game: event.target.value, set: "", rarity: "", artwork: "" })
+          }
         >
           <option value="">{t("allGames")}</option>
           {games.data?.map(({ slug, name }) => (
@@ -218,6 +222,7 @@ function Filters({
             </option>
           ))}
         </SelectField>
+        {filters.game && <GameFilters filters={filters} onChange={onChange} />}
         <SelectField
           label={t("language")}
           value={filters.language}
@@ -248,6 +253,57 @@ function Filters({
         </>
       </FilterPanel>
     </div>
+  );
+}
+
+/** Only what the cards of this game have, in the order that the game gives them. */
+function GameFilters({
+  filters,
+  onChange,
+}: {
+  filters: CardFilters;
+  onChange: (change: Partial<CardFilters>) => void;
+}) {
+  const t = useTranslations("cards");
+  const game = useGame(filters.game);
+  const values = useQuery(cardValues(filters.game)).data;
+  const rarities = byRarity(game, values?.rarities.map(({ value }) => value) ?? []);
+  const lists = [
+    { name: "set", label: t("set"), values: values?.sets.map(({ value }) => value) ?? [] },
+    { name: "rarity", label: t("rarity"), values: rarities },
+    {
+      name: "artwork",
+      label: t("artwork"),
+      values: values?.artworks.map(({ value }) => value) ?? [],
+    },
+  ] as const;
+  return (
+    <>
+      {lists
+        .filter(({ name, values }) => values.length > 1 || filters[name])
+        .map(({ name, label, values }) => (
+          <SelectField
+            key={name}
+            label={label}
+            value={filters[name]}
+            onChange={(event) => onChange({ [name]: event.target.value })}
+          >
+            <option value="">{t("anyValue")}</option>
+            {filters[name] && !values.includes(filters[name]) && (
+              <option value={filters[name]}>{filters[name]}</option>
+            )}
+            {values.map((value) => (
+              <option key={value} value={value}>
+                {name === "rarity"
+                  ? rarityLabel(game, value)
+                  : value === "Standard"
+                    ? t("standard")
+                    : value}
+              </option>
+            ))}
+          </SelectField>
+        ))}
+    </>
   );
 }
 

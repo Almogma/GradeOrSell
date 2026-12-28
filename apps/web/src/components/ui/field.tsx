@@ -117,19 +117,23 @@ export function CheckField({
   );
 }
 
+type Suggestion = string | { value: string; label: string };
+
 /** A text field that suggests values but accepts any. */
 export function SuggestField({
   suggestions,
   ...props
-}: ComponentProps<typeof TextField> & { suggestions: readonly string[] }) {
+}: ComponentProps<typeof TextField> & { suggestions: readonly Suggestion[] }) {
   const listId = useId();
   return (
     <>
       <TextField list={listId} {...props} />
       <datalist id={listId}>
-        {suggestions.map((value) => (
-          <option key={value} value={value} />
-        ))}
+        {suggestions.map((suggestion) => {
+          const { value, label } =
+            typeof suggestion === "string" ? { value: suggestion, label: undefined } : suggestion;
+          return <option key={value} value={value} label={label} />;
+        })}
       </datalist>
     </>
   );

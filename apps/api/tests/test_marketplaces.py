@@ -20,7 +20,14 @@ Handler = Callable[[httpx2.Request], httpx2.Response]
 ANSWERS: dict[str, Any] = {
     "/last-updated.txt": "2026-01-02T20:00:00+0000\n",
     "/tcgplayer/68/groups": {
-        "results": [{"groupId": 7, "name": "Test Set", "abbreviation": "TS01"}]
+        "results": [
+            {
+                "groupId": 7,
+                "name": "Test Set",
+                "abbreviation": "TS01",
+                "publishedOn": "2026-02-06T00:00:00",
+            }
+        ]
     },
     "/tcgplayer/68/7/products": {
         "results": [
@@ -31,6 +38,9 @@ ANSWERS: dict[str, Any] = {
                 "extendedData": [
                     {"name": "Rarity", "value": "SR"},
                     {"name": "Number", "value": "TS01-001"},
+                    {"name": "Color", "value": "Red;Blue"},
+                    {"name": "CardType", "value": "Leader"},
+                    {"name": "Power", "value": "5000"},
                 ],
             },
             {"productId": 2, "name": "Test Set - Booster Box", "url": "https://example.com/2"},
@@ -76,6 +86,8 @@ def test_tcgcsv_products_are_read() -> None:
         Decimal("9.99"),
         "USD",
     )
+    assert card.traits == {"color": ["Red", "Blue"], "type": ["Leader"]}
+    assert (card.released_on, box.traits) == (date(2026, 2, 6), {})
     # An asking price does not stand in for a missing market price.
     assert (box.kind, box.quote) == ("sealed", None)
 

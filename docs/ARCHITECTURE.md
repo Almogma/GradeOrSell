@@ -77,6 +77,7 @@ Rules. The first four are checked by `tests/test_architecture.py`:
 | `own_data` | Download of everything a user has, and deleting an account |
 | `catalog` | Games, sets, cards, printings, canonical identity |
 | `collections`, `inventory` | A user's collections and physical copies |
+| `checklists` | How much of each set is here, and what is missing |
 | `importing` | Files: reading, mapping, preview, commit, undo, export |
 | `marketplaces` | Provider interface, adapters, usage rights |
 | `pricing` | Estimates, matching, history, recorded sales, totals, analysis |
@@ -91,6 +92,12 @@ Rules. The first four are checked by `tests/test_architecture.py`:
 | `saved_filters` | Names for the filters of a list |
 | `assistant` | Answers from the user's records through read-only lookups |
 | `integrations`, `system` | State of each outside source, coverage, health, jobs, storage |
+
+**Another game** is one `GameProfile` in `catalog/games.py`: its rarities in order, languages,
+editions, finishes, how its numbers look and its colour. The import, the forms, the filters and
+the game's page follow from it ([ADR 0036](adr/0036-one-profile-per-game.md)). The migration
+that adds its row to `games`, and its category in `marketplaces/tcgcsv.py`, are the only other
+steps.
 
 `inventory` and `pricing` read each other's tables: cards are listed by price, and prices are
 summed over cards. They would have to become one service if the application were ever split.

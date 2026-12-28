@@ -1,11 +1,12 @@
 """The contract that every price source implements. See docs/ARCHITECTURE.md."""
 
-from collections.abc import Iterator
-from dataclasses import dataclass
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Protocol, runtime_checkable
 
+from gradeorsell.modules.catalog.games import Trait
 from gradeorsell.modules.catalog.identity import Kind
 
 
@@ -36,6 +37,9 @@ class ListedProduct:
     url: str
     quote: Quote | None
     """None when the source lists the product without a price."""
+    traits: Mapping[Trait, list[str]] = field(default_factory=dict)
+    released_on: date | None = None
+    """When its set came out."""
 
 
 @dataclass(frozen=True)

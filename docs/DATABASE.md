@@ -57,7 +57,7 @@ erDiagram
 
 | Table | Key columns |
 | --- | --- |
-| `games` | `slug`, `name`, `options` (suggested rarities, finishes and so on). Read-only for the application |
+| `games` | `slug`, `name`. What is special about each game is in `catalog/games.py`. Read-only for the application |
 | `card_sets` | `game_slug`, `code`, `name` |
 | `card_definitions` | `set_id`, `kind` (`card` or `sealed`), `number`, `name`; one designed card within a set |
 | `card_variants` | `definition_id`, `language`, `rarity`, `edition`, `finish`, `artwork`, `detail`, `is_promo`, `is_reprint` |
@@ -109,7 +109,7 @@ statistics PostgreSQL plans for almost empty tables and a search takes seconds.
 
 | Table | Notes |
 | --- | --- |
-| `price_products` | Shared. A printing in a source's catalog, with its newest estimate and when we last saw it |
+| `price_products` | Shared. A printing in a source's catalog, with its newest estimate and when we last saw it. `card_key` is the same for all printings of a card, `traits` holds its colour, type and so on |
 | `price_snapshots` | Shared, append-only. One row for each change of an estimate. A null amount means that the source had no price |
 | `price_matches` | Private. Which product a card variant is, and whether a person decided it. One row for each variant, so only one source counts |
 

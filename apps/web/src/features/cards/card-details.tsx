@@ -16,6 +16,7 @@ import { CardAssessments } from "@/features/scan/card-assessments";
 import { SellButton } from "@/features/selling/sell-dialog";
 import { SoldPanel } from "@/features/selling/sold-panel";
 import { api, unwrap } from "@/lib/api/client";
+import { gameAddress } from "@/features/games/addresses";
 import { CardFacts } from "./card-facts";
 import { CardForm } from "./card-form";
 import { useCopyState } from "./describe";
@@ -52,7 +53,8 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
   if (!card.data || !games.data || !collections.data) {
     return <Skeleton className="h-96 max-w-3xl" />;
   }
-  const { name, number, kind } = card.data.card;
+  const { game: slug, name, number, kind } = card.data.card;
+  const game = games.data.find((item) => item.slug === slug);
   const isGraded = card.data.copy_info.grading_company !== null;
   const isRaw = kind === "card" && !isGraded;
   const isSold = Boolean(card.data.sold_on);
@@ -66,6 +68,10 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
           <bdi>{name}</bdi>
         </h1>
         <p className="text-muted">
+          <Link href={gameAddress(slug)} className="font-semibold text-action hover:underline">
+            <bdi>{game?.name}</bdi>
+          </Link>{" "}
+          ·{" "}
           {number && (
             <>
               <bdi>{number}</bdi> ·{" "}

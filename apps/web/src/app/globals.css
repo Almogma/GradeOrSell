@@ -42,6 +42,8 @@
   --color-on-action: var(--on-action);
   --color-danger: var(--danger);
   --color-good: var(--good);
+  --color-game: var(--game);
+  --color-game-soft: var(--game-soft);
 
   --font-sans: "Archivo Variable", "Heebo Variable", system-ui, sans-serif;
 }
@@ -83,4 +85,10 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* The game's own colour, from the angle in `--hue`. Every angle has the same contrast. */
+@utility game {
+  --game: light-dark(oklch(0.46 0.14 var(--hue)), oklch(0.82 0.11 var(--hue)));
+  --game-soft: light-dark(oklch(0.95 0.035 var(--hue)), oklch(0.28 0.045 var(--hue)));
 }

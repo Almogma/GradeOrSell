@@ -171,6 +171,10 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    were filled in in an export were ignored ([ADR 0034](adr/0034-changing-cards-from-an-export.md)).
    *Accept:* a price reaches the copy its row came from; a known value is replaced only on
    request; every change is shown first and can be undone.
+10. [x] **Each game as its own.** Every game had the same form, filters and list
+   ([ADR 0036](adr/0036-one-profile-per-game.md)).
+   *Accept:* a game has a page with its value and sets; a set says what is missing and what it
+   costs to complete; form and filters follow the game; another game is one definition.
 
 Security and the separation of accounts are reviewed on their own.
 

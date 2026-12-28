@@ -58,7 +58,8 @@ While developing, browse it at `/api/docs`.
 | `GET /me/sessions`, `DELETE /me/sessions/{id}`, `POST /me/sessions/end-others` | Where the account is signed in, and signing out there |
 | `GET, POST /collections` | List and create |
 | `GET, PUT, DELETE /collections/{id}` | One collection |
-| `GET /catalog/games`, `/catalog/sets?game=` | Choices for the card form |
+| `GET /catalog/games` | Every game with its rarities in order, languages, editions, finishes and number format |
+| `GET /catalog/sets?game=` | Choices for the card form |
 | `GET, POST /cards` | Search, filter and sort; add identical copies |
 | `GET, PUT /cards/{id}` | One copy |
 | `GET, PUT /cards/{id}/price` | The estimate, its history and other candidates; choose the right product |
@@ -89,6 +90,9 @@ While developing, browse it at `/api/docs`.
 | `GET /assistant`, `POST /assistant/questions` | Whether the assistant is on, and earlier conversations; ask something. The answer comes later |
 | `GET, DELETE /assistant/conversations/{id}` | Questions with their answers, and which records they came from |
 | `GET /admin/integrations` | State of each data source, and what has a price. Administrators only |
+| `GET /checklists/sets?game=` | The sets you have cards of: how many cards each has, and how many are here |
+| `GET /checklists/set?game=&language=&name=` | Every card of a set, its printings with estimates, and which are here |
+| `GET /cards/values?game=` | The sets, rarities and artworks among the cards of a game, for filters |
 | `GET /portfolio` | Totals and their parts by type, game, set and rarity, and what is missing from them |
 | `GET /portfolio/history?days=` | Value over 7, 30, 90 or 365 days of the items owned today |
 | `GET /portfolio/movers?days=` | Items whose price rose and fell the most |

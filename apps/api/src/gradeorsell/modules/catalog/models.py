@@ -5,11 +5,9 @@ workspace and only it can see it.
 """
 
 from datetime import datetime
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, String
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gradeorsell.core.clock import utcnow
@@ -18,15 +16,13 @@ from gradeorsell.core.ids import uuid7
 
 
 class Game(Base):
-    """Read-only for the application. A migration adds a game."""
+    """Read-only for the application. A migration adds a game, and `games.py` describes it."""
 
     __tablename__ = "games"
 
     slug: Mapped[str] = mapped_column(String(40), primary_key=True)
     name: Mapped[str] = mapped_column(String(80), unique=True)
     position: Mapped[int]
-    # Suggestions for the entry form. Other values are allowed.
-    options: Mapped[dict[str, Any]] = mapped_column(JSONB)
 
 
 class CardSet(Base):

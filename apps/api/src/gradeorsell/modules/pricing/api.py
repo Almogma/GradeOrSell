@@ -33,6 +33,8 @@ class Product(BaseModel):
     number: str
     finish: str
     url: str
+    traits: dict[str, list[str]]
+    """What the card is in its game, such as its colour."""
     amount: Amount | None
     low: Amount | None
     """The lowest asking price. Not a sale and not a value."""

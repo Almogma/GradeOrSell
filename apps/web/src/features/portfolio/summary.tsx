@@ -11,7 +11,14 @@ import type { Portfolio } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 
 /** The value of everything, with what is missing from it next to it. */
-export function PortfolioSummary({ portfolio }: { portfolio: Portfolio }) {
+export function PortfolioSummary({
+  portfolio,
+  game = "",
+}: {
+  portfolio: Portfolio;
+  /** Set when the figures are only of this game. */
+  game?: string;
+}) {
   const t = useTranslations("portfolio");
   const money = useMoney();
   const signed = useSignedMoney(portfolio.currency);
@@ -59,7 +66,7 @@ export function PortfolioSummary({ portfolio }: { portfolio: Portfolio }) {
       >
         {review > 0 && (
           <Link
-            href={toAddress({ ...noFilters, price: "review" })}
+            href={toAddress({ ...noFilters, game, price: "review" })}
             className="block font-semibold text-action hover:underline"
           >
             {t("review", { count: review })}

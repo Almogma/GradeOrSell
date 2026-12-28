@@ -481,6 +481,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checklists/sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sets
+         * @description The sets of a game that you have a card of, and how much of each.
+         */
+        get: operations["list_sets_api_v1_checklists_sets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklists/set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Set
+         * @description Every card of a set, with those that you have. Prices are the source's estimates.
+         */
+        get: operations["get_set_api_v1_checklists_set_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/collections": {
         parameters: {
             query?: never;
@@ -568,6 +608,26 @@ export interface paths {
          * @description Add one or more identical copies and return their IDs.
          */
         post: operations["add_cards_api_v1_cards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Values
+         * @description The sets, rarities and artworks of your cards of one game, to filter by.
+         */
+        get: operations["list_values_api_v1_cards_values_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2469,6 +2529,19 @@ export interface components {
             before: components["schemas"]["CopyValues"];
             after: components["schemas"]["CopyValues"];
         };
+        /** Checklist */
+        Checklist: {
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Language */
+            language: string;
+            /** Released On */
+            released_on: string | null;
+            /** Cards */
+            cards: components["schemas"]["ListedCard"][];
+        };
         /** CollectionInput */
         CollectionInput: {
             /** Name */
@@ -2998,20 +3071,40 @@ export interface components {
              */
             currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
         };
-        /** GameOut */
+        /**
+         * GameOut
+         * @description What is special about a game. The values are suggestions, and others are allowed.
+         */
         GameOut: {
             /** Slug */
             slug: string;
             /** Name */
             name: string;
+            /** Mark */
+            mark: string;
+            /** Hue */
+            hue: number;
+            /** Number Example */
+            number_example: string;
+            /** Set In Number */
+            set_in_number: string;
+            /** Languages */
+            languages: string[];
             /** Rarities */
-            rarities: string[];
+            rarities: components["schemas"]["RarityOut"][];
             /** Editions */
             editions: string[];
             /** Finishes */
             finishes: string[];
             /** Artworks */
             artworks: string[];
+            /** Traits */
+            traits: ("color" | "type" | "stage" | "family" | "era")[];
+            /**
+             * Card Size
+             * @enum {string}
+             */
+            card_size: "standard" | "small";
         };
         /**
          * GradedMove
@@ -3298,6 +3391,25 @@ export interface components {
             start: number;
             /** Length */
             length: number;
+        };
+        /** ListedCard */
+        ListedCard: {
+            /** Number */
+            number: string;
+            /** Name */
+            name: string;
+            /** Rarity */
+            rarity: string;
+            /** Traits */
+            traits: {
+                [key: string]: string[];
+            };
+            /** Copies */
+            copies: number;
+            /** Card Id */
+            card_id: string | null;
+            /** Printings */
+            printings: components["schemas"]["Printing"][];
         };
         /** Live */
         Live: {
@@ -3634,6 +3746,23 @@ export interface components {
             graded: number;
             /** Tens */
             tens: number;
+        };
+        /** OwnedSet */
+        OwnedSet: {
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Language */
+            language: string;
+            /** Released On */
+            released_on: string | null;
+            /** Cards */
+            cards: number | null;
+            /** Have */
+            have: number;
+            /** Copies */
+            copies: number;
         };
         /** PasswordAndCode */
         PasswordAndCode: {
@@ -4006,6 +4135,21 @@ export interface components {
             /** Needs Costs */
             needs_costs: boolean;
         };
+        /** Printing */
+        Printing: {
+            /** Name */
+            name: string;
+            /** Finish */
+            finish: string;
+            /** Amount */
+            amount: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Url */
+            url: string;
+            /** Copies */
+            copies: number;
+        };
         /** ProblemRow */
         ProblemRow: {
             /** Line */
@@ -4036,6 +4180,10 @@ export interface components {
             finish: string;
             /** Url */
             url: string;
+            /** Traits */
+            traits: {
+                [key: string]: string[];
+            };
             /** Amount */
             amount: string | null;
             /** Low */
@@ -4080,6 +4228,13 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** RarityOut */
+        RarityOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
         };
         /** RawEstimate */
         RawEstimate: {
@@ -4924,6 +5079,13 @@ export interface components {
              */
             selling_fixed?: string;
         };
+        /** ValueOut */
+        ValueOut: {
+            /** Value */
+            value: string;
+            /** Copies */
+            copies: number;
+        };
         /**
          * ValueOverTime
          * @description What the cards that are owned today were worth before.
@@ -4952,6 +5114,15 @@ export interface components {
              * @example -12.5
              */
             amount: string;
+        };
+        /** ValuesOut */
+        ValuesOut: {
+            /** Sets */
+            sets: components["schemas"]["ValueOut"][];
+            /** Rarities */
+            rarities: components["schemas"]["ValueOut"][];
+            /** Artworks */
+            artworks: components["schemas"]["ValueOut"][];
         };
         /** VolatilityOut */
         VolatilityOut: {
@@ -5839,6 +6010,70 @@ export interface operations {
             };
         };
     };
+    list_sets_api_v1_checklists_sets_get: {
+        parameters: {
+            query: {
+                game: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnedSet"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_set_api_v1_checklists_set_get: {
+        parameters: {
+            query: {
+                game: string;
+                language: string;
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_collections_api_v1_collections_get: {
         parameters: {
             query?: never;
@@ -6094,6 +6329,9 @@ export interface operations {
                 collection?: string | null;
                 game?: string | null;
                 language?: ("en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id") | null;
+                set?: string | null;
+                rarity?: string | null;
+                artwork?: string | null;
                 state?: ("raw" | "graded" | "sealed") | null;
                 price?: ("priced" | "review" | "missing") | null;
                 sort?: "added" | "name" | "set" | "price" | "acquired" | "value";
@@ -6160,6 +6398,37 @@ export interface operations {
             };
         };
     };
+    list_values_api_v1_cards_values_get: {
+        parameters: {
+            query: {
+                game: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValuesOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_ids_api_v1_cards_ids_get: {
         parameters: {
             query?: {
@@ -6167,6 +6436,9 @@ export interface operations {
                 collection?: string | null;
                 game?: string | null;
                 language?: ("en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id") | null;
+                set?: string | null;
+                rarity?: string | null;
+                artwork?: string | null;
                 state?: ("raw" | "graded" | "sealed") | null;
                 price?: ("priced" | "review" | "missing") | null;
             };

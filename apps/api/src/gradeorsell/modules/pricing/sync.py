@@ -10,11 +10,15 @@ from sqlalchemy.orm import Session
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.core.ids import uuid7
+from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.marketplaces.provider import ListedProduct, PriceProvider
-from gradeorsell.modules.pricing.matching import number_key
+from gradeorsell.modules.pricing.matching import card_key, number_key
 from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
 from gradeorsell.modules.pricing.service import match_cards
+
+# A card with a code for the online game is in every pack, and belongs to no set.
+NOT_COLLECTED = {"Code Card"}
 
 
 def sync(provider: PriceProvider, part: str) -> str:
@@ -94,6 +98,11 @@ def _values(product: ListedProduct) -> dict[str, object]:
         "rarity": product.rarity,
         "finish": product.finish,
         "url": product.url,
+        "card_key": ""
+        if product.kind != "card" or product.rarity in NOT_COLLECTED
+        else card_key(product.number, split_name(product.name, product.number).name),
+        "traits": dict(product.traits),
+        "released_on": product.released_on,
         "amount": product.quote.amount if product.quote else None,
         "low": product.quote.low if product.quote else None,
         "currency": product.quote.currency if product.quote else None,

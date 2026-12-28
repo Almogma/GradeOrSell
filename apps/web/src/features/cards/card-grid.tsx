@@ -2,8 +2,24 @@
 
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { GameColor, useGame } from "@/features/games/game";
 import type { Card } from "@/lib/api/client";
 import { printing, useCopyState, useMoney } from "./describe";
+
+/** Until there is a photo: the number, in the colour of the game. */
+function Placeholder({ card }: { card: Card["card"] }) {
+  const game = useGame(card.game);
+  return (
+    <GameColor
+      game={game}
+      className="label-type grid size-full place-items-center bg-game-soft px-2 text-center text-game"
+    >
+      <bdi aria-hidden="true" className="break-words">
+        {card.number || card.set_code}
+      </bdi>
+    </GameColor>
+  );
+}
 
 /** The cards as pictures. Only the owner's own photos are shown. */
 export function CardGrid({
@@ -61,9 +77,7 @@ export function CardGrid({
                       className="size-full object-cover"
                     />
                   ) : (
-                    <span aria-hidden="true" className="label-type px-2 text-center text-muted">
-                      <bdi className="break-words">{card.number || card.set_code}</bdi>
-                    </span>
+                    <Placeholder card={card} />
                   )}
                 </span>
                 <span className="min-w-0 px-1 pb-1 text-sm">

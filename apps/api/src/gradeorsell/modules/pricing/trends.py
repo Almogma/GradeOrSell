@@ -1,16 +1,18 @@
 """How the prices of the cards that someone owns today moved."""
 
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import ARRAY, DateTime, Integer, Uuid, bindparam, func, select, text
+from sqlalchemy import ARRAY, DateTime, Integer, String, Uuid, bindparam, func, select, text
 from sqlalchemy.orm import Session
 
 from gradeorsell.modules.catalog.models import CardDefinition, CardVariant
 from gradeorsell.modules.currencies import service as currencies
+from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.inventory.service import CardFilter, conditions_of
@@ -63,6 +65,32 @@ class _Held:
     card_id: UUID
     copies: int
 
+    @property
+    def currency(self) -> str:
+        """Every price has one, the database just cannot promise it."""
+        return self.product.currency or ""
+
+
+def _in_one_currency(held: list[_Held], rates: Rates, wanted: str) -> tuple[str, list[_Held]]:
+    """The currency to show, and what can be shown in it.
+
+    Without rates that is the currency of most copies, and the others are left out.
+    """
+    sources: Counter[str] = Counter()
+    for item in held:
+        sources[item.currency] += item.copies
+
+    def convertible(target: str) -> list[_Held]:
+        return [
+            item for item in held if rates.convert(Decimal(1), item.currency, target) is not None
+        ]
+
+    found = convertible(wanted)
+    if found or not sources:
+        return wanted, found
+    [(most, _)] = sources.most_common(1)
+    return most, convertible(most)
+
 
 def _held(session: Session, actor: Actor, wanted: CardFilter) -> list[_Held]:
     """Every product with a price that belongs to an ungraded copy."""
@@ -91,14 +119,15 @@ def _held(session: Session, actor: Actor, wanted: CardFilter) -> list[_Held]:
 _VALUES = text(
     """
     WITH held AS (
-        SELECT * FROM unnest(:products, :copies) AS held (product_id, copies)
+        SELECT * FROM unnest(:products, :copies, :currencies)
+          AS held (product_id, copies, currency)
     ), basket AS (
         SELECT held.* FROM held WHERE EXISTS (
             SELECT 1 FROM price_snapshots
             WHERE product_id = held.product_id AND observed_at <= :start AND amount IS NOT NULL
         )
     )
-    SELECT moment.at, sum(valid.amount * basket.copies), sum(basket.copies)
+    SELECT moment.at, basket.currency, sum(valid.amount * basket.copies), sum(basket.copies)
     FROM unnest(:moments) AS moment (at)
     CROSS JOIN basket
     CROSS JOIN LATERAL (
@@ -106,11 +135,12 @@ _VALUES = text(
         WHERE product_id = basket.product_id AND observed_at <= moment.at AND amount IS NOT NULL
         ORDER BY observed_at DESC LIMIT 1
     ) AS valid
-    GROUP BY moment.at ORDER BY moment.at
+    GROUP BY moment.at, basket.currency ORDER BY moment.at
     """
 ).bindparams(
     bindparam("products", type_=ARRAY(Uuid)),
     bindparam("copies", type_=ARRAY(Integer)),
+    bindparam("currencies", type_=ARRAY(String)),
     bindparam("moments", type_=ARRAY(DateTime(timezone=True))),
 )
 
@@ -124,28 +154,32 @@ def value_over_time(
     """
     held = _held(session, actor, wanted)
     priced = sum(item.copies for item in held)
-    source = next((item.product.currency for item in held if item.product.currency), currency)
     rates = currencies.latest(session)
-    # Without a rate, the amounts stay in the currency of the source.
-    shown = currency if rates.convert(Decimal(1), source, currency) is not None else source
+    shown, held = _in_one_currency(held, rates, currency)
     start = now - timedelta(days=days)
     rows = session.execute(
         _VALUES,
         {
             "products": [item.product.id for item in held],
             "copies": [item.copies for item in held],
+            "currencies": [item.currency for item in held],
             "start": start,
             "moments": [start + timedelta(days=days) * n / POINTS for n in range(POINTS + 1)],
         },
     ).all()
+    points: dict[datetime, Decimal] = {}
+    counted: dict[str, int] = {}
+    for at, source, amount, copies in rows:
+        points[at] = points.get(at, Decimal(0)) + (
+            rates.convert(amount, source, shown) or Decimal(0)
+        )
+        counted[source] = copies
     return Trend(
-        copies=rows[-1][2] if rows else 0,
+        copies=sum(counted.values()),
         priced=priced,
         currency=shown,
-        rate_day=rates.day if shown != source else None,
-        points=[
-            Point(at, rates.convert(amount, source, shown) or Decimal(0)) for at, amount, _ in rows
-        ],
+        rate_day=rates.day if {item.currency for item in held} - {shown} else None,
+        points=[Point(at, amount) for at, amount in points.items()],
     )
 
 
@@ -154,16 +188,15 @@ def movers(
 ) -> Movers:
     """The largest changes of the price of one copy, in money. Percentages favor cheap cards."""
     held = _held(session, actor, wanted)
-    changes = recent_changes(session, [item.product for item in held], [days], now)
-    source = next((item.product.currency for item in held if item.product.currency), currency)
     rates = currencies.latest(session)
-    shown = currency if rates.convert(Decimal(1), source, currency) is not None else source
+    shown, held = _in_one_currency(held, rates, currency)
+    changes = recent_changes(session, [item.product for item in held], [days], now)
     found = []
     for item in held:
         fraction = changes.get(item.product.id, {}).get(days)
         if not fraction or item.product.amount is None:
             continue
-        amount = rates.convert(item.product.amount, source, shown) or Decimal(0)
+        amount = rates.convert(item.product.amount, item.currency, shown) or Decimal(0)
         found.append(Mover(item.card_id, item.copies, amount / (1 + fraction), amount, fraction))
     found.sort(key=lambda item: item.amount - item.before)
     return Movers(

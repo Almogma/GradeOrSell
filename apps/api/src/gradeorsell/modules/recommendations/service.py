@@ -2,7 +2,7 @@
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
@@ -76,6 +76,24 @@ def of_card(session: Session, actor: Actor, card_id: UUID, currency: Currency) -
         raise NotGradableError
     [found] = _advise(session, actor, [(card.id, card.variant_id)], currency)
     return found
+
+
+def of_cards(
+    session: Session, actor: Actor, card_ids: Sequence[UUID], currency: Currency
+) -> dict[UUID, Opportunity]:
+    """By card. What cannot be graded, or belongs to somebody else, is left out."""
+    cards = [
+        (card.id, card.variant_id)
+        for card in inventory.get_many(session, actor, card_ids)
+        if card.grading_company is None and card.variant.definition.kind == "card"
+    ]
+    found = _advise(session, actor, cards, currency)
+    own = {item.card_id: item for item in found if not item.is_shared}
+    shared = {item.variant_id: item for item in found if item.is_shared}
+    return {
+        card_id: own.get(card_id) or replace(shared[variant_id], card_id=card_id, copies=1)
+        for card_id, variant_id in cards
+    }
 
 
 def search(

@@ -933,6 +933,16 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 
+  // The collection as pictures shows the same three prices on every card.
+  await page.goto("/cards?view=grid");
+  const tile = row("Test Navigator").first();
+  await expect(tile).toContainText("RAW");
+  await expect(tile).toContainText("PSA 10$410.00");
+  await expect(tile).toContainText("+215%");
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.goto("/graded-prices");
+
   await prices.getByLabel("Show", { exact: true }).selectOption("pays");
   await expect(prices.getByRole("listitem")).toHaveCount(1);
   await expect(page).toHaveURL("/graded-prices?state=pays");

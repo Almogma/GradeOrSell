@@ -5,6 +5,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource-variable/heebo";
+import "@fontsource-variable/cormorant-garamond";
+import "@fontsource-variable/frank-ruhl-libre";
 import "./globals.css";
 import { direction, THEME_COOKIE, themes } from "@/i18n/config";
 import { Providers } from "./providers";

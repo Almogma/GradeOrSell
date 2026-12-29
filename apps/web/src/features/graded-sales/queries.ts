@@ -34,6 +34,17 @@ export const gradedPrices = (filters: PriceFilters) =>
     refetchInterval: 5 * 60_000,
   });
 
+/** For the tiles of one page. What cannot be graded has no answer. */
+export const pricesOfCards = (ids: string[]) =>
+  queryOptions({
+    queryKey: [...cardsKey, "graded-prices", "cards", ids],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/graded-prices/cards", { params: { query: { ids } } })).then(
+        (found) => new Map(found.map((item) => [item.card_id, item])),
+      ),
+    enabled: ids.length > 0,
+  });
+
 export type WorthFilters = { game: string; sort: "return" | "gain" };
 
 /** One raw card against its top grades, by the same rules as the list below. */

@@ -81,11 +81,11 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
               <bdi>{setLabel(card.data.card)}</bdi>
             </p>
             <p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold sm:gap-2 sm:text-sm">
-              <Link
-                href={gameAddress(slug)}
-                className="inline-flex min-h-11 items-center rounded-full bg-game-soft px-3 text-game sm:px-4 ring-1 ring-game/30 hover:ring-game"
-              >
-                <bdi>{game?.name}</bdi>
+              <Link href={gameAddress(slug)} className="group inline-flex min-h-11 items-center">
+                {/* As tall as its neighbours, in a link that is easy to hit. */}
+                <bdi className="rounded-full border border-game/30 bg-game-soft px-2.5 py-1 text-game group-hover:border-game sm:px-3">
+                  {game?.name}
+                </bdi>
               </Link>
               {[number, printing(card.data.card), copyState(card.data)]
                 .filter(Boolean)

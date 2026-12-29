@@ -1127,6 +1127,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/graded-prices/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Prices Of Cards
+         * @description The same for the cards of one page. What cannot be graded is left out.
+         */
+        get: operations["get_prices_of_cards_api_v1_graded_prices_cards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/worth-grading": {
         parameters: {
             query?: never;
@@ -2561,6 +2581,31 @@ export interface components {
             analysis: components["schemas"]["MarketAnalysis"] | null;
             /** Candidates */
             candidates: components["schemas"]["Product"][];
+        };
+        /**
+         * CardPrices
+         * @description Enough for a tile that shows the card already.
+         */
+        CardPrices: {
+            /**
+             * Card Id
+             * Format: uuid
+             */
+            card_id: string;
+            /**
+             * Company
+             * @enum {string}
+             */
+            company: "PSA" | "BGS" | "CGC" | "SGC" | "TAG" | "ACE" | "Other";
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Raw Value */
+            raw_value: string | null;
+            /** Prices */
+            prices: components["schemas"]["GradePriceOut"][];
         };
         /** CardSetOut */
         CardSetOut: {
@@ -7953,6 +7998,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GradedPrices"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_prices_of_cards_api_v1_graded_prices_cards_get: {
+        parameters: {
+            query: {
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardPrices"][];
                 };
             };
             /** @description Client Error */

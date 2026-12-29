@@ -19,6 +19,14 @@ const tiles: Record<Tone, string> = {
   none: "border-line bg-surface",
 };
 
+/** Green only for a gain that can be relied on. */
+export const gains: Record<Tone, string> = {
+  good: "text-good",
+  bad: "text-danger",
+  unsure: "text-muted",
+  none: "text-muted",
+};
+
 /** Selling raw beside a 9 and a 10, with what each grade leaves in percent and in money. */
 export function Comparison({
   price,
@@ -37,7 +45,14 @@ export function Comparison({
   const rawNet = money(price.raw_net, price.currency);
   return (
     <dl className={cn("grid", isLarge ? "gap-3 sm:grid-cols-3" : "grid-cols-3 gap-2")}>
-      <Tile tone="none" size={size} label={t("raw")} amount={raw && <bdi>{raw}</bdi>}>
+      <Tile
+        tone="none"
+        size={size}
+        // It has less to say than the grades beside it.
+        className={isLarge && "sm:content-center"}
+        label={t("raw")}
+        amount={raw && <bdi>{raw}</bdi>}
+      >
         {isLarge
           ? rawNet && (
               <dd className="text-sm text-muted">
@@ -54,11 +69,15 @@ export function Comparison({
   );
 }
 
-function toneOf({ versus_raw, confidence }: GradePrice): Tone {
+export function toneOf({ versus_raw, confidence }: GradePrice): Tone {
   if (versus_raw === null) return "none";
   if (confidence?.doubts.length) return "unsure";
   return Number(versus_raw) > 0 ? "good" : "bad";
 }
+
+/** Whether to say what a grade leaves. A gain at a doubtful price would only raise hopes. */
+export const isGainShown = (grade: GradePrice) =>
+  grade.versus_raw !== null && !(toneOf(grade) === "unsure" && Number(grade.versus_raw) > 0);
 
 function GradeTile({
   grade,
@@ -114,6 +133,7 @@ function Tile({
   label,
   amount,
   side,
+  className,
   children,
 }: {
   tone: Tone;
@@ -121,6 +141,7 @@ function Tile({
   label: ReactNode;
   amount: ReactNode;
   side?: ReactNode;
+  className?: string | false;
   children?: ReactNode;
 }) {
   const t = useTranslations("gradedPrices");
@@ -134,6 +155,7 @@ function Tile({
           ? // On a phone the price and what it leaves share a line, so that all three fit.
             "grid grid-cols-[1fr_auto] content-start gap-x-4 gap-y-1 rounded-xl p-4 *:col-span-full sm:p-5"
           : "grid content-start gap-0.5 rounded-lg px-2.5 py-2",
+        className,
       )}
     >
       <dt className={cn("label-type", isLarge ? "text-base" : "text-xs text-muted")}>{label}</dt>
@@ -154,13 +176,13 @@ function Tile({
   );
 }
 
-/** Green only for a gain that can be relied on. The arrow says the same without a colour. */
+/** The arrow says the same as the colour. */
 function Gain({ grade, currency, size }: { grade: GradePrice; currency: string; size: Size }) {
   const t = useTranslations("gradedPrices");
   const signed = useSignedMoney(currency);
   const percent = usePercent({ isSigned: true });
   const { versus_raw, rate } = grade;
-  if (versus_raw === null) return null;
+  if (versus_raw === null || !isGainShown(grade)) return null;
   const isGain = Number(versus_raw) > 0;
   const isLarge = size === "large";
   const Arrow = isGain ? ArrowUpRight : ArrowDownRight;
@@ -171,7 +193,7 @@ function Gain({ grade, currency, size }: { grade: GradePrice; currency: string; 
         isLarge
           ? "col-span-1! grid justify-items-end sm:col-span-full! sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-2"
           : "text-xs sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-1.5 sm:text-sm",
-        tone === "good" ? "text-good" : tone === "bad" ? "text-danger" : "text-muted",
+        gains[tone],
       )}
     >
       <span className="sr-only">{t("afterCosts")}: </span>

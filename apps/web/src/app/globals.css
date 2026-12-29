@@ -53,6 +53,7 @@
   --color-game-soft: var(--game-soft);
 
   --font-sans: "Archivo Variable", "Heebo Variable", system-ui, sans-serif;
+  --font-plate: "Cormorant Garamond Variable", "Frank Ruhl Libre Variable", Georgia, serif;
 }
 
 @layer base {
@@ -121,4 +122,47 @@
 @utility game {
   --game: light-dark(oklch(0.46 0.14 var(--hue)), oklch(0.82 0.11 var(--hue)));
   --game-soft: light-dark(oklch(0.95 0.035 var(--hue)), oklch(0.28 0.045 var(--hue)));
+}
+
+/*
+ * A card on velvet in a gold frame. It is dark in both themes, so it brings its own values
+ * for the colours that are used inside.
+ */
+@utility vault {
+  color-scheme: dark;
+  --surface: #14110e;
+  --raised: #221c14;
+  --ink: #efe6d3;
+  --muted: #b9a581;
+  --line: #3a2f1d;
+  --control: #8d7447;
+  --action: #e6c27a;
+  --good: #a9d6a5;
+  --danger: #e8a08c;
+  --gold: #e6c27a;
+  color: var(--ink);
+  border: 1px solid #57462a;
+  background-image: linear-gradient(180deg, #1c1813, #100e0c);
+  box-shadow:
+    inset 0 0 0 5px #100e0c,
+    inset 0 0 0 6px var(--line),
+    0 20px 40px -16px rgb(0 0 0 / 0.55);
+  font-family: var(--font-plate);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* The light of a display case, behind the picture. */
+@utility spotlight {
+  background-image: radial-gradient(closest-side, rgb(226 185 104 / 0.3), transparent);
+}
+
+/* Reserved for the one price that makes a card worth sending. */
+@utility gilded {
+  color: var(--gold);
+  @supports (background-clip: text) {
+    background: linear-gradient(170deg, #fff0c4, #d9ae5d 60%, #c0954a) text;
+    @media not (forced-colors: active) {
+      color: transparent;
+    }
+  }
 }

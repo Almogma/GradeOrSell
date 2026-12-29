@@ -1273,6 +1273,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/worth-buying": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Worth Buying
+         * @description Raw cards to buy and have graded, whether or not they are in the collection.
+         */
+        get: operations["list_worth_buying_api_v1_worth_buying_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sold": {
         parameters: {
             query?: never;
@@ -2407,6 +2427,37 @@ export interface components {
             /** Conversations */
             conversations: components["schemas"]["ConversationOut"][];
         };
+        /**
+         * Assumptions
+         * @description What counted, in the user's currency.
+         */
+        Assumptions: {
+            /**
+             * Share Of Rate
+             * @example 0.7726
+             */
+            share_of_rate: string;
+            /**
+             * Least Return
+             * @example 0.7726
+             */
+            least_return: string;
+            /**
+             * Shipping
+             * @example -12.5
+             */
+            shipping: string;
+            /**
+             * Tax Rate
+             * @example 0.7726
+             */
+            tax_rate: string;
+            /**
+             * Tax From
+             * @example -12.5
+             */
+            tax_from: string;
+        };
         /** AuthOptions */
         AuthOptions: {
             /** Registration Open */
@@ -2485,6 +2536,123 @@ export interface components {
              * @default
              */
             label?: string;
+        };
+        /** BuyRow */
+        BuyRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /** Number */
+            number: string;
+            /** Set Name */
+            set_name: string;
+            /** Game */
+            game: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id";
+            /** Rarity */
+            rarity: string;
+            /** Finish */
+            finish: string;
+            /** Picture Url */
+            picture_url: string;
+            /** Url */
+            url: string;
+            /** Graded Url */
+            graded_url: string;
+            /** Owned */
+            owned: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "buy" | "bid" | "too_new" | "flood" | "unsure" | "no";
+            /**
+             * Price
+             * @example -12.5
+             */
+            price: string;
+            /**
+             * Most
+             * @example -12.5
+             */
+            most: string;
+            /**
+             * Most Dollars
+             * @example -12.5
+             */
+            most_dollars: string;
+            /**
+             * Paid
+             * @example -12.5
+             */
+            paid: string;
+            /**
+             * Profit
+             * @example -12.5
+             */
+            profit: string;
+            /**
+             * Rate
+             * @example 0.7726
+             */
+            rate: string;
+            ten: components["schemas"]["GradedPrice"];
+            nine: components["schemas"]["GradedPrice"] | null;
+            /**
+             * If Ten
+             * @example -12.5
+             */
+            if_ten: string;
+            /**
+             * If Nine
+             * @example -12.5
+             */
+            if_nine: string;
+            /**
+             * If Lower
+             * @example -12.5
+             */
+            if_lower: string;
+            /**
+             * Chance
+             * @example 0.7726
+             */
+            chance: string;
+            /**
+             * Ten Rate
+             * @example 0.7726
+             */
+            ten_rate: string;
+            /** Graded */
+            graded: number;
+            /** Needed */
+            needed: string | null;
+            /**
+             * Cushion
+             * @example 0.7726
+             */
+            cushion: string;
+            /** Quarter */
+            quarter: number | null;
+            /** Growth */
+            growth: string | null;
+            /** Released On */
+            released_on: string | null;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
         };
         /** Candidates */
         Candidates: {
@@ -3453,6 +3621,18 @@ export interface components {
              * @example 0.7726
              */
             fraction: string;
+        };
+        /** GradedPrice */
+        GradedPrice: {
+            /**
+             * Value
+             * @example -12.5
+             */
+            value: string;
+            /** Sales */
+            sales: number;
+            /** Is Sure */
+            is_sure: boolean;
         };
         /** GradedPrices */
         GradedPrices: {
@@ -5192,6 +5372,17 @@ export interface components {
             /** Data Quality */
             data_quality: number;
         };
+        /** SearchProgress */
+        SearchProgress: {
+            /** Sets */
+            sets: number;
+            /** Sets Waiting */
+            sets_waiting: number;
+            /** Checked */
+            checked: number;
+            /** Checked At */
+            checked_at: string | null;
+        };
         /** SellRow */
         SellRow: {
             card: components["schemas"]["CardOut"];
@@ -5836,6 +6027,26 @@ export interface components {
              * @enum {string}
              */
             stability: "steady" | "moves" | "unstable";
+        };
+        /** WorthBuying */
+        WorthBuying: {
+            /** Is On */
+            is_on: boolean;
+            /** Items */
+            items: components["schemas"]["BuyRow"][];
+            /** Total */
+            total: number;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            plan: components["schemas"]["Assumptions"];
+            progress: components["schemas"]["SearchProgress"];
         };
         /** WorthGrading */
         WorthGrading: {
@@ -8536,6 +8747,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Collected"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_worth_buying_api_v1_worth_buying_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                game?: string | null;
+                verdict?: ("buy" | "bid" | "too_new" | "flood" | "unsure" | "no") | null;
+                max_price?: string | null;
+                share_of_rate?: string;
+                least_return?: string;
+                shipping?: string | null;
+                tax_rate?: string;
+                tax_from?: string | null;
+                sort?: "return" | "profit" | "chance";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorthBuying"];
                 };
             };
             /** @description Client Error */

@@ -14,6 +14,7 @@ from gradeorsell.core.db import session_scope
 from gradeorsell.core.errors import AppError
 from gradeorsell.core.storage import BucketStorage, FileStorage, copy_missing
 from gradeorsell.main import create_app
+from gradeorsell.modules.buying import collect as buying
 from gradeorsell.modules.graded_sales import collect as graded_sales
 from gradeorsell.modules.identity import service, two_factor
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
@@ -105,6 +106,7 @@ def main() -> None:
             print(f"Deleted {pricing.purge(session, args.provider)} products.")
         return
     if args.command == "purge-graded-sales":
+        buying.purge()
         print(f"Deleted {graded_sales.purge()} sales.")
         return
     try:

@@ -118,6 +118,7 @@ class Assetra:
                 sales=0,
                 url=url,
                 graded=int(item["psa_population"]),
+                ten_estimate=_estimate(item),
             )
             for item in answer["specs"]
             # Without a count it is a group of the source's own, and these are often wrong.
@@ -132,6 +133,8 @@ class Assetra:
         answer = self._json(urlsplit(entry.url).path, {"output": "json"})
         sold: dict[Grade, list[Sold]] = {grade: [] for grade in GRADES}
         since: dict[Grade, date] = {}
+        quarter: dict[Grade, int] = {}
+        new_tens = None
         for group in answer["sales_by_grade"]:
             for grade in GRADES:
                 days = [
@@ -141,6 +144,10 @@ class Assetra:
                 ]
                 if days:
                     since[grade] = min(days)
+                if group.get("label") == f"PSA {grade}":
+                    quarter[grade] = int((group.get("sales_by_days") or {}).get("90") or 0)
+                    if grade == "10":
+                        new_tens = _added(group.get("population_change"))
                 sold[grade] += [
                     Sold(
                         sold_on=date.fromisoformat(sale["sold_at"][:10]),
@@ -152,13 +159,24 @@ class Assetra:
                     for sale in group["sales"]
                     if _counts(sale, grade)
                 ]
-        return Known(sold, _graded(answer.get("populations") or []), since)
+        return Known(sold, _graded(answer.get("populations") or []), since, quarter, new_tens)
 
     def _json(self, path: str, params: Mapping[str, str]) -> dict[str, Any]:
         found = self._client.json(path, params=params)
         if not isinstance(found, dict):
             raise SourceUnavailableError(f"{path}: another shape")
         return found
+
+
+def _estimate(item: Mapping[str, Any]) -> str:
+    """Only of a PSA 10. For other cards they estimate another grade."""
+    is_ten = item.get("estimated_value_grade") == "PSA 10"
+    return str(item.get("estimated_value_usd") or "") if is_ten else ""
+
+
+def _added(change: Mapping[str, Any] | None) -> int | None:
+    """In the last 30 days, unless they have been counting for a shorter time."""
+    return None if not change or change.get("partial") else int(change["copies"])
 
 
 def _graded(populations: Iterable[Mapping[str, Any]]) -> Graded | None:

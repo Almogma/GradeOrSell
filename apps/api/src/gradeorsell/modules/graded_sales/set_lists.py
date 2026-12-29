@@ -25,13 +25,19 @@ MOST_PAGES = 20
 
 
 @dataclass(frozen=True)
-class OwnSet:
-    """A set of ours in one language."""
+class NamedSet:
+    """A set in one language, as we call it."""
 
-    id: UUID
     language: str
     name: str
     game: str
+
+
+@dataclass(frozen=True)
+class OwnSet(NamedSet):
+    """One of our catalog."""
+
+    id: UUID
 
 
 @dataclass(frozen=True)
@@ -41,7 +47,7 @@ class Found:
     entries: tuple[Listed, ...] = ()
 
 
-def read(source: Assetra, budget: Budget, own: OwnSet) -> Found:
+def read(source: Assetra, budget: Budget, own: NamedSet) -> Found:
     budget.require(1 + MOST_PAGES, utcnow())
     budget.spend(utcnow())
     named = [

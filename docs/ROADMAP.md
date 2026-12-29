@@ -207,6 +207,9 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    ([ADR 0047](adr/0047-when-a-raw-card-is-worth-selling.md)).
    *Accept:* every card says what a sale leaves after fees, and why now; a doubtful price is never a
    reason; nothing predicts a price.
+18. [x] **What to buy** ([ADR 0052](adr/0052-what-to-buy-raw.md), [BUYING.md](BUYING.md)).
+   *Accept:* every card says the most to pay for a raw copy after all costs; the assumed chance of
+   a 10 is named and can be changed; a new set or a fast growing population never leads the list.
 
 Security and the separation of accounts are reviewed on their own.
 

@@ -17,6 +17,7 @@ from gradeorsell.core.redis import get_redis
 from gradeorsell.core.storage import get_storage
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
 from gradeorsell.modules.assistant import service as assistant
+from gradeorsell.modules.buying import collect as buying
 from gradeorsell.modules.currencies import sync as currencies
 from gradeorsell.modules.graded_sales import collect as graded_sales
 from gradeorsell.modules.graded_sales import collect_medians
@@ -150,7 +151,12 @@ def update_prices(when: str = "") -> None:
             return
 
     def ask(_: Session) -> str:
-        for task in (sync_prices, collect_graded_medians, collect_graded_sales):
+        for task in (
+            sync_prices,
+            collect_graded_medians,
+            collect_graded_sales,
+            look_for_cards_to_buy,
+        ):
             task.delay()
         return "asked all sources"
 
@@ -209,6 +215,16 @@ def collect_graded_sales(hour: str | None = None) -> None:
             graded_sales.JOB,
             hour or utcnow().strftime("%Y-%m-%dT%H"),
             lambda _: graded_sales.collect(get_redis()),
+        )
+
+
+@app.task(name=buying.JOB)
+def look_for_cards_to_buy(hour: str | None = None) -> None:
+    if collects_graded_sales(get_settings()):
+        run_once(
+            buying.JOB,
+            hour or utcnow().strftime("%Y-%m-%dT%H"),
+            lambda _: buying.collect(get_redis()),
         )
 
 

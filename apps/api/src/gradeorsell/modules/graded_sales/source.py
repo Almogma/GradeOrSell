@@ -31,6 +31,8 @@ class Listed:
     """Empty when the source has no sales of it."""
     graded: int = 0
     """Copies that PSA has graded. 0: not known."""
+    ten_estimate: str = ""
+    """What the source thinks that a PSA 10 is worth, in dollars. Empty: it does not say."""
 
 
 @dataclass(frozen=True)
@@ -61,3 +63,7 @@ class Known:
     graded: Graded | None = None
     since: Mapping[Grade, date] = field(default_factory=dict)
     """The day of the oldest sale in the answer. After it, the answer names every sale."""
+    quarter: Mapping[Grade, int] = field(default_factory=dict)
+    """How many sales the source knows from the last 90 days. The answer names only ten."""
+    new_tens: int | None = None
+    """Copies that got a 10 in the last 30 days. None: not known."""

@@ -26,6 +26,8 @@
   alert when backups stop.
 - A button at the top of every page that changes between light and dark.
 - The collection can be filtered and sorted by the profit in percent at PSA 9 and PSA 10.
+- A page “What to buy”: RAW cards worth buying to have them graded, also ones you do not own, with the
+  most to pay for each and what speaks against it.
 - A page “What to sell”: the RAW cards to think of selling, what one sale leaves after the fees, and why.
 - A page for each game with its value and how much of every set is here, and a checklist for each
   set with what is missing and what it costs to complete, as a binder of

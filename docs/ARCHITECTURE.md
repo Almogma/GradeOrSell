@@ -92,6 +92,7 @@ Rules. The first four are checked by `tests/test_architecture.py`:
 | `notifications`, `messaging` | Alerts, and their way to a phone, Telegram and email |
 | `saved_filters` | Names for the filters of a list |
 | `graded_sales` | Finds a printing at the sources of PSA 9 and 10 prices, collects them in the background, and lists what they mean for each card |
+| `buying` | Looks through whole sets for raw cards worth buying, and says the most to pay ([BUYING.md](BUYING.md)) |
 | `assistant` | Answers from the user's records through read-only lookups |
 | `integrations`, `system` | State of each outside source, coverage, health, jobs, storage |
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { soldSearchUrl } from "./ebay";
+import { offerSearchUrl, soldSearchUrl } from "./ebay";
 
 const card = {
   kind: "card",
@@ -33,5 +33,14 @@ describe("the search for sold items", () => {
   it("looks for a sealed product by its set", () => {
     const box = { ...card, kind: "sealed", name: "Booster Box", number: "" } as const;
     expect(searched(box, null)).toBe("Booster Box Romance Dawn");
+  });
+});
+
+describe("the search for copies on sale", () => {
+  it("asks for ungraded ones up to the price", () => {
+    const { searchParams } = new URL(offerSearchUrl(card, 41.9));
+    expect(searchParams.get("_nkw")).toBe("Monkey D Luffy OP01-003 -PSA -BGS -CGC -SGC");
+    expect(searchParams.get("_udhi")).toBe("41");
+    expect(searchParams.has("LH_Sold")).toBe(false);
   });
 });

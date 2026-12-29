@@ -36,6 +36,9 @@ Return = Annotated[Decimal, Field(ge=-1, le=1000, allow_inf_nan=False)]
 class CardPage(BaseModel):
     items: list[CardOut]
     total: int
+    unsure: int | None = None
+    """Copies that fit everything else and reach the least gain only at a price that is not sure.
+    They are left out unless `with_unsure` asks for them. Null without a least gain."""
 
 
 class WhichCards(BaseModel):
@@ -54,6 +57,8 @@ class WhichCards(BaseModel):
     min_return_10: Return | None = None
     """The least that grading must gain at this grade, as in `rate` of the graded prices: 0.2 is
     20% of selling raw and the costs of grading together. With both, a card must reach both."""
+    with_unsure: bool = False
+    """Also the cards that reach it only at a price that is not sure."""
 
     def filter(self) -> inventory.CardFilter:
         return inventory.CardFilter(
@@ -69,10 +74,12 @@ class WhichCards(BaseModel):
             cost=self.cost,
         )
 
-    def limits(self) -> dict[Decimal, Decimal]:
-        """By grade, only those that are asked for."""
+    def limits(self) -> service.Limits:
         wanted = {NINE: self.min_return_9, TEN: self.min_return_10}
-        return {grade: least for grade, least in wanted.items() if least is not None}
+        return service.Limits(
+            {grade: least for grade, least in wanted.items() if least is not None},
+            with_unsure=self.with_unsure,
+        )
 
 
 class CardQuery(WhichCards):
@@ -86,7 +93,7 @@ class CardQuery(WhichCards):
 def list_cards(
     query: Annotated[CardQuery, Query()], actor: CurrentActor, db: Db, settings: Config
 ) -> CardPage:
-    cards, total = service.search(
+    found = service.search(
         db,
         actor,
         settings,
@@ -97,12 +104,13 @@ def list_cards(
         limit=query.limit,
         offset=query.offset,
     )
+    cards = found.cards
     items = describe(db, actor, cards)
     fronts = photos.newest_fronts(db, actor, [card.id for card in cards])
     for item in items:
         item.photo_id = fronts.get(item.id)
     _add_movements(db, actor, cards, items)
-    return CardPage.model_construct(items=items, total=total)
+    return CardPage.model_construct(items=items, total=found.total, unsure=found.unsure)
 
 
 def _add_movements(

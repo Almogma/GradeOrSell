@@ -85,6 +85,17 @@ def test_the_least_that_a_grade_must_leave(ada: TestClient, owned: dict[str, str
     assert fitting(min_return_10="0.2", q="OP01-001") == {"ten"}
     assert len(fitting()) == len(owned)
 
+    # They are counted, whether they are asked for or not.
+    assert cards(ada, min_return_10="0.2")["unsure"] == 1
+    assert cards(ada, min_return_10="0.2", with_unsure="true")["unsure"] == 1
+    assert fitting(min_return_10="0.2", with_unsure="true") == {"ten", *both, "doubtful"}
+    assert cards(ada, min_return_10="0.2", q="OP01-001")["unsure"] == 0
+    # It has no price for a 9, so it does not reach both.
+    assert cards(ada, min_return_9="0.2", min_return_10="0.2")["unsure"] == 0
+    assert cards(ada)["unsure"] is None
+    unsure_last = cards(ada, sort="return_10", min_return_10="0.2", with_unsure="true")["items"]
+    assert unsure_last[-1]["id"] == owned["doubtful"]
+
     # The same number as on the tile of the card.
     ids = {"ids": [owned["ten"]]}
     [shown] = ada.get("/api/v1/graded-prices/cards", params=ids).json()
@@ -117,6 +128,10 @@ def test_only_own_cards_and_only_sensible_limits(
     owned: dict[str, str], ada: TestClient, register: Register
 ) -> None:
     bob = register("bob@example.com")
-    assert cards(bob, sort="return_10", min_return_10="-1") == {"items": [], "total": 0}
+    assert cards(bob, sort="return_10", min_return_10="-1") == {
+        "items": [],
+        "total": 0,
+        "unsure": 0,
+    }
     for wrong in ("-1.1", "1001", "NaN", "a lot"):
         assert ada.get(URL, params={"min_return_9": wrong}).status_code == 422

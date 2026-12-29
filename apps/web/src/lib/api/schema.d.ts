@@ -2626,6 +2626,8 @@ export interface components {
             items: components["schemas"]["CardOut"][];
             /** Total */
             total: number;
+            /** Unsure */
+            unsure?: number | null;
         };
         /** CardPrice */
         CardPrice: {
@@ -7071,6 +7073,7 @@ export interface operations {
                 cost?: ("known" | "missing") | null;
                 min_return_9?: number | string | null;
                 min_return_10?: number | string | null;
+                with_unsure?: boolean;
                 sort?: "added" | "name" | "set" | "price" | "acquired" | "value" | "movement" | "return_9" | "return_10";
                 descending?: boolean;
                 limit?: number;
@@ -7150,6 +7153,7 @@ export interface operations {
                 cost?: ("known" | "missing") | null;
                 min_return_9?: number | string | null;
                 min_return_10?: number | string | null;
+                with_unsure?: boolean;
             };
             header?: never;
             path?: never;

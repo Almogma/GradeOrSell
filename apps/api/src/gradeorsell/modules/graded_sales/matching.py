@@ -17,6 +17,10 @@ from gradeorsell.modules.graded_sales.source import Listed
 
 _NAMES_ALIKE = 0.7
 """The set and the number agree already. This only catches a slip, not another spelling."""
+_TELLING = 7
+"""Letters that say who it is, when a label has only the begin or the end of the name."""
+_SPELLINGS = {"bonclay": "bonkurei"}
+"""Of the labels, and what the card says."""
 _STRAY = 0.1
 """A second entry with the same words and at most this share of the sales is a typing slip."""
 
@@ -101,6 +105,7 @@ _ARTWORKS = {
     "op wanted sp": "wanted",
     "wanted alternate art": "wanted",
     "special alternate art": "sp",
+    "haki special alternate art": "sp",
     "treasure rare": "treasure",
     "sp ver": "sp",
     "special": "sp",
@@ -273,7 +278,7 @@ def _version_of(wanted: Wanted) -> _Version | None:
     artwork = _artwork_of(wanted) if wanted.shares_number else ""
     if wanted.is_reprint or artwork is None:
         return None
-    if not artwork and "tr" in map(normalize, wanted.detail.split(",")):
+    if artwork in ("", "alternate") and "tr" in map(normalize, wanted.detail.split(",")):
         artwork = "treasure"
     finish = normalize(wanted.finish)
     remarks = {
@@ -302,6 +307,9 @@ def _artwork_of(wanted: Wanted) -> str | None:
     kinds = {_OUR_ARTWORKS.get(name) for name in names - {"", normalize(STANDARD_ARTWORK)}}
     # "Parallel, Manga, Alternate Art" is the manga one.
     special = kinds - {"alternate"} or kinds
+    if special == {"sp", "wanted"}:
+        # The label of such a card names the poster only.
+        return "wanted"
     return "" if not kinds else next(iter(special)) if len(special) == 1 else None
 
 
@@ -362,8 +370,15 @@ def _is_number(ours: str, theirs: str) -> bool:
 
 def _is_name(ours: str, theirs: str) -> bool:
     own, their = _letters(ours), _letters(re.sub(r"[δΔ]", "", theirs))
-    return bool(own) and (
-        their.startswith(own) or SequenceMatcher(None, own, their).ratio() >= _NAMES_ALIKE
+    for word, usual in _SPELLINGS.items():
+        their = their.replace(word, usual)
+    if not own or not their:
+        return False
+    return (
+        their.startswith(own)
+        # "Dracule" is Dracule Mihawk, and a long name keeps only its end.
+        or (len(their) >= _TELLING and (own.startswith(their) or own.endswith(their)))
+        or SequenceMatcher(None, own, their).ratio() >= _NAMES_ALIKE
     )
 
 

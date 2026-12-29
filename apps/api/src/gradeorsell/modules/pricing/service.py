@@ -1,7 +1,8 @@
 """Which estimate belongs to which card, and what a person decided about it."""
 
+import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from uuid import UUID
 
@@ -35,6 +36,8 @@ from gradeorsell.modules.pricing.matching import (
     most_alike,
     number_key,
     product_printing,
+    says_the_same,
+    sealed_words,
 )
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, PriceSnapshot
 from gradeorsell.modules.system.jobs import forget_runs
@@ -44,6 +47,7 @@ SYNC_JOB, HISTORY_JOB = "pricing.sync", "pricing.history"
 SILENT_AFTER = timedelta(days=3)
 MOST_ALIKE = 5
 """Sealed products with a similar name, to choose from."""
+_SET_CODE = re.compile(r"^([A-Za-z]{1,3}\d{1,2}[a-z]?): ")
 
 
 class NoPriceSourceError(AppError):
@@ -88,6 +92,7 @@ def printing_of(variant: CardVariant) -> Printing:
         finish=f"{variant.edition} {variant.finish}".strip(),
         is_reprint=variant.is_reprint,
         shares_number=BY_SLUG[definition.card_set.game_slug].shares_numbers,
+        is_treasure=variant.rarity == "TR",
     )
 
 
@@ -106,7 +111,10 @@ def listed_printing(product: PriceProduct) -> Printing:
 def look_alikes(
     session: Session, variants: Sequence[CardVariant], *of_products: ColumnElement[bool]
 ) -> dict[UUID, list[PriceProduct]]:
-    """For each variant the products with its number, or with its name where it has none."""
+    """For each variant the products with its number, or with its name where it has none.
+
+    The key of a "DON!! Card (Koby)" has the remark in it, so only the begin has to agree.
+    """
     keys = {
         variant.id: (
             variant.definition.card_set.game_slug,
@@ -114,17 +122,36 @@ def look_alikes(
         )
         for variant in variants
     }
+    names = {
+        keys[variant.id][1]
+        for variant in variants
+        if variant.definition.kind == "card" and not variant.definition.number
+    }
     products: dict[tuple[str, str], list[PriceProduct]] = {}
     for product in session.scalars(
         select(PriceProduct)
         .where(
             *of_products,
             PriceProduct.game_slug.in_({game for game, _ in keys.values()}),
-            PriceProduct.number_key.in_({key for _, key in keys.values()}),
+            or_(
+                PriceProduct.number_key.in_({key for _, key in keys.values()}),
+                *(
+                    and_(
+                        PriceProduct.kind == "card",
+                        PriceProduct.number == "",
+                        PriceProduct.number_key.startswith(name, autoescape=True),
+                    )
+                    for name in names
+                ),
+            ),
         )
         .order_by(PriceProduct.external_id)
     ):
         products.setdefault((product.game_slug, product.number_key), []).append(product)
+        if product.kind == "card" and not product.number:
+            for name in names - {product.number_key}:
+                if product.number_key.startswith(name):
+                    products.setdefault((product.game_slug, name), []).append(product)
     return {variant_id: products.get(key, []) for variant_id, key in keys.items()}
 
 
@@ -140,11 +167,43 @@ def _find(
     unknown = [variant for variant in variants if result[variant.id][0] == Match(None)]
     sealed = [variant for variant in unknown if variant.definition.kind == "sealed"]
     short = [variant for variant in unknown if variant.definition.number.isdigit()]
+    coded = [variant for variant in unknown if _SET_CODE.match(variant.definition.card_set.name)]
     return (
         result
         | _find_alike(session, provider, sealed)
         | _find_by_short_number(session, provider, short)
+        | _find_by_set_code(coded, found)
     )
+
+
+def _find_by_set_code(
+    variants: Sequence[CardVariant], found: dict[UUID, list[PriceProduct]]
+) -> dict[UUID, tuple[Match, list[PriceProduct]]]:
+    """A set such as "M6a" exists in one language only, so a card of it that is filed under
+    another language is still that card."""
+    result = {}
+    for variant in variants:
+        code = _SET_CODE.match(variant.definition.card_set.name)
+        possible = [
+            item
+            for item in found[variant.id]
+            if code
+            and item.kind == "card"
+            and item.set_code.casefold() == code[1].casefold()
+            # One code can mean two sets in two languages. Then their names differ.
+            and set(sealed_words(variant.definition.card_set.name))
+            <= set(sealed_words(item.set_name))
+        ]
+        languages = {item.language for item in possible}
+        if len(languages) != 1:
+            continue
+        card = replace(
+            printing_of(variant), language=languages.pop(), set_code=possible[0].set_code
+        )
+        match = find_match(card, [listed_printing(item) for item in possible])
+        if match.product is not None:
+            result[variant.id] = (match, possible)
+    return result
 
 
 def _find_by_short_number(
@@ -197,9 +256,18 @@ def _find_alike(
         for variant in group:
             alike = most_alike(variant.definition.name, names, MOST_ALIKE)
             possible = [session.get_one(PriceProduct, listed[index][0]) for index in alike]
-            match = find_match(printing_of(variant), [listed_printing(item) for item in possible])
-            others = tuple(index for index in range(len(possible)) if index != match.product)
-            result[variant.id] = (Match(match.product, others), possible)
+            chosen = find_match(
+                printing_of(variant), [listed_printing(item) for item in possible]
+            ).product
+            same = [
+                index
+                for index, item in enumerate(possible)
+                if says_the_same(variant.definition.name, item.name, item.set_name)
+            ]
+            if chosen is None and len(same) == 1:
+                chosen = same[0]
+            others = tuple(index for index in range(len(possible)) if index != chosen)
+            result[variant.id] = (Match(chosen, others), possible)
     return result
 
 

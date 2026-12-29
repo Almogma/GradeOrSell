@@ -1459,6 +1459,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cards/{card_id}/listing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Listing
+         * @description An offer to copy into eBay by hand. Nothing is sent there, and nothing is stored.
+         */
+        get: operations["get_listing_api_v1_cards__card_id__listing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/submissions": {
         parameters: {
             query?: never;
@@ -3971,6 +3991,36 @@ export interface components {
             card_id: string | null;
             /** Printings */
             printings: components["schemas"]["Printing"][];
+        };
+        /** ListingOut */
+        ListingOut: {
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Condition */
+            condition: ("near_mint" | "lightly_played" | "moderately_played" | "heavily_played" | "damaged") | null;
+            /** Ebay Condition */
+            ebay_condition: string | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Suggested Price */
+            suggested_price: string | null;
+            /** Estimate */
+            estimate: string | null;
+            /** Net */
+            net: string | null;
+            /** Limits */
+            limits: ("no_value" | "too_cheap" | "worn_copy" | "major_defect")[];
+            /** Doubts */
+            doubts: components["schemas"]["ReasonOut"][];
+            /** Is Low For Ebay */
+            is_low_for_ebay: boolean;
+            /** Waits For Grade */
+            waits_for_grade: boolean;
         };
         /** Live */
         Live: {
@@ -9169,6 +9219,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorthSelling"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_listing_api_v1_cards__card_id__listing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingOut"];
                 };
             };
             /** @description Client Error */

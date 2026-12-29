@@ -27,6 +27,8 @@
 - A button at the top of every page that changes between light and dark.
 - The collection can be filtered and sorted by the profit in percent at PSA 9 and PSA 10.
 - A page “What to sell”: the RAW cards to think of selling, what one sale leaves after the fees, and why.
+- An eBay listing for each RAW card: a title, a description and a price in dollars to copy, or the
+  reason why no price is suggested.
 - A page for each game with its value and how much of every set is here, and a checklist for each
   set with what is missing and what it costs to complete, as a binder of
   pictures or as a list.
@@ -118,6 +120,8 @@
 
 ### Fixed
 
+- More cards and sealed products find their price by themselves: names and sets in another spelling,
+  DON!! cards, promos and stamped cards.
 - Many items without a price now have one: promos, starter decks, EX Dragon Frontiers cards and
   sealed products that the price source spells in another way.
 - PSA sales that the source took back or leaves out of its own values no longer count.

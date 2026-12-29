@@ -5285,6 +5285,50 @@
         }
       }
     },
+    "/api/v1/cards/{card_id}/listing": {
+      "get": {
+        "tags": [
+          "sold cards"
+        ],
+        "summary": "Get Listing",
+        "description": "An offer to copy into eBay by hand. Nothing is sent there, and nothing is stored.",
+        "operationId": "get_listing_api_v1_cards__card_id__listing_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/submissions": {
       "get": {
         "tags": [
@@ -12290,6 +12334,147 @@
           "printings"
         ],
         "title": "ListedCard"
+      },
+      "ListingOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "near_mint",
+                  "lightly_played",
+                  "moderately_played",
+                  "heavily_played",
+                  "damaged"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "ebay_condition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ebay Condition"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "suggested_price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Price"
+          },
+          "estimate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate"
+          },
+          "net": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net"
+          },
+          "limits": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "no_value",
+                "too_cheap",
+                "worn_copy",
+                "major_defect"
+              ]
+            },
+            "type": "array",
+            "title": "Limits"
+          },
+          "doubts": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonOut"
+            },
+            "type": "array",
+            "title": "Doubts"
+          },
+          "is_low_for_ebay": {
+            "type": "boolean",
+            "title": "Is Low For Ebay"
+          },
+          "waits_for_grade": {
+            "type": "boolean",
+            "title": "Waits For Grade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "description",
+          "condition",
+          "ebay_condition",
+          "currency",
+          "suggested_price",
+          "estimate",
+          "net",
+          "limits",
+          "doubts",
+          "is_low_for_ebay",
+          "waits_for_grade"
+        ],
+        "title": "ListingOut"
       },
       "Live": {
         "properties": {

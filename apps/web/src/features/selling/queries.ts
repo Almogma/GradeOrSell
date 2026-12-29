@@ -32,3 +32,11 @@ export const worthSelling = (filters: SellFilters) =>
     placeholderData: (previous) => previous,
     refetchInterval: 5 * 60_000,
   });
+
+/** The words and the price of an offer, to copy into eBay by hand. */
+export const cardListing = (id: string) =>
+  queryOptions({
+    queryKey: [...cardsKey, "listing", id],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/cards/{card_id}/listing", { params: { path: { card_id: id } } })),
+  });

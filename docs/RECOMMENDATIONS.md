@@ -99,7 +99,7 @@ sale leaves after the fees. The rules are in `modules/selling/worth.py`, and the
 | No raw value or no costs | Unknown |
 | On the list of cards worth sending | Grade |
 | The sale leaves nothing, or less than the user asked for | Too little |
-| The estimate is old, moved 25% in 30 days, or stood still for 90 | Check the price |
+| The estimate is old, moved 25% in 30 days, fell by half in 90, or stood still for 90 | Check the price |
 | It rose at least 10% in 90 days | Keep |
 | Grading does not pay, or pays at a 10 that is too rare | Sell |
 | Whether grading pays is open, and something speaks for selling | Consider |
@@ -108,6 +108,9 @@ sale leaves after the fees. The rules are in `modules/selling/worth.py`, and the
 What can speak for selling: grading does not pay; the estimate fell at least 10% in 90 days; it is
 within 5% of the highest of the year, in a year that moved by at least 20%; there is more than one
 copy. These are facts about the past. A price near its high can rise further.
+
+A fall by half or more in 90 days is no reason to sell. Mostly the price before it was that of a card
+just released, or of a single offer, so the card is among those to check.
 
 ## Finding and comparing
 

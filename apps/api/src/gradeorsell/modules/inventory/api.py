@@ -3,7 +3,7 @@ from datetime import date, datetime
 from typing import Annotated, Literal, Self, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Response, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sqlalchemy.orm import Session
 
@@ -15,11 +15,9 @@ from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.importing.exporting import write_xlsx
-from gradeorsell.modules.inspection import photos
 from gradeorsell.modules.inventory import service
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.inventory.values import Condition, Grade, GradingCompany
-from gradeorsell.modules.pricing import history
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.matching import Likeness
 from gradeorsell.modules.pricing.models import PriceProduct
@@ -234,46 +232,6 @@ class CardOut(BaseModel):
         )
 
 
-class CardPage(BaseModel):
-    items: list[CardOut]
-    total: int
-
-
-class WhichCards(BaseModel):
-    q: Annotated[str, _line(100)] = ""
-    collection: UUID | None = None
-    game: str | None = None
-    language: Language | None = None
-    set: Annotated[str | None, Field(max_length=160)] = None
-    """The name of a set, or its code where it has no name."""
-    rarity: Annotated[str | None, Field(max_length=60)] = None
-    artwork: Annotated[str | None, Field(max_length=60)] = None
-    state: service.State | None = None
-    price: service.PriceState | None = None
-    cost: service.CostState | None = None
-
-    def filter(self) -> service.CardFilter:
-        return service.CardFilter(
-            search=self.q,
-            collection_id=self.collection,
-            game=self.game,
-            language=self.language,
-            set_name=self.set,
-            rarity=self.rarity,
-            artwork=self.artwork,
-            state=self.state,
-            price=self.price,
-            cost=self.cost,
-        )
-
-
-class CardQuery(WhichCards):
-    sort: service.SortKey = "added"
-    descending: bool = True
-    limit: Annotated[int, Field(ge=1, le=100)] = 50
-    offset: Annotated[int, Field(ge=0)] = 0
-
-
 MOST_AT_ONCE = 500
 CardIds = Annotated[set[UUID], Field(min_length=1, max_length=MOST_AT_ONCE)]
 
@@ -313,46 +271,6 @@ class RemoveCards(BaseModel):
     ids: CardIds
 
 
-@router.get("")
-def list_cards(query: Annotated[CardQuery, Query()], actor: CurrentActor, db: Db) -> CardPage:
-    cards, total = service.search(
-        db,
-        actor,
-        query.filter(),
-        sort=query.sort,
-        descending=query.descending,
-        limit=query.limit,
-        offset=query.offset,
-    )
-    items = describe(db, actor, cards)
-    fronts = photos.newest_fronts(db, actor, [card.id for card in cards])
-    for item in items:
-        item.photo_id = fronts.get(item.id)
-    _add_movements(db, actor, cards, items)
-    return CardPage.model_construct(items=items, total=total)
-
-
-def _add_movements(
-    db: Session, actor: Actor, cards: Sequence[OwnedCard], items: Sequence[CardOut]
-) -> None:
-    matches = pricing.matches(db, actor, [card.variant_id for card in cards])
-    products = {key: product for key, (_, product) in matches.items() if product}
-    days = service.MOVEMENT_DAYS
-    earlier = history.earlier_prices(db, list(products.values()), [days], utcnow())
-    rates, wanted = currencies.latest(db), actor.user.preferences.currency
-    for card, item in zip(cards, items, strict=True):
-        product = products.get(card.variant_id)
-        before = earlier.get(product.id, {}).get(days) if product else None
-        if not product or not product.amount or before is None or item.estimate is None:
-            continue
-        converted = rates.convert(before, product.currency or "", wanted)
-        item.movement = Movement.model_construct(
-            days=days,
-            before=before if converted is None else converted,
-            fraction=product.amount / before - 1,
-        )
-
-
 class ValueOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -372,12 +290,6 @@ class ValuesOut(BaseModel):
 def list_values(game: str, actor: CurrentActor, db: Db) -> ValuesOut:
     """The sets, rarities and artworks of your cards of one game, to filter by."""
     return ValuesOut.model_validate(service.values_of(db, actor, game))
-
-
-@router.get("/ids")
-def list_ids(query: Annotated[WhichCards, Query()], actor: CurrentActor, db: Db) -> list[UUID]:
-    """Of the cards that fit, as many as can be changed at once."""
-    return list(service.ids_of(db, actor, query.filter(), MOST_AT_ONCE))
 
 
 @router.get("/export", response_class=Response)

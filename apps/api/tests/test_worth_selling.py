@@ -19,6 +19,8 @@ from test_sales import sale
 from test_submissions import start
 
 FALLING, RISING = Reason("price_falling"), Reason("price_rising")
+STEEP = Reason("price_falling", fraction=Decimal("-0.66"), days=90)
+UNSTABLE = Reason("price_unstable", fraction=Decimal("-0.66"), days=90)
 STALE = Reason("price_stale", days=20)
 AT_HIGH = Year(Decimal(50), Decimal(100), Decimal(97))
 
@@ -40,6 +42,8 @@ AT_HIGH = Year(Decimal(50), Decimal(100), Decimal(97))
         ("80", "unsure", [], AT_HIGH, 2, Offer("consider", ("near_high", "spare_copy"))),
         # A rising price is kept, and a doubtful one is looked at first.
         ("80", "does_not_pay", [RISING], None, 1, Offer("keep", ("grading_does_not_pay",))),
+        # Half the price or more in 90 days: the price before it was hardly a real one.
+        ("80", "unknown", [STEEP], None, 1, Offer("check", (), (UNSTABLE,))),
         ("80", "unknown", [STALE, RISING], None, 1, Offer("check", (), (STALE,))),
     ],
 )

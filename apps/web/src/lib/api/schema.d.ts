@@ -614,26 +614,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/cards/values": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Values
-         * @description The sets, rarities and artworks of your cards of one game, to filter by.
-         */
-        get: operations["list_values_api_v1_cards_values_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/cards/ids": {
         parameters: {
             query?: never;
@@ -646,6 +626,26 @@ export interface paths {
          * @description Of the cards that fit, as many as can be changed at once.
          */
         get: operations["list_ids_api_v1_cards_ids_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Values
+         * @description The sets, rarities and artworks of your cards of one game, to filter by.
+         */
+        get: operations["list_values_api_v1_cards_values_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7069,7 +7069,9 @@ export interface operations {
                 state?: ("raw" | "graded" | "sealed") | null;
                 price?: ("priced" | "review" | "missing" | "stale") | null;
                 cost?: ("known" | "missing") | null;
-                sort?: "added" | "name" | "set" | "price" | "acquired" | "value" | "movement";
+                min_return_9?: number | string | null;
+                min_return_10?: number | string | null;
+                sort?: "added" | "name" | "set" | "price" | "acquired" | "value" | "movement" | "return_9" | "return_10";
                 descending?: boolean;
                 limit?: number;
                 offset?: number;
@@ -7133,6 +7135,48 @@ export interface operations {
             };
         };
     };
+    list_ids_api_v1_cards_ids_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                collection?: string | null;
+                game?: string | null;
+                language?: ("en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id") | null;
+                set?: string | null;
+                rarity?: string | null;
+                artwork?: string | null;
+                state?: ("raw" | "graded" | "sealed") | null;
+                price?: ("priced" | "review" | "missing" | "stale") | null;
+                cost?: ("known" | "missing") | null;
+                min_return_9?: number | string | null;
+                min_return_10?: number | string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_values_api_v1_cards_values_get: {
         parameters: {
             query: {
@@ -7151,46 +7195,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValuesOut"];
-                };
-            };
-            /** @description Client Error */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    list_ids_api_v1_cards_ids_get: {
-        parameters: {
-            query?: {
-                q?: string;
-                collection?: string | null;
-                game?: string | null;
-                language?: ("en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id") | null;
-                set?: string | null;
-                rarity?: string | null;
-                artwork?: string | null;
-                state?: ("raw" | "graded" | "sealed") | null;
-                price?: ("priced" | "review" | "missing" | "stale") | null;
-                cost?: ("known" | "missing") | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string[];
                 };
             };
             /** @description Client Error */

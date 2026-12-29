@@ -1488,9 +1488,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "minLength": 0,
               "maxLength": 100,
-              "pattern": "^[^\\n\\r\\t]*$",
               "default": "",
               "title": "Q"
             }
@@ -1673,6 +1671,48 @@
             }
           },
           {
+            "name": "min_return_9",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1000.0,
+                  "minimum": -1.0
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Return 9"
+            }
+          },
+          {
+            "name": "min_return_10",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1000.0,
+                  "minimum": -1.0
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Return 10"
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -1684,7 +1724,9 @@
                 "price",
                 "acquired",
                 "value",
-                "movement"
+                "movement",
+                "return_9",
+                "return_10"
               ],
               "type": "string",
               "default": "added",
@@ -1794,49 +1836,6 @@
         }
       }
     },
-    "/api/v1/cards/values": {
-      "get": {
-        "tags": [
-          "cards"
-        ],
-        "summary": "List Values",
-        "description": "The sets, rarities and artworks of your cards of one game, to filter by.",
-        "operationId": "list_values_api_v1_cards_values_get",
-        "parameters": [
-          {
-            "name": "game",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Game"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValuesOut"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Client Error"
-          }
-        }
-      }
-    },
     "/api/v1/cards/ids": {
       "get": {
         "tags": [
@@ -1852,9 +1851,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "minLength": 0,
               "maxLength": 100,
-              "pattern": "^[^\\n\\r\\t]*$",
               "default": "",
               "title": "Q"
             }
@@ -2035,6 +2032,48 @@
               ],
               "title": "Cost"
             }
+          },
+          {
+            "name": "min_return_9",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1000.0,
+                  "minimum": -1.0
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Return 9"
+            }
+          },
+          {
+            "name": "min_return_10",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1000.0,
+                  "minimum": -1.0
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Return 10"
+            }
           }
         ],
         "responses": {
@@ -2049,6 +2088,49 @@
                     "format": "uuid"
                   },
                   "title": "Response List Ids Api V1 Cards Ids Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/values": {
+      "get": {
+        "tags": [
+          "cards"
+        ],
+        "summary": "List Values",
+        "description": "The sets, rarities and artworks of your cards of one game, to filter by.",
+        "operationId": "list_values_api_v1_cards_values_get",
+        "parameters": [
+          {
+            "name": "game",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Game"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValuesOut"
                 }
               }
             }

@@ -283,6 +283,17 @@ def test_a_changed_server_secret_is_a_failure_and_no_crash(
     assert destinations(ada)[0]["failed_at"]
 
 
+def test_messages_continue_after_moving_to_a_server_with_its_own_key(
+    ada: TestClient, mailbox: _Mailbox, settings: Settings
+) -> None:
+    turn_on_email(ada, mailbox)
+    old, settings.secrets_key = settings.secrets_key, SecretStr("the key of the server")
+    with session_scope() as session:
+        service.change_key(session, workspace(), old, settings.secrets_key)
+    [destination] = destinations(ada)
+    assert ada.post(f"{MESSAGES}/{destination['id']}/test").status_code == 204
+
+
 def test_other_users_cannot_touch_a_destination(
     ada: TestClient, mailbox: _Mailbox, register: Register
 ) -> None:

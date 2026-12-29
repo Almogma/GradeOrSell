@@ -359,7 +359,7 @@ def test_graded_cards_have_a_value_of_their_own(
     publish(replace(PLAIN, quote=usd("10")))
     binder = make_collection(ada)
     add(ada, binder)
-    slab = {"grading_company": "PSA", "grade": "10"}
+    slab: dict[str, Any] = {"grading_company": "PSA", "grade": "10"}
     [card_id, _] = add(ada, binder, quantity=2, **slab).json()
     add(ada, binder, grading_company="BGS", grade="10")
     assert get(ada)["graded_holdings"] == {"valued": 0, "amount": "0"}

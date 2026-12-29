@@ -37,6 +37,7 @@ RULES = [
     "pricing/matching.py",
     "pricing/sale_values.py",
     "recommendations/rules.py",
+    "selling/listing.py",
     "selling/results.py",
     "selling/worth.py",
     "submissions/returns.py",

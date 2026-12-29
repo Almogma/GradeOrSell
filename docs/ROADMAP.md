@@ -207,6 +207,10 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    ([ADR 0047](adr/0047-when-a-raw-card-is-worth-selling.md)).
    *Accept:* every card says what a sale leaves after fees, and why now; a doubtful price is never a
    reason; nothing predicts a price.
+18. [x] **From advice to an offer.** Title, description and price of a raw card, to copy into eBay
+   ([ADR 0050](adr/0050-an-offer-to-copy-into-ebay.md)).
+   *Accept:* the text says only what is recorded about the copy; a doubtful price is never suggested;
+   nothing is sent to eBay or read from it.
 
 Security and the separation of accounts are reviewed on their own.
 

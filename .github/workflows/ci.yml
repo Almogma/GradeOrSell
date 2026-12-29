@@ -53,6 +53,29 @@ jobs:
         # fixes it yet. Remove the exception when one does.
         run: uv export --locked --no-emit-project --format requirements-txt -o /tmp/requirements.txt -q && uv run pip-audit -r /tmp/requirements.txt --disable-pip --ignore-vuln CVE-2026-137940
 
+  # The way it runs on a Windows computer without Docker: see docs/LOCAL.md.
+  local:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Install, start, back up and restore
+        run: python scripts/local/check.py
+      - name: Check the scripts
+        working-directory: scripts/local
+        run: |
+          $tools = "../../apps/api/.venv/Scripts"
+          & "$tools/ruff" format --check . ; if (-not $?) { exit 1 }
+          & "$tools/ruff" check . ; if (-not $?) { exit 1 }
+          & "$tools/mypy" ; if (-not $?) { exit 1 }
+          & "$tools/pytest" -q -p no:cacheprovider --rootdir . -c NUL ; if (-not $?) { exit 1 }
+
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 15

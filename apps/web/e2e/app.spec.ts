@@ -18,6 +18,14 @@ async function openFilters(page: Page) {
   }
 }
 
+async function createBinder(page: Page) {
+  await page.getByRole("button", { name: "Create collection" }).click();
+  await page.getByLabel("Name").fill("Binder");
+  await page.getByRole("button", { name: "Create collection" }).click();
+  // Leaving the page before the answer would cancel the request.
+  await expect(page.getByRole("main").getByText("Binder").first()).toBeVisible();
+}
+
 test("a signed-out visitor is sent to sign in", async ({ page }) => {
   await page.goto("/settings");
   await expect(page).toHaveURL("/login");
@@ -248,9 +256,7 @@ test("add, change, move and remove cards by hand", async ({ page }) => {
 
 test("choose the right product for a price", async ({ page }) => {
   await register(page);
-  await page.getByRole("button", { name: "Create collection" }).click();
-  await page.getByLabel("Name").fill("Binder");
-  await page.getByRole("button", { name: "Create collection" }).click();
+  await createBinder(page);
   await page.goto("/cards/new");
   await page.getByLabel("Name", { exact: true }).fill("Test Pirate");
   await page.getByLabel("Card number").fill("TS01-001");
@@ -316,9 +322,7 @@ test("choose the right product for a price", async ({ page }) => {
 
 test("see what the whole collection is worth", async ({ page }) => {
   await register(page);
-  await page.getByRole("button", { name: "Create collection" }).click();
-  await page.getByLabel("Name").fill("Binder");
-  await page.getByRole("button", { name: "Create collection" }).click();
+  await createBinder(page);
   await expect(page.getByText("Where the value is")).toBeHidden();
 
   // No source is on in this environment, so the answers are invented here.
@@ -390,9 +394,7 @@ test("see what the whole collection is worth", async ({ page }) => {
 
 test("work out whether grading a card pays off", async ({ page }) => {
   await register(page);
-  await page.getByRole("button", { name: "Create collection" }).click();
-  await page.getByLabel("Name").fill("Binder");
-  await page.getByRole("button", { name: "Create collection" }).click();
+  await createBinder(page);
   await page.goto("/cards/new");
   await page.getByLabel("Name", { exact: true }).fill("Test Pirate");
   await page.getByLabel("Card number").fill("TS01-001");
@@ -1007,9 +1009,7 @@ test("follow the first steps and see equal copies as one line", async ({ page })
 
 test("follow a game: its sets, what is missing and what fits its form", async ({ page }) => {
   await register(page);
-  await page.getByRole("button", { name: "Create collection" }).click();
-  await page.getByLabel("Name").fill("Binder");
-  await page.getByRole("button", { name: "Create collection" }).click();
+  await createBinder(page);
 
   // The form follows the game: the set comes with a One Piece number.
   await page.goto("/cards/new?game=one-piece");

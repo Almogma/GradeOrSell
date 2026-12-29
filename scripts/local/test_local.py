@@ -1,0 +1,102 @@
+"""What the scripts decide. check.py runs them for real."""
+
+import json
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import backup
+import install
+import place
+import pytest
+
+NOW = datetime(2026, 12, 29, 20).astimezone()
+
+
+def make_backup(folder: Path, time: datetime, *photos: str) -> Path:
+    made = folder / time.strftime("%Y-%m-%d %H%M%S")
+    made.mkdir(parents=True)
+    (made / backup.DUMP).write_bytes(b"dump")
+    (made / backup.NAMES).write_text("\n".join(photos))
+    return made
+
+
+@pytest.fixture
+def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("GOS_LOCAL_BACKUP_FOLDER", str(tmp_path))
+    return tmp_path
+
+
+def test_a_backup_is_due_once_a_day(folder: Path) -> None:
+    assert backup.is_due(NOW)
+    make_backup(folder, NOW - timedelta(hours=5))
+    assert not backup.is_due(NOW)
+    assert backup.is_due(NOW + timedelta(hours=19))
+
+
+def test_an_unfinished_backup_does_not_count(folder: Path) -> None:
+    (make_backup(folder, NOW) / backup.DUMP).unlink()
+    (folder / "unfinished").mkdir()
+    assert backup.backups() == []
+
+
+def test_recent_days_and_every_month_are_kept() -> None:
+    daily = [NOW - timedelta(days=days) for days in range(400)]
+    kept = backup.to_keep(daily)
+    assert set(daily[:14]) <= kept
+    assert len({(time.year, time.month) for time in kept}) == 12
+    assert len(kept) == 14 + 11
+
+
+def test_many_backups_on_one_day_do_not_push_out_the_days_before() -> None:
+    before = [NOW - timedelta(days=days) for days in range(1, 10)]
+    today = [NOW - timedelta(minutes=minutes) for minutes in range(20)]
+    kept = backup.to_keep([*before, *today])
+    assert set(before) <= kept
+    assert len(kept & set(today)) == 5
+
+
+def test_a_photo_goes_with_the_last_backup_that_has_it(folder: Path) -> None:
+    old = make_backup(folder, NOW - timedelta(days=700), "a/old.jpg", "a/both.jpg")
+    new = make_backup(folder, NOW, "a/both.jpg")
+    for month in range(1, 21):
+        make_backup(folder, NOW - timedelta(days=31 * month))
+    (folder / "photos" / "a").mkdir(parents=True)
+    for name in ("old", "both"):
+        (folder / "photos" / "a" / f"{name}.jpg").touch()
+    backup._remove_old()
+    assert (new.exists(), old.exists()) == (True, False)
+    assert [path.name for path in (folder / "photos").rglob("*.jpg")] == ["both.jpg"]
+
+
+def test_photos_are_copied_once(tmp_path: Path) -> None:
+    source, target = tmp_path / "source", tmp_path / "target"
+    (source / "a").mkdir(parents=True)
+    (source / "a" / "1.jpg").write_bytes(b"photo")
+    names = ["a/1.jpg", "a/deleted.jpg"]
+    assert [backup.copy_photos(names, source, target) for _ in range(2)] == [1, 0]
+    assert (target / "a" / "1.jpg").read_bytes() == b"photo"
+
+
+def test_the_editors_keep_the_other_entries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(install, "ROOT", tmp_path)
+    monkeypatch.setattr(install, "PYTHON", tmp_path / "python")
+    file = tmp_path / ".vscode" / "launch.json"
+    file.parent.mkdir()
+    old = {"name": "GradeOrSell", "program": "${workspaceFolder}/.local/run.py"}
+    file.write_text(json.dumps({"configurations": [old, {"name": "Mine"}]}))
+    install.add_to_editors()
+    entries = {item["name"]: item for item in json.loads(file.read_text())["configurations"]}
+    assert set(entries) == {*install.TASKS, "Mine"}
+    assert entries["GradeOrSell"]["program"].endswith("scripts/local/start.py")
+    assert len(list((tmp_path / ".idea" / "runConfigurations").iterdir())) == 4
+
+
+def test_the_settings_file_is_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(place, "ROOT", tmp_path)
+    monkeypatch.delenv("GOS_PRICE_PROVIDERS", raising=False)
+    (tmp_path / ".env").write_text("# GOS_A=1\nGOS_B='two'\nPATH=no\nGOS_PRICE_PROVIDERS=\n")
+    found = place.settings()
+    assert (found["GOS_B"], found["GOS_PRICE_PROVIDERS"]) == ("two", "")
+    assert not {"GOS_A", "PATH"} & found.keys()

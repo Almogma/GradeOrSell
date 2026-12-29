@@ -1090,63 +1090,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/price-checks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Price Checks
-         * @description Graded prices worth looking up, those that need the smallest rise first.
-         */
-        get: operations["list_price_checks_api_v1_price_checks_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/cards/{card_id}/price-checks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Answer Price Check
-         * @description Looked it up, and there is no price to record. It holds for every copy of the printing.
-         */
-        post: operations["answer_price_check_api_v1_cards__card_id__price_checks_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/price-checks/{check_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Take Back Price Check */
-        delete: operations["take_back_price_check_api_v1_price_checks__check_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/graded-sales": {
         parameters: {
             query?: never;
@@ -1156,6 +1099,26 @@ export interface paths {
         };
         /** Get Graded Sales */
         get: operations["get_graded_sales_api_v1_graded_sales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/graded-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Graded Prices
+         * @description Every ungraded card with what its top grades sell for. It fills itself.
+         */
+        get: operations["list_graded_prices_api_v1_graded_prices_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2284,22 +2247,6 @@ export interface components {
              */
             server?: boolean;
         };
-        /** Answer */
-        Answer: {
-            /**
-             * Verdict
-             * @enum {string}
-             */
-            verdict: "sells_for_less" | "nothing_sold";
-        };
-        /** Answered */
-        Answered: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-        };
         /** AssessmentOut */
         AssessmentOut: {
             /** Method */
@@ -3275,6 +3222,30 @@ export interface components {
              */
             card_size: "standard" | "small";
         };
+        /** GradePriceOut */
+        GradePriceOut: {
+            /**
+             * Grade
+             * @example 129.90
+             */
+            grade: string;
+            /** Value */
+            value: string | null;
+            /** Low */
+            low: string | null;
+            /** High */
+            high: string | null;
+            /** Sales */
+            sales: number;
+            /** Days */
+            days: number | null;
+            /** Newest */
+            newest: string | null;
+            /** Source */
+            source: string;
+            /** Versus Raw */
+            versus_raw: string | null;
+        };
         /**
          * GradedMove
          * @description The value at the top grade, from recorded sales.
@@ -3301,6 +3272,17 @@ export interface components {
              */
             fraction: string;
         };
+        /** GradedPrices */
+        GradedPrices: {
+            /** Items */
+            items: components["schemas"]["PriceRow"][];
+            /** Total */
+            total: number;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+        };
         /** GradedSales */
         GradedSales: {
             /** Is On */
@@ -3310,6 +3292,28 @@ export interface components {
             progress: components["schemas"]["ProgressOut"];
             /** Waiting */
             waiting: components["schemas"]["Undecided"][];
+        };
+        /**
+         * GradedValueOut
+         * @description The median of completed sales at one grade.
+         */
+        GradedValueOut: {
+            /**
+             * Grade
+             * @example 129.90
+             */
+            grade: string;
+            /**
+             * Value
+             * @example 129.90
+             */
+            value: string;
+            /** Sales */
+            sales: number;
+            /** Days */
+            days: number;
+            /** Source */
+            source: string;
         };
         /** GradingAssessment */
         GradingAssessment: {
@@ -3323,6 +3327,8 @@ export interface components {
             raw_value: string | null;
             /** Sales */
             sales: components["schemas"]["SaleSummary"][];
+            /** Graded */
+            graded: components["schemas"]["GradedValueOut"][];
             /** Acquisition Cost */
             acquisition_cost: string | null;
             fee: components["schemas"]["ChargeOut"] | null;
@@ -4377,42 +4383,34 @@ export interface components {
              */
             high_at: string;
         };
-        /** PriceTask */
-        PriceTask: {
-            opportunity: components["schemas"]["OpportunityOut"];
+        /** PriceRow */
+        PriceRow: {
+            card: components["schemas"]["CardOut"];
+            /** Copies */
+            copies: number;
             /**
              * Company
              * @enum {string}
              */
             company: "PSA" | "BGS" | "CGC" | "SGC" | "TAG" | "ACE" | "Other";
             /**
-             * Grade
-             * @example 129.90
+             * Currency
+             * @enum {string}
              */
-            grade: string;
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Raw Value */
+            raw_value: string | null;
+            /** Needed */
+            needed: string | null;
+            /** Prices */
+            prices: components["schemas"]["GradePriceOut"][];
             /**
-             * Needed
-             * @example -12.5
+             * State
+             * @enum {string}
              */
-            needed: string;
-            /**
-             * Times
-             * @example -12.5
-             */
-            times: string;
-            /** Level */
-            level: string | null;
-        };
-        /** PriceTasks */
-        PriceTasks: {
-            /** Items */
-            items: components["schemas"]["PriceTask"][];
-            /** Total */
-            total: number;
-            /** Answered */
-            answered: number;
-            /** Needs Costs */
-            needs_costs: boolean;
+            state: "pays_at_9" | "pays_at_10" | "does_not_pay" | "unknown";
+            /** Why */
+            why: ("not_checked" | "on_its_way" | "few_sales" | "no_sales" | "unclear" | "off") | null;
         };
         /** Printing */
         Printing: {
@@ -4769,6 +4767,8 @@ export interface components {
             average: string | null;
             /** Recent */
             recent: number;
+            /** Days */
+            days: number;
             /**
              * Low
              * @example 129.90
@@ -7780,103 +7780,6 @@ export interface operations {
             };
         };
     };
-    list_price_checks_api_v1_price_checks_get: {
-        parameters: {
-            query?: {
-                max_times?: number | null;
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PriceTasks"];
-                };
-            };
-            /** @description Client Error */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    answer_price_check_api_v1_cards__card_id__price_checks_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                card_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Answer"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Answered"];
-                };
-            };
-            /** @description Client Error */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    take_back_price_check_api_v1_price_checks__check_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                check_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Client Error */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     get_graded_sales_api_v1_graded_sales_get: {
         parameters: {
             query?: {
@@ -7896,6 +7799,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GradedSales"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_graded_prices_api_v1_graded_prices_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                collection?: string | null;
+                game?: string | null;
+                state?: ("pays" | "does_not_pay" | "unknown") | null;
+                sort?: "gain" | "value" | "price";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradedPrices"];
                 };
             };
             /** @description Client Error */

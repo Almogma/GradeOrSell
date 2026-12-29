@@ -3741,171 +3741,6 @@
         }
       }
     },
-    "/api/v1/price-checks": {
-      "get": {
-        "tags": [
-          "recommendations"
-        ],
-        "summary": "List Price Checks",
-        "description": "Graded prices worth looking up, those that need the smallest rise first.",
-        "operationId": "list_price_checks_api_v1_price_checks_get",
-        "parameters": [
-          {
-            "name": "max_times",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 100,
-                  "minimum": 1
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Max Times"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 50,
-              "minimum": 1,
-              "default": 10,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PriceTasks"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Client Error"
-          }
-        }
-      }
-    },
-    "/api/v1/cards/{card_id}/price-checks": {
-      "post": {
-        "tags": [
-          "recommendations"
-        ],
-        "summary": "Answer Price Check",
-        "description": "Looked it up, and there is no price to record. It holds for every copy of the printing.",
-        "operationId": "answer_price_check_api_v1_cards__card_id__price_checks_post",
-        "parameters": [
-          {
-            "name": "card_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Card Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Answer"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Answered"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Client Error"
-          }
-        }
-      }
-    },
-    "/api/v1/price-checks/{check_id}": {
-      "delete": {
-        "tags": [
-          "recommendations"
-        ],
-        "summary": "Take Back Price Check",
-        "operationId": "take_back_price_check_api_v1_price_checks__check_id__delete",
-        "parameters": [
-          {
-            "name": "check_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Check Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "4XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Client Error"
-          }
-        }
-      }
-    },
     "/api/v1/graded-sales": {
       "get": {
         "tags": [
@@ -3945,6 +3780,143 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GradedSales"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/graded-prices": {
+      "get": {
+        "tags": [
+          "graded sales"
+        ],
+        "summary": "List Graded Prices",
+        "description": "Every ungraded card with what its top grades sell for. It fills itself.",
+        "operationId": "list_graded_prices_api_v1_graded_prices_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Collection"
+            }
+          },
+          {
+            "name": "game",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Game"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pays",
+                    "does_not_pay",
+                    "unknown"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "gain",
+                "value",
+                "price"
+              ],
+              "type": "string",
+              "default": "gain",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradedPrices"
                 }
               }
             }
@@ -7202,37 +7174,6 @@
         "type": "object",
         "title": "AlertSettings"
       },
-      "Answer": {
-        "properties": {
-          "verdict": {
-            "type": "string",
-            "enum": [
-              "sells_for_less",
-              "nothing_sold"
-            ],
-            "title": "Verdict"
-          }
-        },
-        "type": "object",
-        "required": [
-          "verdict"
-        ],
-        "title": "Answer"
-      },
-      "Answered": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id"
-        ],
-        "title": "Answered"
-      },
       "AssessmentOut": {
         "properties": {
           "method": {
@@ -9791,6 +9732,117 @@
         "title": "GameOut",
         "description": "What is special about a game. The values are suggestions, and others are allowed."
       },
+      "GradePriceOut": {
+        "properties": {
+          "grade": {
+            "type": "string",
+            "title": "Grade",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "newest": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "versus_raw": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versus Raw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grade",
+          "value",
+          "low",
+          "high",
+          "sales",
+          "days",
+          "newest",
+          "source",
+          "versus_raw"
+        ],
+        "title": "GradePriceOut"
+      },
       "GradedMove": {
         "properties": {
           "before": {
@@ -9839,6 +9891,43 @@
         "title": "GradedMove",
         "description": "The value at the top grade, from recorded sales."
       },
+      "GradedPrices": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PriceRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "pays_at_9",
+                "pays_at_10",
+                "does_not_pay",
+                "unknown"
+              ]
+            },
+            "type": "object",
+            "title": "Counts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "counts"
+        ],
+        "title": "GradedPrices"
+      },
       "GradedSales": {
         "properties": {
           "is_on": {
@@ -9868,6 +9957,46 @@
           "waiting"
         ],
         "title": "GradedSales"
+      },
+      "GradedValueOut": {
+        "properties": {
+          "grade": {
+            "type": "string",
+            "title": "Grade",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grade",
+          "value",
+          "sales",
+          "days",
+          "source"
+        ],
+        "title": "GradedValueOut",
+        "description": "The median of completed sales at one grade."
       },
       "GradingAssessment": {
         "properties": {
@@ -9920,6 +10049,13 @@
             },
             "type": "array",
             "title": "Sales"
+          },
+          "graded": {
+            "items": {
+              "$ref": "#/components/schemas/GradedValueOut"
+            },
+            "type": "array",
+            "title": "Graded"
           },
           "acquisition_cost": {
             "anyOf": [
@@ -9981,6 +10117,7 @@
           "rate_day",
           "raw_value",
           "sales",
+          "graded",
           "acquisition_cost",
           "fee",
           "upcharges",
@@ -12836,10 +12973,14 @@
         ],
         "title": "PriceRange"
       },
-      "PriceTask": {
+      "PriceRow": {
         "properties": {
-          "opportunity": {
-            "$ref": "#/components/schemas/OpportunityOut"
+          "card": {
+            "$ref": "#/components/schemas/CardOut"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
           },
           "company": {
             "type": "string",
@@ -12854,80 +12995,98 @@
             ],
             "title": "Company"
           },
-          "grade": {
+          "currency": {
             "type": "string",
-            "title": "Grade",
-            "examples": [
-              "129.90"
-            ]
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
           },
-          "needed": {
-            "type": "string",
-            "title": "Needed",
-            "examples": [
-              "-12.5"
-            ]
-          },
-          "times": {
-            "type": "string",
-            "title": "Times",
-            "examples": [
-              "-12.5"
-            ]
-          },
-          "level": {
+          "raw_value": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Level"
-          }
-        },
-        "type": "object",
-        "required": [
-          "opportunity",
-          "company",
-          "grade",
-          "needed",
-          "times",
-          "level"
-        ],
-        "title": "PriceTask"
-      },
-      "PriceTasks": {
-        "properties": {
-          "items": {
+            "title": "Raw Value"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed"
+          },
+          "prices": {
             "items": {
-              "$ref": "#/components/schemas/PriceTask"
+              "$ref": "#/components/schemas/GradePriceOut"
             },
             "type": "array",
-            "title": "Items"
+            "title": "Prices"
           },
-          "total": {
-            "type": "integer",
-            "title": "Total"
+          "state": {
+            "type": "string",
+            "enum": [
+              "pays_at_9",
+              "pays_at_10",
+              "does_not_pay",
+              "unknown"
+            ],
+            "title": "State"
           },
-          "answered": {
-            "type": "integer",
-            "title": "Answered"
-          },
-          "needs_costs": {
-            "type": "boolean",
-            "title": "Needs Costs"
+          "why": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_checked",
+                  "on_its_way",
+                  "few_sales",
+                  "no_sales",
+                  "unclear",
+                  "off"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
           }
         },
         "type": "object",
         "required": [
-          "items",
-          "total",
-          "answered",
-          "needs_costs"
+          "card",
+          "copies",
+          "company",
+          "currency",
+          "raw_value",
+          "needed",
+          "prices",
+          "state",
+          "why"
         ],
-        "title": "PriceTasks"
+        "title": "PriceRow"
       },
       "Printing": {
         "properties": {
@@ -14068,6 +14227,10 @@
             "type": "integer",
             "title": "Recent"
           },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
           "low": {
             "type": "string",
             "title": "Low",
@@ -14111,6 +14274,7 @@
           "value",
           "average",
           "recent",
+          "days",
           "low",
           "high",
           "newest",

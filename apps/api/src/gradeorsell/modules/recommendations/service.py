@@ -1,7 +1,7 @@
 """What to do with the ungraded cards of a workspace."""
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -22,6 +22,7 @@ from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.inventory.values import GradingCompany
 from gradeorsell.modules.pricing import history
+from gradeorsell.modules.pricing.graded_values import GradedValue
 from gradeorsell.modules.recommendations.rules import Advice, Category, Facts, advise
 
 SortKey = Literal["score", "gain", "return", "needed", "value", "safest"]
@@ -45,6 +46,8 @@ class Opportunity:
     """What the user assumed. The facts add what is known from the market."""
     top_level: str | None
     """The level of the price list for the top grade. None when the user's own fee counts."""
+    graded: Mapping[Decimal, GradedValue]
+    """What each grade of the company sells for."""
     facts: Facts
     advice: Advice
 
@@ -176,6 +179,7 @@ def _advise(
                 raw_value=assessment.raw_value,
                 scenario=assessment.scenario,
                 top_level=assessment.top_fee.level if assessment.top_fee else None,
+                graded=assessment.graded,
                 facts=facts,
                 advice=advise(facts),
             )

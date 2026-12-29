@@ -9,6 +9,7 @@ import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { currencies, gradingCompanies } from "@/features/cards/options";
 import { cardsKey } from "@/features/cards/queries";
+import { Attribution } from "@/features/graded-sales/sources";
 import { api, unwrap, type GradingAssessment } from "@/lib/api/client";
 import {
   hasPriceList,
@@ -73,7 +74,7 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
     onSuccess: async (result) => {
       client.setQueryData(cardGrading(cardId).queryKey, result);
       await Promise.all(
-        ["advice", "opportunities", "usual-costs"].map((part) =>
+        ["advice", "opportunities", "graded-prices", "usual-costs"].map((part) =>
           client.invalidateQueries({ queryKey: [...cardsKey, part] }),
         ),
       );
@@ -222,9 +223,9 @@ function Outcomes({
   const standIn = (grade: string | null) =>
     grade === null
       ? assessment.raw_value
-      : assessment.sales.find(
-          (item) => item.grading_company === form.company && item.grade === grade,
-        )?.value;
+      : assessment.scenario.company === form.company
+        ? assessment.graded.find((item) => item.grade === grade)?.value
+        : undefined;
   const extra = (index: number) =>
     results && Number(assessment.upcharges[index]) > 0
       ? toPlaceholder(assessment.upcharges[index])
@@ -289,6 +290,7 @@ function Outcomes({
           })}
         </tbody>
       </table>
+      <Attribution keys={assessment.graded.map((item) => item.source)} />
       <details className="mt-2 text-sm">
         <summary className="min-h-11 cursor-pointer content-center font-semibold">
           {t("upcharges")}

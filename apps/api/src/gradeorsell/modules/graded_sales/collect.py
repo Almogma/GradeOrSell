@@ -1,5 +1,7 @@
 """Asks for a few printings every hour, the most useful ones first."""
 
+from collections.abc import Collection, Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -9,21 +11,23 @@ import structlog
 from redis import Redis
 from sqlalchemy import Select, func, select
 from sqlalchemy.dialects.postgresql import distinct_on
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.catalog.models import CardDefinition, CardVariant
-from gradeorsell.modules.graded_sales import service
+from gradeorsell.modules.graded_sales import service, set_lists
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.models import SaleLink
+from gradeorsell.modules.graded_sales.set_lists import OwnSet
 from gradeorsell.modules.graded_sales.source import GRADES
 from gradeorsell.modules.identity.service import Actor, owner_of, workspace_ids
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
+from gradeorsell.modules.pricing import medians
 from gradeorsell.modules.recommendations import service as recommendations
 from gradeorsell.modules.recommendations.service import Opportunity, Wanted
 
@@ -31,13 +35,18 @@ log = structlog.get_logger("gradeorsell.graded_sales")
 
 JOB = "graded_sales.collect"
 SILENT_AFTER = timedelta(hours=26)
-MOST_PER_RUN = 60
+MOST_PER_RUN = 400
 """Printings. It keeps a run within minutes. The budget usually ends it earlier."""
+MOST_LISTS = 8
+"""Of whole sets, in one run. The rest of the hour is for the sales themselves."""
+WORTH_A_LIST = 5
+"""Printings of one set. For fewer, searching each of them costs less."""
 ASK_AGAIN = timedelta(days=7)
 """For new sales of a printing that the source knows."""
 SEARCH_AGAIN = timedelta(days=30)
 """For one that it did not know, or that waits for a person."""
 MOST_FAILURES = 3
+"""In a row. A single card or set that always fails must not hold up the others."""
 _CURRENCY: Currency = "USD"
 
 
@@ -45,10 +54,14 @@ def collect(redis: Redis) -> str:
     """Share the hour among the workspaces. Every printing is saved on its own."""
     with session_scope() as session:
         workspaces = workspace_ids(session)
-    waiting = {workspace_id: _due(workspace_id) for workspace_id in workspaces}
     asked = added = failures = 0
-    budget = Budget(redis, Assetra.key, is_background=True)
+    budget = service.budget_of(redis, is_background=True)
     with Assetra() as source:
+        for workspace_id in workspaces:
+            with suppress(SpentError):
+                failures += _read_lists(source, budget, workspace_id)
+            _decide(workspace_id)
+        waiting = {workspace_id: _due(workspace_id) for workspace_id in workspaces}
         while any(waiting.values()) and asked < MOST_PER_RUN and failures < MOST_FAILURES:
             for workspace_id, variants in waiting.items():
                 if not variants:
@@ -57,13 +70,14 @@ def collect(redis: Redis) -> str:
                 try:
                     added += _collect_one(source, budget, workspace_id, variant_id)
                     asked += 1
+                    failures = 0
                 except SpentError:
                     return _summary(asked, added)
                 except SourceUnavailableError as error:
                     # Tried again by the next run, because nothing was saved.
                     log.warning("graded_sales_failed", error=str(error))
                     failures += 1
-    if failures == MOST_FAILURES:
+    if failures >= MOST_FAILURES or (failures and not asked):
         raise SourceUnavailableError("the source does not answer")
     return _summary(asked, added)
 
@@ -85,6 +99,37 @@ def _collect_one(source: Assetra, budget: Budget, workspace_id: UUID, variant_id
         return service.save(session, owner_of(session, workspace_id), question, answer, utcnow())
 
 
+def _read_lists(source: Assetra, budget: Budget, workspace_id: UUID) -> int:
+    """Return how many could not be read."""
+    with session_scope() as session:
+        bind_workspace(session, workspace_id)
+        wanted = _lists_to_read(session, owner_of(session, workspace_id), utcnow())
+    failures = 0
+    for own in wanted[:MOST_LISTS]:
+        try:
+            found = service.read_list(source, budget, own)
+        except SourceUnavailableError as error:
+            log.warning("graded_set_list_failed", card_set=str(own.id), error=str(error))
+            failures += 1
+            if failures == MOST_FAILURES:
+                break
+            continue
+        with session_scope() as session:
+            bind_workspace(session, workspace_id)
+            set_lists.store(session, own, found, utcnow())
+    return failures
+
+
+def _decide(workspace_id: UUID) -> None:
+    with session_scope() as session:
+        bind_workspace(session, workspace_id)
+        actor = owner_of(session, workspace_id)
+        links = _links(session, actor)
+        for own, variants in _by_set(session, actor).items():
+            if known := set_lists.of(session, own):
+                service.decide(session, actor, known, variants, links)
+
+
 def _due(workspace_id: UUID) -> list[UUID]:
     with session_scope() as session:
         bind_workspace(session, workspace_id)
@@ -95,21 +140,75 @@ def due(session: Session, actor: Actor, now: datetime) -> list[UUID]:
     """The printings to ask about, in order: what was never asked first."""
     never: list[UUID] = []
     again: list[tuple[datetime, UUID]] = []
-    links = {
-        link.variant_id: link
-        for link in session.scalars(
-            select(SaleLink).where(SaleLink.workspace_id == actor.workspace_id)
-        )
+    links = _links(session, actor)
+    read_times = set_lists.read_times(session)
+    # Their list answers all of them soon. Searching each one now would be a waste.
+    later = {
+        variant.id
+        for own, variants in _by_set(session, actor).items()
+        if _needs_list(own, variants, read_times, now)
+        for variant in variants
     }
     for variant_id in _in_order(session, actor):
         link = links.get(variant_id)
         if link and link.is_manual and link.entry is None:
+            continue
+        if variant_id in later and not (link and link.entry):
             continue
         if link is None or link.checked_at is None:
             never.append(variant_id)
         elif now - link.checked_at >= (ASK_AGAIN if link.entry else SEARCH_AGAIN):
             again.append((link.checked_at, variant_id))
     return [*never, *(variant_id for _, variant_id in sorted(again))]
+
+
+def _links(session: Session, actor: Actor) -> dict[UUID, SaleLink]:
+    rows = session.scalars(select(SaleLink).where(SaleLink.workspace_id == actor.workspace_id))
+    return {link.variant_id: link for link in rows}
+
+
+def _by_set(session: Session, actor: Actor) -> dict[OwnSet, list[CardVariant]]:
+    """The owned printings that have a number."""
+    found: dict[OwnSet, list[CardVariant]] = {}
+    for variant in session.scalars(
+        select(CardVariant)
+        .where(CardVariant.id.in_(_printings(actor)))
+        .options(joinedload(CardVariant.definition).joinedload(CardDefinition.card_set))
+    ):
+        found.setdefault(service.own_set(variant), []).append(variant)
+    return found
+
+
+def _needs_list(
+    own: OwnSet,
+    variants: Collection[CardVariant],
+    read_times: Mapping[tuple[UUID, str], datetime],
+    now: datetime,
+) -> bool:
+    read_at = read_times.get((own.id, own.language))
+    return (
+        len(variants) >= WORTH_A_LIST
+        and Assetra.has_lists_of(own.game, own.language)
+        and (read_at is None or now - read_at >= set_lists.FRESH)
+    )
+
+
+def _lists_to_read(session: Session, actor: Actor, now: datetime) -> list[OwnSet]:
+    """First the sets with the most useful printings."""
+    read_times = set_lists.read_times(session)
+    own_sets = {
+        variant.id: own
+        for own, variants in _by_set(session, actor).items()
+        if _needs_list(own, variants, read_times, now)
+        for variant in variants
+    }
+    return list(
+        dict.fromkeys(
+            own_sets[variant_id]
+            for variant_id in _in_order(session, actor)
+            if variant_id in own_sets
+        )
+    )
 
 
 def _in_order(session: Session, actor: Actor) -> list[UUID]:
@@ -127,10 +226,11 @@ def _in_order(session: Session, actor: Actor) -> list[UUID]:
     return [item for item in dict.fromkeys([*graded, *ungraded]) if item in numbered]
 
 
-def _usefulness(item: Opportunity) -> tuple[Decimal, Decimal]:
-    """The smallest rise that makes grading pay, then the most valuable card."""
+def _usefulness(item: Opportunity) -> tuple[bool, Decimal, Decimal]:
+    """No price yet, then the smallest rise that makes grading pay, then the dearest card."""
     needed, raw = item.advice.needed_top_value, item.raw_value or Decimal(0)
-    return (needed / raw if needed is not None and raw else Decimal("Infinity"), -raw)
+    times = needed / raw if needed is not None and raw else Decimal("Infinity")
+    return (item.facts.top_value is not None, times, -raw)
 
 
 def _printings(actor: Actor) -> Select[UUID]:
@@ -205,4 +305,7 @@ def purge() -> int:
         with session_scope() as session:
             bind_workspace(session, workspace_id)
             removed += service.purge(session, workspace_id)
+    with session_scope() as session:
+        set_lists.purge(session)
+        medians.purge(session)
     return removed

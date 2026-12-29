@@ -1,4 +1,4 @@
-"""Which entry of a source of graded sales a printing is."""
+"""What a source of graded sales calls our printings and sets."""
 
 from datetime import datetime
 from typing import Any
@@ -37,5 +37,25 @@ class SaleLink(Base):
     candidates: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
     # A person decided. Collecting keeps to it.
     is_manual: Mapped[bool] = mapped_column(default=False, server_default="false")
-    # Null: a person chose the entry, and its sales were not asked for yet.
+    # Null: the entry is known, and its sales were not asked for yet.
     checked_at: Mapped[datetime | None]
+
+
+class SetList(Base):
+    """Every version of the cards of one set that the grading company has registered.
+
+    It is the source's catalog and says nothing about anybody's collection, so all workspaces
+    share it. It is read and replaced as a whole.
+    """
+
+    __tablename__ = "graded_set_lists"
+
+    card_set_id: Mapped[UUID] = mapped_column(
+        ForeignKey("card_sets.id", ondelete="CASCADE"), primary_key=True
+    )
+    language: Mapped[str] = mapped_column(String(8), primary_key=True)
+    provider: Mapped[str] = mapped_column(String(20))
+    # Null: the source has no set with this name. Then its cards are searched one by one.
+    external_key: Mapped[str | None] = mapped_column(String(200))
+    entries: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
+    read_at: Mapped[datetime]

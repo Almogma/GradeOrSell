@@ -5,6 +5,7 @@ marketplaces, so what comes from it is kept apart, for the people of one server 
 deleted as a whole. See ADR 0037 and https://assetra.co/search.md.
 """
 
+import re
 from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal
@@ -12,7 +13,7 @@ from types import TracebackType
 from typing import Any, Self
 from urllib.parse import urlsplit
 
-from gradeorsell.modules.graded_sales.source import Grade, Listed, Sold
+from gradeorsell.modules.graded_sales.source import GRADES, Grade, KnownSet, Listed, Sold
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
 
 _HOST = "https://assetra.co"
@@ -31,6 +32,10 @@ _LANGUAGES = {
     "Indonesian": "id",
     "Thai": "th",
 }
+_NAMES = {code: name for name, code in _LANGUAGES.items()}
+_BRANDS = {"one-piece": "one-piece", "pokemon": "pokemon", "dragon-ball-super": "dragon-ball"}
+"""Our games, as the source calls them."""
+_FOIL_IN_ADDRESS = re.compile(r"-no-[^/]*?-(reverse-holo|holo)-\d+$")
 
 
 class Assetra:
@@ -72,23 +77,66 @@ class Assetra:
             if _is_card(card["url"])
         ]
 
-    def sales(self, entry: Listed, grade: Grade) -> list[Sold]:
-        """The newest ones at PSA's grade, 25 at most."""
+    @staticmethod
+    def has_lists_of(game: str, language: str) -> bool:
+        return game in _BRANDS and language in _NAMES
+
+    def sets(self, words: str, game: str, language: str) -> list[KnownSet]:
         answer = self._json(
-            urlsplit(entry.url).path,
-            {"view": "grade", "grader": "PSA", "grade": grade, "output": "json"},
+            "/.well-known/search",
+            {
+                "type": "sets",
+                "q": words,
+                "brand": _BRANDS[game],
+                "language": _NAMES[language],
+                "output": "json",
+            },
         )
-        return [
-            Sold(
-                sold_on=date.fromisoformat(sale["sold_at"][:10]),
-                amount=Decimal(str(sale["price_usd"])),
-                currency=answer["currency"],
-                marketplace=sale["marketplace"] or "",
-                url=sale["assetra_record_url"],
+        return [KnownSet(key=found["set_key"], name=found["name"]) for found in answer["sets"]]
+
+    def set_page(self, known: KnownSet, language: str, page: int) -> tuple[list[Listed], bool]:
+        """What PSA has registered for a set, and whether more pages follow."""
+        answer = self._json(
+            f"/sets/{known.key}", {"view": "specs", "page": str(page), "output": "json"}
+        )
+        found = [
+            Listed(
+                external_id=url.rsplit("-", 1)[-1],
+                title=item["name"] or "",
+                set_name=known.name,
+                number=item["number"] or "",
+                variety=item["variety"] or _foil_of(url),
+                language=language,
+                sales=0,
+                url=url,
+                graded=int(item["psa_population"]),
             )
-            for sale in answer["sales"]
-            if _counts(sale, grade)
+            for item in answer["specs"]
+            # Without a count it is a group of the source's own, and these are often wrong.
+            if item["psa_population"] is not None
+            and _LANGUAGES.get(item["language"] or "") == language
+            and ((url := item["card_url"] or "") == "" or _is_card(url))
         ]
+        return found, answer["next_page"] is not None
+
+    def sales(self, entry: Listed) -> dict[Grade, list[Sold]]:
+        """The newest ones at each of PSA's grades, ten at most, in one request."""
+        answer = self._json(urlsplit(entry.url).path, {"output": "json"})
+        sold: dict[Grade, list[Sold]] = {grade: [] for grade in GRADES}
+        for group in answer["sales_by_grade"]:
+            for grade in GRADES:
+                sold[grade] += [
+                    Sold(
+                        sold_on=date.fromisoformat(sale["sold_at"][:10]),
+                        amount=Decimal(str(sale["price_usd"])),
+                        currency=answer["currency"],
+                        marketplace=sale["marketplace"] or "",
+                        url=sale["assetra_record_url"],
+                    )
+                    for sale in group["sales"]
+                    if _counts(sale, grade)
+                ]
+        return sold
 
     def _json(self, path: str, params: Mapping[str, str]) -> dict[str, Any]:
         found = self._client.json(path, params=params)
@@ -101,15 +149,17 @@ def _is_card(url: str) -> bool:
     return url.startswith(_HOST + _CARDS)
 
 
+def _foil_of(url: str) -> str:
+    """Old sets have two foils of a number without a word for either, except in the address."""
+    found = _FOIL_IN_ADDRESS.search(url)
+    return found[1].replace("-", " ").title() if found else ""
+
+
 def _counts(sale: Mapping[str, Any], grade: Grade) -> bool:
-    """One card, really sold, and with a clean grade: "9 MINT", and not "9 (OC)"."""
-    words = str(sale["grade"]).split()
+    """Really sold, and an ordinary copy: the source remarks "Signed", "Error" or "unpaid"."""
     return bool(
-        sale["market_state"] == "sold"
-        and sale["card_count"] == 1
-        and sale["grader"] == "PSA"
-        and words[:1] == [grade]
-        and "(" not in sale["grade"]
+        sale["slab"] == f"PSA {grade}"
+        and not sale["copy"]
         and sale["price_usd"]
         and sale["price_usd"] > 0
         and _is_card(sale["assetra_record_url"] or "")

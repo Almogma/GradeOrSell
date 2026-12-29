@@ -37,7 +37,7 @@ export function Attention() {
     { key: "inspect", count: count.inspect ?? 0, href: inAdvice("inspect") },
     { key: "sell", count: count.sell_raw ?? 0, href: inAdvice("sell_raw") },
     { key: "away", count: sent.length - late.length, href: "/submissions" },
-    { key: "missing", count: count.insufficient_data ?? 0, href: "/price-checks" },
+    { key: "missing", count: count.insufficient_data ?? 0, href: "/graded-prices?state=unknown" },
   ] as const;
   const shown = lines.filter((line) => line.count > 0);
   const best = promising(advice.data?.items ?? []).slice(0, MOST_SHOWN);

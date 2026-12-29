@@ -12,11 +12,17 @@ from fastapi.testclient import TestClient
 from conftest import Register
 from gradeorsell.core.config import RegistrationMode, Settings
 from gradeorsell.core.redis import get_redis
-from gradeorsell.modules.graded_sales import assetra, budget
+from gradeorsell.modules.graded_sales import assetra, service, set_lists
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.collect import collect, purge
-from gradeorsell.modules.graded_sales.matching import Wanted, find, words_of
-from gradeorsell.modules.graded_sales.source import Listed
+from gradeorsell.modules.graded_sales.matching import (
+    Wanted,
+    find,
+    find_in_list,
+    is_same_set,
+    words_of,
+)
+from gradeorsell.modules.graded_sales.source import KnownSet, Listed
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
 from test_cards import URL, add, make_collection
 from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401
@@ -168,6 +174,84 @@ def test_a_person_sees_the_most_likely_entries_first() -> None:
     assert match.candidates == (fits, twin, same_set, elsewhere)
 
 
+def registered(variety: str = "", graded: int = 50, **change: Any) -> Listed:
+    return replace(entry(variety, "Romance Dawn"), graded=graded, sales=0, **change)
+
+
+NOT_SOLD = registered(url="")
+
+
+@pytest.mark.parametrize(
+    ("wanted", "listed", "expected", "to_choose"),
+    [
+        # A list is complete, so "nothing special" needs no second entry to mean that.
+        (SANJI, [registered()], 0, 0),
+        (ALTERNATE, [registered(), registered("Alternate Art")], 1, 0),
+        (ALTERNATE, [registered()], None, 0),
+        (ALTERNATE, [registered(), replace(NOT_SOLD, variety="Alternate Art")], None, 0),
+        (replace(SANJI, artwork="SP"), [registered("Special Alternate Art")], 0, 0),
+        (replace(SANJI, artwork="Manga"), [registered("Manga Alternate Art")], 0, 0),
+        (replace(SANJI, artwork="Wanted Poster"), [registered("Wanted Alternate Art")], 0, 0),
+        (replace(SANJI, detail="TR"), [registered(), registered("Treasure Rare")], 1, 0),
+        (replace(SANJI, detail="Galdino"), [registered()], 0, 0),
+        (SANJI, [registered("Box Topper"), registered(title="Zeff")], None, 0),
+        # The corrected print has the same number, and nobody has told us which one this is.
+        (SANJI, [registered(), registered("Errata")], None, 2),
+        (ALTERNATE, [registered("Alternate Art-Errata"), registered("Alternate Art")], None, 2),
+        (SANJI, [registered(), replace(NOT_SOLD, variety="Errata")], None, 1),
+        (SANJI, [registered("Errata")], 0, 0),
+        (replace(SANJI, is_reprint=True), [registered()], None, 1),
+        (GLACEON, [glaceon("Reverse Holo"), glaceon("")], 1, 0),
+        (replace(GLACEON, finish="Reverse Holofoil"), [glaceon("Holo"), glaceon("")], None, 0),
+        (
+            replace(GLACEON, detail="Master Ball Pattern"),
+            [glaceon("Poke Ball Reverse Holo"), glaceon("Master Ball Reverse Holo")],
+            1,
+            0,
+        ),
+        (
+            replace(GLACEON, finish="Reverse Holofoil"),
+            [glaceon("Master Ball Reverse Holo"), glaceon("Reverse Holo")],
+            1,
+            0,
+        ),
+        (GLACEON, [glaceon("Hyper Rare")], 0, 0),
+    ],
+)
+def test_which_registered_version_is_ours(
+    wanted: Wanted, listed: list[Listed], expected: int | None, to_choose: int
+) -> None:
+    match = find_in_list(wanted, listed)
+    assert match.chosen == (None if expected is None else listed[expected])
+    assert len(match.candidates) == to_choose
+
+
+@pytest.mark.parametrize(
+    ("ours", "theirs", "same"),
+    [
+        ("Romance Dawn", "One Piece Japanese Romance Dawn", True),
+        ("500 Years in the Future", "One Piece Op07-500 Years In The Future", True),
+        (
+            "Extra Booster: Memorial Collection",
+            "One Piece Extra Booster -Memorial Collection-",
+            True,
+        ),
+        ("Celebrations", "Pokémon Celebrations", True),
+        ("Celebrations", "Pokémon Celebrations Ultra-Premium Collection", False),
+        ("Celebrations", "Pokémon Celebrations Classic Collection", False),
+        ("Prismatic Evolutions", "Pokémon Prismatic Evolutions Mini Tins", False),
+        ("Evolutions", "Pokémon Prismatic Evolutions", False),
+        ("Crown Zenith: Galarian Gallery", "Pokémon Sword And Shield Crown Zenith", True),
+        ("Pokemon 151", "Japanese Pokemon Card 151", True),
+        ("Base Set", "Pokémon Base Set 2", False),
+        # Nothing is left that tells it from others.
+        ("Scarlet & Violet", "Pokémon Scarlet & Violet", False),
+    ],
+)
+def test_sets_by_name(ours: str, theirs: str, same: bool) -> None:
+    assert is_same_set(ours, theirs) is same
+
+
 def test_what_is_searched_for() -> None:
     kid = replace(SANJI, name='Eustass"Captain"Kid', language="ja", set_name="OP01: Romance Dawn")
     assert words_of(kid) == "Eustass Captain Kid OP01-013 Romance Dawn Japanese"
@@ -197,13 +281,11 @@ def sold(price: float, days: int, **change: Any) -> dict[str, Any]:
     return {
         "sold_at": ago(days),
         "price_usd": price,
-        "grader": "PSA",
-        "grade": "10 GEM MT",
+        "slab": "PSA 10",
         "marketplace": "eBay",
-        "market_state": "sold",
-        "card_count": 1,
+        "format": "Auction, 3 bids",
+        "copy": None,
         "assetra_record_url": f"{PAGE}#sale={price}-{days}",
-        "listing_url": "https://example.com/item",
     } | change
 
 
@@ -217,16 +299,20 @@ class Source:
                 sold(100, 5),
                 sold(110, 20),
                 sold(120, 40),
-                # None of these is a clean sale of one PSA 10.
-                sold(1, 1, market_state="pending"),
-                sold(2, 1, card_count=3),
-                sold(3, 1, grade="10 GEM MT (ST)"),
-                sold(4, 1, grader="BGS"),
+                # None of these is a sale of an ordinary PSA 10.
+                sold(1, 1, copy="unpaid"),
+                sold(3, 1, copy="Signed: The artist"),
+                sold(4, 1, slab="BGS 10"),
                 sold(0, 1),
                 sold(5, 1, assetra_record_url="https://example.com/elsewhere"),
             ],
-            "9": [sold(40, 9, grade="9 MINT"), sold(41, 9, grade="9.5 MINT+")],
+            "9": [sold(40, 9, slab="PSA 9"), sold(41, 9, slab="PSA 9.5")],
         }
+        self.sets = [
+            {"set_key": "romance-dawn", "name": "One Piece Romance Dawn"},
+            {"set_key": "romance-dawn-pack", "name": "One Piece Romance Dawn Pack"},
+        ]
+        self.pages: list[list[dict[str, Any]]] = [[]]
         self.asked: list[httpx2.Request] = []
         self.refusal: httpx2.Response | None = None
 
@@ -240,9 +326,14 @@ class Source:
         if self.refusal:
             return self.refusal
         if request.url.path == "/.well-known/search":
-            return httpx2.Response(200, json={"cards": self.cards, "sealed": []})
-        found = self.sales[request.url.params["grade"]]
-        return httpx2.Response(200, json={"currency": "USD", "sales": found})
+            kind = "sets" if request.url.params["type"] == "sets" else "cards"
+            return httpx2.Response(200, json={kind: getattr(self, kind)})
+        if request.url.path.startswith("/sets/"):
+            page = int(request.url.params["page"])
+            more = f"page={page + 1}" if page < len(self.pages) else None
+            return httpx2.Response(200, json={"specs": self.pages[page - 1], "next_page": more})
+        groups = [{"label": f"PSA {grade}", "sales": found} for grade, found in self.sales.items()]
+        return httpx2.Response(200, json={"currency": "USD", "sales_by_grade": groups})
 
 
 @pytest.fixture
@@ -311,7 +402,7 @@ def test_sales_are_collected_and_become_the_value(
     assert collect(get_redis()) == "0 printings, 0 new sales"
     source.sales["10"].insert(0, sold(130, 1))
     collected("POST", "/check")
-    assert len(source.asked) - before == 2
+    assert len(source.asked) - before == 1
     assert len(recorded(ada, nami)) == 5
 
 
@@ -394,6 +485,133 @@ def test_an_unknown_card_is_searched_twice(
     assert ada.get("/api/v1/graded-sales").json()["progress"]["unknown"] == 1
 
 
+def spec(number: str, variety: str = "", sold_as: int | None = 7, **change: Any) -> dict[str, Any]:
+    url = f"https://assetra.co/comps/2022-card-no-{number}-{sold_as}"
+    return {
+        "number": number,
+        "name": f"Card {number}",
+        "variety": variety,
+        "language": "English",
+        "psa_population": 90,
+        "card_url": url if sold_as else None,
+    } | change
+
+
+@pytest.fixture
+def five(ada: TestClient) -> list[str]:
+    """Enough cards of one set for its list to be worth a look."""
+    binder = make_collection(ada)
+    return [
+        str(add(ada, binder, {"number": f"OP01-02{n}", "name": f"Card 02{n}"}).json()[0])
+        for n in range(5)
+    ]
+
+
+def states(browser: TestClient, cards: list[str]) -> list[str]:
+    return [browser.get(f"{URL}/{card}/graded-sales").json()["result"]["status"] for card in cards]
+
+
+def test_the_list_of_a_set_answers_for_all_its_cards(
+    source: Source, ada: TestClient, five: list[str]
+) -> None:
+    source.pages = [
+        [
+            spec("020", sold_as=20),
+            spec("020", "Alternate Art", sold_as=120),
+            spec("021", sold_as=None),
+            # A group of the source's own, and another language.
+            spec("022", psa_population=None),
+            spec("022", language="Japanese"),
+        ],
+        [spec("023", sold_as=23), spec("023", "Errata", sold_as=123)],
+    ]
+    assert collect(get_redis()) == "1 printings, 4 new sales"
+    assert states(ada, five) == ["automatic", "none", "none", "review", "none"]
+    # The set, two pages, and the one card that has sales.
+    assert [item.url.path for item in source.asked] == [
+        "/.well-known/search",
+        "/sets/romance-dawn",
+        "/sets/romance-dawn",
+        "/comps/2022-card-no-020-20",
+    ]
+    assert collect(get_redis()) == "0 printings, 0 new sales"
+
+    # A card that comes later is on the list already.
+    binder = make_collection(ada, "Another")
+    [late] = add(ada, binder, {"number": "OP01-020", "name": "Card 020"}).json()
+    [other] = add(
+        ada, binder, {"number": "OP01-020", "name": "Card 020"} | {"artwork": "SP"}
+    ).json()
+    assert collect(get_redis()) == "0 printings, 0 new sales"
+    assert states(ada, [late, other]) == ["automatic", "none"]
+    assert len(source.asked) == 4
+
+
+def test_a_new_list_corrects_what_a_search_said(
+    source: Source, ada: TestClient, five: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    card_id = five[0]
+    source.cards = [
+        card(BASE, 7) | {"title": "Card 020", "card_number": "020"},
+        card("Op Alt Art", 8) | {"title": "Card 020", "card_number": "020"},
+    ]
+    assert ada.post(f"{URL}/{card_id}/graded-sales/check").json()["result"]["status"] == "automatic"
+    assert len(recorded(ada, card_id)) == 4
+    source.pages = [[spec("020", sold_as=20), spec("020", "Errata", sold_as=21)]]
+    collect(get_redis())
+    assert states(ada, [card_id]) == ["review"]
+    assert recorded(ada, card_id) == []
+
+    # What a person decided stays, whatever the next list says.
+    ada.put(f"{URL}/{card_id}/graded-sales", json={"external_id": "21"})
+    source.pages = [[spec("020", sold_as=20)]]
+    monkeypatch.setattr(set_lists, "FRESH", timedelta(0))
+    collect(get_redis())
+    result = ada.get(f"{URL}/{card_id}/graded-sales").json()["result"]
+    assert (result["status"], result["entry"]["external_id"]) == ("confirmed", "21")
+
+
+def test_a_set_that_the_source_does_not_name(
+    source: Source, ada: TestClient, five: list[str]
+) -> None:
+    """Two that fit are as good as none. The cards are searched one by one."""
+    source.sets.append({"set_key": "again", "name": "Romance Dawn"})
+    source.cards = []
+    assert collect(get_redis()) == "5 printings, 0 new sales"
+    assert set(states(ada, five)) == {"none"}
+    assert not any(item.url.path.startswith("/sets/") for item in source.asked)
+
+
+def test_a_list_is_not_begun_without_enough_requests_for_all_of_it(
+    source: Source, ada: TestClient, five: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(service, "PER_HOUR", 40 + set_lists.MOST_PAGES)
+    assert collect(get_redis()) == "0 printings, 0 new sales"
+    assert source.asked == []
+    assert set(states(ada, five)) == {"new"}
+
+
+def test_old_sets_name_their_foils_in_the_address_only(source: Source) -> None:
+    source.pages = [
+        [
+            spec(
+                "1", card_url="https://assetra.co/comps/2006-ampharos-dragon-frontiers-no-1-holo-5"
+            ),
+            spec(
+                "1",
+                card_url="https://assetra.co/comps/2006-ampharos-dragon-frontiers-no-1-reverse-holo-6",
+            ),
+        ]
+    ]
+    with assetra.Assetra() as client:
+        found, has_more = client.set_page(KnownSet("x", "X"), "en", 1)
+    assert [(item.variety, item.external_id) for item in found] == [
+        ("Holo", "5"),
+        ("Reverse Holo", "6"),
+    ]
+    assert not has_more
+
+
 def test_the_limits_of_the_source_are_kept(
     source: Source, collected: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -406,15 +624,14 @@ def test_the_limits_of_the_source_are_kept(
     assert len(source.asked) == 1
 
     get_redis().flushdb()
-    monkeypatch.setattr(budget, "PER_HOUR", 42)
     now = datetime(2026, 1, 1, tzinfo=UTC)
-    background = Budget(get_redis(), "demo", is_background=True)
+    background = Budget(get_redis(), "demo", per_hour=2, per_day=9)
     background.spend(now)
     background.spend(now)
     with pytest.raises(SpentError):
         background.spend(now)
     # People still have what was left for them, and the next hour is new.
-    Budget(get_redis(), "demo", is_background=False).spend(now)
+    Budget(get_redis(), "demo", per_hour=3, per_day=9).spend(now)
     background.spend(now + timedelta(hours=1))
 
 
@@ -430,7 +647,7 @@ def test_the_background_work_gives_up_on_a_source_that_is_down(
     source: Source, ada: TestClient
 ) -> None:
     binder = make_collection(ada)
-    for number in range(5):
+    for number in range(4):
         add(ada, binder, {"number": f"OP01-02{number}"})
     source.refusal = httpx2.Response(500)
     with pytest.raises(SourceUnavailableError):

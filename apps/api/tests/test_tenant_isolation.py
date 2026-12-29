@@ -25,6 +25,8 @@ NOT_ISOLATED = {
     "two_factor",
     "games",
     "exchange_rates",
+    "graded_medians",
+    "graded_set_lists",
     "price_products",
     "price_snapshots",
     "user_sessions",

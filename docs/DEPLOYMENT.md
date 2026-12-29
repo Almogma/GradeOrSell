@@ -101,17 +101,22 @@ To remove everything from a source, turn it off and run
 
 ## Sales of graded cards
 
-`GOS_GRADED_SALES=assetra` collects completed PSA 9 and PSA 10 sales of the cards in the
-collections, from the free public data of [Assetra](https://assetra.co). It needs no key. The
-source allows 600 requests a day, and each printing takes two to four, so the first round over a
-large collection takes days. The cards for which grading can pay most easily come first.
+`GOS_GRADED_SALES=assetra,oneprice` fills in what the cards of the collections sell for as PSA 9
+and PSA 10. Neither source needs a key, and either can be left out.
+
+- [Assetra](https://assetra.co) has the completed sales themselves. It allows 600 requests a day.
+  A whole set is recognised with a few, and then each printing takes one, so the first round over
+  2,000 printings takes three to four days. The cards for which grading can pay most easily come first.
+- [OnePrice](https://oneprice.io) has medians of English One Piece cards, 50 cards in one
+  request. They arrive within the first hour, and need the prices of `tcgcsv`.
 
 This is for personal use only. Assetra does not say how it gets the sales or whether they may be
 kept, and the application refuses the setting where anyone can register. The names, numbers and sets of the
-cards are sent as search words, and nothing about you. See
-[ADR 0037](adr/0037-collected-graded-sales.md).
+cards are sent as search words, or their product ids, and nothing about you. See
+[ADR 0037](adr/0037-collected-graded-sales.md) and
+[ADR 0039](adr/0039-graded-prices-that-appear-by-themselves.md).
 
-To remove everything from it, turn it off and run
+To remove everything from both, turn them off and run
 `gos exec api python -m gradeorsell.cli purge-graded-sales`. Sales that users recorded stay.
 
 ## Looking up single cards

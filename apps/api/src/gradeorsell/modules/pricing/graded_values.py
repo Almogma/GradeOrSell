@@ -1,0 +1,69 @@
+"""Which value of a graded card counts, when several are known. No database, no clock."""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+
+from gradeorsell.modules.pricing.sale_values import NEWEST, Summary
+
+TEN, NINE = Decimal(10), Decimal(9)
+LEAST_OF_RAW = Decimal("0.6")
+"""A PSA 10 that sells for less than this share of the raw card is probably another card."""
+
+
+@dataclass(frozen=True)
+class GradedValue:
+    """The median of completed sales, with what it rests on."""
+
+    grade: Decimal
+    value: Decimal
+    currency: str
+    sales: int
+    days: int
+    """How far back the sales go."""
+    source: str = ""
+    """Who took the median. Empty: it is of the sales in this application."""
+    newest: date | None = None
+
+
+def choose(
+    own: Iterable[Summary], others: Iterable[GradedValue], raw_value: Decimal | None
+) -> dict[Decimal, GradedValue]:
+    """One value for each grade of one company, all in one currency.
+
+    The newest sales count: ours of the last months, then the median of a source, and only then
+    our older sales.
+    """
+    found: dict[Decimal, GradedValue] = {}
+    given = {item.grade: item for item in plausible(others, raw_value)}
+    for item in own:
+        grade = item.bucket.grade
+        if grade is None or item.value is None:
+            continue
+        found[grade] = GradedValue(
+            grade=grade,
+            value=item.value,
+            currency=item.bucket.currency,
+            sales=item.recent,
+            days=item.days,
+            newest=item.newest,
+        )
+    return {
+        grade: found[grade]
+        if grade in found and (grade not in given or found[grade].days <= NEWEST.days)
+        else given[grade]
+        for grade in sorted(found.keys() | given.keys(), reverse=True)
+    }
+
+
+def plausible(others: Iterable[GradedValue], raw_value: Decimal | None) -> list[GradedValue]:
+    """None of them when they cannot all be right. Which one is wrong cannot be seen."""
+    found = list(others)
+    values = {item.grade: item.value for item in found}
+    ten, nine = values.get(TEN), values.get(NINE)
+    if ten is not None and nine is not None and nine > ten:
+        return []
+    if ten is not None and raw_value is not None and ten < raw_value * LEAST_OF_RAW:
+        return []
+    return found

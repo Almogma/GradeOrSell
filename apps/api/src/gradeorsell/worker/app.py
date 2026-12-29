@@ -19,6 +19,8 @@ from gradeorsell.core.telemetry import configure_logging, configure_telemetry
 from gradeorsell.modules.assistant import service as assistant
 from gradeorsell.modules.currencies import sync as currencies
 from gradeorsell.modules.graded_sales import collect as graded_sales
+from gradeorsell.modules.graded_sales import collect_medians
+from gradeorsell.modules.graded_sales.oneprice import OnePrice
 from gradeorsell.modules.graded_sales.service import is_on as collects_graded_sales
 from gradeorsell.modules.identity import notices, password_links
 from gradeorsell.modules.identity.service import purge_expired_sessions, workspace_ids
@@ -82,6 +84,12 @@ app.conf.update(
         "collect-graded-sales": {
             "task": graded_sales.JOB,
             "schedule": crontab(minute="27"),
+            "options": {"expires": 1800},
+        },
+        # Mostly nothing to do: a card is asked about every few days.
+        "collect-graded-medians": {
+            "task": collect_medians.JOB,
+            "schedule": crontab(minute="17"),
             "options": {"expires": 1800},
         },
         # After the prices. A change that a run missed is found by the next one.
@@ -190,6 +198,16 @@ def collect_graded_sales(hour: str | None = None) -> None:
             graded_sales.JOB,
             hour or utcnow().strftime("%Y-%m-%dT%H"),
             lambda _: graded_sales.collect(get_redis()),
+        )
+
+
+@app.task(name=collect_medians.JOB)
+def collect_graded_medians(hour: str | None = None) -> None:
+    if OnePrice.key in get_settings().enabled_graded_sources:
+        run_once(
+            collect_medians.JOB,
+            hour or utcnow().strftime("%Y-%m-%dT%H"),
+            lambda _: collect_medians.collect(get_redis()),
         )
 
 

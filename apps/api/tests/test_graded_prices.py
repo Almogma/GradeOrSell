@@ -1,0 +1,264 @@
+"""What top grades sell for: which value counts, and the list that shows it. All invented."""
+
+from collections.abc import Iterator
+from dataclasses import replace
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Any
+
+import httpx2
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, text
+
+from conftest import Register
+from gradeorsell.core.clock import utcnow
+from gradeorsell.core.config import Settings
+from gradeorsell.core.redis import get_redis
+from gradeorsell.modules.graded_sales import collect_medians, oneprice
+from gradeorsell.modules.graded_sales.collect import purge
+from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
+from gradeorsell.modules.pricing.graded_values import GradedValue, choose
+from gradeorsell.modules.pricing.sale_values import Bucket, Summary, summarize
+from test_cards import NAMI, URL, add, make_collection
+from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401
+from test_recommendations import USUAL
+from test_sales import sale
+
+TODAY = date(2026, 1, 31)
+TEN, NINE = Decimal(10), Decimal(9)
+
+
+def given(value: str, grade: Decimal = TEN) -> GradedValue:
+    return GradedValue(grade, Decimal(value), "USD", sales=5, days=30, source="oneprice")
+
+
+def own(prices: list[int], days_ago: int, grade: Decimal = TEN) -> list[Summary]:
+    bucket = Bucket("PSA", grade, None, "USD")
+    sold_on = TODAY - timedelta(days=days_ago)
+    return summarize([(bucket, sold_on, Decimal(price)) for price in prices], TODAY)
+
+
+def test_enough_new_sales_count_alone() -> None:
+    bucket = Bucket("PSA", TEN, None, "USD")
+    old = [(bucket, TODAY - timedelta(days=200), Decimal(500)) for _ in range(9)]
+    new = [(bucket, TODAY - timedelta(days=n), Decimal(100)) for n in (1, 2, 90)]
+    [quarter] = summarize([*old, *new], TODAY)
+    assert (quarter.value, quarter.recent, quarter.days) == (Decimal(100), 3, 90)
+    [year] = summarize([*old, *new[:2]], TODAY)
+    assert (year.value, year.recent, year.days) == (Decimal(500), 11, 365)
+
+
+@pytest.mark.parametrize(
+    ("ours", "theirs", "raw", "expected"),
+    [
+        (own([70, 70, 70], 5), [given("60")], None, ("70", "")),
+        # Theirs are newer than ours.
+        (own([70, 70, 70], 200), [given("60")], None, ("60", "oneprice")),
+        (own([70, 70, 70], 200), [], None, ("70", "")),
+        (own([70, 70], 5), [given("60")], None, ("60", "oneprice")),
+        (own([70, 70], 5), [], None, None),
+        # A 9 above a 10, or a 10 below the raw card: something is another card.
+        ([], [given("60"), given("61", NINE)], None, None),
+        ([], [given("60"), given("60", NINE)], None, ("60", "oneprice")),
+        ([], [given("59")], "100", None),
+        ([], [given("60")], "100", ("60", "oneprice")),
+    ],
+)
+def test_which_value_counts(
+    ours: list[Summary],
+    theirs: list[GradedValue],
+    raw: str | None,
+    expected: tuple[str, str] | None,
+) -> None:
+    found = choose(ours, theirs, None if raw is None else Decimal(raw)).get(TEN)
+    assert (found and (str(found.value), found.source)) == expected
+
+
+class Medians:
+    """Answers like OnePrice."""
+
+    def __init__(self) -> None:
+        self.asked: list[list[str]] = []
+        self.refusal: httpx2.Response | None = None
+        self.prices: dict[str, Any] = {
+            "ungraded": {"price": 2, "sales": 70, "days": 90},
+            "PSA 10": {"price": 300, "sales": 12, "days": 30},
+            "PSA 9": {"price": 140.5, "sales": 3, "days": 180},
+            "PSA 8": {"price": 10, "sales": 9, "days": 90},
+        }
+
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+        ids = request.url.params["ids"].split(",")
+        self.asked.append(ids)
+        if self.refusal:
+            return self.refusal
+        known = [{"id": 1, "prices": self.prices}] if "1" in ids else []
+        return httpx2.Response(200, json={"cards": known})
+
+
+@pytest.fixture
+def source(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings, owner_engine: Engine
+) -> Iterator[Medians]:
+    answers = Medians()
+
+    def pretend(url: str, *, pause: float, attempts: int) -> PoliteClient:
+        return PoliteClient(url, pause=0, attempts=1, transport=httpx2.MockTransport(answers))
+
+    monkeypatch.setattr(oneprice, "PoliteClient", pretend)
+    settings.graded_sales = "assetra, oneprice"
+    yield answers
+    with owner_engine.begin() as connection:
+        connection.execute(text("TRUNCATE graded_medians"))
+
+
+@pytest.fixture
+def ada(register: Register) -> TestClient:
+    browser = register("ada@example.com")
+    browser.put("/api/v1/grading-costs", json=USUAL)
+    return browser
+
+
+def prices(browser: TestClient, **query: str) -> Any:
+    response = browser.get("/api/v1/graded-prices", params=query)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_medians_fill_the_list_by_themselves(
+    source: Medians,
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    settings: Settings,
+) -> None:
+    publish(PLAIN, replace(PLAIN, external_id="2:Foil", number="OP01-017", finish="Foil"))
+    binder = make_collection(ada)
+    [plain] = add(ada, binder).json()
+    [other_card] = add(ada, binder, NAMI | {"number": "OP01-017"}).json()
+    [row, other] = sorted(prices(ada)["items"], key=lambda item: item["card"]["id"] != plain)
+    assert (row["state"], row["why"]) == ("unknown", "not_checked")
+    assert other["card"]["id"] == other_card
+
+    assert collect_medians.collect(get_redis()) == "2 cards, 1 with a price"
+    assert sorted(source.asked[0]) == ["1", "2"]
+    body = prices(ada)
+    assert body["counts"] == {"pays_at_9": 1, "unknown": 1}
+    row = body["items"][0]
+    assert (row["card"]["id"], row["state"], row["why"]) == (plain, "pays_at_9", None)
+    [ten, nine] = row["prices"]
+    assert (ten["grade"], ten["value"], ten["sales"], ten["days"]) == ("10", "300", 12, 30)
+    assert (nine["value"], nine["source"]) == ("140.5", "oneprice")
+    assert Decimal(ten["versus_raw"]) > Decimal(nine["versus_raw"]) > 0
+    # The advice and the calculation of the card use the same.
+    [graded, _] = ada.get(f"{URL}/{plain}/grading").json()["graded"]
+    assert (graded["value"], graded["source"]) == ("300", "oneprice")
+    assert ada.get(f"{URL}/{plain}/advice").json()["advice"]["top_value"] == "300"
+    # They are no sales of ours.
+    assert ada.get(f"{URL}/{plain}/sales").json()["items"] == []
+
+    # Asked, also the one without an answer. Not again before some days.
+    assert collect_medians.collect(get_redis()) == "0 cards, 0 with a price"
+    assert len(source.asked) == 1
+
+    settings.graded_sales = "assetra"
+    assert prices(ada)["counts"] == {"unknown": 2}
+    settings.graded_sales = "oneprice"
+    assert prices(ada)["counts"] == {"pays_at_9": 1, "unknown": 1}
+    purge()
+    assert prices(ada)["counts"] == {"unknown": 2}
+
+
+def test_a_source_that_answers_something_else(
+    source: Medians,
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    publish(PLAIN)
+    add(ada, make_collection(ada))
+    source.prices = {"PSA 10": {"price": "a lot", "sales": 4, "days": 30}}
+    with pytest.raises(SourceUnavailableError):
+        collect_medians.collect(get_redis())
+    # Too few sales are no value.
+    source.prices = {"PSA 10": {"price": 5, "sales": 2, "days": 30}}
+    source.refusal = httpx2.Response(429, headers={"Retry-After": "900"})
+    assert collect_medians.collect(get_redis()) == "0 cards, 0 with a price"
+    source.refusal = None
+    assert collect_medians.collect(get_redis()) == "0 cards, 0 with a price"
+    assert len(source.asked) == 2
+    get_redis().flushdb()
+    assert collect_medians.collect(get_redis()) == "1 cards, 0 with a price"
+
+
+def test_the_list_says_what_is_missing_and_what_pays(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    settings: Settings,
+    owner_engine: Engine,
+) -> None:
+    settings.graded_sales = "assetra"
+    names = {str(n): f"OP01-00{n}" for n in range(1, 8)}
+    publish(
+        *(
+            replace(PLAIN, external_id=f"{n}:Normal", number=number, quote=usd("100"))
+            for n, number in names.items()
+        )
+    )
+    binder = make_collection(ada)
+    cards = [add(ada, binder, NAMI | {"number": number}).json()[0] for number in names.values()]
+    [pays, not_pays, few, unclear, coming, empty, _] = cards
+
+    def sell(card: str, *amounts: str) -> None:
+        for days, amount in enumerate(amounts, start=1):
+            done = ada.post(f"{URL}/{card}/sales", json=sale(amount, days))
+            assert done.status_code == 201, done.text
+
+    sell(pays, "300", "310", "320")
+    sell(not_pays, "120", "120", "120")
+    sell(few, "500", "400")
+    link = """
+        INSERT INTO sale_links (workspace_id, variant_id, provider, status, entry, checked_at)
+        SELECT workspace_id, variant_id, 'assetra', :status, CAST(:entry AS jsonb), :checked_at
+        FROM owned_cards WHERE id = :card
+    """
+    with owner_engine.begin() as connection:
+        for card, status, entry, checked_at in (
+            (unclear, "review", None, utcnow()),
+            (coming, "automatic", '{"external_id": "1"}', None),
+            (empty, "none", None, utcnow()),
+        ):
+            values = {"card": card, "status": status, "entry": entry, "checked_at": checked_at}
+            connection.execute(text(link), values)
+    body = prices(ada)
+    assert body["counts"] == {"pays_at_10": 1, "does_not_pay": 1, "unknown": 5}
+    shown = {item["card"]["id"]: item for item in body["items"]}
+    assert [item["card"]["id"] for item in body["items"]][:2] == [pays, not_pays]
+    assert [shown[card]["why"] for card in cards] == [
+        None,
+        None,
+        "few_sales",
+        "unclear",
+        "on_its_way",
+        "no_sales",
+        "not_checked",
+    ]
+    [ten, nine] = shown[few]["prices"]
+    assert (ten["value"], ten["low"], ten["high"], ten["sales"]) == (None, "400", "500", 2)
+    assert nine["sales"] == 0
+    assert shown[pays]["needed"] == shown[few]["needed"] == "145.98"
+
+    assert prices(ada, state="pays")["total"] == 1
+    assert prices(ada, state="unknown", limit="2", offset="4")["total"] == 5
+    assert [item["card"]["id"] for item in prices(ada, sort="price")["items"]][:2] == [
+        pays,
+        not_pays,
+    ]
+    assert prices(ada, q="OP01-003")["items"][0]["card"]["id"] == few
+
+    settings.graded_sales = ""
+    assert {item["why"] for item in prices(ada, state="unknown")["items"]} == {"few_sales", "off"}
+
+
+def test_an_unknown_source_is_refused() -> None:
+    with pytest.raises(ValueError, match="does not know ebay"):
+        Settings(graded_sales="assetra,ebay")

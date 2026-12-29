@@ -2,6 +2,7 @@
 
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, String
@@ -156,3 +157,20 @@ class DismissedSale(Base):
         ForeignKey("card_variants.id", ondelete="CASCADE"), primary_key=True, index=True
     )
     url: Mapped[str] = mapped_column(String(1000), primary_key=True)
+
+
+class GradedMedian(Base):
+    """What a source says that a product sells for at PSA's grades. Holds nothing private.
+
+    These are medians of sales that we cannot see, so they are never sales of ours.
+    """
+
+    __tablename__ = "graded_medians"
+
+    provider: Mapped[str] = mapped_column(String(20), primary_key=True)
+    # The product's id at TCGplayer, by which the source knows it.
+    product_id: Mapped[str] = mapped_column(String(20), primary_key=True)
+    # By grade: value, sales, days. Empty: the source has too few sales, or not this product.
+    grades: Mapped[dict[str, dict[str, Any]]] = mapped_column(JSONB, server_default="{}")
+    currency: Mapped[str] = mapped_column(String(3))
+    seen_at: Mapped[datetime]

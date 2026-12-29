@@ -110,6 +110,20 @@ class PriceListOut(_FromResult):
     growth: GrowthOut
 
 
+class GradedValueOut(BaseModel):
+    """The median of completed sales at one grade."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    grade: Grade
+    value: Amount
+    sales: int
+    days: int
+    """How far back they go."""
+    source: str
+    """Who took the median. Empty: it is of the sales in this application."""
+
+
 class GradingAssessment(BaseModel):
     is_saved: bool
     scenario: Scenario
@@ -120,6 +134,8 @@ class GradingAssessment(BaseModel):
     raw_value: Amount | None
     sales: list[SaleSummary]
     """Recorded sales that stand in for values that are not filled in."""
+    graded: list[GradedValueOut]
+    """What each grade sells for, which stands in for values that are not filled in."""
     acquisition_cost: Amount | None
     fee: ChargeOut | None
     """For the raw value. Null when the user's own amount counts."""
@@ -141,6 +157,7 @@ class GradingAssessment(BaseModel):
             rate_day=found.rate_day,
             raw_value=found.raw_value,
             sales=[SaleSummary.of(item) for item in found.sales],
+            graded=[GradedValueOut.model_validate(item) for item in found.graded.values()],
             acquisition_cost=found.acquisition_cost,
             fee=ChargeOut.model_validate(found.fee) if found.fee else None,
             upcharges=[item.upcharge for item in found.outcomes],

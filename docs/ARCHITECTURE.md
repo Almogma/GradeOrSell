@@ -84,13 +84,13 @@ Rules. The first four are checked by `tests/test_architecture.py`:
 | `currencies` | Exchange rates |
 | `lookups` | Answers about one card at eBay, PSA and PriceCharting, never stored |
 | `grading` | Calculation engine, scenarios, simulator |
-| `recommendations` | Explainable, versioned advice, and which prices to look up |
+| `recommendations` | Explainable, versioned advice |
 | `selling` | Copies that were sold, and what they earned |
 | `submissions` | Grading batches, expected and actual results |
 | `inspection` | Card photos and condition assessments. Measuring runs in the browser, in `features/scan` ([ADR 0011](adr/0011-measure-card-photos-in-the-browser.md)) |
 | `notifications`, `messaging` | Alerts, and their way to a phone, Telegram and email |
 | `saved_filters` | Names for the filters of a list |
-| `graded_sales` | Finds a printing at a source of completed PSA sales, and collects them in the background |
+| `graded_sales` | Finds a printing at the sources of PSA 9 and 10 prices, collects them in the background, and lists what they mean for each card |
 | `assistant` | Answers from the user's records through read-only lookups |
 | `integrations`, `system` | State of each outside source, coverage, health, jobs, storage |
 

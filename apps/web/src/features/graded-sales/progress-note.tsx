@@ -2,11 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ButtonLink } from "@/components/ui/button";
+import Link from "next/link";
 import type { GradedSales } from "@/lib/api/client";
 import { gradedSales } from "./queries";
 
-/** That sales are collected by themselves, and what a person can add to it. */
+/** That sales are collected by themselves. Nothing here has to be done. */
 export function ProgressNote() {
   const t = useTranslations("gradedSales");
   const found = useQuery(gradedSales(0));
@@ -18,14 +18,30 @@ export function ProgressNote() {
       className="mb-6 flex max-w-3xl flex-wrap items-center gap-4 rounded-xl border border-line bg-surface p-5"
     >
       <div className="min-w-0 flex-1 basis-64">
-        <p className="font-semibold">{t.rich("collects", { source: () => <bdi>{source}</bdi> })}</p>
+        <p className="font-semibold">
+          {t.rich("collects", {
+            source: () => (
+              <a
+                href="https://assetra.co"
+                target="_blank"
+                rel="noreferrer"
+                className="text-action underline"
+              >
+                <bdi>{source}</bdi>
+              </a>
+            ),
+          })}
+        </p>
         <Progress progress={progress} />
+        {progress.review > 0 && (
+          <Link
+            href="/graded-sales"
+            className="mt-1 inline-block min-h-11 content-center text-sm text-muted underline"
+          >
+            {t("toChoose", { count: progress.review })}
+          </Link>
+        )}
       </div>
-      {progress.review > 0 && (
-        <ButtonLink variant="secondary" href="/graded-sales">
-          {t("toChoose", { count: progress.review })}
-        </ButtonLink>
-      )}
     </section>
   );
 }

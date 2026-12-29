@@ -1,6 +1,7 @@
 # 0032. Look up graded prices in a useful order
 
-Status: accepted, 2026-12-28. The same order serves [0037](0037-collected-graded-sales.md), which
+Status: page and answers replaced by [0039](0039-graded-prices-that-appear-by-themselves.md),
+2026-12-28. The same order serves [0037](0037-collected-graded-sales.md), which
 collects some of these prices.
 
 ## Context

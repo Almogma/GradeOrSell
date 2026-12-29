@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 from gradeorsell.core.config import Settings
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies import sync as rates_sync
-from gradeorsell.modules.graded_sales import collect
-from gradeorsell.modules.graded_sales import service as graded_sales
+from gradeorsell.modules.graded_sales import collect, collect_medians
 from gradeorsell.modules.graded_sales.assetra import Assetra
+from gradeorsell.modules.graded_sales.oneprice import OnePrice
 from gradeorsell.modules.integrations.rules import State, state_of
 from gradeorsell.modules.marketplaces.provider import HasPastPrices, PriceProvider
 from gradeorsell.modules.marketplaces.registry import PROVIDERS
@@ -46,7 +46,10 @@ def sources(session: Session, settings: Settings, now: datetime) -> list[Source]
     prices = [_prices(session, settings, create(), now) for create in PROVIDERS.values()]
     return [
         *prices,
-        _graded_sales(session, settings, now),
+        _graded_sales(session, settings, Assetra, collect.JOB, collect.SILENT_AFTER, now),
+        _graded_sales(
+            session, settings, OnePrice, collect_medians.JOB, collect_medians.SILENT_AFTER, now
+        ),
         _exchange_rates(session, settings, now),
     ]
 
@@ -76,18 +79,25 @@ def _prices(session: Session, settings: Settings, provider: PriceProvider, now: 
     )
 
 
-def _graded_sales(session: Session, settings: Settings, now: datetime) -> Source:
-    errors = system.current_errors(session, collect.JOB)
-    delivered_at = system.last_success(session, collect.JOB)
+def _graded_sales(
+    session: Session,
+    settings: Settings,
+    source: type[Assetra] | type[OnePrice],
+    job: str,
+    silent_after: timedelta,
+    now: datetime,
+) -> Source:
+    errors = system.current_errors(session, job)
+    delivered_at = system.last_success(session, job)
     return Source(
-        key=Assetra.key,
-        name=Assetra.name,
+        key=source.key,
+        name=source.name,
         kind="graded_sales",
         state=state_of(
-            is_enabled=graded_sales.is_on(settings),
+            is_enabled=source.key in settings.enabled_graded_sources,
             has_failed=bool(errors),
             delivered_at=delivered_at,
-            silent_after=collect.SILENT_AFTER,
+            silent_after=silent_after,
             now=now,
         ),
         delivered_at=delivered_at,

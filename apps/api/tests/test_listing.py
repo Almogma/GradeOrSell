@@ -50,17 +50,40 @@ def test_the_title_names_the_printing_as_buyers_search_for_it() -> None:
     assert "NM" not in title_of(LUFFY, None).split()
     english = title_of(replace(LUFFY, language="en"), None)
     assert "English" not in english
-    assert "Awakening of the New Era" in english
+    assert "Romance Dawn" in title_of(replace(LUFFY, set_name="Romance Dawn"), None)
     # Said once, although it is the artwork and the rarity.
     assert title_of(replace(LUFFY, artwork="SP", rarity="SP"), None).split().count("SP") == 1
 
 
+def test_the_set_goes_only_where_the_number_names_it() -> None:
+    long_set = replace(
+        LUFFY,
+        name="Uta",
+        language="en",
+        artwork="Standard",
+        set_name="Extra Booster: Heroines " * 2,
+    )
+    assert title_of(long_set, None) == "Uta OP05-119 Foil SEC One Piece Card Game"
+    pokemon = replace(
+        LUFFY,
+        game="pokemon",
+        name="Professor's Research",
+        number="023/025",
+        artwork="Alternate Full Art",
+        rarity="Special Illustration Rare",
+        set_name="Celebrations",
+        language="en",
+    )
+    title = title_of(pokemon, None)
+    assert "Celebrations Pokémon" in title
+    assert "Rare" not in title
+
+
 @pytest.mark.parametrize("name", ["Luffy " * 33, "L" * 200])
-def test_a_long_name_never_pushes_out_the_number_or_the_language(name: str) -> None:
+def test_a_long_name_never_pushes_out_what_tells_the_printing(name: str) -> None:
     title = title_of(replace(LUFFY, name=name.strip()), "near_mint")
     assert len(title) <= LONGEST_TITLE
-    assert "OP05-119" in title
-    assert "Japanese" in title
+    assert {"OP05-119", "Japanese", "Manga"} <= set(title.split())
 
 
 def test_the_description_says_only_what_is_recorded() -> None:

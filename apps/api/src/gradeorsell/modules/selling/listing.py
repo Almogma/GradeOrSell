@@ -23,6 +23,7 @@ LEAST = Decimal(1)
 """In dollars. Below it nobody lists a single card, so an estimate of cents is no price there."""
 LONGEST_TITLE = 80
 """developer.ebay.com, user guide of the Trading API, "Listing title"."""
+SHORTEST_NAME = 25
 
 LANGUAGES = {
     "en": "English",
@@ -99,7 +100,10 @@ def title_of(card: CardIdentity, condition: Condition | None) -> str:
     language = "" if card.language == "en" else LANGUAGES[card.language].split(" (")[0]
     # Sellers and buyers write "Monkey D Luffy".
     name = re.sub(r"(?<=\w)\.(?=\w)", " ", card.name)
-    game = BY_SLUG[card.game].name if card.game in BY_SLUG else ""
+    profile = BY_SLUG.get(card.game)
+    game = profile.name if profile else ""
+    # OP05-119 already names the set, and 41/101 does not.
+    is_set_in_number = profile is not None and profile.set_in_number is not None
     # As they stand in the title. The number says which are left out last.
     parts = [
         (0, name),
@@ -110,17 +114,21 @@ def title_of(card: CardIdentity, condition: Condition | None) -> str:
         (6, _special(card.finish)),
         (7, "Reprint" if card.is_reprint else ""),
         (8, "Promo" if card.is_promo else ""),
-        (11, card.rarity),
-        (10, card.set_name or card.set_code),
+        (10 if is_set_in_number else 11, card.rarity),
+        (11 if is_set_in_number else 10, card.set_name or card.set_code),
         (2, language),
         (9, " ".join(re.sub(r"[()]", " ", game).split())),
         (12, "NM" if condition == "near_mint" else ""),
     ]
-    kept_free = sum(len(part) + 1 for part in (card.number, language) if part)
+    room = LONGEST_TITLE
+    for part in (card.number, language, _special(card.artwork)):
+        # A long name gives way to these, as long as enough of it is left to recognize.
+        if part and room - len(part) - 1 >= SHORTEST_NAME:
+            room -= len(part) + 1
     chosen: dict[int, str] = {}
     for rank, part in sorted(parts):
         if rank == 0:
-            part = _cut(part, LONGEST_TITLE - kept_free)
+            part = _cut(part, room)
         if not part or _is_said(part, chosen.values()):
             continue
         if len(" ".join([*chosen.values(), part])) <= LONGEST_TITLE:

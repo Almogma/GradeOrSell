@@ -424,7 +424,7 @@ test("see what the whole collection is worth", async ({ page }) => {
   );
   await page.reload();
   await expect(page.getByText("+$80.00")).toBeVisible();
-  await expect(page.getByText("The value of the 3 of 4 items")).toBeVisible();
+  await expect(page.getByText("The price change of the 3 of 4 items")).toBeVisible();
   await expect(page.getByRole("link", { name: /Test Pirate.*\+\$5\.00/ })).toBeVisible();
   await page.getByRole("group", { name: "Period" }).getByRole("button", { name: /^1Y/ }).click();
   await expect(page.getByText("+$200.00")).toBeVisible();

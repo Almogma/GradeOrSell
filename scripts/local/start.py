@@ -15,6 +15,7 @@ from typing import NoReturn
 
 import backup
 import database
+import place
 import web
 from children import Children
 from place import (
@@ -109,7 +110,10 @@ def run(children: Children) -> NoReturn:
     wait_for(f"http://127.0.0.1:{API_PORT}/api/health/ready", 240, children)
     wait_for(f"http://127.0.0.1:{WEB_PORT}/login", 240, children)
     threading.Thread(target=keep_backing_up, daemon=True).start()
-    say(f"\n  GradeOrSell is ready: {URL}\n  Backups: {backup.folder()}\n  Stop with Ctrl+C.\n")
+    phone = place.phone_address(place.settings())
+    on_phone = f"\n  On your phone: {phone}" if phone else ""
+    say(f"\n  GradeOrSell is ready: {URL}{on_phone}")
+    say(f"  Backups: {backup.folder()}\n  Stop with Ctrl+C.\n")
     show_in_browser()
     while True:
         children.must_run()

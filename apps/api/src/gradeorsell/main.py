@@ -159,7 +159,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(HTTPException, _http_error)
     app.add_exception_handler(Exception, _unexpected_error)
-    app.add_middleware(SameOriginMiddleware, origin=settings.public_origin)
+    app.add_middleware(SameOriginMiddleware, origins=settings.origins)
     app.add_middleware(RequestContextMiddleware)
 
     v1 = APIRouter(prefix="/api/v1")

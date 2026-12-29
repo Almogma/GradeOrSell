@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     s3_key: SecretStr = SecretStr("")
 
     public_origin: str = "http://localhost:3000"
+    """Where the application is opened. Links in messages lead here."""
+    other_origin: str = ""
+    """A second address of the same installation. Only for one person's own computer."""
     registration_mode: RegistrationMode = RegistrationMode.first_user
     registrations_per_hour: int = Field(default=10, ge=1)
     """For each network address."""
@@ -142,6 +145,11 @@ class Settings(BaseSettings):
         return bool(self.telegram_bot_token.get_secret_value())
 
     @property
+    def origins(self) -> frozenset[str]:
+        """The addresses whose pages may change something."""
+        return frozenset(filter(None, (self.public_origin, self.other_origin)))
+
+    @property
     def session_cookie_name(self) -> str:
         # Browsers accept a __Host- cookie only when it is Secure, has no Domain and
         # covers the whole site, so a subdomain cannot plant one.
@@ -149,13 +157,15 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def refuse_unsafe_deployment(self) -> Self:
-        if self.public_origin.endswith("/"):
-            raise ValueError("GOS_PUBLIC_ORIGIN must not end with a slash")
+        if any(origin.endswith("/") for origin in self.origins):
+            raise ValueError("GOS_PUBLIC_ORIGIN and GOS_OTHER_ORIGIN must not end with a slash")
         if unknown := set(self.enabled_graded_sources) - GRADED_SOURCES:
             raise ValueError(f"GOS_GRADED_SALES does not know {', '.join(sorted(unknown))}")
         if bool(self.smtp_host) != bool(self.email_from):
             raise ValueError("GOS_SMTP_HOST and GOS_EMAIL_FROM belong together")
         if self.is_deployed:
+            if self.other_origin:
+                raise ValueError("GOS_OTHER_ORIGIN is for development only")
             if not self.public_origin.startswith("https://"):
                 raise ValueError("GOS_PUBLIC_ORIGIN must use https outside development")
             if ":app@" in self.database_url.get_secret_value():

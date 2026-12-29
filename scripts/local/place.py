@@ -1,6 +1,7 @@
 """Where everything of the local installation is, and how to run it."""
 
 import os
+import re
 import shutil
 import socket
 import sys
@@ -26,6 +27,9 @@ DATABASE_PORT, REDIS_PORT, API_PORT, WEB_PORT = (
     for name, usual in (("DATABASE", 5440), ("REDIS", 6390), ("API", 8000), ("WEB", 3000))
 )
 URL = f"http://localhost:{WEB_PORT}"
+PHONE_SETTING = "GOS_LOCAL_PHONE_ADDRESS"
+# Names in a private network of Tailscale. Nothing else may be a second address.
+PHONE_ADDRESS = re.compile(r"https://[a-z0-9-]+\.[a-z0-9-]+\.ts\.net")
 OWNER = "gradeorsell_owner"
 # Not secrets. The database answers only this computer.
 OWNER_PASSWORD, APP_PASSWORD = "owner", "app"
@@ -62,19 +66,35 @@ def settings() -> dict[str, str]:
     return found | {name: value for name, value in os.environ.items() if name.startswith("GOS_")}
 
 
+def phone_address(found: dict[str, str]) -> str:
+    """Empty when the application is only for this computer."""
+    address = found.get(PHONE_SETTING, "").lower().rstrip("/")
+    if address and not PHONE_ADDRESS.fullmatch(address):
+        raise ProblemError(
+            f"{PHONE_SETTING} in the file .env must look like https://name.network.ts.net"
+        )
+    return address
+
+
+def origins(phone: str) -> dict[str, str]:
+    """Links in messages are mostly opened on the phone, and its address works here too."""
+    return {"GOS_PUBLIC_ORIGIN": phone or URL, "GOS_OTHER_ORIGIN": URL if phone else ""}
+
+
 def environment() -> dict[str, str]:
+    found = settings()
     return {
         **os.environ,
         "PYTHONUTF8": "1",
         "PYTHONUNBUFFERED": "1",
         "NEXT_TELEMETRY_DISABLED": "1",
         "GOS_LOG_JSON": "false",
-        **settings(),
+        **found,
         "GOS_ENVIRONMENT": "development",
         "GOS_DATABASE_URL": database_url("gradeorsell_app", APP_PASSWORD),
         "GOS_REDIS_URL": f"redis://127.0.0.1:{REDIS_PORT}/0",
         "GOS_PHOTO_DIRECTORY": str(PHOTOS),
-        "GOS_PUBLIC_ORIGIN": URL,
+        **origins(phone_address(found)),
         "API_INTERNAL_URL": f"http://127.0.0.1:{API_PORT}",
     }
 

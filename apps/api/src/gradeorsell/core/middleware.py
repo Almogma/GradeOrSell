@@ -2,6 +2,7 @@
 
 import re
 import time
+from collections.abc import Collection
 
 import structlog
 from starlette.datastructures import Headers, MutableHeaders
@@ -67,16 +68,18 @@ class SameOriginMiddleware:
     Origin header did not come from a modern browser's cross-site form or script.
     """
 
-    def __init__(self, app: ASGIApp, origin: str) -> None:
+    def __init__(self, app: ASGIApp, origins: Collection[str]) -> None:
         self.app = app
-        self.origin = origin
+        self.origins = origins
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and scope["method"] not in _SAFE_METHODS:
             headers = Headers(scope=scope)
             origin = headers.get("origin")
             cross_site = headers.get("sec-fetch-site") in ("cross-site", "same-site")
-            if (origin is not None and origin != self.origin) or (origin is None and cross_site):
+            if (origin is not None and origin not in self.origins) or (
+                origin is None and cross_site
+            ):
                 response = JSONResponse(
                     {
                         "error": {

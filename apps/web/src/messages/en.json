@@ -470,7 +470,8 @@
     "profitFormat": "A number, such as 20 or 12.5",
     "profitNote": "The same percentage as in the PSA columns: against the RAW value plus the cost of grading. 0% means no loss. Cards without a graded price, or with a profit at a doubtful price, are left out.",
     "profitApply": "Show cards",
-    "profitNoMatch": "Cards without a graded price are left out, and so is a profit at a doubtful price."
+    "profitNoMatch": "A card is left out when its graded price is not known yet, or when its profit rests on a price that is not sure.",
+    "profitOnlyTen": "Look at PSA 10 only"
   },
   "imports": {
     "title": "Import a spreadsheet",

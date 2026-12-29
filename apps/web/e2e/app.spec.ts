@@ -1043,6 +1043,9 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await profit.getByRole("button", { name: "Show cards" }).click();
   await expect(page.getByText("No card matches these filters.")).toBeVisible();
   await expectNoSidewaysScroll(page);
+  await page.getByRole("button", { name: "Look at PSA 10 only" }).click();
+  await expect(page).toHaveURL("/cards?ten=100");
+  await expect(page.getByRole("link", { name: "Test Navigator" })).toBeVisible();
   await page.goto("/graded-prices");
 
   await openFilters(page);

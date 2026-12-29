@@ -74,6 +74,8 @@ def fill(browser: TestClient) -> Ids:
     [sold] = ok(add(browser, collection, NAMI | {"number": "OP01-002"}))
     terms = {"ids": [sold], "sold_on": "2026-12-01", "price": "5", "currency": "USD"}
     ok(browser.post(f"{V1}/sold", json=terms))
+    [bought] = ok(add(browser, collection, NAMI | {"number": "OP01-003"}))
+    together = {"ids": [bought], "total": "5", "currency": "USD", "method": "equal"}
     asked = ok(browser.post(f"{V1}/assistant/questions", json={"question": "How many?"}))
     return {
         "collection_id": collection,
@@ -88,6 +90,7 @@ def fill(browser: TestClient) -> Ids:
         "import_id": ok(import_sales(browser, write(SALE), expected=1))["id"],
         "destination_id": ok(browser.get(f"{V1}/messages"))["destinations"][0]["id"],
         "sold_id": sold,
+        "purchase_id": ok(browser.post(f"{V1}/purchases", json=together)),
         "conversation_id": asked["conversation_id"],
         "session_id": ok(browser.get(f"{V1}/me/sessions"))[0]["id"],
     }
@@ -210,6 +213,21 @@ ATTACKS: dict[str, Attack] = {
         "POST",
         "/sold",
         {"ids": [her["card_id"]], "sold_on": "2026-12-01", "price": "5", "currency": "USD"},
+    ),
+    "say what her card cost": lambda her, his: (
+        "POST",
+        "/purchases",
+        {
+            "ids": [his["card_id"], her["card_id"]],
+            "total": "5",
+            "currency": "USD",
+            "method": "equal",
+        },
+    ),
+    "see the share of her card": lambda her, _: (
+        "POST",
+        "/purchases/preview",
+        {"ids": [her["card_id"]], "total": "5", "currency": "USD", "method": "equal"},
     ),
     "move her card here": lambda her, his: (
         "POST",

@@ -75,6 +75,8 @@ While developing, browse it at `/api/docs`.
 | `GET /sales/imports/template`, `POST /sales/imports/preview` | A workbook with the owned printings to fill in; what a file with completed sales would add |
 | `GET, POST /sales/imports`, `DELETE /sales/imports/{id}` | Files that were read before; record the sales of a file; take them back |
 | `GET /opportunities` | Ungraded cards with advice, filtered and ranked |
+| `GET /purchases/missing` | Copies whose price is not known, the most valuable first |
+| `POST /purchases`, `GET /purchases`, `DELETE /purchases/{id}` | One total for several copies, divided between them, and taking it back. `POST /purchases/preview` only calculates |
 | `POST /sold`, `GET /sold` | Record that copies were sold, and what the sold ones earned |
 | `GET`, `DELETE /sold/{id}` | One sold copy, and taking its sale back |
 | `GET /graded-prices` | Raw, PSA 9 and PSA 10 price of each ungraded printing, and whether grading pays |

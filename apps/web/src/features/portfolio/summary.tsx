@@ -8,8 +8,8 @@ import { Delta } from "@/components/ui/delta";
 import { Hint } from "@/components/ui/hint";
 import { Stat, StatStrip } from "@/components/ui/stat";
 import { useMoney } from "@/features/cards/describe";
-import { noFilters, toAddress } from "@/features/cards/filters";
 import type { Part } from "@/features/cards/queries";
+import { toAddress } from "@/features/purchases/filters";
 import { soldPage } from "@/features/selling/queries";
 import type { Portfolio } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
@@ -43,7 +43,6 @@ export function PortfolioSummary({
     graded_holdings,
   } = portfolio;
   const priceable = copies - graded;
-  const list = { ...noFilters, game: part.game ?? "", collection: part.collection ?? "" };
   // Without a rate for every part, the amounts stay in their own currencies.
   const total = (amounts: Portfolio["estimates"], converted: string | null) =>
     (amounts.length > 0 && money(converted, currency)) ||
@@ -99,7 +98,10 @@ export function PortfolioSummary({
         value={<bdi>{total(portfolio.invested, portfolio.invested_total)}</bdi>}
         note={
           without_cost > 0 && (
-            <Link href={toAddress({ ...list, cost: "missing" })} className={link}>
+            <Link
+              href={toAddress({ game: part.game ?? "", collection: part.collection ?? "" })}
+              className={link}
+            >
               {t("withoutCost", { count: without_cost })}
             </Link>
           )

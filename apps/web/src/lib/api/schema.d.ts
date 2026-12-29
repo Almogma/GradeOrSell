@@ -1273,6 +1273,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchases/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Missing
+         * @description Copies whose price is not known, equal ones together, the most valuable first.
+         */
+        get: operations["list_missing_api_v1_purchases_missing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/missing/ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Missing Ids
+         * @description Every copy in that list, up to what one purchase can hold.
+         */
+        get: operations["list_missing_ids_api_v1_purchases_missing_ids_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Purchase
+         * @description What each copy would get. Nothing is saved.
+         */
+        post: operations["preview_purchase_api_v1_purchases_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Purchases
+         * @description The latest ones.
+         */
+        get: operations["list_purchases_api_v1_purchases_get"];
+        put?: never;
+        /**
+         * Record Purchase
+         * @description Give each copy its part of the total. A price that is known is never replaced.
+         */
+        post: operations["record_purchase_api_v1_purchases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/of-card/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Purchase Of Card
+         * @description Null when its price is not a part of a larger amount.
+         */
+        get: operations["purchase_of_card_api_v1_purchases_of_card__card_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/{purchase_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Undo Purchase
+         * @description The prices it gave are unknown again, except those that were changed since.
+         */
+        delete: operations["undo_purchase_api_v1_purchases__purchase_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sold": {
         parameters: {
             query?: never;
@@ -3194,6 +3318,18 @@ export interface components {
              */
             unchecked_edges?: ("top" | "right" | "bottom" | "left")[];
         };
+        /** Example */
+        Example: {
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+        };
         /**
          * ExpectedResult
          * @description Averages over the user's own odds. Not a prediction.
@@ -3907,6 +4043,40 @@ export interface components {
             /** Destinations */
             destinations: components["schemas"]["DestinationOut"][];
         };
+        /** MissingPage */
+        MissingPage: {
+            /** Items */
+            items: components["schemas"]["MissingRow"][];
+            /** Total */
+            total: number;
+            /** Copies */
+            copies: number;
+            /** Without Cost */
+            without_cost: number;
+            /**
+             * Value
+             * @example -12.5
+             */
+            value: string;
+            /**
+             * Value With Cost
+             * @example -12.5
+             */
+            value_with_cost: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+        };
+        /** MissingRow */
+        MissingRow: {
+            card: components["schemas"]["CardOut"];
+            /** Ids */
+            ids: string[];
+            /** Value */
+            value: string | null;
+        };
         /** MoveCards */
         MoveCards: {
             /** Ids */
@@ -4057,6 +4227,36 @@ export interface components {
             name: string;
             /** Query */
             query: string;
+        };
+        /**
+         * NewPurchase
+         * @description Copies that were bought together, and what all of them cost.
+         */
+        NewPurchase: {
+            /** Ids */
+            ids: string[];
+            /**
+             * Total
+             * @example 129.90
+             */
+            total: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Acquired On */
+            acquired_on?: string | null;
+            /**
+             * Source
+             * @default
+             */
+            source?: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "value" | "equal";
         };
         /** NewQuestion */
         NewQuestion: {
@@ -4740,6 +4940,51 @@ export interface components {
             review: number;
             /** Unknown */
             unknown: number;
+        };
+        /** PurchaseOut */
+        PurchaseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Total
+             * @example 129.90
+             */
+            total: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Acquired On */
+            acquired_on: string | null;
+            /** Source */
+            source: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "value" | "equal";
+            /** Copies */
+            copies: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** PurchasePreview */
+        PurchasePreview: {
+            /** Lowest */
+            lowest: string | null;
+            /** Highest */
+            highest: string | null;
+            /** Examples */
+            examples: components["schemas"]["Example"][];
+            /** Without Value */
+            without_value: string[];
         };
         /** QuestionOut */
         QuestionOut: {
@@ -8537,6 +8782,233 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Collected"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_missing_api_v1_purchases_missing_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                collection?: string | null;
+                game?: string | null;
+                set?: string | null;
+                state?: ("raw" | "graded" | "sealed") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingPage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_missing_ids_api_v1_purchases_missing_ids_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                collection?: string | null;
+                game?: string | null;
+                set?: string | null;
+                state?: ("raw" | "graded" | "sealed") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preview_purchase_api_v1_purchases_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPurchase"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasePreview"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_purchases_api_v1_purchases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_purchase_api_v1_purchases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPurchase"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    purchase_of_card_api_v1_purchases_of_card__card_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOut"] | null;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    undo_purchase_api_v1_purchases__purchase_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

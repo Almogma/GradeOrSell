@@ -86,6 +86,7 @@ Rules. The first four are checked by `tests/test_architecture.py`:
 | `lookups` | Answers about one card at eBay, PSA and PriceCharting, never stored |
 | `grading` | Calculation engine, scenarios, simulator |
 | `recommendations` | Explainable, versioned advice |
+| `purchases` | Copies without a known cost, and totals that were paid for several of them ([ADR 0054](adr/0054-one-price-for-several-cards.md)) |
 | `selling` | Copies that were sold, and what they earned |
 | `submissions` | Grading batches, expected and actual results |
 | `inspection` | Card photos and condition assessments. Measuring runs in the browser, in `features/scan` ([ADR 0011](adr/0011-measure-card-photos-in-the-browser.md)) |

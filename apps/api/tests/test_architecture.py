@@ -36,6 +36,7 @@ RULES = [
     "pricing/graded_values.py",
     "pricing/matching.py",
     "pricing/sale_values.py",
+    "purchases/split.py",
     "recommendations/rules.py",
     "selling/results.py",
     "selling/worth.py",

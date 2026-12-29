@@ -1,9 +1,10 @@
 """What the graded cards of a collection sell for, by completed sales of the same grade."""
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import cast
+from typing import Any, cast
+from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
@@ -30,10 +31,30 @@ class GradedHoldings:
     amount: Decimal
 
 
+type Graded = tuple[UUID, str, Decimal | None]
+"""A printing, the company that graded it, and the grade."""
+
+
 def value(
     session: Session, actor: Actor, conditions: Sequence[ColumnElement[bool]], currency: str
 ) -> GradedHoldings:
-    rows = session.execute(
+    valued, amount = 0, Decimal(0)
+    for _, each, copies in _valued(session, actor, conditions, currency):
+        valued, amount = valued + copies, amount + each * copies
+    return GradedHoldings(valued, amount)
+
+
+def values(
+    session: Session, actor: Actor, conditions: Sequence[ColumnElement[bool]], currency: str
+) -> dict[Graded, Decimal]:
+    """What one copy sells for. Those without a sure value are not in it."""
+    return {kind: each for kind, each, _ in _valued(session, actor, conditions, currency)}
+
+
+def _valued(
+    session: Session, actor: Actor, conditions: Sequence[ColumnElement[bool]], currency: str
+) -> Iterator[tuple[Graded, Decimal, int]]:
+    rows: Sequence[Any] = session.execute(
         select(
             OwnedCard.variant_id,
             OwnedCard.grading_company,
@@ -51,11 +72,10 @@ def value(
         .group_by(OwnedCard.variant_id, OwnedCard.grading_company, OwnedCard.grade, PriceProduct.id)
     ).all()
     if not rows:
-        return GradedHoldings(0, Decimal(0))
+        return
     rates = currencies.latest(session)
     summaries = sales.all_summaries(session, actor, utcnow().date())
     given = medians.of_products(session, [row[3] for row in rows])
-    valued, amount = 0, Decimal(0)
     for variant_id, company, grade, product, copies in rows:
         own = sales.in_currency(summaries.get(variant_id, []), currency, rates)
         others = (
@@ -67,5 +87,4 @@ def value(
             (item for item in own if item.bucket.grading_company == company), others, None
         ).get(cast(Decimal, grade))
         if found and found.confidence.is_sure:
-            valued, amount = valued + copies, amount + found.value * copies
-    return GradedHoldings(valued, amount)
+            yield (variant_id, company, grade), found.value, copies

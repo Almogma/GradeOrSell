@@ -15,10 +15,9 @@ export function ProgressNote() {
   return (
     <section
       aria-label={t("title")}
-      className="mb-6 flex max-w-3xl flex-wrap items-center gap-4 panel p-4"
+      className="mb-4 panel px-4 py-3 text-sm"
     >
-      <div className="min-w-0 flex-1 basis-64">
-        <p className="font-semibold">
+        <p className="font-medium">
           {t.rich("collects", {
             source: () => (
               <a
@@ -36,12 +35,11 @@ export function ProgressNote() {
         {progress.review > 0 && (
           <Link
             href="/graded-sales"
-            className="mt-1 inline-block min-h-control content-center text-sm text-muted underline"
+            className="font-medium text-action hover:underline"
           >
             {t("toChoose", { count: progress.review })}
           </Link>
         )}
-      </div>
     </section>
   );
 }
@@ -50,7 +48,7 @@ export function Progress({ progress }: { progress: GradedSales["progress"] }) {
   const t = useTranslations("gradedSales");
   const { found, review, unknown, printings } = progress;
   return (
-    <p className="mt-1 text-sm text-muted">
+    <p className="text-muted">
       {t("progress", { checked: found + review + unknown, printings, found })}
     </p>
   );

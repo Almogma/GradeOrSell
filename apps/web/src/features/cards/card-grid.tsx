@@ -2,36 +2,32 @@
 
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { pricesOfCards } from "@/features/graded-sales/queries";
-import { Attribution } from "@/features/graded-sales/sources";
-import { TilePrices } from "@/features/graded-sales/tile-prices";
-import type { Card } from "@/lib/api/client";
-import { printing, useCopyState, useMoney } from "./describe";
+import { stateOf } from "@/features/graded-sales/gain";
+import { GradingState, PriceTrio } from "@/features/graded-sales/grade-price";
+import type { Card, CardPrices } from "@/lib/api/client";
+import { cn } from "@/lib/cn";
+import { printing, setLabel, useCopyState, useMoney } from "./describe";
+import { Movement } from "./movement";
 import { CardPicture } from "./picture";
 
-/** The cards as pictures. */
+/** The cards as pictures, each with its value and what a top grade would sell for. */
 export function CardGrid({
   cards,
+  prices,
   selected,
   onToggle,
 }: {
-  cards: Card[];
+  cards: readonly Card[];
+  prices: ReadonlyMap<string, CardPrices> | undefined;
   selected: ReadonlySet<string>;
   onToggle: (id: string) => void;
 }) {
   const t = useTranslations("cards");
-  const copyState = useCopyState();
-  const money = useMoney();
-  const gradable = cards.filter(
-    ({ card, copy_info: copy }) => card.kind !== "sealed" && !copy.grading_company,
-  );
-  const prices = useQuery(pricesOfCards(gradable.map((item) => item.id))).data;
   const hasPictures = cards.some((item) => item.photo_id || item.picture);
   return (
     <>
       {!hasPictures && (
-        <p className="mb-4 text-muted">
+        <p className="mb-3 text-sm text-muted">
           {t.rich("noPictures", {
             scan: (text) => (
               <Link href="/scan" className="font-medium text-action hover:underline">
@@ -41,59 +37,89 @@ export function CardGrid({
           })}
         </p>
       )}
-      <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
-        {cards.map((item) => {
-          const { card, estimate } = item;
-          return (
-            <li
-              key={item.id}
-              className="vault relative grid min-w-0 transition-transform motion-safe:hover:-translate-y-1"
-            >
-              <label className="absolute start-2.5 top-2.5 z-10 grid size-control cursor-pointer place-items-center">
-                <span className="sr-only">{t("select", { name: card.name })}</span>
-                <input
-                  type="checkbox"
-                  className="size-5 accent-action drop-shadow-md"
-                  checked={selected.has(item.id)}
-                  onChange={() => onToggle(item.id)}
-                />
-              </label>
-              <Link href={`/cards/${item.id}`} className="flex min-w-0 flex-col p-4 sm:p-5">
-                <span className="relative isolate mx-auto mb-4 block w-full max-w-44">
-                  <span
-                    aria-hidden="true"
-                    className="spotlight absolute -inset-x-6 -inset-y-8 -z-10"
-                  />
-                  <CardPicture item={item} size="tile" />
-                </span>
-                <span
-                  dir="auto"
-                  className="line-clamp-3 text-center text-xl leading-tight font-medium sm:text-2xl"
-                >
-                  {card.name}
-                </span>
-                <span dir="auto" className="block truncate text-center text-muted">
-                  {[card.number, printing(card)].filter(Boolean).join(" · ")}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="my-3 block h-px bg-linear-to-r from-transparent via-(--gold) to-transparent"
-                />
-                <TilePrices
-                  prices={prices?.get(item.id)}
-                  label={copyState(item)}
-                  value={estimate ? money(estimate.amount, estimate.currency) : undefined}
-                />
-              </Link>
-            </li>
-          );
-        })}
+      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 3xl:grid-cols-8">
+        {cards.map((item) => (
+          <Tile
+            key={item.id}
+            item={item}
+            prices={prices?.get(item.id)}
+            isSelected={selected.has(item.id)}
+            onToggle={() => onToggle(item.id)}
+          />
+        ))}
       </ul>
-      <Attribution
-        keys={[...(prices?.values() ?? [])].flatMap((item) =>
-          item.prices.map((price) => price.source),
-        )}
-      />
     </>
+  );
+}
+
+function Tile({
+  item,
+  prices,
+  isSelected,
+  onToggle,
+}: {
+  item: Card;
+  prices: CardPrices | undefined;
+  isSelected: boolean;
+  onToggle: () => void;
+}) {
+  const t = useTranslations("cards");
+  const copyState = useCopyState();
+  const money = useMoney();
+  const { card, estimate } = item;
+  const hasGrades = prices?.prices.some(({ value }) => value);
+  return (
+    <li
+      className={cn(
+        "relative flex min-w-0 flex-col panel p-2.5 transition-colors hover:border-control",
+        isSelected && "border-action bg-action-soft",
+      )}
+    >
+      <label className="absolute start-1 top-1 z-1 grid size-control cursor-pointer place-items-center">
+        <span className="sr-only">{t("select", { name: card.name })}</span>
+        <input
+          type="checkbox"
+          className="size-4 accent-action"
+          checked={isSelected}
+          onChange={onToggle}
+        />
+      </label>
+      <span className="mx-auto mb-2.5 block w-full max-w-36">
+        <CardPicture item={item} size="tile" />
+      </span>
+      <Link
+        href={`/cards/${item.id}`}
+        className="line-clamp-2 text-sm leading-snug font-medium break-words after:absolute after:inset-0"
+      >
+        <bdi>{card.name}</bdi>
+      </Link>
+      <span className="mt-0.5 truncate text-xs text-muted">
+        <bdi>{[card.number, printing(card)].filter(Boolean).join(" · ") || setLabel(card)}</bdi>
+      </span>
+      <span className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-2">
+        <span className="sr-only">{t("estimate")}: </span>
+        <bdi className="text-lg font-semibold">
+          {money(estimate?.amount, estimate?.currency) ?? "–"}
+        </bdi>
+        <Movement item={item} className="text-xs" />
+      </span>
+      {prices ? (
+        <>
+          {hasGrades && (
+            <PriceTrio
+              prices={prices}
+              className="mt-2 grid-cols-2 border-t border-line pt-2 [&>:first-child]:hidden"
+            />
+          )}
+          <span className={cn("mt-2 block", !hasGrades && "border-t border-line pt-2")}>
+            <GradingState state={stateOf(prices)} company={prices.company} />
+          </span>
+        </>
+      ) : (
+        <span className="mt-2 border-t border-line pt-2 text-xs text-muted">
+          <bdi>{copyState(item)}</bdi>
+        </span>
+      )}
+    </li>
   );
 }

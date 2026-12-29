@@ -152,6 +152,58 @@
   summary {
     cursor: pointer;
   }
+  /* One look in both themes, instead of the browser's own. High contrast mode keeps its own. */
+  @media not (forced-colors: active) {
+    input[type="checkbox"] {
+      flex: none;
+      appearance: none;
+      border: 1px solid var(--control);
+      border-radius: 4px;
+      background: var(--surface) center / 80% no-repeat;
+      cursor: pointer;
+    }
+    input[type="checkbox"]:hover {
+      border-color: var(--ink);
+    }
+    input[type="checkbox"]:is(:checked, :indeterminate) {
+      border-color: var(--fill);
+      background-color: var(--fill);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.5 3.2 3.2L13 5'/%3E%3C/svg%3E");
+    }
+    input[type="checkbox"]:indeterminate {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='white' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M4 8h8'/%3E%3C/svg%3E");
+    }
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    list-style: none;
+    border-radius: var(--radius-md);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::before {
+    content: "";
+    flex: none;
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-inline: 0.15rem 0.2rem;
+    border-block-end: 1.5px solid var(--muted);
+    border-inline-end: 1.5px solid var(--muted);
+    transform: rotate(-45deg);
+    transition: transform 120ms;
+  }
+  :dir(rtl) > summary::before {
+    transform: rotate(45deg);
+  }
+  [open] > summary::before {
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+  :dir(rtl)[open] > summary::before {
+    transform: rotate(-45deg) translate(1px, -1px);
+  }
   /* A field with smaller text makes a phone zoom in when it is touched. */
   @media (pointer: coarse) {
     input,

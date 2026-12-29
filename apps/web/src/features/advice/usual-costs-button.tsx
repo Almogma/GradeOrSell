@@ -18,7 +18,7 @@ export function UsualCostsButton() {
   return (
     <>
       <Button variant="secondary" onClick={() => setEditing(true)}>
-        <SlidersHorizontal size={18} aria-hidden="true" />
+        <SlidersHorizontal size={16} aria-hidden="true" />
         {t("costs")}
       </Button>
       <Dialog open={editing} onOpenChange={setEditing} title={t("costs")}>

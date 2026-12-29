@@ -26,6 +26,18 @@ export function Delta({
 }) {
   const format = useFormatter();
   const direction = Math.sign(amount ?? fraction ?? 0);
+  const money = amount !== undefined && currency && (
+    <bdi>{format.number(amount, { style: "currency", currency, signDisplay: "exceptZero" })}</bdi>
+  );
+  const percent = fraction !== undefined && (
+    <bdi className={cn(money && "text-xs opacity-90")}>
+      {format.number(fraction, {
+        style: "percent",
+        maximumFractionDigits: digits,
+        signDisplay: "exceptZero",
+      })}
+    </bdi>
+  );
   const Arrow = direction > 0 ? ArrowUpRight : direction < 0 ? ArrowDownRight : Minus;
   return (
     <span
@@ -39,21 +51,11 @@ export function Delta({
         className,
       )}
     >
-      <Arrow size={14} aria-hidden="true" className="shrink-0" />
-      {amount !== undefined && currency && (
-        <bdi>
-          {format.number(amount, { style: "currency", currency, signDisplay: "exceptZero" })}
-        </bdi>
-      )}
-      {fraction !== undefined && (
-        <bdi className={cn(amount !== undefined && "text-xs opacity-90")}>
-          {format.number(fraction, {
-            style: "percent",
-            maximumFractionDigits: digits,
-            signDisplay: "exceptZero",
-          })}
-        </bdi>
-      )}
+      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+        <Arrow size={14} aria-hidden="true" className="shrink-0" />
+        {money || percent}
+      </span>
+      {money && percent}
     </span>
   );
 }

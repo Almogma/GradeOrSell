@@ -1,23 +1,22 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import type { FormEvent } from "react";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { SelectField, TextField } from "@/components/ui/field";
+import { Button } from "@/components/ui/button";
+import { Empty } from "@/components/ui/empty";
+import { FilterBar } from "@/components/ui/filter-bar";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
 import { Pager } from "@/components/ui/pager";
+import { Select } from "@/components/ui/select";
 import { UsualCostsButton } from "@/features/advice/usual-costs-button";
-import { CardLine } from "@/features/cards/card-line";
 import { useMoney } from "@/features/cards/describe";
 import { gameList } from "@/features/cards/queries";
 import { currentChoices, replaceAddress } from "@/lib/address";
-import { PriceUpdates } from "@/features/price-updates/price-updates";
 import type { GradedPriceRow } from "@/lib/api/client";
-import { cn } from "@/lib/cn";
-import { Comparison } from "./comparison";
+import { GradingState } from "./grade-price";
 import {
   noFilters,
   PAGE_SIZE,
@@ -27,6 +26,7 @@ import {
   toAddress,
   type PriceFilters,
 } from "./price-filters";
+import { PriceRow } from "./price-row";
 import { ProgressNote } from "./progress-note";
 import { gradedPrices } from "./queries";
 import { Attribution } from "./sources";
@@ -34,6 +34,8 @@ import { Attribution } from "./sources";
 /** Every ungraded card with what its top grades sell for. Nobody has to look anything up. */
 export function GradedPricesView() {
   const t = useTranslations("gradedPrices");
+  const cards = useTranslations("cards");
+  const games = useQuery(gameList);
   const filters = parseFilters(useSearchParams());
   const found = useQuery(gradedPrices(filters));
   const show = (change: Partial<PriceFilters>) =>
@@ -47,26 +49,60 @@ export function GradedPricesView() {
   const all = pays + mayPay + unknown + (counts.does_not_pay ?? 0);
   const rows = found.data?.items ?? [];
 
+  const isFiltered = Boolean(filters.q || filters.game || filters.state);
+  const inState = { pays, may_pay: mayPay, does_not_pay: counts.does_not_pay ?? 0, unknown };
+
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-2xl min-w-0">
-          <h1 className="font-semibold text-3xl">{t("title")}</h1>
-          <p className="mt-2 text-muted">{t("intro")}</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <UsualCostsButton />
-          <ButtonLink href="/worth-grading">{t("onlyWorth")}</ButtonLink>
-        </div>
-      </div>
-      <PriceUpdates />
+      <PageHeader title={t("title")} intro={t("intro")} actions={<UsualCostsButton />} />
       <ProgressNote />
-      <Filters
-        key={filters.q}
-        filters={filters}
-        counts={{ pays, may_pay: mayPay, unknown, does_not_pay: counts.does_not_pay ?? 0 }}
-        onChange={show}
-      />
+      <FilterBar
+        q={filters.q}
+        placeholder={t("search")}
+        onSearch={(q) => show({ q })}
+        active={[filters.game, filters.state].filter(Boolean).length}
+        onClear={() => show({ ...noFilters, sort: filters.sort })}
+      >
+        <Select
+          label={t("show")}
+          value={filters.state}
+          isActive={filters.state !== ""}
+          className="lg:w-52!"
+          onChange={(event) => show({ state: event.target.value as PriceFilters["state"] })}
+        >
+          <option value="">{t("all")}</option>
+          {states.map((state) => (
+            <option key={state} value={state}>
+              {t("option", { name: t(`show_${state}`), count: inState[state] })}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label={cards("game")}
+          value={filters.game}
+          isActive={filters.game !== ""}
+          onChange={(event) => show({ game: event.target.value })}
+        >
+          <option value="">{cards("allGames")}</option>
+          {games.data?.map(({ slug, name }) => (
+            <option key={slug} value={slug}>
+              {name}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label={cards("sort")}
+          value={filters.sort}
+          className="lg:ms-auto lg:w-52!"
+          onChange={(event) => show({ sort: event.target.value as PriceFilters["sort"] })}
+        >
+          {sorts.map((sort) => (
+            <option key={sort} value={sort}>
+              {t(`sort_${sort}`)}
+            </option>
+          ))}
+        </Select>
+      </FilterBar>
       {found.isPending && <Skeleton className="h-96" />}
       {found.isError && <ErrorNotice error={found.error} onRetry={() => void found.refetch()} />}
       {found.data && (
@@ -75,14 +111,13 @@ export function GradedPricesView() {
             {t("summary", { known: all - unknown, all, pays, mayPay })}
           </p>
           {rows.length === 0 ? (
-            <div className="flex flex-wrap items-center gap-4 py-8">
-              <p className="text-muted">{t("empty")}</p>
-              {toAddress(filters) !== toAddress(noFilters) && (
+            <Empty icon={SearchX} title={t("empty")}>
+              {isFiltered && (
                 <Button variant="secondary" onClick={() => show(noFilters)}>
                   {t("clear")}
                 </Button>
               )}
-            </div>
+            </Empty>
           ) : (
             <ul className="divide-y divide-line overflow-hidden panel">
               {rows.map((row) => (
@@ -102,112 +137,26 @@ export function GradedPricesView() {
   );
 }
 
-function Filters({
-  filters,
-  counts,
-  onChange,
-}: {
-  filters: PriceFilters;
-  counts: Record<(typeof states)[number], number>;
-  onChange: (change: Partial<PriceFilters>) => void;
-}) {
-  const t = useTranslations();
-  const games = useQuery(gameList);
-  const search = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    onChange({ q: String(new FormData(event.currentTarget).get("q")).trim() });
-  };
-  return (
-    <div className="mb-5 grid grid-cols-2 items-end gap-3 lg:grid-cols-4">
-      <SelectField
-        label={t("gradedPrices.show")}
-        value={filters.state}
-        onChange={(event) => onChange({ state: event.target.value as PriceFilters["state"] })}
-      >
-        <option value="">{t("gradedPrices.all")}</option>
-        {states.map((state) => (
-          <option key={state} value={state}>
-            {t("gradedPrices.option", {
-              name: t(`gradedPrices.show_${state}`),
-              count: counts[state],
-            })}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
-        label={t("cards.sort")}
-        value={filters.sort}
-        onChange={(event) => onChange({ sort: event.target.value as PriceFilters["sort"] })}
-      >
-        {sorts.map((sort) => (
-          <option key={sort} value={sort}>
-            {t(`gradedPrices.sort_${sort}`)}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
-        label={t("cards.game")}
-        value={filters.game}
-        onChange={(event) => onChange({ game: event.target.value })}
-      >
-        <option value="">{t("cards.allGames")}</option>
-        {games.data?.map(({ slug, name }) => (
-          <option key={slug} value={slug}>
-            {name}
-          </option>
-        ))}
-      </SelectField>
-      <form role="search" onSubmit={search} autoComplete="off">
-        <TextField
-          label={t("gradedPrices.search")}
-          name="q"
-          type="search"
-          defaultValue={filters.q}
-        />
-      </form>
-    </div>
-  );
-}
-
 function Row({ row }: { row: GradedPriceRow }) {
   const t = useTranslations("gradedPrices");
   const money = useMoney();
-  const { card, company, currency, state, why } = row;
+  const { company, currency, state, why } = row;
   const [ten] = row.prices;
   const needed = money(row.needed, currency);
   return (
-    <li>
-      <Link
-        href={`/cards/${card.id}`}
-        className="grid gap-x-8 gap-y-3 p-4 transition-colors hover:bg-raised sm:p-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-center"
-      >
-        <span className="min-w-0">
-          <CardLine card={card} />
+    <PriceRow price={row}>
+      <GradingState state={state} company={company} />
+      {state === "unknown" && why && (
+        <span className="mt-0.5 block text-xs text-muted">{t(`why_${why}`)}</span>
+      )}
+      {(state === "unknown" || state === "does_not_pay") && needed && (
+        <span className="mt-0.5 block text-xs text-muted">
+          {t.rich("needed", {
+            grade: () => <bdi>{`${company} ${ten?.grade}`}</bdi>,
+            amount: () => <bdi>{needed}</bdi>,
+          })}
         </span>
-        <div className="min-w-0">
-          <Comparison price={row} />
-          <p className="mt-2 text-sm">
-            <span
-              className={cn(
-                "font-semibold",
-                state === "pays_at_9" || state === "pays_at_10" ? "text-good" : "text-muted",
-              )}
-            >
-              {t(`state_${state}`, { company })}
-            </span>
-            {state === "unknown" && why && <> {t(`why_${why}`)}</>}
-            {(state === "unknown" || state === "does_not_pay") && needed && (
-              <span className="text-muted">
-                {" "}
-                {t.rich("needed", {
-                  grade: () => <bdi>{`${company} ${ten?.grade}`}</bdi>,
-                  amount: () => <bdi>{needed}</bdi>,
-                })}
-              </span>
-            )}
-          </p>
-        </div>
-      </Link>
-    </li>
+      )}
+    </PriceRow>
   );
 }

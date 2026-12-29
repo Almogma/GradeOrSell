@@ -57,22 +57,22 @@ export function SavedFilters({
     save.mutate(String(new FormData(event.currentTarget).get("name")));
   };
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       {shown.length > 0 && (
         <ul aria-label={t("title")} className="contents">
           {shown.map(({ id, name, query }) => (
             <li
               key={id}
               className={cn(
-                "flex max-w-full items-center rounded-md border bg-surface text-sm",
-                query === current ? "border-action" : "border-control",
+                "flex max-w-full items-center rounded-md border bg-surface text-xs",
+                query === current ? "border-action bg-action-soft text-action" : "border-line hover:border-control",
               )}
             >
               <button
                 type="button"
                 aria-pressed={query === current}
                 onClick={() => onOpen(query)}
-                className="min-h-control min-w-0 truncate ps-3 font-semibold"
+                className="min-h-7 min-w-0 truncate ps-2.5 font-medium pointer-coarse:min-h-control"
               >
                 <bdi>{name}</bdi>
               </button>
@@ -80,17 +80,17 @@ export function SavedFilters({
                 type="button"
                 aria-label={t("delete", { name })}
                 onClick={() => remove.mutate(id)}
-                className="grid size-control shrink-0 place-items-center text-muted hover:text-ink"
+                className="grid size-7 shrink-0 place-items-center text-muted hover:text-ink pointer-coarse:size-control"
               >
-                <X size={16} aria-hidden="true" />
+                <X size={13} aria-hidden="true" />
               </button>
             </li>
           ))}
         </ul>
       )}
       {canSave && (
-        <Button variant="quiet" onClick={() => setNaming(true)}>
-          <Bookmark size={17} aria-hidden="true" />
+        <Button variant="quiet" className="min-h-7 px-2 text-xs pointer-coarse:min-h-control" onClick={() => setNaming(true)}>
+          <Bookmark size={14} aria-hidden="true" />
           {t("save")}
         </Button>
       )}

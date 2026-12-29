@@ -1069,6 +1069,10 @@ test("follow a game: its sets, what is missing and what fits its form", async ({
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 
+  // As a binder at first, and as rows with every printing.
+  await expect(page.getByRole("link", { name: /Missing, Add.*Test Sailor/ })).toBeVisible();
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await expectAccessible(page);
   await page.getByRole("link", { name: /Add.*Test Sailor/ }).click();
   await expect(page.getByLabel("Card number")).toHaveValue("OP99-002");
   await expect(page.getByLabel("Set name")).toHaveValue("Test Set");

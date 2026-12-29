@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, FileUp, HandCoins, LayoutGrid, List, Plus } from "lucide-react";
+import { Download, FileUp, HandCoins, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -16,9 +16,9 @@ import { queryOf, SavedFilters } from "@/features/saved-filters/saved-filters";
 import { SellButton } from "@/features/selling/sell-dialog";
 import { api, unwrap, type Card } from "@/lib/api/client";
 import { replaceAddress } from "@/lib/address";
-import { cn } from "@/lib/cn";
 import { BulkForm } from "./bulk-form";
 import { CardGrid } from "./card-grid";
+import { ViewSwitch } from "./view-switch";
 import { CardList } from "./card-list";
 import { useLanguageName } from "./describe";
 import {
@@ -33,9 +33,7 @@ import {
   states,
   toAddress,
   toConditions,
-  views,
   type CardFilters,
-  type View,
 } from "./filters";
 import { languages } from "./options";
 import { byRarity, rarityLabel } from "@/features/games/checklist-rules";
@@ -317,34 +315,6 @@ function GameFilters({
           </SelectField>
         ))}
     </>
-  );
-}
-
-const viewIcons = { list: List, grid: LayoutGrid };
-
-function ViewSwitch({ view, onChange }: { view: View; onChange: (view: View) => void }) {
-  const t = useTranslations("cards");
-  return (
-    <div role="group" aria-label={t("view")} className="flex">
-      {views.map((name) => {
-        const Icon = viewIcons[name];
-        return (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={view === name}
-            aria-label={t(`view_${name}`)}
-            onClick={() => onChange(name)}
-            className={cn(
-              "grid size-11 place-items-center rounded-md",
-              view === name ? "bg-raised text-ink" : "text-muted hover:text-ink",
-            )}
-          >
-            <Icon size={19} aria-hidden="true" />
-          </button>
-        );
-      })}
-    </div>
   );
 }
 

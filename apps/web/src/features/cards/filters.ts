@@ -39,6 +39,9 @@ export type CardFilters = {
   state: (typeof states)[number] | "";
   price: (typeof priceStates)[number] | "";
   cost: (typeof costStates)[number] | "";
+  /** The least profit at PSA 9 and at PSA 10, in percent. A card has to reach both. */
+  nine: string;
+  ten: string;
   sort: Sort;
   view: View;
   page: number;
@@ -55,6 +58,8 @@ export const noFilters: CardFilters = {
   state: "",
   price: "",
   cost: "",
+  nine: "",
+  ten: "",
   sort: "added",
   view: "list",
   page: 1,
@@ -62,6 +67,13 @@ export const noFilters: CardFilters = {
 
 function oneOf<T extends string>(allowed: readonly T[], value: string | null): T | undefined {
   return allowed.find((item) => item === value);
+}
+
+/** What somebody typed as a percentage, or nothing. The API takes -100% to 100,000%. */
+export function toPercent(text: string | null): string {
+  const plain = (text ?? "").replace(/[\s%]/g, "").replace(",", ".");
+  if (!/^-?\d{1,9}(\.\d{1,2})?$/.test(plain)) return "";
+  return String(Math.min(100_000, Math.max(-100, Number(plain))));
 }
 
 export function parseFilters(params: Pick<URLSearchParams, "get">): CardFilters {
@@ -77,6 +89,8 @@ export function parseFilters(params: Pick<URLSearchParams, "get">): CardFilters 
     state: oneOf(states, params.get("state")) ?? "",
     price: oneOf(priceStates, params.get("price")) ?? "",
     cost: oneOf(costStates, params.get("cost")) ?? "",
+    nine: toPercent(params.get("nine")),
+    ten: toPercent(params.get("ten")),
     sort: oneOf(sorts, params.get("sort")) ?? "added",
     view: oneOf(views, params.get("view")) ?? "list",
     page: Number.isInteger(page) && page > 0 ? page : 1,
@@ -96,6 +110,8 @@ export function toAddress(filters: CardFilters): string {
 /** Which cards are shown, without their order. */
 export function toConditions(filters: CardFilters) {
   const { q, collection, game, language, set, rarity, artwork, state, price, cost } = filters;
+  const { nine, ten } = filters;
+  const fraction = (percent: string) => (percent ? String(Number(percent) / 100) : undefined);
   return {
     q,
     collection: collection || undefined,
@@ -107,6 +123,8 @@ export function toConditions(filters: CardFilters) {
     state: state || undefined,
     price: price || undefined,
     cost: cost || undefined,
+    min_return_9: fraction(nine),
+    min_return_10: fraction(ten),
   };
 }
 
@@ -118,8 +136,10 @@ export function toQuery(filters: CardFilters): Query {
 /** How many of the lists below the search leave something out. */
 export function countLimits(filters: CardFilters): number {
   const { collection, game, language, set, rarity, artwork, state, price, cost } = filters;
-  return [collection, game, language, set, rarity, artwork, state, price, cost].filter(Boolean)
-    .length;
+  const profit = filters.nine || filters.ten;
+  return [collection, game, language, set, rarity, artwork, state, price, cost, profit].filter(
+    Boolean,
+  ).length;
 }
 
 export function isFiltered(filters: CardFilters): boolean {

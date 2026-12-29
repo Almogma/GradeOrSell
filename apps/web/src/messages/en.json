@@ -441,8 +441,8 @@
     "priceChecked": "Market data",
     "zoom": "Enlarge the picture of {name}",
     "sort_movement": "Biggest rise, 30 days",
-    "sort_return_10": "Highest PSA 10 profit, %",
-    "sort_return_9": "Highest PSA 9 profit, %",
+    "sort_return_10": "Highest profit at PSA 10",
+    "sort_return_9": "Highest profit at PSA 9",
     "price_stale": "Outdated price",
     "value": "Value",
     "change30": "30 days",
@@ -461,7 +461,16 @@
     "changed": "{count, plural, one {Item updated} other {# items updated}}",
     "copiesCount": "{count} copies",
     "cardCount": "{count, plural, one {# card} other {# cards}}",
-    "yourCopy": "Your copy"
+    "yourCopy": "Your copy",
+    "profit": "Profit at PSA 9 or 10",
+    "profitIntro": "Only cards that reach this profit after grading. Fill in one grade or both. A card has to reach both.",
+    "profitFrom": "{grade} from {percent}",
+    "profitAtLeast": "Profit at {grade}, at least %",
+    "profitAny": "Any",
+    "profitFormat": "A number, such as 20 or 12.5",
+    "profitNote": "The same percentage as in the PSA columns: against the RAW value plus the cost of grading. 0% means no loss. Cards without a graded price, or with a profit at a doubtful price, are left out.",
+    "profitApply": "Show cards",
+    "profitNoMatch": "Cards without a graded price are left out, and so is a profit at a doubtful price."
   },
   "imports": {
     "title": "Import a spreadsheet",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noFilters, parseFilters, toAddress, toQuery } from "./filters";
+import { countLimits, noFilters, parseFilters, toAddress, toPercent, toQuery } from "./filters";
 
 describe("card filters", () => {
   it("survive a round trip through the address", () => {
@@ -7,6 +7,8 @@ describe("card filters", () => {
       ...noFilters,
       q: "luffy & zoro",
       state: "raw",
+      nine: "0",
+      ten: "50",
       sort: "price",
       view: "grid",
       page: 3,
@@ -18,6 +20,24 @@ describe("card filters", () => {
   it("ignore values that do not exist", () => {
     const params = new URLSearchParams("language=xx&state=mint&sort=luck&view=map&page=-2");
     expect(parseFilters(params)).toEqual(noFilters);
+  });
+
+  it("read a percentage as people write it", () => {
+    expect(["20", " 20 %", "12,5", "-10", "-500", "a lot", ""].map(toPercent)).toEqual([
+      "20",
+      "20",
+      "12.5",
+      "-10",
+      "-100",
+      "",
+      "",
+    ]);
+  });
+
+  it("ask for a profit as a fraction, and count both grades as one filter", () => {
+    const filters = { ...noFilters, nine: "0", ten: "29" };
+    expect(toQuery(filters)).toMatchObject({ min_return_9: "0", min_return_10: "0.29" });
+    expect(countLimits(filters)).toBe(1);
   });
 
   it("put the most expensive first and names from A to Z", () => {

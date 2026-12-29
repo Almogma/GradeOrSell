@@ -93,6 +93,16 @@ def test_the_editors_keep_the_other_entries(
     assert len(list((tmp_path / ".idea" / "runConfigurations").iterdir())) == 4
 
 
+def test_windows_gets_the_program_and_not_the_script_beside_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("npm", "npm.cmd"):
+        (tmp_path / name).touch(mode=0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setattr(place, "IS_WINDOWS", True)
+    assert Path(place.program("npm")).name.lower() == "npm.cmd"
+
+
 def test_the_settings_file_is_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(place, "ROOT", tmp_path)
     monkeypatch.delenv("GOS_PRICE_PROVIDERS", raising=False)

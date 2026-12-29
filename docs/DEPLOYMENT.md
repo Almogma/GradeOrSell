@@ -5,6 +5,7 @@
 | Environment | How | Differences |
 | --- | --- | --- |
 | Trial | GitHub Codespaces | HTTPS, development passwords, open only to the owner of the codespace |
+| Local | [`scripts/local`](LOCAL.md), without Docker | HTTP, development passwords, reachable only from the same computer, daily backups |
 | Development | `docker compose up` or the processes directly | HTTP, development passwords |
 | Test | CI | Separate database, wiped by tests |
 | Staging | Production files with `GOS_ENVIRONMENT=staging` | Its own server, domain and secrets |

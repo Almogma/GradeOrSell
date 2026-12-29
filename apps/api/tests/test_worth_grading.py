@@ -148,6 +148,14 @@ def test_the_list_has_only_what_is_worth_sending(
         )
     assert ada.get(f"{URL}/{rare}/worth").json()["verdict"] == "unlikely"
 
+    # The tiles ask for one page of the collection. Each copy gets the prices of its printing.
+    tiles = "/api/v1/graded-prices/cards"
+    asked = {"ids": [copy, likely, safe]}
+    found = {item["card_id"]: item for item in ada.get(tiles, params=asked).json()}
+    assert set(found) == {copy, likely, safe}
+    assert found[copy]["prices"] == found[likely]["prices"] == one["price"]["prices"]
+    assert found[safe]["prices"] == first["price"]["prices"]
+
     # Dearer sending can take a card off the list.
     ada.put("/api/v1/grading-costs", json=USUAL | {"sending": "500"})
     assert worth(ada)["items"] == []

@@ -11,6 +11,12 @@ importers:
       '@fontsource-variable/archivo':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource-variable/cormorant-garamond':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/frank-ruhl-libre':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource-variable/heebo':
         specifier: ^5.3.1
         version: 5.3.1
@@ -259,6 +265,12 @@ packages:
 
   '@fontsource-variable/archivo@5.3.1':
     resolution: {integrity: sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg==}
+
+  '@fontsource-variable/cormorant-garamond@6.0.1':
+    resolution: {integrity: sha512-yvuIaMSSOnKa4eK95zhgMBVs1Br3YqSKpD/zbIFDCOlp4IYH/9wmEFeYu7taj/ihi5Q4Q4CGlMmtUFQvV80VXA==}
+
+  '@fontsource-variable/frank-ruhl-libre@6.0.0':
+    resolution: {integrity: sha512-oZhb7IQsRW2Fi9WREsIq8JIm9AKJtZbqC3BxLk5//wvri6/p6E21y//l2cflzazbrHYeOJ2aU/KPLzJfGTJSmQ==}
 
   '@fontsource-variable/heebo@5.3.1':
     resolution: {integrity: sha512-3c+S43gd/ch0cxBO731g7Dcs2BDdlSpfT6845HdGrEMYngHtoHQx8frbAmaxT8NjNK02jM3U5b72sWMolg9Uzw==}
@@ -3787,6 +3799,10 @@ snapshots:
   '@floating-ui/utils@0.2.13': {}
 
   '@fontsource-variable/archivo@5.3.1': {}
+
+  '@fontsource-variable/cormorant-garamond@6.0.1': {}
+
+  '@fontsource-variable/frank-ruhl-libre@6.0.0': {}
 
   '@fontsource-variable/heebo@5.3.1': {}
 

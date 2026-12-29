@@ -22,6 +22,7 @@ from gradeorsell.modules.inventory.api import CardOut, describe
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.inventory.values import Grade, GradingCompany
 from gradeorsell.modules.pricing.sales_api import ConfidenceOut
+from gradeorsell.modules.recommendations import service as recommendations
 
 router = APIRouter(tags=["graded sales"])
 
@@ -149,6 +150,16 @@ class PriceRow(BaseModel):
     """Why there is no value for the top grade."""
 
 
+class CardPrices(BaseModel):
+    """Enough for a tile that shows the card already."""
+
+    card_id: UUID
+    company: GradingCompany
+    currency: Currency
+    raw_value: Amount | None
+    prices: list[GradePriceOut]
+
+
 class GradedPrices(BaseModel):
     items: list[PriceRow]
     total: int
@@ -251,6 +262,28 @@ def list_graded_prices(
     return GradedPrices.model_construct(
         items=_price_rows(db, actor, page), total=len(found), counts=dict(counts)
     )
+
+
+@router.get("/graded-prices/cards")
+def get_prices_of_cards(
+    ids: Annotated[list[UUID], Query(min_length=1, max_length=100)],
+    actor: CurrentActor,
+    db: Db,
+    settings: Config,
+) -> list[CardPrices]:
+    """The same for the cards of one page. What cannot be graded is left out."""
+    currency = cast(Currency, actor.user.preferences.currency)
+    found = recommendations.of_cards(db, actor, ids, currency)
+    return [
+        CardPrices.model_construct(
+            card_id=row.item.card_id,
+            company=row.item.company,
+            currency=row.item.currency,
+            raw_value=row.item.raw_value,
+            prices=[GradePriceOut.model_validate(price) for price in row.prices],
+        )
+        for row in prices.rows_of(db, actor, settings, list(found.values()))
+    ]
 
 
 def _price_rows(db: Session, actor: Actor, rows: Sequence[prices.Row]) -> list[PriceRow]:

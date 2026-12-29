@@ -8,13 +8,11 @@ import { ButtonLink } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { UsualCostsButton } from "@/features/advice/usual-costs-button";
-import { CardLine } from "@/features/cards/card-line";
 import { useMoney } from "@/features/cards/describe";
-import { useSignedMoney } from "@/features/grading/result";
 import type { WorthRow } from "@/lib/api/client";
-import { Comparison, usePercent } from "./comparison";
 import { worthGrading, type WorthFilters } from "./queries";
 import { Attribution } from "./sources";
+import { VaultTile } from "./vault-tile";
 
 const sorts = ["return", "gain"] as const satisfies WorthFilters["sort"][];
 const groups = ["safe", "likely", "promising"] as const satisfies WorthRow["verdict"][];
@@ -109,62 +107,12 @@ function Group({ name, rows }: { name: (typeof groups)[number]; rows: WorthRow[]
         {t(name)} <bdi className="font-normal text-muted">({rows.length})</bdi>
       </h2>
       <p className="mt-1 mb-3 text-sm text-muted">{t(`${name}Hint`)}</p>
-      <ul className="divide-y divide-line overflow-hidden panel">
+      <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 xl:gap-7">
         {rows.map((row) => (
-          <Row key={row.price.card.id} row={row} />
+          <VaultTile key={row.price.card.id} row={row} />
         ))}
       </ul>
     </section>
-  );
-}
-
-function Row({ row }: { row: WorthRow }) {
-  const t = useTranslations("worthGrading");
-  const money = useMoney();
-  const percent = usePercent();
-  const { price, shares, average, average_return, needed_share, cost } = row;
-  const signed = useSignedMoney(price.currency);
-  return (
-    <li>
-      <Link
-        href={`/cards/${price.card.id}`}
-        className="grid gap-x-8 gap-y-4 p-4 transition-colors hover:bg-raised sm:p-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-center"
-      >
-        <span className="grid min-w-0 gap-3">
-          <CardLine card={price.card} />
-          {average && (
-            <span className="justify-self-start rounded-full bg-good-soft px-3 py-1 text-sm font-semibold text-good">
-              {t("average")} <bdi>{signed(average)}</bdi>
-              {average_return && (
-                <>
-                  {" · "}
-                  <bdi>{percent(average_return)}</bdi>
-                </>
-              )}
-            </span>
-          )}
-        </span>
-        <div className="min-w-0">
-          <Comparison price={price} shares={shares} />
-          <p className="mt-2 text-sm text-muted">
-            {t("cost")} <bdi>{money(cost, price.currency)}</bdi>
-            {" · "}
-            {shares ? (
-              <>
-                {t("graded", { count: shares.graded })}
-                {" · "}
-                {t.rich("lower", { share: () => <bdi>{percent(shares.lower)}</bdi> })}
-              </>
-            ) : (
-              t("noShares")
-            )}
-            {needed_share && (
-              <> · {t.rich("needed", { share: () => <bdi>{percent(needed_share)}</bdi> })}</>
-            )}
-          </p>
-        </div>
-      </Link>
-    </li>
   );
 }
 

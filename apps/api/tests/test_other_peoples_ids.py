@@ -186,7 +186,11 @@ def test_no_list_shows_anything_of_someone_else(people: tuple[TestClient, TestCl
     for method, path, takes_id in routes(bob):
         if method != "GET" or takes_id:
             continue
-        answer = bob.get(path, params=OF_A_GAME if path.endswith(NEED_A_GAME) else None)
+        params = OF_A_GAME if path.endswith(NEED_A_GAME) else None
+        if path.endswith("/graded-prices/cards"):
+            assert ok(ada.get(path, params={"ids": ids["card_id"]})) != []
+            params = {"ids": ids["card_id"]}
+        answer = bob.get(path, params=params)
         # No price source is on, so no set is known.
         expected = 404 if path.endswith("/checklists/set") else 200
         assert answer.status_code == expected, (path, answer.text)

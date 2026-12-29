@@ -3935,6 +3935,59 @@
         }
       }
     },
+    "/api/v1/graded-prices/cards": {
+      "get": {
+        "tags": [
+          "graded sales"
+        ],
+        "summary": "Get Prices Of Cards",
+        "description": "The same for the cards of one page. What cannot be graded is left out.",
+        "operationId": "get_prices_of_cards_api_v1_graded_prices_cards_get",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "minItems": 1,
+              "maxItems": 100,
+              "title": "Ids"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CardPrices"
+                  },
+                  "title": "Response Get Prices Of Cards Api V1 Graded Prices Cards Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/worth-grading": {
       "get": {
         "tags": [
@@ -8028,6 +8081,73 @@
           "candidates"
         ],
         "title": "CardPrice"
+      },
+      "CardPrices": {
+        "properties": {
+          "card_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Card Id"
+          },
+          "company": {
+            "type": "string",
+            "enum": [
+              "PSA",
+              "BGS",
+              "CGC",
+              "SGC",
+              "TAG",
+              "ACE",
+              "Other"
+            ],
+            "title": "Company"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "raw_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Value"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/GradePriceOut"
+            },
+            "type": "array",
+            "title": "Prices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card_id",
+          "company",
+          "currency",
+          "raw_value",
+          "prices"
+        ],
+        "title": "CardPrices",
+        "description": "Enough for a tile that shows the card already."
       },
       "CardSetOut": {
         "properties": {

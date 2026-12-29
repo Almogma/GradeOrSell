@@ -28,9 +28,10 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // Deployed, the reverse proxy sends /api to the API. This does the same for `next dev`.
+  // On a server, the reverse proxy sends /api to the API. This does the same for `next dev`, and
+  // for one computer without a proxy: see scripts/local/web.py.
   async rewrites() {
-    if (process.env.NODE_ENV !== "development") return [];
+    if (process.env.NODE_ENV !== "development" && process.env.FORWARD_API !== "true") return [];
     const api = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
     return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
   },

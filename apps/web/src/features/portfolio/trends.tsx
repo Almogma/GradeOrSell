@@ -50,12 +50,12 @@ export function Performance({
     >
       {value.isPending && <Skeleton className="h-80" />}
       {value.isError && <ErrorNotice error={value.error} />}
-      {value.data && <Value value={value.data} />}
+      {value.data && <Value value={value.data} days={days} />}
     </Panel>
   );
 }
 
-function Value({ value }: { value: ValueOverTime }) {
+function Value({ value, days }: { value: ValueOverTime; days: Period }) {
   const t = useTranslations("portfolio");
   const prices = useTranslations("prices");
   const format = useFormatter();
@@ -75,8 +75,15 @@ function Value({ value }: { value: ValueOverTime }) {
   return (
     <div className="flex h-full flex-col">
       <p className="mb-2 flex flex-wrap items-baseline gap-x-3">
-        <bdi className="text-4xl font-semibold tracking-tight">{text(last.amount)}</bdi>
-        <Delta amount={change.amount} fraction={change.fraction} currency={currency} digits={1} />
+        {/* Not the value itself: it is of fewer items than the total at the top of the page. */}
+        <Delta
+          amount={change.amount}
+          fraction={change.fraction}
+          currency={currency}
+          digits={1}
+          className="text-3xl font-semibold"
+        />
+        <span className="text-sm text-muted">{t("days", { days })}</span>
       </p>
       <TimeChart
         series={[{ name: t("value"), tone: "value", look: "steps", parts }]}

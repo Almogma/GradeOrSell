@@ -61,7 +61,13 @@ export function DisplayForm({
         <option value="en">English</option>
         <option value="he">עברית</option>
       </SelectField>
-      <SelectField label={t("settings.theme")} name="theme" defaultValue={preferences.theme}>
+      <SelectField
+        // The button at the top of every page can change it meanwhile.
+        key={preferences.theme}
+        label={t("settings.theme")}
+        name="theme"
+        defaultValue={preferences.theme}
+      >
         <option value="system">{t("settings.themeSystem")}</option>
         <option value="light">{t("settings.themeLight")}</option>
         <option value="dark">{t("settings.themeDark")}</option>

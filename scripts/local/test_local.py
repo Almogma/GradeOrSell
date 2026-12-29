@@ -1,6 +1,7 @@
 """What the scripts decide. check.py runs them for real."""
 
 import json
+import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,7 @@ import install
 import place
 import pytest
 import quotas
+import web
 
 NOW = datetime(2026, 12, 29, 20).astimezone()
 
@@ -152,3 +154,29 @@ def test_a_broken_count_does_not_stop_the_start(tmp_path: Path, content: str | N
         file.write_text(content)
     quotas.load(store, file, now=0)
     assert store.kept == {}
+
+
+def test_a_changed_page_needs_a_new_build(tmp_path: Path) -> None:
+    page = tmp_path / "src" / "page.tsx"
+    page.parent.mkdir()
+    page.write_text("before")
+    before = web.version_of(tmp_path, "http://127.0.0.1:8000")
+    assert web.version_of(tmp_path, "http://127.0.0.1:8000") == before
+    assert web.version_of(tmp_path, "http://127.0.0.1:8001") != before
+    page.write_text("after")
+    assert web.version_of(tmp_path, "http://127.0.0.1:8000") != before
+
+
+def test_the_same_version_is_built_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / ".next").mkdir()
+    builds: list[object] = []
+
+    def build(command: object, **_: object) -> subprocess.CompletedProcess[str]:
+        builds.append(command)
+        return subprocess.CompletedProcess([], 0)
+
+    monkeypatch.setattr(web, "program", lambda name: name)
+    monkeypatch.setattr(subprocess, "run", build)
+    for _ in range(2):
+        web.build_if_changed({"API_INTERNAL_URL": "http://127.0.0.1:8000"}, tmp_path)
+    assert len(builds) == 1

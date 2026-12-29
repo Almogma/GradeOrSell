@@ -424,7 +424,7 @@ test("see what the whole collection is worth", async ({ page }) => {
   );
   await page.reload();
   await expect(page.getByText("+$80.00")).toBeVisible();
-  await expect(page.getByText("The value of the 3 of 4 items")).toBeVisible();
+  await expect(page.getByText("The price change of the 3 of 4 items")).toBeVisible();
   await expect(page.getByRole("link", { name: /Test Pirate.*\+\$5\.00/ })).toBeVisible();
   await page.getByRole("group", { name: "Period" }).getByRole("button", { name: /^1Y/ }).click();
   await expect(page.getByText("+$200.00")).toBeVisible();
@@ -610,6 +610,23 @@ test("choose what to be alerted about", async ({ page }) => {
   await page.getByRole("button", { name: "Notification rules" }).click();
   await expect(page.getByLabel("Change within a week")).toHaveValue("35");
   await expect(page.getByLabel("A price source that stops")).not.toBeChecked();
+});
+
+test("one tap at the top of a page changes between light and dark", async ({ page }) => {
+  await register(page);
+  const body = page.locator("body");
+  await page.getByRole("button", { name: "Switch to dark" }).click();
+  await expect(body).toHaveCSS("background-color", "rgb(11, 15, 23)");
+  await page.goto("/settings");
+  await expect(body).toHaveCSS("background-color", "rgb(11, 15, 23)");
+  await expect(page.getByLabel("Appearance")).toHaveValue("dark");
+  await page.getByRole("button", { name: "Switch to light" }).click();
+  await expect(body).toHaveCSS("background-color", "rgb(245, 246, 249)");
+  await expect(page.getByLabel("Appearance")).toHaveValue("light");
+  await page.getByLabel("Appearance").selectOption("dark");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("button", { name: "Switch to light" })).toBeVisible();
+  await expectNoSidewaysScroll(page);
 });
 
 test("settings switch to Hebrew, right to left, and dark", async ({ page }) => {

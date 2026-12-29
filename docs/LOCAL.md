@@ -22,6 +22,10 @@ It adds four buttons to VS Code ("Run and Debug") and PyCharm. The same from a t
 | GradeOrSell: restore a backup | `scripts/local/restore.py` | Shows the backups and brings one back |
 | GradeOrSell: update | `scripts/local/update.py` | Makes a backup, then gets the newest version |
 
+The first start of each version prepares the pages, which takes a minute or two. To change the
+program itself and see every edit at once, run `pnpm dev` in `apps/web` instead: see
+[CONTRIBUTING.md](../CONTRIBUTING.md).
+
 The database and the photos are in the folder `.local`. **Do not delete it.**
 
 ## Backups

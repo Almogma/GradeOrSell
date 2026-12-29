@@ -39,7 +39,9 @@
     "add": "Add",
     "addByHand": "Enter a card",
     "addByScan": "Scan with the camera",
-    "addByFile": "Import a file"
+    "addByFile": "Import a file",
+    "toDark": "Switch to dark",
+    "toLight": "Switch to light"
   },
   "auth": {
     "signIn": "Sign in",
@@ -617,7 +619,7 @@
     "days": "{days, plural, =365 {One year} other {# days}}",
     "value": "Performance",
     "noHistory": "There are no prices from that long ago to compare with.",
-    "valueNote": "The value of the {copies, number} of {priced, number} items that had a price at the start too. Buying and selling does not move the line.",
+    "valueNote": "The price change of the {copies, number} of {priced, number} items that had a price at the start too. Buying and selling does not move the line.",
     "up": "Top gainers",
     "down": "Top decliners",
     "noMovers": "No price moved in this period.",
@@ -637,7 +639,7 @@
     "aboutEstimate": "About the portfolio value",
     "pricedOf": "{priced, number} of {total, number} items priced",
     "unrealized": "Unrealized profit or loss",
-    "gainOf": "on {count, plural, one {# item} other {# items}}",
+    "gainOf": "on the {count, plural, one {# item} other {# items}} with a cost and a price",
     "realized": "Realized profit",
     "soldCount": "{count, plural, one {# card sold} other {# cards sold}}",
     "rawCount": "{count, number} RAW",
@@ -650,7 +652,8 @@
     "best": "Best grading opportunities",
     "bestNote": "Expected benefit over selling RAW, after all costs",
     "chanceOfTen": "{share} graded PSA 10",
-    "chanceUnknown": "PSA percentages pending"
+    "atNine": "At {company} 9, chance not known yet",
+    "atTen": "At {company} 10, chance not known yet"
   },
   "grading": {
     "title": "Grading calculator",

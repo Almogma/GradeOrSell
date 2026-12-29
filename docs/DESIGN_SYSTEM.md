@@ -67,6 +67,9 @@ settings and the System page of administrators stand apart at the bottom. It can
 icons, and is between 768 and 1024 px. On a phone, five places at the bottom replace it. Search (Ctrl K) finds cards, sets and
 pages. A new page is added to `places.ts`, which feeds the sidebar, the bottom bar and the search.
 
+The button beside the notifications changes between light and dark; the menu of the account and the
+settings can also follow the device. Pages use the whole screen up to 2400 px of content.
+
 ## Rules for new interface work
 
 - Text is in both message files. Say RAW, PSA 9 and PSA 10; franchise, not game.

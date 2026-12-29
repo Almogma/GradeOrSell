@@ -1,6 +1,6 @@
 # 0043. Rounds of prices, and the population by day
 
-Status: accepted, 2026-12-29. Builds on [0037](0037-graded-sales.md)
+Status: accepted, 2026-12-29. Builds on [0037](0037-collected-graded-sales.md)
 
 ## Context
 

@@ -81,6 +81,7 @@ While developing, browse it at `/api/docs`.
 | `GET /cards/{id}/worth` | The same for one raw card, whatever comes out of it |
 | `GET /graded-prices/cards?ids=…` | The prices of up to 100 cards, for the tiles of the collection |
 | `GET /worth-grading` | Only the printings worth sending, with the average gain and PSA's shares |
+| `GET /worth-selling` | Raw cards for which something speaks for selling now, what a sale leaves, and why |
 | `GET /cards/{id}/advice` | The advice for one card, with its reasons |
 | `GET, PUT /grading-costs` | What grading and selling usually cost |
 | `GET /grading-costs/price-list` | The grading company's levels, with source and date |

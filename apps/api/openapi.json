@@ -4559,6 +4559,161 @@
         }
       }
     },
+    "/api/v1/worth-selling": {
+      "get": {
+        "tags": [
+          "sold cards"
+        ],
+        "summary": "List Worth Selling",
+        "description": "The raw cards for which something speaks for selling now, and what a sale leaves.",
+        "operationId": "list_worth_selling_api_v1_worth_selling_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Collection"
+            }
+          },
+          {
+            "name": "game",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Game"
+            }
+          },
+          {
+            "name": "min_net",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "examples": [
+                "129.90"
+              ],
+              "default": "0",
+              "title": "Min Net"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "sell",
+                    "consider",
+                    "keep",
+                    "open",
+                    "check",
+                    "grade",
+                    "too_little",
+                    "unknown"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "net",
+                "falling",
+                "high"
+              ],
+              "type": "string",
+              "default": "net",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorthSelling"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/submissions": {
       "get": {
         "tags": [
@@ -15333,6 +15488,171 @@
         "title": "ScoresOut",
         "description": "Each from 0 to 100, or null when nothing is known about it."
       },
+      "SellRow": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CardOut"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          },
+          "raw_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Value"
+          },
+          "net": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "sell",
+              "consider",
+              "keep",
+              "open",
+              "check",
+              "grade",
+              "too_little",
+              "unknown"
+            ],
+            "title": "State"
+          },
+          "signals": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "grading_does_not_pay",
+                "price_falling",
+                "near_high",
+                "spare_copy"
+              ]
+            },
+            "type": "array",
+            "title": "Signals"
+          },
+          "doubts": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonOut"
+            },
+            "type": "array",
+            "title": "Doubts"
+          },
+          "grading": {
+            "type": "string",
+            "enum": [
+              "safe",
+              "likely",
+              "promising",
+              "no_shares",
+              "unlikely",
+              "unsure",
+              "does_not_pay",
+              "unknown"
+            ],
+            "title": "Grading"
+          },
+          "change_30": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 30"
+          },
+          "change_90": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 90"
+          },
+          "of_high": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Of High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card",
+          "copies",
+          "raw_value",
+          "net",
+          "state",
+          "signals",
+          "doubts",
+          "grading",
+          "change_30",
+          "change_90",
+          "of_high"
+        ],
+        "title": "SellRow"
+      },
+      "SellTotal": {
+        "properties": {
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          },
+          "net": {
+            "type": "string",
+            "title": "Net",
+            "examples": [
+              "-12.5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "copies",
+          "net"
+        ],
+        "title": "SellTotal"
+      },
       "SensitivityResult": {
         "properties": {
           "factor": {
@@ -17114,6 +17434,62 @@
           "cost"
         ],
         "title": "WorthRow"
+      },
+      "WorthSelling": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SellRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "totals": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SellTotal"
+            },
+            "propertyNames": {
+              "enum": [
+                "sell",
+                "consider",
+                "keep",
+                "open",
+                "check",
+                "grade",
+                "too_little",
+                "unknown"
+              ]
+            },
+            "type": "object",
+            "title": "Totals"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "totals",
+          "currency"
+        ],
+        "title": "WorthSelling"
       }
     }
   }

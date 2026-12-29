@@ -45,6 +45,8 @@ class Opportunity:
     company: GradingCompany
     currency: Currency
     raw_value: Decimal | None
+    product_id: UUID | None
+    """The product at the source whose estimate is the raw value. None for any other value."""
     scenario: Scenario
     """What the user assumed. The facts add what is known from the market."""
     top_level: str | None
@@ -217,6 +219,11 @@ def _advise(
                 company=assessment.scenario.company,
                 currency=assessment.scenario.currency,
                 raw_value=assessment.raw_value,
+                product_id=(
+                    assessment.estimate.id
+                    if assessment.estimate and assessment.raw_source == "estimate"
+                    else None
+                ),
                 scenario=assessment.scenario,
                 top_level=assessment.top_fee.level if assessment.top_fee else None,
                 graded=assessment.graded,

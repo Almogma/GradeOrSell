@@ -202,6 +202,11 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    *Accept:* every page is built from the same tokens and components, in light and dark; no page
    scrolls sideways from 390 to 2560 px; axe finds nothing by WCAG 2.2 AA; the numbers and their
    rules are the same as before.
+17. [ ] **What to sell.** There was a list of cards worth sending and none of cards worth selling, and
+   most cards had no advice because the price of their top grade is not known
+   ([ADR 0047](adr/0047-when-a-raw-card-is-worth-selling.md)).
+   *Accept:* every card says what a sale leaves after fees, and why now; a doubtful price is never a
+   reason; nothing predicts a price. The API is built, the page is still open.
 
 Security and the separation of accounts are reviewed on their own.
 

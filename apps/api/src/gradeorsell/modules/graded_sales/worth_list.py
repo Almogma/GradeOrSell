@@ -51,16 +51,29 @@ def search(
     *,
     sort: Sort,
 ) -> Picks:
-    rows, _ = prices.search(session, actor, settings, cards, currency)
-    judged = [Pick(row, _judge(row)) for row in rows]
-    picks = [pick for pick in judged if pick.worth.verdict in SHOWN]
+    found = judged(session, actor, settings, cards, currency)
+    picks = [pick for pick in found if pick.worth.verdict in SHOWN]
     worth = [pick for pick in picks if pick.worth.verdict in WORTH]
     return Picks(
         picks=sorted(picks, key=lambda pick: _order(pick, sort)),
-        counts=Counter(pick.worth.verdict for pick in judged),
+        counts=Counter(pick.worth.verdict for pick in found),
         copies=sum(pick.row.item.copies for pick in worth),
         cost=_cost(worth, currency, currencies.latest(session)),
     )
+
+
+def judged(
+    session: Session,
+    actor: Actor,
+    settings: Settings,
+    cards: CardFilter,
+    currency: Currency,
+    *,
+    without: frozenset[UUID] = frozenset(),
+) -> list[Pick]:
+    """Every ungraded card that fits, whatever comes out of it."""
+    rows, _ = prices.search(session, actor, settings, cards, currency, without=without)
+    return [Pick(row, _judge(row)) for row in rows]
 
 
 def of_card(

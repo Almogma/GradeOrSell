@@ -178,7 +178,7 @@ def _decide(facts: Facts) -> tuple[Category, list[Reason]]:
         return "insufficient_data", [Reason("graded_values_missing")]
     elif facts.evaluation.expectation is None:
         defect = [Reason("major_defect")] if facts.has_major_defect else []
-        return "inspect", [Reason("odds_missing"), *defect, *_market_reasons(facts)]
+        return "inspect", [Reason("odds_missing"), *defect, *market_reasons(facts)]
     else:
         category, reasons = _with_expectation(facts, facts.evaluation, facts.evaluation.expectation)
 
@@ -188,7 +188,7 @@ def _decide(facts: Facts) -> tuple[Category, list[Reason]]:
     # What grading earns is as uncertain as the price of the top grade.
     if category in ("strong_grade", "grade"):
         category = category if facts.is_top_value_sure else "conditional_grade"
-    market = _market_reasons(facts)
+    market = market_reasons(facts)
     # An advice to act needs a price that holds still.
     if category != "hold" and any(
         item.code in ("price_unstable", "price_stale") for item in market
@@ -231,7 +231,8 @@ def _without_grading(
     return "sell_raw", [why]
 
 
-def _market_reasons(facts: Facts) -> list[Reason]:
+def market_reasons(facts: Facts) -> list[Reason]:
+    """What the price did, and how far it can be believed."""
     reasons = []
     if facts.top_value is not None and not facts.is_top_value_sure:
         reasons.append(Reason("top_value_unsure"))

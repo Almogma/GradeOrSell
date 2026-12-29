@@ -813,17 +813,22 @@ test("show what each product looks like", async ({ page }) => {
   });
   // No price source is on in this test, so its answer and its pictures are made up here.
   const place = "https://tcgplayer-cdn.tcgplayer.com/product/";
-  const picture = { small_url: `${place}1_200w.jpg`, large_url: `${place}1_in_1000x1000.jpg` };
+  const picture = {
+    small_url: `${place}1_200w.jpg`,
+    large_url: `${place}1_in_1000x1000.jpg`,
+    similar_url: `${place}2_200w.jpg`,
+  };
   await page.route(/\/api\/v1\/cards(\/[\da-f-]{36})?(\?|$)/, async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    for (const card of body.items ?? [body]) card.picture = { ...picture, likeness: "similar" };
+    for (const card of body.items ?? [body]) card.picture = { ...picture, likeness: "same" };
     await route.fulfill({ response, json: body });
   });
   let referer: string | undefined;
   await page.route(`${place}**`, (route) => {
     referer ??= route.request().headers().referer;
-    if (route.request().url() === picture.large_url) return route.fulfill({ status: 404 });
+    // The source lists pictures that it does not have.
+    if (route.request().url() !== picture.similar_url) return route.fulfill({ status: 403 });
     return route.fulfill({
       contentType: "image/svg+xml",
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="63" height="88"/>',
@@ -837,9 +842,8 @@ test("show what each product looks like", async ({ page }) => {
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 
-  // The large picture is missing, so the small one stands in for it.
   await row.click();
-  const shown = page.getByRole("main").locator(`img[src="${picture.small_url}"]`);
+  const shown = page.getByRole("main").locator(`img[src="${picture.similar_url}"]`);
   await expect.poll(() => shown.evaluate(isLoaded)).toBe(true);
   await expect(page.getByText("The picture shows a similar version")).toBeVisible();
   await expectAccessible(page);

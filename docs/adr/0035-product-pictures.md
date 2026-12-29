@@ -19,6 +19,9 @@ product that it lists. The pictures belong to the publishers and to TCGplayer.
   same number. Sealed products and cards without a number need the same name and version.
 - **It says when a picture is not exact.** Another version carries a "≈" in every list and a
   sentence on the card's page, another language a sentence. A picture never decides a price.
+- **A missing picture is replaced by a similar one.** The source also names pictures that it does
+  not have, such as those of most Japanese Master Ball cards. Only the browser finds out, so the
+  API sends a similar picture along, and the browser shows it with the "≈".
 - **The owner's own photo comes first**, because it shows the copy itself.
 - **A person who says "none of these" about the products gets no picture of them.**
 

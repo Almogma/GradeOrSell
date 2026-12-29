@@ -3917,6 +3917,8 @@ export interface components {
             /** Large Url */
             large_url: string;
             likeness: components["schemas"]["Likeness"];
+            /** Similar Url */
+            similar_url: string;
         };
         /** PlanChoice */
         PlanChoice: {

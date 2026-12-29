@@ -93,7 +93,7 @@ function Tile({
       >
         <bdi>{card.name}</bdi>
       </Link>
-      <span className="mt-0.5 truncate text-xs text-muted">
+      <span className="cut-end mt-0.5 truncate text-xs text-muted">
         <bdi>{[card.number, printing(card)].filter(Boolean).join(" · ") || setLabel(card)}</bdi>
       </span>
       <span className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-2">

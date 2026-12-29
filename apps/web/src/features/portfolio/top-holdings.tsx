@@ -69,7 +69,7 @@ export function TopHoldings({ part }: { part: Part }) {
                 <CardPicture item={item} size="tiny" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">
+                <span className="cut-end block truncate text-sm font-medium">
                   <bdi>{item.card.name}</bdi>{" "}
                   <bdi className="font-normal text-muted">{item.card.number}</bdi>
                 </span>

@@ -210,7 +210,7 @@ function Row({
               <bdi className="text-xs inline-block max-w-full text-muted">{card.number}</bdi>
               {copies}
             </span>
-            <span className="line-clamp-1 text-xs wrap-anywhere text-muted">
+            <span className="cut-end line-clamp-1 text-xs wrap-anywhere text-muted">
               <bdi>{setLabel(card)}</bdi>
               {[printing(card), card.rarity, languageName(card.language)]
                 .filter(Boolean)

@@ -198,11 +198,11 @@ function CardResult({ card }: { card: Card }) {
         <CardPicture item={card} size="tiny" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">
+        <span className="cut-end block truncate font-medium">
           <bdi>{card.card.name}</bdi>{" "}
           <bdi className="font-normal text-muted">{card.card.number}</bdi>
         </span>
-        <span className="block truncate text-xs text-muted">
+        <span className="cut-end block truncate text-xs text-muted">
           <bdi>{setLabel(card.card)}</bdi> · <bdi>{state(card)}</bdi>
         </span>
       </span>

@@ -156,10 +156,10 @@ function MoverList({
               className="flex items-center justify-between gap-3 px-4 py-2 hover:bg-raised"
             >
               <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">
+                <span className="cut-end block truncate text-sm font-medium">
                   <bdi>{item.name}</bdi> <bdi className="font-normal text-muted">{item.number}</bdi>
                 </span>
-                <span className="block truncate text-xs text-muted">
+                <span className="cut-end block truncate text-xs text-muted">
                   <bdi>{item.set_name}</bdi>
                   {item.copies > 1 && <> · {t("eachOf", { count: item.copies })}</>}
                 </span>

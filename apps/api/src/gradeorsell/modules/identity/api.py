@@ -140,17 +140,19 @@ def _sign_in(
     """The browser forgets its earlier session, so that one must not stay open either."""
     service.log_out(db, old_token)
     token = service.start_session(db, settings, user, request.headers.get("user-agent", ""))
-    _set_cookie(response, settings, token)
+    # On a computer of one's own, the same installation can have a plain and a secure address.
+    is_secure = settings.is_deployed or request.headers.get("origin", "").startswith("https://")
+    _set_cookie(response, settings, token, is_secure=is_secure)
 
 
-def _set_cookie(response: Response, settings: Settings, token: str) -> None:
+def _set_cookie(response: Response, settings: Settings, token: str, *, is_secure: bool) -> None:
     response.set_cookie(
         settings.session_cookie_name,
         token,
         max_age=settings.session_absolute_days * 86_400,
         path="/",
         httponly=True,
-        secure=settings.is_deployed,
+        secure=is_secure,
         samesite="lax",
     )
 

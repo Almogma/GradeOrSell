@@ -8,6 +8,7 @@ from typing import Any
 
 import backup
 import install
+import phone
 import place
 import pytest
 import quotas
@@ -94,7 +95,7 @@ def test_the_editors_keep_the_other_entries(
     entries = {item["name"]: item for item in json.loads(file.read_text())["configurations"]}
     assert set(entries) == {*install.TASKS, "Mine"}
     assert entries["GradeOrSell"]["program"].endswith("scripts/local/start.py")
-    assert len(list((tmp_path / ".idea" / "runConfigurations").iterdir())) == 4
+    assert len(list((tmp_path / ".idea" / "runConfigurations").iterdir())) == len(install.TASKS)
 
 
 def test_windows_gets_the_program_and_not_the_script_beside_it(
@@ -180,3 +181,54 @@ def test_the_same_version_is_built_once(tmp_path: Path, monkeypatch: pytest.Monk
     for _ in range(2):
         web.build_if_changed({"API_INTERNAL_URL": "http://127.0.0.1:8000"}, tmp_path)
     assert len(builds) == 1
+
+
+PHONE = "https://my-pc.tail1a2b.ts.net"
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "http://my-pc.tail1a2b.ts.net",
+        "https://my-pc.tail1a2b.ts.net/path",
+        "https://my-pc.tail1a2b.ts.net.evil.example",
+        "https://evil.example",
+        "*",
+    ],
+)
+def test_only_a_private_address_can_be_the_second_one(address: str) -> None:
+    with pytest.raises(place.ProblemError):
+        place.phone_address({place.PHONE_SETTING: address})
+
+
+def test_both_addresses_of_the_application() -> None:
+    assert place.phone_address({}) == ""
+    assert place.phone_address({place.PHONE_SETTING: f"{PHONE}/"}) == PHONE
+    assert place.origins("") == {"GOS_PUBLIC_ORIGIN": place.URL, "GOS_OTHER_ORIGIN": ""}
+    assert place.origins(PHONE) == {"GOS_PUBLIC_ORIGIN": PHONE, "GOS_OTHER_ORIGIN": place.URL}
+
+
+def test_the_address_comes_from_tailscale() -> None:
+    running = {"BackendState": "Running", "Self": {"DNSName": "My-PC.tail1a2b.ts.net."}}
+    assert phone.address_in(running) == PHONE
+    for status in ({}, {"BackendState": "NeedsLogin"}, {**running, "Self": {"DNSName": ""}}):
+        with pytest.raises(place.ProblemError):
+            phone.address_in(status)
+
+
+def test_the_address_must_be_free_and_private() -> None:
+    host = "my-pc.tail1a2b.ts.net:443"
+    ours = {"Web": {host: {"Handlers": {"/": {"Proxy": phone.TARGET}}}}}
+    phone.must_be_free({}, PHONE)
+    phone.must_be_free(ours, PHONE)
+    other = {"Web": {host: {"Handlers": {"/": {"Proxy": "http://127.0.0.1:9000"}}}}}
+    for served in (other, {**ours, "AllowFunnel": {host: True}}):
+        with pytest.raises(place.ProblemError):
+            phone.must_be_free(served, PHONE)
+
+
+def test_the_other_settings_stay() -> None:
+    before = f"# mine\nGOS_A=1\n{place.PHONE_SETTING}=https://old.tail.ts.net\n"
+    after = phone.with_address(before, PHONE)
+    assert after == f"# mine\nGOS_A=1\n{place.PHONE_SETTING}={PHONE}\n"
+    assert phone.with_address(after, "") == "# mine\nGOS_A=1\n"

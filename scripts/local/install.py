@@ -38,6 +38,7 @@ TASKS = {
     "GradeOrSell: back up now": "backup.py",
     "GradeOrSell: restore a backup": "restore.py",
     "GradeOrSell: update": "update.py",
+    "GradeOrSell: open on the phone": "phone.py",
 }
 
 

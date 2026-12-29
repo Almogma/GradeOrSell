@@ -11,13 +11,14 @@ from pydantic import SecretStr, ValidationError
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
-from conftest import ALEMBIC, Register
+from conftest import ALEMBIC, PASSWORD, Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Environment, Settings
 from gradeorsell.core.ids import uuid7
 from gradeorsell.core.queue import get_queue
 from gradeorsell.core.redis import get_redis
 from gradeorsell.core.storage import get_storage
+from gradeorsell.main import create_app
 from gradeorsell.modules.system import service as system
 from gradeorsell.modules.system.api import Runnable
 from gradeorsell.modules.system.jobs import ABANDONED_AFTER, run_once
@@ -51,6 +52,35 @@ def test_production_refuses_unsafe_settings() -> None:
         secrets_key=SecretStr("s" * 32),
     )
     assert settings.session_cookie_name.startswith("__Host-")
+    with pytest.raises(ValidationError, match="GOS_OTHER_ORIGIN"):
+        Settings(**{**settings.model_dump(), "other_origin": "http://localhost:3000"})
+
+
+def test_one_installation_with_two_addresses(settings: Settings) -> None:
+    """On one's own computer and, through a private network, on the phone."""
+    private = "https://my-pc.tail1a2b.ts.net"
+    settings.other_origin = private
+    account = {"email": "ada@example.com", "password": PASSWORD}
+    with TestClient(create_app()) as browser:
+        register = "/api/v1/auth/register"
+        first = browser.post(
+            register,
+            json=account | {"display_name": "Ada"},
+            headers={"Origin": "http://testserver"},
+        )
+        assert first.status_code == 201, first.text
+        assert "secure" not in first.headers["set-cookie"].lower()
+        second = browser.post("/api/v1/auth/login", json=account, headers={"Origin": private})
+        assert second.is_success, second.text
+        # The browser may not send this one without encryption.
+        assert "secure" in second.headers["set-cookie"].lower()
+        for origin in (
+            f"{private}.evil.example",
+            "http://my-pc.tail1a2b.ts.net",
+            "https://b.ts.net",
+        ):
+            refused = browser.post("/api/v1/auth/login", json=account, headers={"Origin": origin})
+            assert refused.status_code == 403
 
 
 @pytest.mark.parametrize(

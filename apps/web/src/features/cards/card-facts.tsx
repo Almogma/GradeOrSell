@@ -69,7 +69,7 @@ export function KeyFacts({ item, className }: { item: Card; className?: string }
       {facts.map(([name, value]) => (
         <div key={name} className="min-w-0">
           <dt className="caption">{name}</dt>
-          <dd className="text-sm font-medium break-words">
+          <dd className="text-sm font-medium wrap-anywhere">
             <bdi>{value}</bdi>
           </dd>
         </div>
@@ -115,7 +115,7 @@ export function CopyFacts({ item }: { item: Card }) {
             className="flex justify-between gap-4 border-b border-line py-1.5 last:border-0"
           >
             <dt className="shrink-0 text-muted">{name}</dt>
-            <dd className="min-w-0 text-end font-medium break-words">
+            <dd className="min-w-0 text-end font-medium wrap-anywhere">
               <bdi>{value}</bdi>
             </dd>
           </div>
@@ -124,7 +124,7 @@ export function CopyFacts({ item }: { item: Card }) {
       {copy.notes && (
         <div className="mt-2 border-t border-line pt-2 text-sm">
           <p className="caption">{t("notes")}</p>
-          <p className="mt-0.5 break-words whitespace-pre-line">
+          <p className="mt-0.5 wrap-anywhere whitespace-pre-line">
             <bdi>{copy.notes}</bdi>
           </p>
         </div>

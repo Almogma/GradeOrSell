@@ -49,7 +49,7 @@ export function Changes({
         <ul className="divide-y divide-line border-t border-line">
           {shown.map((row) => (
             <li key={row.line} className="grid gap-x-4 gap-y-1 px-4 py-2 sm:grid-cols-2">
-              <span className="min-w-0 break-words">
+              <span className="min-w-0 wrap-anywhere">
                 <bdi className="block text-sm font-medium">{row.name}</bdi>
                 <bdi className="text-xs text-muted">
                   {[row.number, row.set_name].filter(Boolean).join(" · ")}
@@ -92,7 +92,7 @@ function Differences({ before, after }: { before: CopyValues; after: CopyValues 
       {differences(before, after).map(({ name, isReplaced }) => (
         <div key={name} className="flex min-w-0 flex-wrap gap-x-2">
           <dt className="text-muted">{t(`importFields.${name}`)}</dt>
-          <dd className="min-w-0 break-words">
+          <dd className="min-w-0 wrap-anywhere">
             <bdi className="font-medium">{text(after, name)}</bdi>
             {isReplaced && (
               <>

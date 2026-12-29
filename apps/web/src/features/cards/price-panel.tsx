@@ -74,7 +74,7 @@ function CurrentPrice({ price }: { price: CardPrice }) {
           rel="noreferrer"
           className="inline-flex max-w-full items-center gap-1.5 font-medium text-action hover:underline"
         >
-          <bdi className="min-w-0 break-words">{describe(product)}</bdi>
+          <bdi className="min-w-0 wrap-anywhere">{describe(product)}</bdi>
           <ExternalLink size={14} className="shrink-0" aria-label={t("opensSource")} />
         </a>
       </p>
@@ -233,7 +233,7 @@ function Chooser({ cardId, price }: { cardId: string; price: CardPrice }) {
               <span className="aspect-[63/88] w-9 shrink-0 overflow-hidden rounded bg-raised">
                 <Picture addresses={[product.picture_url].filter(Boolean)} />
               </span>
-              <bdi className="min-w-0 flex-1 break-words">{describe(product)}</bdi>
+              <bdi className="min-w-0 flex-1 wrap-anywhere">{describe(product)}</bdi>
               <bdi className="shrink-0 font-semibold">
                 {money(product.amount, product.currency) ?? t("noPrice")}
               </bdi>

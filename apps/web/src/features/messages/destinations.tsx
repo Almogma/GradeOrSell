@@ -44,7 +44,7 @@ function Row({ item }: { item: Destination }) {
   return (
     <li className="grid gap-3 px-3 py-2.5 sm:grid-cols-[1fr_auto] sm:items-center">
       <div className="min-w-0">
-        <p className="break-words">
+        <p className="wrap-anywhere">
           <bdi>{name}</bdi>
         </p>
         <p role="status" className={item.failed_at ? "text-sm text-danger" : "text-sm text-muted"}>

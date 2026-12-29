@@ -291,7 +291,7 @@ function SaleList({
                   )}
                 </td>
                 <td className={cn(cell, "py-1 text-muted max-sm:hidden")}>{t(sale.kind)}</td>
-                <td className={cn(cell, "py-1 break-words max-sm:hidden")}>
+                <td className={cn(cell, "py-1 wrap-anywhere max-sm:hidden")}>
                   {sale.url ? (
                     <a
                       href={sale.url}

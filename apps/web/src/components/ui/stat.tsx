@@ -20,7 +20,7 @@ export function Stat({
       <dt className="caption">{label}</dt>
       <dd
         className={cn(
-          "mt-0.5 font-semibold break-words",
+          "mt-0.5 font-semibold wrap-anywhere",
           isMain ? "text-4xl tracking-tight" : "text-2xl",
         )}
       >

@@ -56,7 +56,7 @@ export function Composition({
             return (
               <tr key={part.key ?? "others"}>
                 <th scope="row" className="w-1/2 py-1 pe-3 text-start font-normal sm:w-1/3">
-                  <bdi className="line-clamp-1 break-words" title={nameOf(part)}>
+                  <bdi className="line-clamp-1 wrap-anywhere" title={nameOf(part)}>
                     {nameOf(part)}
                   </bdi>
                 </th>

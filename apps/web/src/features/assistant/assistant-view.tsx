@@ -53,7 +53,7 @@ export function AssistantView() {
                     href={`/assistant/${item.id}`}
                     className="block px-4 py-2.5 hover:bg-raised"
                   >
-                    <span dir="auto" className="line-clamp-2 text-sm font-medium break-words">
+                    <span dir="auto" className="line-clamp-2 text-sm font-medium wrap-anywhere">
                       {item.first_question}
                     </span>
                     <span className="text-xs text-muted">

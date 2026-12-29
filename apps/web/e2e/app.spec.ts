@@ -221,6 +221,32 @@ test("record completed sales from a file and take them back", async ({ page }) =
   await expect(page.getByText("Earlier files")).toBeHidden();
 });
 
+test("names of any length never make a page wider than the screen", async ({ page }) => {
+  await register(page);
+  await createBinder(page);
+  await page.goto("/cards/new");
+  const name = "Luffy-Tarou".repeat(9);
+  await page.getByLabel("Name", { exact: true }).fill(name);
+  await page.getByLabel("Card number").fill("OP01-".repeat(6));
+  await page.getByLabel("Set code").fill("OP01");
+  await page.getByLabel("Price paid").fill("123456.78");
+  await page.getByRole("button", { name: "Add card" }).click();
+  await expect(page.getByText("1 item", { exact: true })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  const views = ["/", "/cards?view=grid", "/opportunities", "/graded-prices", "/submissions"];
+  for (const view of views) {
+    await page.goto(view);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expectNoSidewaysScroll(page);
+  }
+  await page.goto("/cards");
+  await page.getByRole("link", { name }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expectNoSidewaysScroll(page);
+});
+
 test("add, change, move and remove cards by hand", async ({ page }) => {
   await register(page);
   for (const name of ["Binder", "Box"]) {

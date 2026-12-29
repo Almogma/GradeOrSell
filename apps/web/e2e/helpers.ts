@@ -39,10 +39,14 @@ export async function expectAccessible(page: Page) {
 }
 
 export async function expectNoSidewaysScroll(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  // By the screen of the device. The window of an emulated phone grows with a page that is too wide.
+  const screen = page.viewportSize()?.width ?? 0;
+  const [content, window] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    innerWidth,
+  ]);
+  expect(content).toBeLessThanOrEqual(screen);
+  expect(window).toBeLessThanOrEqual(screen);
 }
 
 /** A blocked script or an unhandled exception fails the test that caused it. */

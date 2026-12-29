@@ -151,7 +151,7 @@ function Review({
                   {t("imports.line", { line })}:{" "}
                   {issues.map((issue) => t(`saleIssues.${issue}`)).join(" ")}
                 </p>
-                <p className="text-sm break-words text-muted">
+                <p className="text-sm wrap-anywhere text-muted">
                   <bdi>{description}</bdi>
                 </p>
               </li>
@@ -164,7 +164,7 @@ function Review({
           <ul className="divide-y divide-line border-t border-line">
             {preview.samples.slice(0, 8).map((sale) => (
               <li key={sale.line} className="flex justify-between gap-4 px-4 py-2 text-sm">
-                <span className="min-w-0 break-words">
+                <span className="min-w-0 wrap-anywhere">
                   <bdi className="font-medium">{sale.name}</bdi>{" "}
                   <bdi className="text-sm">{sale.number}</bdi>
                   <span className="block text-xs text-muted">

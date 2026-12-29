@@ -12,6 +12,7 @@ import {
   ScanLine,
   Settings,
   ShoppingCart,
+  Sunrise,
   Tag,
   TrendingUp,
   type LucideIcon,
@@ -22,6 +23,7 @@ export type Place = {
   /** Its name, in `nav` of the messages. */
   label:
     | "overview"
+    | "dailySummary"
     | "cards"
     | "sold"
     | "worthGrading"
@@ -46,6 +48,7 @@ export const groups = [
     label: "groupPortfolio",
     places: [
       { href: "/", label: "overview", icon: LayoutDashboard },
+      { href: "/daily-summary", label: "dailySummary", icon: Sunrise },
       { href: "/cards", label: "cards", icon: GalleryVerticalEnd, also: ["/games"] },
       { href: "/sold", label: "sold", icon: BadgeDollarSign },
     ],
@@ -83,7 +86,7 @@ export const system: Place = { href: "/admin", label: "system", icon: Activity }
 /** In the bar at the bottom of a phone. Everything else is behind “More”. */
 export const thumbPlaces: readonly Place[] = [
   groups[0].places[0],
-  groups[0].places[1],
+  groups[0].places[2],
   groups[1].places[0],
   groups[2].places[1],
 ];

@@ -798,7 +798,7 @@ test("see where alerts can go, and follow links from emails", async ({ page }) =
   await page.getByLabel("Hour of the daily summary").selectOption("7");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByRole("link", { name: "Daily summary" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Daily summary" }).click();
   await expect(page.getByText("No summary yet")).toBeVisible();
   await expectAccessible(page);
   await page.goto("/alerts");
@@ -1105,9 +1105,7 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expectNoSidewaysScroll(page);
   await page.keyboard.press("Escape");
 
-  // Which cards could be bought comes from outside sources, which are off here.
-  await page.goto("/worth-buying");
-  await expect(page.getByRole("main")).toContainText("one of them is turned off");
+  // Which cards could be bought comes from outside sources, so the answers are made up here.
   const price = { value: "300", sales: 10, is_sure: true };
   await page.route("**/api/v1/worth-buying?*", async (route) => {
     const answer = await (await route.fetch()).json();
@@ -1147,9 +1145,18 @@ test("see at once which cards are worth grading", async ({ page }) => {
       released_on: null,
       checked_at: "2026-01-01T00:00:00Z",
     };
-    await route.fulfill({ json: { ...answer, is_on: true, items: [item], total: 1 } });
+    const isAsked = new URL(route.request().url()).searchParams.get("verdict") === "flood";
+    const counts = { flood: 1 };
+    const items = isAsked ? [{ ...item, verdict: "flood" }] : [];
+    const progress = { ...answer.progress, sets: 1, checked: 1 };
+    await route.fulfill({
+      json: { ...answer, is_on: true, items, counts, total: items.length, progress },
+    });
   });
-  await page.reload();
+  await page.goto("/worth-buying");
+  await expect(page.getByRole("main")).toContainText("No card pays under these conditions.");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Supply is growing fast (1)" }).click();
   const bargain = page.getByRole("listitem").filter({ hasText: "Test Bargain" });
   await expect(bargain).toContainText("Pay up to$67.64");
   await expect(bargain.getByRole("link", { name: "Find on eBay" })).toHaveAttribute(

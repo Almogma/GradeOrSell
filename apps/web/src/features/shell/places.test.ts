@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groups, isCurrent } from "./places";
+import { groups, isCurrent, thumbPlaces } from "./places";
 
 const places = groups.flatMap((group) => [...group.places]);
 const current = (path: string) =>
@@ -25,4 +25,8 @@ describe("isCurrent", () => {
   it("does not take a longer name for the same page", () => {
     expect(current("/scanner")).toEqual([]);
   });
+});
+
+it("keeps the four most used pages within reach of a thumb", () => {
+  expect(thumbPlaces.map(({ href }) => href)).toEqual(["/", "/cards", "/worth-grading", "/scan"]);
 });

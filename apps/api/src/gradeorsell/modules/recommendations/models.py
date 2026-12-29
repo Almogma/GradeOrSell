@@ -40,7 +40,10 @@ class PastAdvice(Base):
 
 
 class PriceCheck(Base):
-    """The user looked up a graded price and found none worth recording. Kept, not rewritten."""
+    """An answer from when users looked graded prices up one by one. Not written any more.
+
+    Kept, because it is what they found and nobody can get it back.
+    """
 
     __tablename__ = "price_checks"
     __table_args__ = (

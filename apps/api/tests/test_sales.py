@@ -182,5 +182,5 @@ def test_a_sale_far_from_the_others_is_marked(ada: TestClient) -> None:
     assert [item["amount"] for item in found["items"] if item["is_unusual"]] == ["900"]
     [few, graded] = found["summaries"]
     assert few["confidence"] is None
-    assert (graded["recent"], graded["last_quarter"]) == (5, 4)
-    assert graded["confidence"] == {"level": "high", "doubts": []}
+    assert (graded["recent"], graded["last_quarter"], graded["days"]) == (4, 4, 90)
+    assert graded["confidence"] == {"level": "medium", "doubts": ["few_sales"]}

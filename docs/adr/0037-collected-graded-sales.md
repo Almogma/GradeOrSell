@@ -1,6 +1,8 @@
 # 0037. Collect sales of graded cards
 
-Status: accepted, 2026-12-29. Builds on [0032](0032-look-up-graded-prices-in-order.md)
+Status: accepted, 2026-12-29. Builds on [0032](0032-look-up-graded-prices-in-order.md),
+extended by [0039](0039-graded-prices-that-appear-by-themselves.md): sets are matched at once, and the numbers
+below about pace and pages changed
 
 ## Context
 

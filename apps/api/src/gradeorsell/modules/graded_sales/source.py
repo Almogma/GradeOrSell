@@ -25,6 +25,17 @@ class Listed:
     sales: int
     """How many sales of it the source has, of every grade."""
     url: str
+    """Empty when the source has no sales of it."""
+    graded: int = 0
+    """Copies that PSA has graded. 0: not known."""
+
+
+@dataclass(frozen=True)
+class KnownSet:
+    """A set in the source's own catalog."""
+
+    key: str
+    name: str
 
 
 @dataclass(frozen=True)

@@ -98,7 +98,7 @@ export function Navigation({ name, isAdmin }: { name: string; isAdmin: boolean }
             href === "/"
               ? path === href
               : path.startsWith(href) ||
-                (label === "advice" && ["/price-checks", "/graded-sales"].includes(path)) ||
+                (label === "advice" && ["/graded-prices", "/graded-sales"].includes(path)) ||
                 (label === "cards" && path === "/sold");
           return (
             <Link

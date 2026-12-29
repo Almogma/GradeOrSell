@@ -7,6 +7,7 @@ label could hide another artwork a person decides.
 """
 
 import re
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
@@ -67,6 +68,7 @@ _SET_NOISE = frozenset(
     }
 )
 _SET_CODE = re.compile(r"[a-z]{1,4}\d{1,3}[a-z]?|\d{1,2}|(?:19|20)\d\d")
+_SET_LETTERS = re.compile(r"[a-z]{1,4}\d{1,3}[a-z]?")
 # Pokémon's sets since 2023: "MEW EN-151", "PRE EN-PRISMATIC EVOLUTIONS".
 _SET_LABEL = re.compile(r"^pokemon [a-z0-9]{2,4} en ")
 _OUR_PREFIX = re.compile(
@@ -97,6 +99,9 @@ _ARTWORKS = {
     "manga art": "manga",
     "manga alternate art": "manga",
     "op wanted sp": "wanted",
+    "wanted alternate art": "wanted",
+    "special alternate art": "sp",
+    "treasure rare": "treasure",
     "sp ver": "sp",
     "special": "sp",
 }
@@ -118,11 +123,17 @@ _FOILS = {
 _BALL = re.compile(r"\b(master|poke) ball\b")
 # Where every artwork has a number of its own, these only say what the number says already.
 _RARITIES = re.compile(
-    r"^(?:\d+ )?"
-    r"(?:full art|(?:special )?(?:art|illustration) rare|(?:secret|hyper) rare(?: holo)?)$"
+    r"^(?:\d+ )?(?:full art|gold star|(?:special )?(?:art|illustration) rare"
+    r"|(?:secret|hyper|ultra|super|double) rare(?: holo)?)$"
 )
 # Remarks on our side that no label repeats, because they tell nothing apart.
-_NOT_ON_LABELS = frozenset({"delta species", "secret", "prime", "sec", "sr", "team plasma"})
+_NOT_ON_LABELS = frozenset(
+    {"delta species", "secret", "prime", "sec", "sr", "team plasma"}
+    # Who hides behind "Mr. 3" and the like.
+    | {"bentham", "daz.bonez", "galdino", "gem", "mikita", "zala"}
+)
+_ERRATA = re.compile(r"(?:^|-)errata$", re.IGNORECASE)
+"""A later print with a corrected text. The two have one number, and very different prices."""
 
 
 @dataclass(frozen=True)
@@ -154,7 +165,7 @@ def words_of(wanted: Wanted, *, with_set: bool = True) -> str:
     name = re.sub(r"[.\"]", " ", wanted.name)
     parts = [name, wanted.number.split("/")[0]]
     if with_set:
-        parts.append(_short_set(wanted.set_name))
+        parts.append(short_set(wanted.set_name))
         if wanted.language == "ja":
             parts.append("Japanese")
     return " ".join(" ".join(parts).split())
@@ -185,6 +196,49 @@ def find(wanted: Wanted, listed: Sequence[Listed]) -> Match:
         key=lambda entry: (entry not in fitting, entry not in in_set, -entry.sales),
     )
     return Match(chosen, tuple(candidates))
+
+
+def find_in_list(wanted: Wanted, listed: Sequence[Listed]) -> Match:
+    """The same, among all that the grading company has registered for the set.
+
+    Such a list names every version, so nobody has to guess what a label left out. A printing
+    that is not on it was never graded. An entry without an address has no sales.
+    """
+    ours = _version_of(wanted)
+    alike = [
+        entry
+        for entry in listed
+        if _is_number(wanted.number, entry.number) and _is_name(wanted.name, entry.title)
+    ]
+    fitting = [
+        entry
+        for entry in alike
+        if ours is None
+        or _is_same_version(
+            ours, _version_of_label(replace(entry, variety=_ERRATA.sub("", entry.variety)), wanted)
+        )
+    ]
+    if ours and len(fitting) == 1:
+        return Match(fitting[0] if fitting[0].url else None)
+    # Two of them: nothing on our side tells whether this copy is the corrected print.
+    return Match(None, tuple(sorted((entry for entry in fitting if entry.url), key=_rarity)))
+
+
+def _rarity(entry: Listed) -> int:
+    return -entry.graded
+
+
+def is_same_set(ours: str, theirs: str) -> bool:
+    """Whether two names in one game and language mean one set."""
+    return bool(own := _own_words(short_set(ours))) and own == _own_words(theirs)
+
+
+def _own_words(set_name: str) -> list[str]:
+    return [
+        word
+        for word in _set_words(set_name).split()
+        if word not in _SET_NOISE and word not in _LANGUAGES and not _SET_LETTERS.fullmatch(word)
+    ]
 
 
 @dataclass(frozen=True)
@@ -219,13 +273,15 @@ def _version_of(wanted: Wanted) -> _Version | None:
     artwork = _artwork_of(wanted) if wanted.shares_number else ""
     if wanted.is_reprint or artwork is None:
         return None
+    if not artwork and "tr" in map(normalize, wanted.detail.split(",")):
+        artwork = "treasure"
     finish = normalize(wanted.finish)
     remarks = {
         part
         for part in map(normalize, wanted.detail.split(","))
         # A number is the card's own, which some files repeat.
         if part and part not in _NOT_ON_LABELS and not part.isdigit() and not _is_told(part, wanted)
-    }
+    } - {"tr"}
     ball = _BALL.search(" ".join([finish, *remarks]))
     if ball:
         foil = f"{ball[1]} ball"
@@ -259,8 +315,8 @@ def _version_of_label(entry: Listed, wanted: Wanted) -> _Version:
             continue
         if wanted.shares_number and part in _ARTWORKS:
             artworks.append(_ARTWORKS[part])
-        elif part in _FOILS:
-            foils.add(_FOILS[part])
+        elif foil := _foil_of(part):
+            foils.add(foil)
         elif part == "1st edition":
             edition = "1st"
         elif _letters(part) not in _letters(entry.set_name):
@@ -270,6 +326,12 @@ def _version_of_label(entry: Listed, wanted: Wanted) -> _Version:
     # is like none of ours.
     foil = next((name for name in _FOILS.values() if name in foils), "")
     return _Version(" ".join(artworks), foil, edition, frozenset(remarks))
+
+
+def _foil_of(remark: str) -> str:
+    """ "Master Ball Reverse Holo" is the ball too."""
+    ball, rest = _BALL.search(remark), _BALL.sub("", remark).strip()
+    return _FOILS.get(ball[0] if ball and (not rest or rest in _FOILS) else remark, "")
 
 
 def _is_told(remark: str, wanted: Wanted) -> bool:
@@ -311,7 +373,7 @@ def _is_set(wanted: Wanted, entry: Listed) -> bool:
     code = _letters(prefix) if dash and last else ""
     if code and _letters(entry.number) != _letters(wanted.number) and code not in theirs.split():
         return False
-    ours = _set_words(_short_set(wanted.set_name)).split()
+    ours = _set_words(short_set(wanted.set_name)).split()
     if not wanted.shares_number and (promos := _PROMOS.match(" ".join(ours))):
         code = _PROMO_CODES.get(promos[1].replace(" and ", " "), "")
         return bool(code) and re.search(rf"\b{code} black star promos?$", theirs) is not None
@@ -328,12 +390,14 @@ def _is_word(ours: str, theirs: str) -> bool:
     return ours == theirs or (len(theirs) >= 4 and theirs.isalpha() and ours.startswith(theirs))
 
 
-def _short_set(name: str) -> str:
+def short_set(name: str) -> str:
+    """Without the code before it, and without a set inside the set."""
     return _GALLERY.sub("", _OUR_PREFIX.sub("", name))
 
 
 def _set_words(name: str) -> str:
-    plain = re.sub(r"[^a-z0-9]+", " ", normalize(name).replace("'", ""))
+    letters = unicodedata.normalize("NFKD", normalize(name).replace("'", ""))
+    plain = re.sub(r"[^a-z0-9]+", " ", re.sub(r"[\u0300-\u036f]", "", letters))
     return " ".join(re.sub(r"\bcard\b", " ", plain).split())
 
 

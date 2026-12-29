@@ -156,7 +156,7 @@ function Summaries({ sales, isSealed }: { sales: Sales; isSealed: boolean }) {
                   <>
                     <bdi className="font-semibold">{money(item.value, item.currency)}</bdi>{" "}
                     <span className="block text-muted">
-                      {t("medianOf", { count: item.recent })}
+                      {t("medianOf", { count: item.recent, days: item.days })}
                     </span>
                     {item.average && (
                       <span className="block text-muted">

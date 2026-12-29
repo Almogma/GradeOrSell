@@ -103,10 +103,12 @@ class SaleSummary(BaseModel):
     condition: Condition | None
     currency: Currency
     value: Amount | None
-    """The median of the last year, or null with fewer than three sales."""
+    """The median, or null with fewer than three sales in the last year."""
     average: Amount | None
     """Of the same sales as the value, which the calculations use."""
     recent: int
+    days: int
+    """The value rests on this many sales of this many last days: 90 where they are enough."""
     low: Amount
     high: Amount
     newest: date

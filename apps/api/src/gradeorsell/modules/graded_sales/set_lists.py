@@ -1,0 +1,95 @@
+"""What a grading company has registered for a set, read once a month for all its cards.
+
+One list answers at once which entry each printing is, and which printings nobody has sold.
+Without it every card has to be searched on its own, by words that are easily misread.
+"""
+
+from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta
+from uuid import UUID
+
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from gradeorsell.core.clock import utcnow
+from gradeorsell.modules.graded_sales import matching
+from gradeorsell.modules.graded_sales.assetra import Assetra
+from gradeorsell.modules.graded_sales.budget import Budget
+from gradeorsell.modules.graded_sales.models import SetList
+from gradeorsell.modules.graded_sales.source import Listed
+
+FRESH = timedelta(days=30)
+MOST_PAGES = 20
+"""The largest sets have about ten. A list without its end would miss cards."""
+
+
+@dataclass(frozen=True)
+class OwnSet:
+    """A set of ours in one language."""
+
+    id: UUID
+    language: str
+    name: str
+    game: str
+
+
+@dataclass(frozen=True)
+class Found:
+    key: str | None
+    """None: the source has no set that is surely this one."""
+    entries: tuple[Listed, ...] = ()
+
+
+def read(source: Assetra, budget: Budget, own: OwnSet) -> Found:
+    budget.require(1 + MOST_PAGES, utcnow())
+    budget.spend(utcnow())
+    named = [
+        known
+        for known in source.sets(matching.short_set(own.name), own.game, own.language)
+        if matching.is_same_set(own.name, known.name)
+    ]
+    if len(named) != 1:
+        return Found(None)
+    entries: list[Listed] = []
+    for page in range(1, MOST_PAGES + 1):
+        budget.spend(utcnow())
+        more, has_next = source.set_page(named[0], own.language, page)
+        entries += more
+        if not has_next:
+            return Found(named[0].key, tuple(entries))
+    return Found(None)
+
+
+def store(session: Session, own: OwnSet, found: Found, now: datetime) -> None:
+    values = {
+        "provider": Assetra.key,
+        "external_key": found.key,
+        "entries": [asdict(entry) for entry in found.entries],
+        "read_at": now,
+    }
+    session.execute(
+        insert(SetList)
+        .values(card_set_id=own.id, language=own.language, **values)
+        .on_conflict_do_update(index_elements=["card_set_id", "language"], set_=values)
+    )
+
+
+def read_times(session: Session) -> dict[tuple[UUID, str], datetime]:
+    """When each list was read, also when nothing was found."""
+    rows = session.execute(select(SetList.card_set_id, SetList.language, SetList.read_at))
+    return {(set_id, language): read_at for set_id, language, read_at in rows}
+
+
+def of(session: Session, own: OwnSet) -> SetList | None:
+    """The list, when the source has one."""
+    known = session.get(SetList, (own.id, own.language))
+    return known if known and known.external_key else None
+
+
+def entries_of(known: SetList) -> list[Listed]:
+    return [Listed(**entry) for entry in known.entries]
+
+
+def purge(session: Session) -> None:
+    session.execute(delete(SetList))

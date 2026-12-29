@@ -1,21 +1,24 @@
-from datetime import datetime
-from typing import Annotated, Literal
+from datetime import date, datetime
+from typing import Annotated, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient
 from gradeorsell.core.errors import NotFoundError
+from gradeorsell.core.money import Amount, Currency, Result
 from gradeorsell.core.rate_limit import Limit, enforce
-from gradeorsell.modules.graded_sales import collect, service
+from gradeorsell.modules.graded_sales import collect, prices, service
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.models import SaleLink
+from gradeorsell.modules.graded_sales.prices import Sort, State, Why
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.api import CardOut, describe
 from gradeorsell.modules.inventory.models import OwnedCard
+from gradeorsell.modules.inventory.values import Grade, GradingCompany
 
 router = APIRouter(tags=["graded sales"])
 
@@ -105,6 +108,55 @@ class GradedSales(BaseModel):
     """Printings for which a person has to choose the entry."""
 
 
+class GradePriceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    grade: Grade
+    value: Amount | None
+    """Null: not enough sales for a value. Then the range of the few can be known."""
+    low: Amount | None
+    high: Amount | None
+    sales: int
+    days: int | None
+    """How far back they go."""
+    newest: date | None
+    source: str
+    """Who took the median. Empty: it is of the sales in this application."""
+    versus_raw: Result | None
+    """What it leaves after grading and selling, against selling raw."""
+
+
+class PriceRow(BaseModel):
+    card: CardOut
+    copies: int
+    company: GradingCompany
+    currency: Currency
+    raw_value: Amount | None
+    needed: Result | None
+    """What the top grade must sell for to bring as much as selling raw."""
+    prices: list[GradePriceOut]
+    state: State
+    why: Why | None
+    """Why there is no value for the top grade."""
+
+
+class GradedPrices(BaseModel):
+    items: list[PriceRow]
+    total: int
+    counts: dict[State, int]
+    """By state, before the filter by state."""
+
+
+class PriceQuery(BaseModel):
+    q: Annotated[str, Field(max_length=100)] = ""
+    collection: UUID | None = None
+    game: str | None = None
+    state: Literal["pays", "does_not_pay", "unknown"] | None = None
+    sort: Sort = "gain"
+    limit: Annotated[int, Field(ge=1, le=100)] = 25
+    offset: Annotated[int, Field(ge=0)] = 0
+
+
 def _collected(db: Session, actor: Actor, card: OwnedCard) -> Collected:
     link = service.link_of(db, actor.workspace_id, card.variant_id)
     return Collected(is_on=True, result=CollectedOut.of(link))
@@ -128,6 +180,42 @@ def get_graded_sales(
             Undecided.model_construct(card=card, result=CollectedOut.of(link))
             for card, (_, link) in zip(describe(db, actor, cards), waiting, strict=True)
         ],
+    )
+
+
+@router.get("/graded-prices")
+def list_graded_prices(
+    query: Annotated[PriceQuery, Query()], actor: CurrentActor, db: Db, settings: Config
+) -> GradedPrices:
+    """Every ungraded card with what its top grades sell for. It fills itself."""
+    found, counts = prices.search(
+        db,
+        actor,
+        settings,
+        inventory.CardFilter(search=query.q, collection_id=query.collection, game=query.game),
+        cast(Currency, actor.user.preferences.currency),
+        state=query.state,
+        sort=query.sort,
+    )
+    page = found[query.offset : query.offset + query.limit]
+    cards = inventory.get_many(db, actor, [row.item.card_id for row in page])
+    return GradedPrices.model_construct(
+        items=[
+            PriceRow.model_construct(
+                card=card,
+                copies=row.item.copies,
+                company=row.item.company,
+                currency=row.item.currency,
+                raw_value=row.item.raw_value,
+                needed=row.item.advice.needed_top_value,
+                prices=[GradePriceOut.model_validate(price) for price in row.prices],
+                state=row.state,
+                why=row.why,
+            )
+            for card, row in zip(describe(db, actor, cards), page, strict=True)
+        ],
+        total=len(found),
+        counts=dict(counts),
     )
 
 

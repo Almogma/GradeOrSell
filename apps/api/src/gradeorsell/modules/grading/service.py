@@ -38,8 +38,9 @@ from gradeorsell.modules.grading.scenario import (
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.models import OwnedCard
-from gradeorsell.modules.pricing import sales
+from gradeorsell.modules.pricing import medians, sales
 from gradeorsell.modules.pricing import service as pricing
+from gradeorsell.modules.pricing.graded_values import GradedValue, choose
 from gradeorsell.modules.pricing.models import PriceProduct
 from gradeorsell.modules.pricing.sale_values import Summary
 
@@ -79,6 +80,8 @@ class Assessment:
     """The same for the value of the top grade, or for the one it needs while that is unknown."""
     sales: list[Summary]
     """Recorded sales that are enough for a value, in the scenario's currency."""
+    graded: dict[Decimal, GradedValue]
+    """What each grade of the company sells for, whoever took the median."""
     acquisition_cost: Decimal | None
     result: Evaluation | None
     """None until the grading fee is known."""
@@ -202,6 +205,7 @@ def _assess(
         product,
         summaries,
         currencies.latest(session),
+        given=medians.of_products(session, [product]).get(product.id, ()) if product else (),
         acquisition_cost=acquisition_cost,
         is_saved=is_saved,
     )
@@ -217,6 +221,7 @@ def assess_many(
     scenarios = saved_scenarios(session, actor, {card_id for card_id, _ in cards})
     usual = new_scenario(usual_costs(session, actor, currency))
     matches = pricing.matches(session, actor, list({variant_id for _, variant_id in cards}))
+    given = medians.of_products(session, (product for _, product in matches.values()))
     summaries = sales.all_summaries(session, actor, utcnow().date())
     rates = currencies.latest(session)
     shared: dict[UUID, Assessment] = {}
@@ -228,7 +233,12 @@ def assess_many(
             continue
         _, product = matches.get(variant_id, (None, None))
         found[card_id] = assess(
-            own or usual, product, summaries.get(variant_id, ()), rates, is_saved=own is not None
+            own or usual,
+            product,
+            summaries.get(variant_id, ()),
+            rates,
+            given=given.get(product.id, ()) if product else (),
+            is_saved=own is not None,
         )
         if own is None:
             shared[variant_id] = found[card_id]
@@ -241,10 +251,14 @@ def assess(
     summaries: Iterable[Summary],
     rates: Rates,
     *,
+    given: Iterable[GradedValue] = (),
     acquisition_cost: Decimal | None = None,
     is_saved: bool = False,
 ) -> Assessment:
-    """Fill in what the user left empty from estimates and recorded sales, and evaluate."""
+    """Fill in what the user left empty from estimates and sales, and evaluate.
+
+    `given` are medians that a source took from sales that we do not have.
+    """
     estimate = product if product and product.amount is not None else None
     raw_value = scenario.raw_value
     source: RawSource | None = None if raw_value is None else "user"
@@ -261,14 +275,16 @@ def assess(
     if raw_value is None:
         raw_value = next((item.value for item in known if item.bucket.condition == RAW), None)
         source = None if raw_value is None else "sales"
-    by_grade = {
-        item.bucket.grade: item.value
-        for item in known
-        if item.bucket.grading_company == scenario.company
-    }
+    graded = choose(
+        (item for item in known if item.bucket.grading_company == scenario.company),
+        medians.in_currency(given, scenario.currency, rates)
+        if scenario.company == PSA.company
+        else (),
+        raw_value,
+    )
     outcomes = [
-        replace(item, value=by_grade.get(item.grade))
-        if item.value is None and item.grade is not None
+        replace(item, value=graded[item.grade].value)
+        if item.value is None and item.grade in graded
         else item
         for item in scenario.possible()
     ]
@@ -292,6 +308,7 @@ def assess(
         fee=fee,
         top_fee=top_fee,
         sales=known,
+        graded=graded,
         acquisition_cost=acquisition_cost,
         result=evaluate(raw_value, outcomes, costs, acquisition_cost=acquisition_cost)
         if costs is not None

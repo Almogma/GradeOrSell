@@ -12,6 +12,8 @@ from gradeorsell.modules.pricing import analysis
 ENOUGH_SALES = 3
 # Older sales stay in the list, but the market has moved since.
 RECENT = timedelta(days=365)
+# Enough of these count alone, because a year-old price is often another price.
+NEWEST = analysis.RECENT_SALES
 _CENT = Decimal("0.01")
 
 
@@ -41,6 +43,7 @@ class Summary:
     value: Decimal | None
     """The median of the recent sales, or None when they are too few."""
     recent: int
+    """How many sales the value rests on, or could."""
     low: Decimal
     high: Decimal
     newest: date
@@ -51,6 +54,8 @@ class Summary:
     """How many were in the last 90 days."""
     confidence: analysis.Confidence | None = None
     """In the value. None when there is none."""
+    days: int = RECENT.days
+    """How far back these sales go: a quarter where there are enough of them, else a year."""
 
 
 def summarize(sales: Iterable[tuple[Bucket, date, Decimal]], today: date) -> list[Summary]:
@@ -59,7 +64,9 @@ def summarize(sales: Iterable[tuple[Bucket, date, Decimal]], today: date) -> lis
         groups.setdefault(bucket, []).append((sold_on, amount))
     summaries = []
     for bucket, found in groups.items():
-        recent = [amount for sold_on, amount in found if sold_on >= today - RECENT]
+        last = [amount for sold_on, amount in found if sold_on >= today - NEWEST]
+        period = NEWEST if len(last) >= ENOUGH_SALES else RECENT
+        recent = [amount for sold_on, amount in found if sold_on >= today - period]
         amounts = [amount for _, amount in found]
         is_enough = len(recent) >= ENOUGH_SALES
         newest = max(sold_on for sold_on, _ in found)
@@ -72,10 +79,11 @@ def summarize(sales: Iterable[tuple[Bucket, date, Decimal]], today: date) -> lis
                 high=max(amounts),
                 newest=newest,
                 average=mean(recent).quantize(_CENT) if is_enough else None,
-                last_quarter=sum(sold_on >= today - analysis.RECENT_SALES for sold_on, _ in found),
+                last_quarter=len(last),
                 confidence=(
                     analysis.sales_confidence(recent, newest, today) if is_enough else None
                 ),
+                days=period.days,
             )
         )
     # Raw first, then each company from the highest grade down.

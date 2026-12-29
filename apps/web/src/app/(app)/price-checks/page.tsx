@@ -1,11 +1,6 @@
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { PriceChecksView } from "@/features/advice/price-checks-view";
+import { redirect } from "next/navigation";
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getTranslations("priceChecks"))("title") };
-}
-
+/** Where this list was before it filled itself. */
 export default function PriceChecksPage() {
-  return <PriceChecksView />;
+  redirect("/graded-prices");
 }

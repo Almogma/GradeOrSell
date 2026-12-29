@@ -191,6 +191,10 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    does not fit every card ([ADR 0038](adr/0038-the-price-list-of-the-grading-company.md)).
    *Accept:* a new account gets advice with PSA's level for each card; source and date are shown;
    estimates are named so; every number can be replaced; a sent submission does not change.
+14. [x] **Graded prices that appear by themselves.** Nobody wants to look up prices card by card
+   ([ADR 0039](adr/0039-graded-prices-that-appear-by-themselves.md)).
+   *Accept:* no card asks for anything; each shows its prices or why it has none; two sources are
+   never mixed into one number; a wrong price is worse than a missing one.
 
 Security and the separation of accounts are reviewed on their own.
 

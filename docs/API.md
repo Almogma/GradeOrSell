@@ -75,8 +75,7 @@ While developing, browse it at `/api/docs`.
 | `GET /opportunities` | Ungraded cards with advice, filtered and ranked |
 | `POST /sold`, `GET /sold` | Record that copies were sold, and what the sold ones earned |
 | `GET`, `DELETE /sold/{id}` | One sold copy, and taking its sale back |
-| `GET /price-checks` | Printings whose graded price is worth looking up, in order |
-| `POST /cards/{id}/price-checks` | Looked it up, and there is no price to record |
+| `GET /graded-prices` | Raw, PSA 9 and PSA 10 price of each ungraded printing, and whether grading pays |
 | `GET /cards/{id}/advice` | The advice for one card, with its reasons |
 | `GET, PUT /grading-costs` | What grading and selling usually cost |
 | `GET /grading-costs/price-list` | The grading company's levels, with source and date |

@@ -112,7 +112,7 @@ def test_the_settings_file_is_read(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     (tmp_path / ".env").write_text("# GOS_A=1\nGOS_B='two'\nPATH=no\nGOS_PRICE_PROVIDERS=\n")
     found = place.settings()
     assert (found["GOS_B"], found["GOS_PRICE_PROVIDERS"]) == ("two", "")
-    assert found["GOS_GRADED_SALES"] == "assetra"
+    assert found["GOS_GRADED_SALES"] == "assetra,oneprice"
     assert not {"GOS_A", "PATH"} & found.keys()
 
 

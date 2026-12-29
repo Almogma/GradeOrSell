@@ -78,10 +78,20 @@ def summaries(session: Session, actor: Actor, variant_id: UUID, today: date) -> 
 def all_summaries(session: Session, actor: Actor, today: date) -> dict[UUID, list[Summary]]:
     """The same for every printing that has recorded sales."""
     printings: dict[UUID, list[tuple[Bucket, date, Decimal]]] = {}
-    for sale in session.scalars(select(Sale).where(Sale.workspace_id == actor.workspace_id)):
-        printings.setdefault(sale.variant_id, []).append(
-            (bucket_of(sale), sale.sold_on, sale.amount)
-        )
+    # Columns instead of objects, because there can be tens of thousands.
+    for variant_id, company, grade, condition, currency, sold_on, amount in session.execute(
+        select(
+            Sale.variant_id,
+            Sale.grading_company,
+            Sale.grade,
+            Sale.condition,
+            Sale.currency,
+            Sale.sold_on,
+            Sale.amount,
+        ).where(Sale.workspace_id == actor.workspace_id)
+    ):
+        bucket = Bucket(company, grade, condition, currency)
+        printings.setdefault(variant_id, []).append((bucket, sold_on, amount))
     return {variant_id: summarize(found, today) for variant_id, found in printings.items()}
 
 

@@ -31,15 +31,3 @@ export const usualCosts = queryOptions({
   queryKey: [...cardsKey, "usual-costs"],
   queryFn: () => unwrap(api.GET("/api/v1/grading-costs")),
 });
-
-export const priceChecks = (maxTimes: number | null, offset: number) =>
-  queryOptions({
-    queryKey: [...cardsKey, "price-checks", maxTimes, offset],
-    queryFn: () =>
-      unwrap(
-        api.GET("/api/v1/price-checks", {
-          params: { query: { offset, limit: 6, ...(maxTimes && { max_times: maxTimes }) } },
-        }),
-      ),
-    placeholderData: (previous) => previous,
-  });

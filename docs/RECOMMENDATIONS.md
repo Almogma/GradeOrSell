@@ -11,7 +11,9 @@ the version of the method, and this page describes version **3**.
 
 - Raw value: the user's own, else the estimate, else the median of recorded sales.
 - Costs: of the card's own scenario, else the usual costs.
-- Values by grade: the user's own, else the median of recorded sales.
+- Values by grade: the user's own, else the median of recorded sales of the last 90 days, else a
+  source's median, else that of recorded sales of the last year
+  ([ADR 0039](adr/0039-graded-prices-that-appear-by-themselves.md)).
 - Odds: only from the card's own scenario.
 - The change of the estimate over 30 and 90 days.
 - The last scan of this copy: what was checked, and whether its owner marked a major defect.
@@ -67,11 +69,12 @@ The opportunity score is 70% profit and 30% market, and never higher than the da
 quality. The condition is shown beside it and not mixed in. The score exists only when
 there is an expected result. Equal scores are ordered by profit.
 
-## Prices to look up
+## Prices by grade
 
-A card without a price for the top grade has no advice. The page "Prices to look up" orders
-those cards by `V*` divided by the raw value, lowest first, and remembers what the user found:
-see [ADR 0032](adr/0032-look-up-graded-prices-in-order.md).
+The page "Graded prices" shows each raw card with its PSA 9 and PSA 10 price and what grading
+leaves after costs, compared with selling it raw. A card without a price for the top grade has no
+advice yet, and shows `V*`. Prices are collected in the order of `V*` divided by the raw value,
+lowest first.
 
 ## Finding and comparing
 

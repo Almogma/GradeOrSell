@@ -800,7 +800,7 @@ test("change many cards at once, see them as pictures and keep the filters", asy
   const attention = page.getByRole("region", { name: "What needs you now" });
   await expectAccessible(page);
   await attention.getByRole("link", { name: /card needs a graded price/ }).click();
-  await expect(page).toHaveURL("/price-checks");
+  await expect(page).toHaveURL("/graded-prices?state=unknown");
 });
 
 test("show what each product looks like", async ({ page }) => {
@@ -858,7 +858,7 @@ test("show what each product looks like", async ({ page }) => {
   expect(referer).toBeUndefined();
 });
 
-test("look up graded prices one card at a time", async ({ page }) => {
+test("see at once which cards are worth grading", async ({ page }) => {
   await register(page);
   await page.evaluate(async () => {
     const send = async (path: string, body: object) => {
@@ -871,23 +871,38 @@ test("look up graded prices one card at a time", async ({ page }) => {
     };
     const { id } = await send("/collections", { name: "Binder" });
     const card = { game: "one-piece", language: "en", set_code: "T1", set_name: "Test Set" };
-    for (const [number, name, amount] of [
-      ["T1-001", "Test Pirate", "300"],
-      ["T1-002", "Test Navigator", "100"],
+    const sold_on = new Date().toISOString().slice(0, 10);
+    const three = (amount: string, grade?: string) =>
+      [1, 2, 3].map(() => ({
+        sold_on,
+        amount,
+        currency: "USD",
+        ...(grade ? { grading_company: "PSA", grade } : { condition: "near_mint" }),
+      }));
+    for (const [number, name, raw, nine, ten] of [
+      ["T1-001", "Test Pirate", "300", undefined, undefined],
+      ["T1-002", "Test Navigator", "100", "90", "410"],
+      ["T1-003", "Test Cook", "100", "70", "110"],
     ]) {
       const [owned] = await send("/cards", {
         card: { ...card, number, name },
         copy_info: { collection_id: id },
         quantity: 1,
       });
-      const sale = { sold_on: new Date().toISOString().slice(0, 10), amount, currency: "USD" };
       await send(`/cards/${owned}/sales/several`, {
-        sales: [1, 2, 3].map(() => ({ ...sale, condition: "near_mint" })),
+        sales: [
+          ...three(raw!),
+          ...(nine ? three(nine, "9") : []),
+          ...(ten ? three(ten, "10") : []),
+        ],
       });
     }
   });
+  // The old address still works.
   await page.goto("/price-checks");
-  await expect(page.getByText("This includes PSA's Value level.")).toBeVisible();
+  await expect(page).toHaveURL("/graded-prices");
+  const prices = page.getByRole("main");
+  await expect(prices.getByText("Prices are known for 2 of 3 cards.")).toBeVisible();
   await page.getByRole("button", { name: "Usual costs" }).click();
   const costs = page.getByRole("dialog", { name: "Usual costs" });
   await costs.getByText("PSA price list").click();
@@ -899,31 +914,27 @@ test("look up graded prices one card at a time", async ({ page }) => {
   await costs.getByLabel("Selling fees, %").fill("");
   await costs.getByLabel("Cost per sale").fill("");
   await costs.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("2 cards to look up.")).toBeVisible();
-  const pirate = page.getByRole("region", { name: "Test Pirate" });
-  await expect(pirate.getByText("$330.00")).toBeVisible();
-  await expect(pirate.getByRole("link", { name: "See what sold on eBay" })).toHaveAttribute(
-    "href",
-    /PSA\+10.*LH_Sold=1/,
-  );
+
+  const row = (name: string) => prices.getByRole("listitem").filter({ hasText: name });
+  const navigator = row("Test Navigator");
+  await expect(navigator).toContainText("Grading pays only at PSA 10");
+  await expect(navigator).toContainText("$410.00");
+  await expect(navigator).toContainText("+$280.00");
+  await expect(navigator).toContainText("3 sales, newest");
+  await expect(row("Test Cook")).toContainText("Grading does not pay.");
+  await expect(row("Test Pirate")).toContainText("PSA 10 has to sell for more than $330.00.");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
-  await pirate.getByRole("button", { name: "It sells for less" }).click();
 
-  const navigator = page.getByRole("region", { name: "Test Navigator" });
-  await expect(navigator).toBeVisible();
-  await page.getByRole("button", { name: "Undo" }).click();
-  await expect(pirate).toBeVisible();
-  await pirate.getByRole("button", { name: "Later" }).click();
-  await navigator.getByRole("button", { name: "Record the sales" }).click();
-  const dialog = page.getByRole("dialog", { name: "Record the sales" });
-  for (const [row, amount] of ["400", "420", "410"].entries()) {
-    await dialog.getByLabel("Price", { exact: true }).nth(row).fill(amount);
-    await dialog.getByLabel("Date sold").nth(row).fill(new Date().toISOString().slice(0, 10));
-  }
-  await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Test Navigator: the sales were saved.")).toBeVisible();
-  await expect(page.getByText("1 card to look up.")).toBeVisible();
+  await prices.getByLabel("Show", { exact: true }).selectOption("pays");
+  await expect(prices.getByRole("listitem")).toHaveCount(1);
+  await expect(page).toHaveURL("/graded-prices?state=pays");
+  await prices.getByLabel("Show", { exact: true }).selectOption("");
+  await prices.getByLabel("Search by name or number").fill("cook");
+  await page.keyboard.press("Enter");
+  await expect(prices.getByRole("listitem")).toHaveCount(1);
+  await row("Test Cook").getByRole("link").click();
+  await expect(page.getByRole("heading", { name: "Test Cook" })).toBeVisible();
 });
 
 test("sell a card, see what it earned, and take it back", async ({ page }) => {
@@ -1004,8 +1015,8 @@ test("follow the first steps and see equal copies as one line", async ({ page })
   const steps = page.getByRole("region", { name: "The way to your first advice" });
   await expect(steps.getByText("Add your cards (done)")).toBeVisible();
   await expectAccessible(page);
-  await steps.getByRole("link", { name: "Start looking" }).click();
-  await expect(page.getByText("Nothing left to look up.")).toBeVisible();
+  await steps.getByRole("link", { name: "See the prices" }).click();
+  await expect(page.getByText("Prices are known for 0 of 1 cards.")).toBeVisible();
 
   await page.goto("/cards");
   await expect(

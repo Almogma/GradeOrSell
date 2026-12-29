@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { cardsKey } from "@/features/cards/queries";
 import { api, unwrap } from "@/lib/api/client";
+import { toQuery, type PriceFilters } from "./price-filters";
 
 /** Whether sales are collected for this printing, and from which entry of the source. */
 export const collectedSales = (cardId: string) =>
@@ -21,4 +22,14 @@ export const gradedSales = (limit: number, offset = 0) =>
     queryFn: () =>
       unwrap(api.GET("/api/v1/graded-sales", { params: { query: { limit, offset } } })),
     placeholderData: (previous) => previous,
+  });
+
+/** Asked again now and then, because it fills itself while somebody looks. */
+export const gradedPrices = (filters: PriceFilters) =>
+  queryOptions({
+    queryKey: [...cardsKey, "graded-prices", filters],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/graded-prices", { params: { query: toQuery(filters) } })),
+    placeholderData: (previous) => previous,
+    refetchInterval: 5 * 60_000,
   });

@@ -25,7 +25,6 @@ from test_imports import upload as import_file
 from test_inspection import findings
 from test_inspection import upload as take_photo
 from test_messaging import Browser
-from test_price_checks import with_raw_value
 from test_recommendations import USUAL
 from test_sale_imports import SALE, write
 from test_sale_imports import send as import_sales
@@ -72,12 +71,9 @@ def fill(browser: TestClient) -> Ids:
     page = ok(browser.post(f"{V1}/submissions/{submission}/cards", json={"ids": [card]}))
     ok(browser.post(f"{V1}/messages/browsers", json=Browser().subscription()))
     ok(browser.put(f"{V1}/grading-costs", json=USUAL))
-    looked_up = with_raw_value(browser, collection, "OP01-001", "20")
     [sold] = ok(add(browser, collection, NAMI | {"number": "OP01-002"}))
     terms = {"ids": [sold], "sold_on": "2026-12-01", "price": "5", "currency": "USD"}
     ok(browser.post(f"{V1}/sold", json=terms))
-    answer = {"verdict": "nothing_sold"}
-    check = ok(browser.post(f"{V1}/cards/{looked_up}/price-checks", json=answer))
     asked = ok(browser.post(f"{V1}/assistant/questions", json={"question": "How many?"}))
     return {
         "collection_id": collection,
@@ -91,7 +87,6 @@ def fill(browser: TestClient) -> Ids:
         "job_id": import_file(browser, FILE)["job"]["id"],
         "import_id": ok(import_sales(browser, write(SALE), expected=1))["id"],
         "destination_id": ok(browser.get(f"{V1}/messages"))["destinations"][0]["id"],
-        "check_id": check["id"],
         "sold_id": sold,
         "conversation_id": asked["conversation_id"],
         "session_id": ok(browser.get(f"{V1}/me/sessions"))[0]["id"],
@@ -128,7 +123,6 @@ def body_of(method: str, path: str, ids: Ids) -> Any:
         ("PUT", "/cards/{card_id}/price"): {"product_id": None},
         ("PUT", "/cards/{card_id}/graded-sales"): {"external_id": None},
         ("POST", "/cards/{card_id}/sales"): raw("5"),
-        ("POST", "/cards/{card_id}/price-checks"): {"verdict": "nothing_sold"},
         ("POST", "/cards/{card_id}/sales/several"): {"sales": [raw("5")]},
         ("PUT", "/cards/{card_id}/grading"): SCENARIO,
         ("PUT", "/cards/{card_id}/target"): {"direction": "above", "amount": "12"},

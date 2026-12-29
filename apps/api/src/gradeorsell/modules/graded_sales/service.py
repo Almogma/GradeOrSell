@@ -4,7 +4,8 @@ Asking the source takes seconds, so it happens between two transactions: `prepar
 needed, `ask` talks to the source, and `save` writes the answer.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from decimal import Decimal
@@ -25,22 +26,25 @@ from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.games import BY_SLUG
 from gradeorsell.modules.catalog.models import CardVariant
 from gradeorsell.modules.currencies import service as currencies
-from gradeorsell.modules.graded_sales import matching
+from gradeorsell.modules.graded_sales import matching, set_lists
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
-from gradeorsell.modules.graded_sales.models import SaleLink
-from gradeorsell.modules.graded_sales.source import GRADES, Grade, Listed, Sold
+from gradeorsell.modules.graded_sales.models import SaleLink, SetList
+from gradeorsell.modules.graded_sales.source import Grade, Listed, Sold
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.marketplaces.client import AskedToWaitError, SourceUnavailableError
 from gradeorsell.modules.pricing import sales
 from gradeorsell.modules.pricing import service as pricing
+from gradeorsell.modules.pricing.graded_values import LEAST_OF_RAW
 from gradeorsell.modules.pricing.sale_values import ENOUGH_SALES, RECENT, Bucket, SaleDetails
 
 log = structlog.get_logger("gradeorsell.graded_sales")
 
+PER_HOUR, PER_DAY = 190, 580
+"""Assetra allows 200 and 600. A few are left for counting that differs."""
+FOR_PEOPLE = 40, 80
+"""Of these, what the background work leaves for somebody who presses a button."""
 MOST_CANDIDATES = 8
-SUSPICIOUS = Decimal("0.6")
-"""A PSA 10 that sells for less than this share of the raw card is probably another artwork."""
 
 
 class SalesSourceFailedError(AppError):
@@ -72,6 +76,8 @@ class Question:
     was_decided: bool
     """A person decided, also when it was that no entry fits. Asking again starts afresh."""
     raw_value: tuple[Decimal, str] | None
+    listed: tuple[Listed, ...] | None = None
+    """All that is registered for the set. None: it has to be searched for."""
 
 
 @dataclass(frozen=True)
@@ -80,8 +86,13 @@ class Answer:
     sold: Mapping[Grade, list[Sold]] = field(default_factory=dict)
 
 
+def budget_of(redis: Redis, *, is_background: bool) -> Budget:
+    kept_hour, kept_day = FOR_PEOPLE if is_background else (0, 0)
+    return Budget(redis, Assetra.key, per_hour=PER_HOUR - kept_hour, per_day=PER_DAY - kept_day)
+
+
 def is_on(settings: Settings) -> bool:
-    return bool(settings.graded_sales) and not settings.is_for_strangers
+    return Assetra.key in settings.enabled_graded_sources
 
 
 def link_of(session: Session, workspace_id: UUID, variant_id: UUID) -> SaleLink | None:
@@ -93,22 +104,13 @@ def prepare(session: Session, actor: Actor, variant: CardVariant) -> Question:
     if printing.kind != "card":
         raise NotCollectedError
     link = link_of(session, actor.workspace_id, variant.id)
+    entry = Listed(**link.entry) if link and link.entry else None
+    known = None if entry else set_lists.of(session, own_set(variant))
     _, product = pricing.matches(session, actor, [variant.id]).get(variant.id, (None, None))
     return Question(
         variant_id=variant.id,
-        wanted=matching.Wanted(
-            name=printing.name,
-            number=printing.number,
-            set_name=printing.card_set.name,
-            language=variant.language,
-            artwork=variant.artwork,
-            detail=variant.detail,
-            finish=variant.finish,
-            edition=variant.edition,
-            is_reprint=variant.is_reprint,
-            shares_number=BY_SLUG[printing.card_set.game_slug].shares_numbers,
-        ),
-        entry=Listed(**link.entry) if link and link.entry else None,
+        wanted=_wanted(variant),
+        entry=entry,
         is_manual=bool(link and link.is_manual and link.entry),
         was_decided=bool(link and link.is_manual),
         raw_value=(
@@ -116,26 +118,96 @@ def prepare(session: Session, actor: Actor, variant: CardVariant) -> Question:
             if product and product.amount and product.currency
             else None
         ),
+        listed=tuple(set_lists.entries_of(known)) if known else None,
     )
 
 
+def own_set(variant: CardVariant) -> set_lists.OwnSet:
+    found = variant.definition.card_set
+    return set_lists.OwnSet(found.id, variant.language, found.name, found.game_slug)
+
+
+def _wanted(variant: CardVariant) -> matching.Wanted:
+    printing = variant.definition
+    return matching.Wanted(
+        name=printing.name,
+        number=printing.number,
+        set_name=printing.card_set.name,
+        language=variant.language,
+        artwork=variant.artwork,
+        detail=variant.detail,
+        finish=variant.finish,
+        edition=variant.edition,
+        is_reprint=variant.is_reprint,
+        shares_number=BY_SLUG[printing.card_set.game_slug].shares_numbers,
+    )
+
+
+def decide(
+    session: Session,
+    actor: Actor,
+    known: SetList,
+    variants: Iterable[CardVariant],
+    links: Mapping[UUID, SaleLink],
+) -> None:
+    """Say from the list of their set which entry these printings are. It costs no request.
+
+    What a person decided stays. So does an answer that is newer than the list.
+    """
+    listed = set_lists.entries_of(known)
+    for variant in variants:
+        link = links.get(variant.id)
+        if link and (link.is_manual or not link.checked_at or link.checked_at >= known.read_at):
+            continue
+        match = matching.find_in_list(_wanted(variant), listed)
+        chosen = match.chosen
+        if link and link.entry and chosen and link.entry["external_id"] == chosen.external_id:
+            continue
+        if link and link.entry:
+            sales.remove_collected(session, actor.workspace_id, link.provider, variant.id)
+        _store(
+            session,
+            actor,
+            variant.id,
+            status="automatic" if chosen else "review" if match.candidates else "none",
+            doubt="",
+            entry=chosen,
+            candidates=match.candidates,
+            # Its sales were not asked for yet.
+            checked_at=None if chosen else known.read_at,
+        )
+
+
 def ask(source: Assetra, budget: Budget, question: Question) -> Answer:
-    """One to four requests."""
-    try:
+    """None to three requests."""
+    with _translated(budget):
         match = matching.Match(question.entry)
         if match.chosen is None:
-            match = _search(source, budget, question.wanted)
+            match = (
+                matching.find_in_list(question.wanted, question.listed)
+                if question.listed is not None
+                else _search(source, budget, question.wanted)
+            )
         if match.chosen is None:
             return Answer(match)
-        sold: dict[Grade, list[Sold]] = {}
-        for grade in GRADES:
-            budget.spend(utcnow())
-            sold[grade] = source.sales(match.chosen, grade)
-        return Answer(match, sold)
+        budget.spend(utcnow())
+        return Answer(match, source.sales(match.chosen))
+
+
+def read_list(source: Assetra, budget: Budget, own: set_lists.OwnSet) -> set_lists.Found:
+    """Two requests and more. None is made when there are too few left for all of them."""
+    with _translated(budget):
+        return set_lists.read(source, budget, own)
+
+
+@contextmanager
+def _translated(budget: Budget) -> Iterator[None]:
+    try:
+        yield
     except AskedToWaitError as error:
         budget.wait(error.seconds)
         raise SpentError from error
-    except (KeyError, TypeError, ValueError, ArithmeticError) as error:
+    except (AttributeError, KeyError, TypeError, ValueError, ArithmeticError) as error:
         # An answer of another shape than the source describes.
         raise SourceUnavailableError(type(error).__name__) from error
 
@@ -208,7 +280,7 @@ def refresh(session: Session, redis: Redis, actor: Actor, variant: CardVariant) 
     wanted = prepare(session, actor, variant)
     try:
         with Assetra() as source:
-            budget = Budget(redis, Assetra.key, is_background=False)
+            budget = budget_of(redis, is_background=False)
             answer = ask(source, budget, wanted)
     except SpentError as error:
         raise SalesSourceQuotaError from error
@@ -266,7 +338,7 @@ def _is_too_cheap(session: Session, question: Question, answer: Answer, now: dat
         return False
     amount, currency = question.raw_value
     raw = currencies.latest(session).convert(amount, currency, recent[0].currency)
-    return raw is not None and median(sale.amount for sale in recent) < raw * SUSPICIOUS
+    return raw is not None and median(sale.amount for sale in recent) < raw * LEAST_OF_RAW
 
 
 def _store(

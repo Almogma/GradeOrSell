@@ -57,7 +57,7 @@ export function OpportunitiesView() {
         </div>
         <div className="flex flex-wrap gap-3">
           <UsualCostsButton />
-          <ButtonLink href="/price-checks">{t("lookUp")}</ButtonLink>
+          <ButtonLink href="/graded-prices">{t("lookUp")}</ButtonLink>
         </div>
       </div>
 

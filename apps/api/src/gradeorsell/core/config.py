@@ -3,13 +3,14 @@
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal, Self
+from typing import Self
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEVELOPMENT_KEY = "development-only"
 _SHORTEST_KEY = 32
+GRADED_SOURCES = {"assetra", "oneprice"}
 
 
 class Environment(StrEnum):
@@ -69,9 +70,9 @@ class Settings(BaseSettings):
     price_providers: str = ""
     """Price sources to use, separated by commas. The first one is shown. Off by default,
     because each source has its own terms: see docs/DEPLOYMENT.md."""
-    graded_sales: Literal["", "assetra"] = ""
-    """Where to collect completed sales of graded cards. Off by default, because the source has
-    its own terms: see docs/DEPLOYMENT.md. The name and number of owned cards are sent to it."""
+    graded_sales: str = ""
+    """Where to get what graded cards sold for, separated by commas. Off by default, because each
+    source has its own terms: see docs/DEPLOYMENT.md. Names or ids of owned cards are sent."""
     exchange_rates: bool = True
     """Fetch the European Central Bank's daily rates. Nothing private is sent."""
     assistant_api_key: SecretStr = SecretStr("")
@@ -113,6 +114,13 @@ class Settings(BaseSettings):
         return [key.strip() for key in self.price_providers.split(",") if key.strip()]
 
     @property
+    def enabled_graded_sources(self) -> list[str]:
+        """None where anyone can register, because they are for the people of one server."""
+        if self.is_for_strangers:
+            return []
+        return [key.strip() for key in self.graded_sales.split(",") if key.strip()]
+
+    @property
     def is_for_strangers(self) -> bool:
         """Some sources may be used only for the people of one server."""
         return self.is_deployed and self.registration_mode is RegistrationMode.open
@@ -143,6 +151,8 @@ class Settings(BaseSettings):
     def refuse_unsafe_deployment(self) -> Self:
         if self.public_origin.endswith("/"):
             raise ValueError("GOS_PUBLIC_ORIGIN must not end with a slash")
+        if unknown := set(self.enabled_graded_sources) - GRADED_SOURCES:
+            raise ValueError(f"GOS_GRADED_SALES does not know {', '.join(sorted(unknown))}")
         if bool(self.smtp_host) != bool(self.email_from):
             raise ValueError("GOS_SMTP_HOST and GOS_EMAIL_FROM belong together")
         if self.is_deployed:

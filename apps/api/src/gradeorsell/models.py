@@ -30,6 +30,7 @@ from gradeorsell.modules.pricing.models import (
     PriceSnapshot,
     Sale,
 )
+from gradeorsell.modules.purchases.models import Purchase, PurchaseShare
 from gradeorsell.modules.recommendations.models import PastAdvice, PriceCheck
 from gradeorsell.modules.saved_filters.models import SavedFilter
 from gradeorsell.modules.selling.models import CardDisposal
@@ -69,6 +70,8 @@ __all__ = [
     "PriceMatch",
     "PriceProduct",
     "PriceSnapshot",
+    "Purchase",
+    "PurchaseShare",
     "Sale",
     "SaleImport",
     "SaleLink",

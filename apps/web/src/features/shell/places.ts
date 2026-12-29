@@ -8,6 +8,7 @@ import {
   ListChecks,
   MessagesSquare,
   PackageCheck,
+  Receipt,
   ScanLine,
   Settings,
   Tag,
@@ -27,6 +28,7 @@ export type Place = {
     | "advice"
     | "gradedPrices"
     | "submissions"
+    | "purchasePrices"
     | "scan"
     | "import"
     | "assistant"
@@ -65,6 +67,7 @@ export const groups = [
     places: [
       { href: "/submissions", label: "submissions", icon: PackageCheck },
       { href: "/scan", label: "scan", icon: ScanLine },
+      { href: "/purchase-prices", label: "purchasePrices", icon: Receipt },
       { href: "/import", label: "import", icon: ArrowDownToLine },
       { href: "/assistant", label: "assistant", icon: MessagesSquare },
     ],

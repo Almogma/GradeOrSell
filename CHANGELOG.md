@@ -43,6 +43,8 @@
   with a link to eBay's sold items and an answer in one tap.
 - Prices, dates and notes that were filled in in an exported file are taken over when it is
   imported again. Every change is shown first and can be undone.
+- A page “Purchase prices”: the items whose cost is not known, the most valuable first, to type
+  prices one after another, or one total for several that were bought together. It can be undone.
 - The first steps of a new account, from the first cards to the first advice.
 - On a phone the filters of a list wait behind one button, and equal copies share one line.
 - An estimate that stands still for 90 days is doubted, because it may have had no sales.

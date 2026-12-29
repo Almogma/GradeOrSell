@@ -11,6 +11,7 @@ import {
   Receipt,
   ScanLine,
   Settings,
+  ShoppingCart,
   Tag,
   TrendingUp,
   type LucideIcon,
@@ -25,6 +26,7 @@ export type Place = {
     | "sold"
     | "worthGrading"
     | "worthSelling"
+    | "worthBuying"
     | "advice"
     | "gradedPrices"
     | "submissions"
@@ -53,6 +55,7 @@ export const groups = [
     places: [
       { href: "/worth-grading", label: "worthGrading", icon: TrendingUp },
       { href: "/worth-selling", label: "worthSelling", icon: Tag },
+      { href: "/worth-buying", label: "worthBuying", icon: ShoppingCart },
       { href: "/opportunities", label: "advice", icon: ListChecks },
       {
         href: "/graded-prices",

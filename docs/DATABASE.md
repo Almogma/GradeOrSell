@@ -196,6 +196,10 @@ for a set, and `graded_medians` the medians of a source by product. Both hold pu
 anything of a user, so all workspaces share them. See
 [ADR 0039](adr/0039-graded-prices-that-appear-by-themselves.md).
 
+`market_sets` and `market_cards` keep what was looked up for cards that anybody could buy, by product of the
+price source. They hold public data only, so they have no workspace. See
+[ADR 0056](adr/0056-what-to-buy-raw.md).
+
 `saved_filters` holds the filters of a list under a name, as they stand in its address.
 `message_destinations` holds where a user gets alerts outside the application, with the address
 encrypted. See [ADR 0027](adr/0027-messages-outside-the-application.md).

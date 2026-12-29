@@ -1,0 +1,289 @@
+"""Looks through whole sets for printings that could be worth buying, a few requests an hour.
+
+A set's list already says what a PSA 10 of each printing is worth, about sixty in one request.
+Only those that could pay with a sure 10 are asked about one by one.
+"""
+
+from collections.abc import Iterable, Sequence
+from datetime import datetime, timedelta
+from decimal import Decimal, InvalidOperation
+from itertools import chain, zip_longest
+from uuid import UUID
+
+import structlog
+from redis import Redis
+from sqlalchemy import ColumnElement, delete, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from gradeorsell.core.clock import utcnow
+from gradeorsell.core.db import session_scope
+from gradeorsell.modules.buying import facts
+from gradeorsell.modules.buying.models import MarketCard, MarketSet
+from gradeorsell.modules.buying.rules import can_pay, promise
+from gradeorsell.modules.catalog.games import BY_SLUG
+from gradeorsell.modules.catalog.naming import is_artwork
+from gradeorsell.modules.graded_sales import matching, service
+from gradeorsell.modules.graded_sales.assetra import Assetra
+from gradeorsell.modules.graded_sales.budget import Budget, SpentError
+from gradeorsell.modules.graded_sales.set_lists import Found, NamedSet
+from gradeorsell.modules.graded_sales.source import Listed
+from gradeorsell.modules.grading.fees import PSA
+from gradeorsell.modules.grading.scenario import RETURN_SHIPPING, SELLING_RATE, SENDING
+from gradeorsell.modules.marketplaces.client import SourceUnavailableError
+from gradeorsell.modules.pricing import service as pricing
+from gradeorsell.modules.pricing.models import PriceProduct
+
+log = structlog.get_logger("gradeorsell.buying")
+
+JOB = "buying.collect"
+SOURCE = "tcgcsv"
+"""Its prices are for near mint copies, and its names tell the versions of a card apart."""
+PRICES = Decimal(3), Decimal(1_000)
+"""Of a raw copy, in dollars. Below it, the fee decides everything."""
+FEWEST = 5
+"""Printings at such prices that make reading a set worth it."""
+MOST_SETS = 2
+"""In one run. The rest of it is for single printings."""
+READ_AGAIN = timedelta(days=14)
+ASK_AGAIN = timedelta(days=7)
+SETTLED = timedelta(days=60)
+"""After its release, a set has the first copies back from the grading company."""
+MOST_FAILURES = 3
+GRADING = PSA.levels[0].fee + SENDING + RETURN_SHIPPING
+"""The least that grading costs. It only decides what is asked about, and no result."""
+
+
+def collect(redis: Redis) -> str:
+    with Assetra() as source:
+        return run(source, service.budget_for_buying(redis))
+
+
+def run(source: Assetra, budget: Budget, *, most_sets: int = MOST_SETS) -> str:
+    """Every answer is saved on its own, so it can stop anywhere."""
+    sets = cards = failures = 0
+    try:
+        for wanted in sets_to_read(utcnow()):
+            if sets >= most_sets or failures >= MOST_FAILURES:
+                break
+            try:
+                found = service.read_list(source, budget, wanted)
+                store_set(wanted, found, utcnow())
+                # One that the source does not have cost a single request.
+                sets += found.key is not None
+            except SourceUnavailableError as error:
+                log.warning("market_set_failed", card_set=wanted.name, error=str(error))
+                failures += 1
+        for product_id, entry in cards_to_ask(utcnow()):
+            if failures >= MOST_FAILURES:
+                break
+            try:
+                known = service.ask_about(source, budget, entry)
+                failures = 0
+            except SourceUnavailableError as error:
+                log.warning("market_card_failed", error=str(error))
+                failures += 1
+                continue
+            _save(product_id, facts.to_store(known), utcnow())
+            cards += 1
+    except SpentError:
+        # The next hour goes on. A list is only begun when all of it can be read.
+        pass
+    if failures >= MOST_FAILURES or (failures and not sets and not cards):
+        raise SourceUnavailableError("the source does not answer")
+    return f"{sets} sets, {cards} cards"
+
+
+def sets_to_read(now: datetime) -> list[NamedSet]:
+    """One of each game in turn, the newest sets first: these are traded the most.
+
+    A set that is not out for long has hardly any graded cards, so it waits.
+    """
+    known = MarketSet
+    with session_scope() as session:
+        rows = session.execute(
+            select(PriceProduct.game_slug, PriceProduct.language, PriceProduct.set_name)
+            .outerjoin(
+                known,
+                (known.game_slug == PriceProduct.game_slug)
+                & (known.language == PriceProduct.language)
+                & (known.set_name == PriceProduct.set_name),
+            )
+            .where(
+                *_at_a_useful_price(),
+                or_(known.read_at.is_(None), known.read_at < now - READ_AGAIN),
+            )
+            .group_by(
+                PriceProduct.game_slug,
+                PriceProduct.language,
+                PriceProduct.set_name,
+                known.read_at,
+            )
+            .having(func.count() >= FEWEST)
+            # A set without a day is mostly a collection of odds and ends.
+            # What was never read comes before what is read again.
+            .order_by(
+                known.read_at.asc().nulls_first(),
+                (func.max(PriceProduct.released_on) <= (now - SETTLED).date()).desc().nulls_last(),
+                func.max(PriceProduct.released_on).desc().nulls_last(),
+                PriceProduct.set_name,
+            )
+        ).all()
+    by_kind: dict[tuple[str, str], list[NamedSet]] = {}
+    for game, language, name in rows:
+        if Assetra.has_lists_of(game, language):
+            by_kind.setdefault((game, language), []).append(NamedSet(language, name, game))
+    in_turn = chain.from_iterable(zip_longest(*(by_kind[kind] for kind in sorted(by_kind))))
+    return [found for found in in_turn if found]
+
+
+def _at_a_useful_price() -> tuple[ColumnElement[bool], ...]:
+    return (
+        PriceProduct.provider == SOURCE,
+        PriceProduct.kind == "card",
+        PriceProduct.number != "",
+        PriceProduct.amount.between(*PRICES),
+        PriceProduct.currency == PSA.currency,
+    )
+
+
+def store_set(wanted: NamedSet, found: Found, now: datetime) -> None:
+    """Keep the printings that are surely one entry. The others are never guessed."""
+    with session_scope() as session:
+        products = session.scalars(
+            select(PriceProduct).where(
+                PriceProduct.provider == SOURCE,
+                PriceProduct.kind == "card",
+                PriceProduct.game_slug == wanted.game,
+                PriceProduct.language == wanted.language,
+                PriceProduct.set_name == wanted.name,
+            )
+        ).all()
+        entries = matches(products, found.entries)
+        gone = [product.id for product in products if product.id not in entries]
+        session.execute(delete(MarketCard).where(MarketCard.product_id.in_(gone)))
+        _store_cards(session, entries)
+        values = {"external_key": found.key, "read_at": now}
+        key = {
+            "game_slug": wanted.game,
+            "language": wanted.language,
+            "set_name": wanted.name,
+        }
+        session.execute(
+            insert(MarketSet)
+            .values(**key, **values)
+            .on_conflict_do_update(index_elements=list(key), set_=values)
+        )
+
+
+def matches(products: Iterable[PriceProduct], listed: Sequence[Listed]) -> dict[UUID, Listed]:
+    found: dict[UUID, Listed] = {}
+    taken: dict[str, list[UUID]] = {}
+    for product in products:
+        if entry := matching.find_in_list(_wanted(product), listed).chosen:
+            found[product.id] = entry
+            taken.setdefault(entry.external_id, []).append(product.id)
+    # Two of our printings on one entry: at least one of them is wrong.
+    for several in taken.values():
+        if len(several) > 1:
+            for product_id in several:
+                del found[product_id]
+    return found
+
+
+def _wanted(product: PriceProduct) -> matching.Wanted:
+    printing = pricing.listed_printing(product)
+    is_treasure = product.rarity == "TR" and "tr" not in printing.details
+    edition = "1st Edition" if "1st edition" in product.finish.casefold() else ""
+    return matching.Wanted(
+        name=printing.name,
+        number=printing.number,
+        set_name=printing.set_name,
+        language=printing.language,
+        artwork=", ".join(sorted(filter(is_artwork, printing.details))),
+        detail=", ".join(
+            [
+                *sorted(d for d in printing.details if not is_artwork(d)),
+                *(["TR"] if is_treasure else []),
+            ]
+        ),
+        finish=product.finish.removeprefix("1st Edition ").strip(),
+        edition=edition,
+        is_reprint=printing.is_reprint,
+        shares_number=BY_SLUG[product.game_slug].shares_numbers,
+    )
+
+
+def _store_cards(session: Session, entries: dict[UUID, Listed]) -> None:
+    if not entries:
+        return
+    before = {
+        card.product_id: card.entry["external_id"]
+        for card in session.scalars(select(MarketCard).where(MarketCard.product_id.in_(entries)))
+    }
+    # The answers were about another card.
+    changed = [
+        product_id
+        for product_id, entry in entries.items()
+        if before.get(product_id, entry.external_id) != entry.external_id
+    ]
+    session.execute(delete(MarketCard).where(MarketCard.product_id.in_(changed)))
+    new = insert(MarketCard)
+    session.execute(
+        new.on_conflict_do_update(
+            index_elements=["product_id"],
+            set_={name: new.excluded[name] for name in ("entry", "ten_estimate")},
+        ),
+        [
+            {
+                "product_id": product_id,
+                "provider": Assetra.key,
+                "entry": facts.entry_to_store(entry),
+                "ten_estimate": _amount(entry.ten_estimate),
+            }
+            for product_id, entry in entries.items()
+        ],
+    )
+
+
+def _amount(text: str) -> Decimal | None:
+    try:
+        return Decimal(text)
+    except InvalidOperation:
+        return None
+
+
+def cards_to_ask(now: datetime) -> list[tuple[UUID, Listed]]:
+    """The most promising ones first, then again those whose answers are a week old."""
+    with session_scope() as session:
+        rows = session.execute(
+            select(MarketCard, PriceProduct.amount)
+            .join(MarketCard.product)
+            .where(
+                *_at_a_useful_price(),
+                MarketCard.ten_estimate.is_not(None),
+                or_(MarketCard.checked_at.is_(None), MarketCard.checked_at < now - ASK_AGAIN),
+            )
+        ).all()
+    able = [
+        (card, promise(price, card.ten_estimate, GRADING, SELLING_RATE))
+        for card, price in rows
+        if price is not None
+        and card.ten_estimate is not None
+        and can_pay(price, card.ten_estimate, GRADING, SELLING_RATE)
+    ]
+    able.sort(key=lambda item: (item[0].checked_at is not None, -item[1], item[0].product_id))
+    return [(card.product_id, Listed(**card.entry)) for card, _ in able]
+
+
+def _save(product_id: UUID, answer: dict[str, object], now: datetime) -> None:
+    with session_scope() as session:
+        if card := session.get(MarketCard, product_id):
+            card.facts, card.checked_at = answer, now
+
+
+def purge() -> None:
+    """For when the source may no longer be used."""
+    with session_scope() as session:
+        session.execute(delete(MarketCard))
+        session.execute(delete(MarketSet))

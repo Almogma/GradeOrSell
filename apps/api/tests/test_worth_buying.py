@@ -1,0 +1,270 @@
+"""Which raw cards are worth buying, and for how much. Every price and card is invented."""
+
+from collections.abc import Iterator
+from dataclasses import replace
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, text
+
+from conftest import Register
+from gradeorsell.core.clock import utcnow
+from gradeorsell.core.config import Settings
+from gradeorsell.core.redis import get_redis
+from gradeorsell.modules.buying import collect
+from gradeorsell.modules.buying.rules import (
+    Card,
+    Offer,
+    Price,
+    Sold,
+    Terms,
+    careful_price,
+    judge,
+    odds_of,
+)
+from gradeorsell.modules.grading.economics import Costs
+from gradeorsell.modules.grading.worth import Graded
+from gradeorsell.modules.marketplaces.client import SourceUnavailableError
+from test_cards import NAMI, add, make_collection
+from test_graded_sales import Source, population, sold, source  # noqa: F401
+from test_pricing import PARALLEL, PLAIN, Sync, publish, usd  # noqa: F401
+
+D = Decimal
+TODAY = date(2026, 1, 31)
+COSTS = Costs(grading=D(40), selling_rate=D("0.1"), selling_fixed=D(0))
+CARD = Card(
+    price=D(50),
+    ten=Price(D(300), 10, is_sure=True),
+    nine=Price(D(100), 5, is_sure=True),
+    graded=Graded(ten=50, nine=40, total=100),
+    growth=D("0.05"),
+    released_on=TODAY - timedelta(days=400),
+)
+
+
+def offer(card: Card = CARD, plan: Terms = Terms(), upcharge: int = 0) -> Offer:  # noqa: B008
+    found = judge(card, COSTS, lambda value: D(upcharge if value >= 300 else 0), plan, TODAY)
+    assert found is not None
+    return found
+
+
+def days_ago(*sales: tuple[int, int]) -> list[Sold]:
+    return [Sold(TODAY - timedelta(days=days), D(amount)) for days, amount in sales]
+
+
+def test_the_formula() -> None:
+    # 30% tens, and the other 70% in the proportion of 40 nines to 10 lower ones.
+    odds = odds_of(Graded(ten=50, nine=40, total=100), D("0.6"))
+    assert (odds.ten, odds.nine, odds.lower) == (D("0.30"), D("0.560"), D("0.140"))
+    found = offer()
+    # 0.3 x 270 + 0.56 x 90 + 0.14 x 22.50, less the card and the grading.
+    assert found.profit == D("134.55") - 90
+    assert (found.if_ten, found.if_nine, found.if_lower) == (D(180), D(0), D("-67.5"))
+    # At that price the return is exactly the one that is wanted.
+    assert found.most == D("134.55") / D("1.25") - 40
+    at_most = offer(replace(CARD, price=found.most))
+    # The lower grade is worth less too, so it is not exactly the same.
+    assert abs(at_most.rate - D("0.25")) < D("0.02")
+    assert found.verdict == "buy"
+
+
+def test_at_the_needed_chance_nothing_is_won() -> None:
+    found = offer()
+    assert found.needed is not None
+    share = found.needed / D("0.5")
+    assert abs(offer(plan=Terms(share_of_rate=share)).profit) < D("0.0001")
+    fallen = replace(CARD, ten=Price(D(300) * (1 - found.cushion), 10, is_sure=True))
+    assert abs(offer(fallen).profit) < D("0.0001")
+
+
+def test_shipping_and_tax_lower_the_price_to_pay() -> None:
+    free = offer().most
+    assert offer(plan=Terms(shipping=D(5), tax_rate=D("0.2"), tax_from=D(75))).most == free - 5
+    taxed = Terms(shipping=D(5), tax_rate=D("0.2"), tax_from=D(20))
+    assert offer(plan=taxed).most == free / D("1.2") - 5
+    assert taxed.landed(taxed.price_for(D(60))) == 60
+    # Just over the line, it is cheaper to stay under it.
+    assert taxed.price_for(D(21)) == 15
+
+
+def test_an_upcharge_for_a_ten_counts() -> None:
+    assert offer().profit - offer(upcharge=28).profit == 28 * D("0.3")
+
+
+@pytest.mark.parametrize(
+    ("change", "verdict"),
+    [
+        ({}, "buy"),
+        ({"price": D(75)}, "bid"),
+        ({"price": D(200)}, "no"),
+        ({"ten": Price(D(300), 4, is_sure=False)}, "unsure"),
+        ({"released_on": TODAY - timedelta(days=30)}, "too_new"),
+        ({"released_on": None, "growth": None}, "buy"),
+        ({"growth": D("0.2")}, "flood"),
+        # What does not pay is nothing to wait for.
+        ({"growth": D("0.2"), "price": D(200)}, "no"),
+    ],
+)
+def test_verdicts(change: dict[str, Any], verdict: str) -> None:
+    assert offer(replace(CARD, **change)).verdict == verdict
+
+
+@pytest.mark.parametrize(
+    "change", [{"ten": None}, {"graded": None}, {"graded": Graded(ten=9, nine=9, total=29)}]
+)
+def test_nothing_is_said_without_prices_and_grades(change: dict[str, Any]) -> None:
+    assert judge(replace(CARD, **change), COSTS, lambda _: D(0), Terms(), TODAY) is None
+
+
+def test_a_nine_without_a_price_counts_like_a_lower_grade() -> None:
+    found = offer(replace(CARD, nine=None))
+    assert found.if_nine == found.if_lower
+    # And one that sells for more than a 10 is a mistake somewhere.
+    dear = offer(replace(CARD, nine=Price(D(900), 5, is_sure=True)))
+    assert dear.if_nine == dear.if_ten
+
+
+@pytest.mark.parametrize(
+    ("sales", "value", "is_sure"),
+    [
+        ([(1, 100), (2, 100), (3, 100), (4, 100), (5, 100)], "100", True),
+        # Falling: the newest count. Rising: they do not yet.
+        ([*((n, 60) for n in range(5)), *((n, 100) for n in range(20, 27))], "60", True),
+        ([*((n, 130) for n in range(5)), *((n, 100) for n in range(20, 27))], "100", True),
+        ([(1, 100), (2, 100), (200, 100)], "100", False),
+        ([(1, 10), (2, 50), (3, 100), (4, 150), (5, 400)], "100", False),
+        ([(1, 100), (2, 100)], None, False),
+    ],
+)
+def test_careful_prices(sales: list[tuple[int, int]], value: str | None, is_sure: bool) -> None:
+    found = careful_price(days_ago(*sales), TODAY, enough=5)
+    assert (found and str(found.value)) == value
+    assert found is None or found.is_sure is is_sure
+
+
+# --- With sources that answer ---------------------------------------------------------------
+
+
+def spec(variety: str, number: int, estimate: float | None, **change: Any) -> dict[str, Any]:
+    return {
+        "number": "016",
+        "name": "Nami",
+        "variety": variety,
+        "language": "English",
+        "psa_population": 100,
+        "card_url": f"https://assetra.co/comps/2022-nami-016-{number}",
+        "estimated_value_usd": estimate,
+        "estimated_value_grade": "PSA 10",
+    } | change
+
+
+@pytest.fixture
+def market(
+    source: Source,  # noqa: F811
+    publish: Sync,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    owner_engine: Engine,
+) -> Iterator[Source]:
+    monkeypatch.setattr(collect, "FEWEST", 1)
+    released = utcnow().date() - timedelta(days=500)
+    publish(
+        replace(PLAIN, quote=usd("4"), released_on=released),
+        replace(PARALLEL, quote=usd("20"), released_on=released),
+    )
+    source.pages = [[spec("Base", 7, 30), spec("Op Alt Art", 8, 400)]]
+    source.sales = {
+        "10": [sold(400, day) for day in range(1, 7)],
+        "9": [sold(90, day, slab="PSA 9") for day in range(1, 4)],
+    }
+    source.populations = [population("PSA", 80, 15, 5)]
+    yield source
+    with owner_engine.begin() as connection:
+        connection.execute(text("TRUNCATE market_cards, market_sets"))
+
+
+@pytest.fixture
+def ada(register: Register) -> TestClient:
+    return register("ada@example.com")
+
+
+def listed(browser: TestClient, **query: str) -> Any:
+    response = browser.get("/api/v1/worth-buying", params=query)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_the_list_fills_itself_without_a_collection(market: Source, ada: TestClient) -> None:
+    assert listed(ada)["progress"]["sets_waiting"] == 1
+    # The plain card would lose money even with a sure 10, so nobody asks about it.
+    assert collect.collect(get_redis()) == "1 sets, 1 cards"
+    found = listed(ada)
+    [row] = found["items"]
+    assert (row["name"], row["version"], row["verdict"]) == ("Nami", "Parallel", "buy")
+    assert (row["ten"]["value"], row["nine"]["value"]) == ("400", "90")
+    assert (row["ten_rate"], row["chance"], row["graded"]) == ("0.8", "0.48", 100)
+    assert Decimal(row["most"]) > 20
+    assert row["owned"] == 0
+    assert found["progress"]["sets"] == found["progress"]["checked"] == 1
+    # Nothing is due for a while.
+    asked = len(market.asked)
+    assert collect.collect(get_redis()) == "0 sets, 0 cards"
+    assert len(market.asked) == asked
+
+
+def test_filters_and_assumptions(market: Source, ada: TestClient) -> None:
+    collect.collect(get_redis())
+    assert listed(ada, q="nami 016 romance")["total"] == 1
+    assert listed(ada, q="zoro")["total"] == 0
+    assert listed(ada, game="pokemon")["total"] == 0
+    assert listed(ada, max_price="19")["total"] == 0
+    assert listed(ada, verdict="no")["total"] == 0
+    usual, careful = listed(ada)["items"][0], listed(ada, share_of_rate="0.4")["items"][0]
+    assert Decimal(careful["most"]) < Decimal(usual["most"])
+    strict = listed(ada, least_return="1")
+    assert Decimal(strict["items"][0]["most"]) < Decimal(usual["most"])
+    assert ada.get("/api/v1/worth-buying?share_of_rate=1.1").status_code == 422
+
+
+def test_it_says_which_ones_are_here_already(market: Source, ada: TestClient) -> None:
+    add(ada, make_collection(ada), card=NAMI | {"artwork": "Parallel"})
+    collect.collect(get_redis())
+    assert listed(ada)["items"][0]["owned"] == 1
+
+
+def test_a_new_answer_replaces_the_old_one(
+    market: Source, ada: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    collect.collect(get_redis())
+    market.sales["10"] = [sold(50, day) for day in range(1, 7)]
+    monkeypatch.setattr(collect, "ASK_AGAIN", timedelta(0))
+    assert collect.collect(get_redis()) == "0 sets, 1 cards"
+    assert listed(ada)["total"] == 0
+    assert listed(ada)["counts"] == {"no": 1}
+
+
+def test_two_printings_are_never_one_entry(
+    market: Source,
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    twin = replace(PARALLEL, external_id="99:Foil", quote=usd("20"))
+    publish(PLAIN, PARALLEL, twin)
+    collect.collect(get_redis())
+    assert listed(ada)["counts"] == {}
+
+
+def test_a_source_that_is_off_or_silent(
+    market: Source, ada: TestClient, settings: Settings
+) -> None:
+    collect.collect(get_redis())
+    settings.graded_sales = ""
+    assert (listed(ada)["is_on"], listed(ada)["total"]) == (False, 0)
+    settings.graded_sales = "assetra"
+    collect.purge()
+    assert listed(ada)["progress"]["sets"] == 0
+    market.pages = [[{"another": "shape"}]]
+    with pytest.raises(SourceUnavailableError):
+        collect.collect(get_redis())

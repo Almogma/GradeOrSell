@@ -30,7 +30,7 @@ from gradeorsell.modules.graded_sales import matching, population, set_lists
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.models import SaleLink, SetList
-from gradeorsell.modules.graded_sales.source import Grade, Listed, Sold
+from gradeorsell.modules.graded_sales.source import Grade, Known, Listed, Sold
 from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.marketplaces.client import AskedToWaitError, SourceUnavailableError
@@ -45,6 +45,8 @@ PER_HOUR, PER_DAY = 190, 580
 """Assetra allows 200 and 600. A few are left for counting that differs."""
 FOR_PEOPLE = 40, 80
 """Of these, what the background work leaves for somebody who presses a button."""
+FOR_BUYING = 45, 180
+"""Of the background work, what looks for cards to buy. The rest is for the cards of users."""
 MOST_CANDIDATES = 8
 
 
@@ -90,8 +92,20 @@ class Answer:
 
 
 def budget_of(redis: Redis, *, is_background: bool) -> Budget:
-    kept_hour, kept_day = FOR_PEOPLE if is_background else (0, 0)
-    return Budget(redis, Assetra.key, per_hour=PER_HOUR - kept_hour, per_day=PER_DAY - kept_day)
+    whole = Budget(redis, Assetra.key, per_hour=PER_HOUR, per_day=PER_DAY)
+    if not is_background:
+        return whole
+    hour, day = (
+        limit - kept - buying
+        for limit, kept, buying in zip((PER_HOUR, PER_DAY), FOR_PEOPLE, FOR_BUYING, strict=True)
+    )
+    return Budget(redis, f"{Assetra.key}-owned", per_hour=hour, per_day=day, within=whole)
+
+
+def budget_for_buying(redis: Redis) -> Budget:
+    hour, day = FOR_BUYING
+    whole = budget_of(redis, is_background=False)
+    return Budget(redis, f"{Assetra.key}-buying", per_hour=hour, per_day=day, within=whole)
 
 
 def is_on(settings: Settings) -> bool:
@@ -127,7 +141,7 @@ def prepare(session: Session, actor: Actor, variant: CardVariant) -> Question:
 
 def own_set(variant: CardVariant) -> set_lists.OwnSet:
     found = variant.definition.card_set
-    return set_lists.OwnSet(found.id, variant.language, found.name, found.game_slug)
+    return set_lists.OwnSet(variant.language, found.name, found.game_slug, found.id)
 
 
 def _wanted(variant: CardVariant) -> matching.Wanted:
@@ -226,7 +240,14 @@ def ask(source: Assetra, budget: Budget, question: Question) -> Answer:
         return Answer(match, known.sold, known.graded, known.since)
 
 
-def read_list(source: Assetra, budget: Budget, own: set_lists.OwnSet) -> set_lists.Found:
+def ask_about(source: Assetra, budget: Budget, entry: Listed) -> Known:
+    """What is known about an entry, in one request."""
+    with _translated(budget):
+        budget.spend(utcnow())
+        return source.about(entry)
+
+
+def read_list(source: Assetra, budget: Budget, own: set_lists.NamedSet) -> set_lists.Found:
     """Two requests and more. None is made when there are too few left for all of them."""
     with _translated(budget):
         return set_lists.read(source, budget, own)

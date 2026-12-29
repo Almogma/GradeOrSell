@@ -14,6 +14,8 @@ MODULES = ROOT / "modules"
 FILES = [path for path in sorted(MODULES.rglob("*.py")) if path.name != "__init__.py"]
 
 RULES = [
+    "buying/facts.py",
+    "buying/rules.py",
     "catalog/games.py",
     "catalog/identity.py",
     "catalog/naming.py",

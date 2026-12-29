@@ -215,6 +215,9 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    collection did ([ADR 0055](adr/0055-one-summary-each-morning.md)).
    *Accept:* one message a day at the chosen hour; no move is told twice; a doubtful price never
    leads; only what is new on a list is named.
+20. [x] **What to buy** ([ADR 0056](adr/0056-what-to-buy-raw.md), [BUYING.md](BUYING.md)).
+   *Accept:* every card says the most to pay for a raw copy after all costs; the assumed chance of
+   a 10 is named and can be changed; a new set or a fast growing population never leads the list.
 
 Security and the separation of accounts are reviewed on their own.
 

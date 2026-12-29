@@ -20,6 +20,7 @@ from gradeorsell.core.errors import AppError, RateLimitedError
 from gradeorsell.core.middleware import RequestContextMiddleware, SameOriginMiddleware
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
 from gradeorsell.modules.assistant.api import router as assistant_router
+from gradeorsell.modules.buying.api import router as buying_router
 from gradeorsell.modules.card_list.api import router as card_list_router
 from gradeorsell.modules.catalog.api import router as catalog_router
 from gradeorsell.modules.checklists.api import router as checklists_router
@@ -188,6 +189,7 @@ def create_app() -> FastAPI:
         grading_costs_router,
         recommendations_router,
         graded_sales_router,
+        buying_router,
         purchases_router,
         selling_router,
         worth_selling_router,

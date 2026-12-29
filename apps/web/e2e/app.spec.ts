@@ -1104,6 +1104,61 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
   await page.keyboard.press("Escape");
+
+  // Which cards could be bought comes from outside sources, which are off here.
+  await page.goto("/worth-buying");
+  await expect(page.getByRole("main")).toContainText("one of them is turned off");
+  const price = { value: "300", sales: 10, is_sure: true };
+  await page.route("**/api/v1/worth-buying?*", async (route) => {
+    const answer = await (await route.fetch()).json();
+    const item = {
+      id: "0",
+      name: "Test Bargain",
+      version: "Alternate Art",
+      number: "T9-001",
+      set_name: "Test set",
+      game: "one-piece",
+      language: "en",
+      rarity: "SR",
+      finish: "Foil",
+      picture_url: "",
+      url: "https://example.com",
+      graded_url: "https://example.com",
+      owned: 0,
+      verdict: "buy",
+      price: "50",
+      most: "67.64",
+      most_dollars: "67.64",
+      paid: "90",
+      profit: "44.55",
+      rate: "0.495",
+      ten: price,
+      nine: null,
+      if_ten: "180",
+      if_nine: "-67.5",
+      if_lower: "-67.5",
+      chance: "0.3",
+      ten_rate: "0.5",
+      graded: 100,
+      needed: "0.2",
+      cushion: "0.5",
+      quarter: 40,
+      growth: "0.05",
+      released_on: null,
+      checked_at: "2026-01-01T00:00:00Z",
+    };
+    await route.fulfill({ json: { ...answer, is_on: true, items: [item], total: 1 } });
+  });
+  await page.reload();
+  const bargain = page.getByRole("listitem").filter({ hasText: "Test Bargain" });
+  await expect(bargain).toContainText("Pay up to$67.64");
+  await expect(bargain.getByRole("link", { name: "Find on eBay" })).toHaveAttribute(
+    "href",
+    /_udhi=67/,
+  );
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+
   await page.goto("/graded-prices");
   await expect(row("Test Pirate")).toContainText("PSA 10 has to sell for more than $330.00.");
   await expectAccessible(page);

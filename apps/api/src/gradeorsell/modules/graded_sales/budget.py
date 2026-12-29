@@ -13,10 +13,20 @@ class SpentError(Exception):
 
 
 class Budget:
-    def __init__(self, redis: Redis, source: str, *, per_hour: int, per_day: int) -> None:
+    def __init__(
+        self,
+        redis: Redis,
+        source: str,
+        *,
+        per_hour: int,
+        per_day: int,
+        within: "Budget | None" = None,
+    ) -> None:
+        """`within` is the whole that this is a part of. Both have to allow a request."""
         self._redis = redis
         self._prefix = f"gos:quota:{source}"
         self._per_hour, self._per_day = per_hour, per_day
+        self._within = within
 
     def spend(self, now: datetime) -> None:
         """Before each request, because one that fails counts at the source too."""
@@ -28,6 +38,8 @@ class Budget:
             if used > limit:
                 self._redis.decr(key)
                 raise SpentError
+        if self._within:
+            self._within.spend(now)
 
     def require(self, requests: int, now: datetime) -> None:
         """For work that is of no use when it stops half way. It spends nothing."""
@@ -36,6 +48,8 @@ class Budget:
         for key, limit in self._limits(now):
             if int(str(self._redis.get(key) or 0)) + requests > limit:
                 raise SpentError
+        if self._within:
+            self._within.require(requests, now)
 
     def _limits(self, now: datetime) -> tuple[tuple[str, int], tuple[str, int]]:
         return (
@@ -45,4 +59,6 @@ class Budget:
 
     def wait(self, seconds: int) -> None:
         """The source asked for a pause."""
+        if self._within:
+            self._within.wait(seconds)
         self._redis.set(f"{self._prefix}:wait", "1", ex=max(1, min(seconds, 24 * 3600)))

@@ -4494,6 +4494,225 @@
         }
       }
     },
+    "/api/v1/worth-buying": {
+      "get": {
+        "tags": [
+          "buying"
+        ],
+        "summary": "List Worth Buying",
+        "description": "Raw cards to buy and have graded, whether or not they are in the collection.",
+        "operationId": "list_worth_buying_api_v1_worth_buying_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "game",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Game"
+            }
+          },
+          {
+            "name": "verdict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "buy",
+                    "bid",
+                    "too_new",
+                    "flood",
+                    "unsure",
+                    "no"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verdict"
+            }
+          },
+          {
+            "name": "max_price",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "examples": [
+                    "129.90"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Price"
+            }
+          },
+          {
+            "name": "share_of_rate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "examples": [
+                "0.13"
+              ],
+              "default": "0.6",
+              "title": "Share Of Rate"
+            }
+          },
+          {
+            "name": "least_return",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "examples": [
+                "0.13"
+              ],
+              "default": "0.25",
+              "title": "Least Return"
+            }
+          },
+          {
+            "name": "shipping",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "examples": [
+                    "129.90"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shipping"
+            }
+          },
+          {
+            "name": "tax_rate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "examples": [
+                "0.13"
+              ],
+              "default": "0.18",
+              "title": "Tax Rate"
+            }
+          },
+          {
+            "name": "tax_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "examples": [
+                    "129.90"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tax From"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "return",
+                "profit",
+                "chance"
+              ],
+              "type": "string",
+              "default": "return",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorthBuying"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/purchases/missing": {
       "get": {
         "tags": [
@@ -8424,6 +8643,55 @@
         ],
         "title": "Assistant"
       },
+      "Assumptions": {
+        "properties": {
+          "share_of_rate": {
+            "type": "string",
+            "title": "Share Of Rate",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "least_return": {
+            "type": "string",
+            "title": "Least Return",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "shipping": {
+            "type": "string",
+            "title": "Shipping",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "tax_rate": {
+            "type": "string",
+            "title": "Tax Rate",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "tax_from": {
+            "type": "string",
+            "title": "Tax From",
+            "examples": [
+              "-12.5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "share_of_rate",
+          "least_return",
+          "shipping",
+          "tax_rate",
+          "tax_from"
+        ],
+        "title": "Assumptions",
+        "description": "What counted, in the user's currency."
+      },
       "AuthOptions": {
         "properties": {
           "registration_open": {
@@ -8626,6 +8894,284 @@
           "auth"
         ],
         "title": "BrowserSubscription"
+      },
+      "BuyRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "set_name": {
+            "type": "string",
+            "title": "Set Name"
+          },
+          "game": {
+            "type": "string",
+            "title": "Game"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ja",
+              "zh-Hans",
+              "zh-Hant",
+              "ko",
+              "fr",
+              "de",
+              "it",
+              "es",
+              "pt",
+              "th",
+              "id"
+            ],
+            "title": "Language"
+          },
+          "rarity": {
+            "type": "string",
+            "title": "Rarity"
+          },
+          "finish": {
+            "type": "string",
+            "title": "Finish"
+          },
+          "picture_url": {
+            "type": "string",
+            "title": "Picture Url"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "graded_url": {
+            "type": "string",
+            "title": "Graded Url"
+          },
+          "owned": {
+            "type": "integer",
+            "title": "Owned"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "bid",
+              "too_new",
+              "flood",
+              "unsure",
+              "no"
+            ],
+            "title": "Verdict"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "most": {
+            "type": "string",
+            "title": "Most",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "most_dollars": {
+            "type": "string",
+            "title": "Most Dollars",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "profit": {
+            "type": "string",
+            "title": "Profit",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "ten": {
+            "$ref": "#/components/schemas/GradedPrice"
+          },
+          "nine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GradedPrice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "if_ten": {
+            "type": "string",
+            "title": "If Ten",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "if_nine": {
+            "type": "string",
+            "title": "If Nine",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "if_lower": {
+            "type": "string",
+            "title": "If Lower",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "chance": {
+            "type": "string",
+            "title": "Chance",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "ten_rate": {
+            "type": "string",
+            "title": "Ten Rate",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "graded": {
+            "type": "integer",
+            "title": "Graded"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed"
+          },
+          "cushion": {
+            "type": "string",
+            "title": "Cushion",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "quarter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quarter"
+          },
+          "growth": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Growth"
+          },
+          "released_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released On"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "number",
+          "set_name",
+          "game",
+          "language",
+          "rarity",
+          "finish",
+          "picture_url",
+          "url",
+          "graded_url",
+          "owned",
+          "verdict",
+          "price",
+          "most",
+          "most_dollars",
+          "paid",
+          "profit",
+          "rate",
+          "ten",
+          "nine",
+          "if_ten",
+          "if_nine",
+          "if_lower",
+          "chance",
+          "ten_rate",
+          "graded",
+          "needed",
+          "cushion",
+          "quarter",
+          "growth",
+          "released_on",
+          "checked_at"
+        ],
+        "title": "BuyRow"
       },
       "Candidates": {
         "properties": {
@@ -11235,6 +11781,32 @@
         ],
         "title": "GradedMove",
         "description": "The value at the top grade, from recorded sales."
+      },
+      "GradedPrice": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "is_sure": {
+            "type": "boolean",
+            "title": "Is Sure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "sales",
+          "is_sure"
+        ],
+        "title": "GradedPrice"
       },
       "GradedPrices": {
         "properties": {
@@ -16659,6 +17231,42 @@
         "title": "ScoresOut",
         "description": "Each from 0 to 100, or null when nothing is known about it."
       },
+      "SearchProgress": {
+        "properties": {
+          "sets": {
+            "type": "integer",
+            "title": "Sets"
+          },
+          "sets_waiting": {
+            "type": "integer",
+            "title": "Sets Waiting"
+          },
+          "checked": {
+            "type": "integer",
+            "title": "Checked"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sets",
+          "sets_waiting",
+          "checked",
+          "checked_at"
+        ],
+        "title": "SearchProgress"
+      },
       "SellRow": {
         "properties": {
           "card": {
@@ -18668,6 +19276,73 @@
           "stability"
         ],
         "title": "VolatilityOut"
+      },
+      "WorthBuying": {
+        "properties": {
+          "is_on": {
+            "type": "boolean",
+            "title": "Is On"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BuyRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "buy",
+                "bid",
+                "too_new",
+                "flood",
+                "unsure",
+                "no"
+              ]
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/Assumptions"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/SearchProgress"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_on",
+          "items",
+          "total",
+          "counts",
+          "currency",
+          "plan",
+          "progress"
+        ],
+        "title": "WorthBuying"
       },
       "WorthGrading": {
         "properties": {

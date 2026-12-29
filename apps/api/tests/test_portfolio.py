@@ -231,3 +231,70 @@ def test_values_in_two_currencies_are_sorted_together(
     assert names(sort="value", descending=True) == ["Zoro", "Nami"]
     assert names(sort="value", descending=False) == ["Nami", "Zoro"]
     assert (names(cost="known"), names(cost="missing")) == (["Nami"], ["Zoro"])
+
+
+def test_the_list_says_how_prices_moved(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    later: Later,  # noqa: F811
+) -> None:
+    def listed(**query: Any) -> list[Any]:
+        response = ada.get(URL, params=query)
+        assert response.status_code == 200, response.text
+        return list(response.json()["items"])
+
+    publish(replace(PLAIN, quote=usd("10")), replace(ZORO, quote=usd("50")))
+    binder = make_collection(ada)
+    add(ada, binder)
+    add(ada, binder, {"number": "OP01-001", "name": "Zoro"})
+    add(ada, binder, {"artwork": "Parallel"})
+    add(ada, binder, grading_company="PSA", grade="10")
+    assert {item["movement"] for item in listed()} == {None}
+
+    later(31)
+    # The parallel gets its first price now, so there is nothing to compare it with.
+    publish(
+        replace(PLAIN, quote=usd("15")),
+        replace(ZORO, quote=usd("40")),
+        replace(PARALLEL, quote=usd("100")),
+    )
+    items = listed(sort="movement")
+    assert [(item["movement"] or {}).get("fraction") for item in items] == [
+        "0.5",
+        "-0.2",
+        None,
+        None,
+    ]
+    assert items[0]["movement"] == {"days": 30, "before": "10", "fraction": "0.5"}
+    order = [item["card"]["name"] for item in listed(sort="movement", descending=False)]
+    assert order[:2] == ["Zoro", "Nami"]
+
+    # In the currency of the estimate beside it.
+    set_rates(date(2026, 3, 6), USD="1.25", ILS="5")
+    assert ada.patch("/api/v1/me/preferences", json={"currency": "ILS"}).status_code == 200
+    [first, *_] = listed(sort="movement")
+    assert (first["estimate"]["amount"], first["estimate"]["currency"]) == ("60", "ILS")
+    assert first["movement"] == {"days": 30, "before": "40", "fraction": "0.5"}
+
+
+def test_old_prices_are_counted_and_found(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    later: Later,  # noqa: F811
+) -> None:
+    def stale() -> tuple[int, int]:
+        found = ada.get(URL, params={"price": "stale"}).json()["total"]
+        return get(ada)["stale"], found
+
+    publish(replace(PLAIN, quote=usd("10")), replace(ZORO, quote=usd("50")))
+    binder = make_collection(ada)
+    add(ada, binder, quantity=2)
+    add(ada, binder, grading_company="PSA", grade="10")
+    add(ada, binder, {"number": "OP01-001", "name": "Zoro"})
+    assert stale() == (0, 0)
+    later(13)
+    assert stale() == (0, 0)
+    later(2)
+    # Two raw copies. A graded one has no estimate that could be old.
+    publish(replace(ZORO, quote=usd("50")))
+    assert stale() == (2, 2)

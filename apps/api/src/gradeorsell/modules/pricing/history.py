@@ -158,14 +158,26 @@ _BEFORE = text(
 )
 
 
+def earlier_prices(
+    session: Session, products: Sequence[PriceProduct], periods: Sequence[int], now: datetime
+) -> dict[UUID, dict[int, Decimal]]:
+    """What was valid so many days ago, for many products at once. Leaves out what is not known."""
+    ids = [item.id for item in products]
+    found: dict[UUID, dict[int, Decimal]] = {}
+    for product_id, days, before in session.execute(
+        _BEFORE, {"product_ids": ids, "periods": list(periods), "now": now}
+    ):
+        found.setdefault(product_id, {})[days] = before
+    return found
+
+
 def recent_changes(
     session: Session, products: Sequence[PriceProduct], periods: Sequence[int], now: datetime
 ) -> dict[UUID, dict[int, Decimal]]:
     """The change over each period in days, for many products at once. 0.1 is 10% more."""
     current = {item.id: item.amount for item in products if item.amount is not None}
-    found: dict[UUID, dict[int, Decimal]] = {}
-    for product_id, days, before in session.execute(
-        _BEFORE, {"product_ids": list(current), "periods": list(periods), "now": now}
-    ):
-        found.setdefault(product_id, {})[days] = current[product_id] / before - 1
-    return found
+    priced = [item for item in products if item.amount is not None]
+    return {
+        product_id: {days: current[product_id] / before - 1 for days, before in found.items()}
+        for product_id, found in earlier_prices(session, priced, periods, now).items()
+    }

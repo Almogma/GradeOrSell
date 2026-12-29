@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.money import Amount, Currency
+from gradeorsell.core.money import Amount, Currency, Ratio
 from gradeorsell.modules.catalog.identity import STANDARD_ARTWORK, CardIdentity, Kind
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies.service import Rates
@@ -19,6 +19,7 @@ from gradeorsell.modules.inspection import photos
 from gradeorsell.modules.inventory import service
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.inventory.values import Condition, Grade, GradingCompany
+from gradeorsell.modules.pricing import history
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.matching import Likeness
 from gradeorsell.modules.pricing.models import PriceProduct
@@ -144,6 +145,16 @@ class Estimate(BaseModel):
     seen_at: datetime
 
 
+class Movement(BaseModel):
+    """How the estimate changed, by the same rule as the changes on the page of the card."""
+
+    days: int
+    before: Amount
+    """In the currency of the estimate, at today's exchange rate."""
+    fraction: Ratio
+    """0.1 is 10% more than before."""
+
+
 class Picture(BaseModel):
     """A product picture at the price source. The browser loads it from there."""
 
@@ -166,6 +177,8 @@ class CardOut(BaseModel):
     sold_on: date | None = None
     """None while it is here."""
     picture: Picture | None = None
+    movement: Movement | None = None
+    """Null when no price is known from so long ago. Only in the list of cards."""
     photo_id: UUID | None = None
     """The last photo of its front. Only in the list of cards."""
     created_at: datetime
@@ -315,7 +328,29 @@ def list_cards(query: Annotated[CardQuery, Query()], actor: CurrentActor, db: Db
     fronts = photos.newest_fronts(db, actor, [card.id for card in cards])
     for item in items:
         item.photo_id = fronts.get(item.id)
+    _add_movements(db, actor, cards, items)
     return CardPage.model_construct(items=items, total=total)
+
+
+def _add_movements(
+    db: Session, actor: Actor, cards: Sequence[OwnedCard], items: Sequence[CardOut]
+) -> None:
+    matches = pricing.matches(db, actor, [card.variant_id for card in cards])
+    products = {key: product for key, (_, product) in matches.items() if product}
+    days = service.MOVEMENT_DAYS
+    earlier = history.earlier_prices(db, list(products.values()), [days], utcnow())
+    rates, wanted = currencies.latest(db), actor.user.preferences.currency
+    for card, item in zip(cards, items, strict=True):
+        product = products.get(card.variant_id)
+        before = earlier.get(product.id, {}).get(days) if product else None
+        if not product or not product.amount or before is None or item.estimate is None:
+            continue
+        converted = rates.convert(before, product.currency or "", wanted)
+        item.movement = Movement.model_construct(
+            days=days,
+            before=before if converted is None else converted,
+            fraction=product.amount / before - 1,
+        )
 
 
 class ValueOut(BaseModel):

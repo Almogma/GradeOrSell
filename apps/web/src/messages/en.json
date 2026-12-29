@@ -426,7 +426,9 @@
     "scan": "Scan and check condition",
     "owned": "Quantity owned",
     "priceChecked": "Market data",
-    "zoom": "Enlarge the picture of {name}"
+    "zoom": "Enlarge the picture of {name}",
+    "sort_movement": "Price change, 30 days",
+    "price_stale": "Outdated price"
   },
   "imports": {
     "title": "Import a spreadsheet",

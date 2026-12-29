@@ -15,7 +15,7 @@ from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies.service import NO_RATES
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
-from gradeorsell.modules.inventory.service import CardFilter, conditions_of
+from gradeorsell.modules.inventory.service import CardFilter, conditions_of, has_stale_price
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 from gradeorsell.modules.pricing.service import is_match_of_copy
 
@@ -58,6 +58,8 @@ class Summary:
     priced: int
     review: int
     without_cost: int
+    stale: int
+    """Copies whose price the source has not confirmed for two weeks."""
     by_game: list[Slice]
     by_collection: list[Slice]
     by_set: list[Slice]
@@ -120,8 +122,9 @@ def summarize(session: Session, actor: Actor, wanted: CardFilter, currency: str)
         priced,
         func.count().filter(and_(is_ungraded, PriceMatch.status == "review")),
         func.count().filter(CardAcquisition.price.is_(None)),
+        func.count().filter(has_stale_price()),
     )
-    copies, sealed, graded, with_estimate, review, without_cost = counts
+    copies, sealed, graded, with_estimate, review, without_cost, stale = counts
 
     rates = currencies.latest(session)
     estimates = {
@@ -217,6 +220,7 @@ def summarize(session: Session, actor: Actor, wanted: CardFilter, currency: str)
         priced=with_estimate,
         review=review,
         without_cost=without_cost,
+        stale=stale,
         by_game=slices(CardSet.game_slug, games),
         by_collection=slices(OwnedCard.collection_id, collections),
         by_set=_largest(slices(CardSet.name)),

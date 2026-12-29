@@ -3,8 +3,12 @@
 import select
 import socket
 import sys
+import threading
+import time
+from pathlib import Path
 
-from fakeredis import TcpFakeServer
+import quotas
+from fakeredis import FakeRedis, TcpFakeServer
 from fakeredis._clients import _tcp_server
 
 
@@ -44,4 +48,7 @@ if __name__ == "__main__":
     server = TcpFakeServer(("127.0.0.1", int(sys.argv[1])))
     server.RequestHandlerClass = Handler
     server.daemon_threads = True
+    store, file = FakeRedis(server=server.fake_server), Path(sys.argv[2])
+    quotas.load(store, file, time.time())
+    threading.Thread(target=quotas.keep, args=(store, file), daemon=True).start()
     server.serve_forever()

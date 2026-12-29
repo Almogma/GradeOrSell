@@ -46,6 +46,7 @@ export function PriceChecksView() {
     return (
       <>
         <Heading />
+        <ProgressNote />
         <section className="max-w-xl rounded-xl border border-line bg-surface p-5">
           <CostsForm costs={costs.data} onDone={() => undefined} />
         </section>

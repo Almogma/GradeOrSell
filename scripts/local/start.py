@@ -88,7 +88,8 @@ def wait_for(address: str, seconds: int, children: Children) -> None:
 
 
 def run(children: Children) -> NoReturn:
-    redis = (in_environment(TOOLS, "python"), HERE / "redis_server.py", REDIS_PORT)
+    kept = DATA / "quotas.json"
+    redis = (in_environment(TOOLS, "python"), HERE / "redis_server.py", REDIS_PORT, kept)
     children.start("redis", DATA, *redis)
     while not is_open(REDIS_PORT):
         children.must_run()

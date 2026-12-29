@@ -190,6 +190,23 @@ def test_advice_that_the_market_changed_is_told_and_kept(
     assert [item["raw_value"] for item in past] == ["120", "100", "100"]
 
 
+def test_a_first_verdict_is_no_news(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    """Prices of hundreds of cards arrive on one day."""
+    publish(replace(PLAIN, quote=usd("100")))
+    ada.put("/api/v1/grading-costs", json=USUAL)
+    [card] = add(ada, make_collection(ada)).json()
+    assert check() == 0
+    for amount in ("20", "21", "22", "23", "24"):
+        body = sale(amount, 1) | {"grade": "10"}
+        assert ada.post(f"{URL}/{card}/sales", json=body).status_code == 201
+    assert check() == 0
+    past = ada.get(f"{URL}/{card}/advice/history").json()
+    assert [item["advice"]["category"] for item in past] == ["sell_raw", "insufficient_data"]
+
+
 def test_better_numbers_are_told_once(
     ada: TestClient,
     publish: Sync,  # noqa: F811

@@ -13,7 +13,7 @@ from sqlalchemy import Engine, text
 from conftest import Register
 from gradeorsell.core.config import RegistrationMode, Settings
 from gradeorsell.core.redis import get_redis
-from gradeorsell.modules.graded_sales import assetra, service, set_lists
+from gradeorsell.modules.graded_sales import assetra, matching, service, set_lists
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.collect import collect, purge
 from gradeorsell.modules.graded_sales.matching import (
@@ -217,6 +217,7 @@ NOT_SOLD = registered(url="")
             0,
         ),
         (GLACEON, [glaceon("Hyper Rare")], 0, 0),
+        (GLACEON, [glaceon("Secret")], 0, 0),
     ],
 )
 def test_which_registered_version_is_ours(
@@ -590,6 +591,26 @@ def test_a_new_list_corrects_what_a_search_said(
     collect(get_redis())
     result = ada.get(f"{URL}/{card_id}/graded-sales").json()["result"]
     assert (result["status"], result["entry"]["external_id"]) == ("confirmed", "21")
+
+
+def test_a_list_that_only_words_it_differently(
+    source: Source, ada: TestClient, five: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    card_id = five[0]
+    source.cards = [
+        card(BASE, 20) | {"title": "Card 020", "card_number": "020"},
+        card("Op Alt Art", 8) | {"title": "Card 020", "card_number": "020"},
+    ]
+    ada.post(f"{URL}/{card_id}/graded-sales/check")
+    source.pages = [[spec("020", "Unheard Of", sold_as=20), spec("021", "Unheard Of", sold_as=21)]]
+    collect(get_redis())
+    assert states(ada, five[:2]) == ["automatic", "none"]
+    assert len(recorded(ada, card_id)) == 4
+
+    # Better rules find it without a new list.
+    monkeypatch.setattr(matching, "_NOTHING_SPECIAL", {"", "base", "unheard of"})
+    collect(get_redis())
+    assert states(ada, five[:2]) == ["automatic", "automatic"]
 
 
 def test_a_set_that_the_source_does_not_name(

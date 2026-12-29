@@ -217,7 +217,7 @@ def _advice_alerts(
     for item in compared:
         if item.is_new_category:
             category = item.now.advice.category
-            if wanted.advice and is_news(category):
+            if wanted.advice and is_news(item.before.advice.category, category):
                 change = AdviceChange(before=item.before.advice.category, now=category)
                 news.append((item.now, "advice", change))
             # The new advice already says that the numbers are different.

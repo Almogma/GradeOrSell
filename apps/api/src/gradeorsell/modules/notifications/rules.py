@@ -30,5 +30,6 @@ def is_reached(direction: Direction, target: Decimal, now: Decimal) -> bool:
     return now >= target if direction == "above" else now <= target
 
 
-def is_news(now: Category) -> bool:
-    return now not in _QUIET
+def is_news(before: Category, now: Category) -> bool:
+    """A first verdict is none: it only says that a price has arrived, for hundreds of cards."""
+    return now not in _QUIET and before != "insufficient_data"

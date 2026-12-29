@@ -18,5 +18,7 @@ COPY --from=build /app /app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 USER app
 EXPOSE 8000
-# Only the reverse proxy can reach this port, so its forwarded address is trusted.
-CMD ["uvicorn", "gradeorsell.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header"]
+# Only the reverse proxy can reach this port, so its forwarded address is trusted. The proxy keeps
+# an idle connection for two minutes. The API keeps it longer, so that it never closes one that
+# is just being used again.
+CMD ["uvicorn", "gradeorsell.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header", "--timeout-keep-alive", "130"]

@@ -115,27 +115,37 @@ def _held(session: Session, actor: Actor, wanted: CardFilter) -> list[_Held]:
     return [_Held(row[0], min(row[1]), row[2]) for row in rows]
 
 
+# The value at the first moment, and from then on only what each new price changes. Reading a
+# price again for every moment takes several times as long.
 # A gap without a price keeps the one before it, so that it is not a loss.
-_VALUES = text(
+_STEPS = text(
     """
     WITH held AS (
         SELECT * FROM unnest(:products, :copies, :currencies)
           AS held (product_id, copies, currency)
     ), basket AS (
-        SELECT held.* FROM held WHERE EXISTS (
-            SELECT 1 FROM price_snapshots
+        SELECT held.*, first.amount FROM held CROSS JOIN LATERAL (
+            SELECT amount FROM price_snapshots
             WHERE product_id = held.product_id AND observed_at <= :start AND amount IS NOT NULL
-        )
+            ORDER BY observed_at DESC LIMIT 1
+        ) AS first
+    ), steps AS (
+        SELECT 0 AS moment, currency, amount * copies AS value, copies FROM basket
+        UNION ALL
+        -- The first moment at or after the new price. The buckets count from one.
+        SELECT width_bucket(later.observed_at, :moments)
+                 - (later.observed_at = ANY(:moments))::integer,
+               basket.currency, (later.amount - later.before) * basket.copies, 0
+        FROM basket CROSS JOIN LATERAL (
+            SELECT observed_at, amount,
+                   lag(amount, 1, basket.amount) OVER (ORDER BY observed_at) AS before
+            FROM price_snapshots
+            WHERE product_id = basket.product_id AND amount IS NOT NULL
+              AND observed_at > :start AND observed_at <= :end
+        ) AS later
     )
-    SELECT moment.at, basket.currency, sum(valid.amount * basket.copies), sum(basket.copies)
-    FROM unnest(:moments) AS moment (at)
-    CROSS JOIN basket
-    CROSS JOIN LATERAL (
-        SELECT amount FROM price_snapshots
-        WHERE product_id = basket.product_id AND observed_at <= moment.at AND amount IS NOT NULL
-        ORDER BY observed_at DESC LIMIT 1
-    ) AS valid
-    GROUP BY moment.at, basket.currency ORDER BY moment.at
+    SELECT moment, currency, sum(value), sum(copies)
+    FROM steps GROUP BY moment, currency
     """
 ).bindparams(
     bindparam("products", type_=ARRAY(Uuid)),
@@ -157,29 +167,33 @@ def value_over_time(
     rates = currencies.latest(session)
     shown, held = _in_one_currency(held, rates, currency)
     start = now - timedelta(days=days)
+    moments = [start + timedelta(days=days) * n / POINTS for n in range(POINTS + 1)]
     rows = session.execute(
-        _VALUES,
+        _STEPS,
         {
             "products": [item.product.id for item in held],
             "copies": [item.copies for item in held],
             "currencies": [item.currency for item in held],
             "start": start,
-            "moments": [start + timedelta(days=days) * n / POINTS for n in range(POINTS + 1)],
+            "end": moments[-1],
+            "moments": moments,
         },
     ).all()
-    points: dict[datetime, Decimal] = {}
-    counted: dict[str, int] = {}
-    for at, source, amount, copies in rows:
-        points[at] = points.get(at, Decimal(0)) + (
-            rates.convert(amount, source, shown) or Decimal(0)
-        )
-        counted[source] = copies
+    steps = {(moment, source): amount for moment, source, amount, _ in rows}
+    counted = {source: copies for moment, source, _, copies in rows if moment == 0}
+    values = dict.fromkeys(counted, Decimal(0))
+    points = []
+    for moment, at in enumerate(moments if counted else ()):
+        for source in values:
+            values[source] += steps.get((moment, source), Decimal(0))
+        amounts = (rates.convert(value, source, shown) for source, value in values.items())
+        points.append(Point(at, sum((amount or Decimal(0) for amount in amounts), Decimal(0))))
     return Trend(
         copies=sum(counted.values()),
         priced=priced,
         currency=shown,
         rate_day=rates.day if {item.currency for item in held} - {shown} else None,
-        points=[Point(at, amount) for at, amount in points.items()],
+        points=points,
     )
 
 

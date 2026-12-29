@@ -12,6 +12,7 @@ from gradeorsell.modules.currencies.models import ExchangeRate
 
 EURO = "EUR"
 STORED = Decimal("0.0001")
+_ONE = Decimal(1)
 # There are no rates on weekends and holidays. The last one before them counts.
 LONGEST_GAP = timedelta(days=7)
 
@@ -27,10 +28,13 @@ class Rates:
         """None when a rate is missing. It is never taken as 1."""
         if source == target:
             return amount
-        known = {EURO: Decimal(1), **self.per_euro}
-        if self.day is None or source not in known or target not in known:
+        wanted, given = self._rate(target), self._rate(source)
+        if self.day is None or wanted is None or given is None:
             return None
-        return (amount * known[target] / known[source]).quantize(STORED)
+        return (amount * wanted / given).quantize(STORED)
+
+    def _rate(self, currency: str) -> Decimal | None:
+        return self.per_euro.get(currency, _ONE if currency == EURO else None)
 
 
 NO_RATES = Rates()

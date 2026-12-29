@@ -1,7 +1,9 @@
 """The HTTP application."""
 
+import gc
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import cache
 
 import structlog
 from fastapi import APIRouter, FastAPI, Request
@@ -120,6 +122,17 @@ def _check_database_role(settings: Settings) -> None:
             log.warning("unsafe_database_role", message=message)
 
 
+@cache
+def _keep_what_is_loaded() -> None:
+    """Once for a process. The code and its models stay, so the garbage collector can skip them.
+
+    Otherwise it goes through all of them again and again while thousands of cards are
+    calculated, which can take a third of the time.
+    """
+    gc.collect()
+    gc.freeze()
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings)
@@ -128,6 +141,7 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await run_in_threadpool(_check_database_role, settings)
+        _keep_what_is_loaded()
         yield
 
     docs = None if settings.is_deployed else "/api/docs"

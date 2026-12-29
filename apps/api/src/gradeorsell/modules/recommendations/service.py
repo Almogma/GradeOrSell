@@ -3,7 +3,7 @@
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
@@ -11,7 +11,9 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
+from gradeorsell.core.config import get_settings
 from gradeorsell.core.money import Currency
+from gradeorsell.core.shared import Shared
 from gradeorsell.modules.grading import service as grading
 from gradeorsell.modules.grading.scenario import Scenario
 from gradeorsell.modules.grading.service import Assessment, NotGradableError
@@ -23,6 +25,7 @@ from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.inventory.values import GradingCompany
 from gradeorsell.modules.pricing import history
 from gradeorsell.modules.pricing.graded_values import GradedValue
+from gradeorsell.modules.pricing.sale_values import Summary
 from gradeorsell.modules.recommendations.rules import Advice, Category, Facts, advise
 
 SortKey = Literal["score", "gain", "return", "needed", "value", "safest"]
@@ -48,6 +51,8 @@ class Opportunity:
     """The level of the price list for the top grade. None when the user's own fee counts."""
     graded: Mapping[Decimal, GradedValue]
     """What each grade of the company sells for."""
+    summaries: Sequence[Summary]
+    """Of all recorded sales of the printing, also where they are too few for a value."""
     facts: Facts
     advice: Advice
 
@@ -68,6 +73,10 @@ class Wanted:
     """Of the ungraded card."""
     without: frozenset[UUID] = frozenset()
     """Copies to leave out."""
+
+
+# Several parts of the first page ask about all cards at the same moment.
+_shared: Shared[Opportunity] = Shared(lifetime=timedelta(minutes=1), most=50_000)
 
 
 def of_card(session: Session, actor: Actor, card_id: UUID, currency: Currency) -> Opportunity:
@@ -105,7 +114,15 @@ def search(
         for card in inventory.ungraded_cards(session, actor, wanted.cards)
         if card[0] not in wanted.without
     ]
-    found = [item for item in _advise(session, actor, cards, currency) if _fits(item, wanted)]
+    settings = get_settings()
+    sources = (settings.price_providers, tuple(settings.enabled_graded_sources))
+    advised = _shared.get(
+        session,
+        (actor.workspace_id, currency, sources, tuple(cards)),
+        utcnow(),
+        lambda: _advise(session, actor, cards, currency),
+    )
+    found = [item for item in advised if _fits(item, wanted)]
     counts = Counter(item.advice.category for item in found)
     if wanted.category is not None:
         found = [item for item in found if item.advice.category == wanted.category]
@@ -198,6 +215,7 @@ def _advise(
                 scenario=assessment.scenario,
                 top_level=assessment.top_fee.level if assessment.top_fee else None,
                 graded=assessment.graded,
+                summaries=assessment.summaries,
                 facts=facts,
                 advice=advise(facts),
             )

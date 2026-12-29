@@ -37,6 +37,8 @@ RULES = [
     "pricing/matching.py",
     "pricing/sale_values.py",
     "recommendations/rules.py",
+    "selling/results.py",
+    "selling/worth.py",
     "submissions/returns.py",
 ]
 """Money, matching and wording. They take values and return values."""

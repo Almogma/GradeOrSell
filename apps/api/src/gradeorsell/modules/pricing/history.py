@@ -171,6 +171,34 @@ def earlier_prices(
     return found
 
 
+# The price at the start of the year counts too. Without one the year is not known.
+_YEAR = text(
+    """
+    SELECT product.id, least(first.amount, min(later.amount)),
+           greatest(first.amount, max(later.amount)), product.amount
+    FROM price_products AS product
+    CROSS JOIN LATERAL (
+        SELECT amount FROM price_snapshots
+        WHERE product_id = product.id AND observed_at <= :start AND amount IS NOT NULL
+        ORDER BY observed_at DESC LIMIT 1
+    ) AS first
+    LEFT JOIN price_snapshots AS later
+      ON later.product_id = product.id AND later.observed_at > :start
+    WHERE product.id = ANY(:product_ids) AND product.amount > 0
+    GROUP BY product.id, first.amount
+    """
+).bindparams(bindparam("product_ids", type_=ARRAY(Uuid)))
+
+
+def of_last_year(
+    session: Session, product_ids: Sequence[UUID], now: datetime
+) -> dict[UUID, tuple[Decimal, Decimal, Decimal]]:
+    """The lowest, the highest and the current price. Only where the whole year is known."""
+    start = now - timedelta(days=365)
+    rows = session.execute(_YEAR, {"product_ids": list(product_ids), "start": start})
+    return {row[0]: (row[1], row[2], row[3]) for row in rows}
+
+
 def recent_changes(
     session: Session, products: Sequence[PriceProduct], periods: Sequence[int], now: datetime
 ) -> dict[UUID, dict[int, Decimal]]:

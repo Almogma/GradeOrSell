@@ -93,9 +93,11 @@ def search(
     *,
     state: StateGroup | None = None,
     sort: Sort = "gain",
+    without: frozenset[UUID] = frozenset(),
 ) -> tuple[list[Row], Counter[State]]:
     """All that fit, and how many there are of each state before that filter."""
-    found, _ = recommendations.search(session, actor, Wanted(cards=cards), currency, sort="needed")
+    wanted = Wanted(cards=cards, without=without)
+    found, _ = recommendations.search(session, actor, wanted, currency, sort="needed")
     rows = rows_of(session, actor, settings, found)
     counts = Counter(row.state for row in rows)
     if state is not None:

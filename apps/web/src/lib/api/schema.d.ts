@@ -1315,6 +1315,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/worth-selling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Worth Selling
+         * @description The raw cards for which something speaks for selling now, and what a sale leaves.
+         */
+        get: operations["list_worth_selling_api_v1_worth_selling_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/submissions": {
         parameters: {
             query?: never;
@@ -5154,6 +5174,46 @@ export interface components {
             /** Data Quality */
             data_quality: number;
         };
+        /** SellRow */
+        SellRow: {
+            card: components["schemas"]["CardOut"];
+            /** Copies */
+            copies: number;
+            /** Raw Value */
+            raw_value: string | null;
+            /** Net */
+            net: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "sell" | "consider" | "keep" | "open" | "check" | "grade" | "too_little" | "unknown";
+            /** Signals */
+            signals: ("grading_does_not_pay" | "price_falling" | "near_high" | "spare_copy")[];
+            /** Doubts */
+            doubts: components["schemas"]["ReasonOut"][];
+            /**
+             * Grading
+             * @enum {string}
+             */
+            grading: "safe" | "likely" | "promising" | "no_shares" | "unlikely" | "unsure" | "does_not_pay" | "unknown";
+            /** Change 30 */
+            change_30: string | null;
+            /** Change 90 */
+            change_90: string | null;
+            /** Of High */
+            of_high: string | null;
+        };
+        /** SellTotal */
+        SellTotal: {
+            /** Copies */
+            copies: number;
+            /**
+             * Net
+             * @example -12.5
+             */
+            net: string;
+        };
         /**
          * SensitivityResult
          * @description The expected gain over selling raw when one input is 20% lower or higher.
@@ -5794,6 +5854,22 @@ export interface components {
             shares: components["schemas"]["SharesOut"] | null;
             /** Cost */
             cost: string | null;
+        };
+        /** WorthSelling */
+        WorthSelling: {
+            /** Items */
+            items: components["schemas"]["SellRow"][];
+            /** Total */
+            total: number;
+            /** Totals */
+            totals: {
+                [key: string]: components["schemas"]["SellTotal"];
+            };
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
         };
     };
     responses: never;
@@ -8560,6 +8636,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_worth_selling_api_v1_worth_selling_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                collection?: string | null;
+                game?: string | null;
+                min_net?: string;
+                state?: ("sell" | "consider" | "keep" | "open" | "check" | "grade" | "too_little" | "unknown") | null;
+                sort?: "net" | "falling" | "high";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorthSelling"];
+                };
             };
             /** @description Client Error */
             "4XX": {

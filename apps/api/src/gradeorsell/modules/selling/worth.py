@@ -5,7 +5,7 @@ happened to a price, never what comes next.
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Literal
 
@@ -16,6 +16,10 @@ NEAR_HIGH = Decimal("0.95")
 """Of the highest price of the year."""
 MOVED = Decimal("0.80")
 """A year whose lowest price is above this part of its highest had no real high."""
+
+STEEP = Decimal("-0.5")
+"""A fall in 90 days after which the price before it is in doubt: that of a card just released, of
+another card, or of a single offer. It says little about now."""
 
 State = Literal["sell", "consider", "keep", "open", "check", "grade", "too_little", "unknown"]
 """sell: grading does not pay, and nothing speaks for waiting.
@@ -70,6 +74,7 @@ def judge(
         return Offer("grade")
     if net <= 0 or net < least:
         return Offer("too_little")
+    market = [_doubted(item) for item in market]
     codes = {item.code for item in market}
     does_not_pay = grading in ("does_not_pay", "unlikely")
     known: dict[Signal, bool] = {
@@ -86,3 +91,10 @@ def judge(
     if does_not_pay:
         return Offer("sell", signals)
     return Offer("consider" if signals else "open", signals)
+
+
+def _doubted(reason: Reason) -> Reason:
+    """A steep fall is no reason to sell now. It is a reason to look at the price."""
+    if reason.code == "price_falling" and (reason.fraction or 0) <= STEEP:
+        return replace(reason, code="price_unstable")
+    return reason

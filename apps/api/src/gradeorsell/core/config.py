@@ -3,7 +3,7 @@
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     price_providers: str = ""
     """Price sources to use, separated by commas. The first one is shown. Off by default,
     because each source has its own terms: see docs/DEPLOYMENT.md."""
+    graded_sales: Literal["", "assetra"] = ""
+    """Where to collect completed sales of graded cards. Off by default, because the source has
+    its own terms: see docs/DEPLOYMENT.md. The name and number of owned cards are sent to it."""
     exchange_rates: bool = True
     """Fetch the European Central Bank's daily rates. Nothing private is sent."""
     assistant_api_key: SecretStr = SecretStr("")
@@ -108,6 +111,11 @@ class Settings(BaseSettings):
     @property
     def enabled_price_providers(self) -> list[str]:
         return [key.strip() for key in self.price_providers.split(",") if key.strip()]
+
+    @property
+    def is_for_strangers(self) -> bool:
+        """Some sources may be used only for the people of one server."""
+        return self.is_deployed and self.registration_mode is RegistrationMode.open
 
     @property
     def has_assistant(self) -> bool:

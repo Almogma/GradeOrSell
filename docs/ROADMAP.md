@@ -68,7 +68,10 @@ Known limits:
 creates no duplicates; purging a provider leaves the ledger intact; a labelled matching set shows zero cross-language or
 cross-variant automatic matches.
 
-The owner prefers free sources. None of them has prices for graded cards.
+9. **Completed PSA 9 and PSA 10 sales**, collected in the background from a free source. *Built*
+   ([ADR 0037](adr/0037-collected-graded-sales.md)). Until then no free source had them.
+
+The owner prefers free sources.
 
 ## Phase 4: Grading intelligence (in progress)
 
@@ -179,6 +182,11 @@ Found on 2026-12-28 by walking through the application as a new user with a real
 11. [x] **A target price for a card.** Alerts were only about large moves, the same for all cards.
    *Accept:* one alert when the estimate reaches the price, in the user's currency, also when
    other price alerts are off; a new target waits again.
+
+12. [x] **Graded sales without typing.** Advice waited for sales that a person had to look up
+   ([ADR 0037](adr/0037-collected-graded-sales.md)).
+   *Accept:* a card is never matched by a guess; what does not surely fit waits for a person; the
+   source's limits hold over restarts; everything from it can be deleted.
 
 Security and the separation of accounts are reviewed on their own.
 

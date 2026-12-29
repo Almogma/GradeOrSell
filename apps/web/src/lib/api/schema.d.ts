@@ -1127,6 +1127,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/graded-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Graded Sales */
+        get: operations["get_graded_sales_api_v1_graded_sales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{card_id}/graded-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Collected */
+        get: operations["get_collected_api_v1_cards__card_id__graded_sales_get"];
+        /**
+         * Choose Entry
+         * @description Say which entry this printing is. Its sales come with the next check.
+         */
+        put: operations["choose_entry_api_v1_cards__card_id__graded_sales_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{card_id}/graded-sales/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Now
+         * @description Ask the source about this printing now, without waiting for its turn.
+         */
+        post: operations["check_now_api_v1_cards__card_id__graded_sales_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sold": {
         parameters: {
             query?: never;
@@ -2566,6 +2624,40 @@ export interface components {
             /** Cards */
             cards: components["schemas"]["ListedCard"][];
         };
+        /** Choice */
+        Choice: {
+            /** External Id */
+            external_id: string | null;
+        };
+        /** Collected */
+        Collected: {
+            /** Is On */
+            is_on: boolean;
+            result: components["schemas"]["CollectedOut"] | null;
+        };
+        /**
+         * CollectedOut
+         * @description What is known about the sales of one printing at the source.
+         */
+        CollectedOut: {
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "automatic" | "confirmed" | "review" | "none" | "new";
+            /**
+             * Doubt
+             * @enum {string}
+             */
+            doubt: "" | "price";
+            entry: components["schemas"]["EntryOut"] | null;
+            /** Candidates */
+            candidates: components["schemas"]["EntryOut"][];
+            /** Checked At */
+            checked_at: string | null;
+        };
         /** CollectionInput */
         CollectionInput: {
             /** Name */
@@ -2822,6 +2914,26 @@ export interface components {
             last_sent_at: string | null;
             /** Failed At */
             failed_at: string | null;
+        };
+        /**
+         * EntryOut
+         * @description A card in the source's catalog, in the words of the label on the slab.
+         */
+        EntryOut: {
+            /** External Id */
+            external_id: string;
+            /** Title */
+            title: string;
+            /** Set Name */
+            set_name: string;
+            /** Number */
+            number: string;
+            /** Variety */
+            variety: string;
+            /** Sales */
+            sales: number;
+            /** Url */
+            url: string;
         };
         /** ErrorDetail */
         ErrorDetail: {
@@ -3155,6 +3267,16 @@ export interface components {
              * @example 0.7726
              */
             fraction: string;
+        };
+        /** GradedSales */
+        GradedSales: {
+            /** Is On */
+            is_on: boolean;
+            /** Source */
+            source: string;
+            progress: components["schemas"]["ProgressOut"];
+            /** Waiting */
+            waiting: components["schemas"]["Undecided"][];
         };
         /** GradingAssessment */
         GradingAssessment: {
@@ -4252,6 +4374,17 @@ export interface components {
              */
             seen_at: string;
         };
+        /** ProgressOut */
+        ProgressOut: {
+            /** Printings */
+            printings: number;
+            /** Found */
+            found: number;
+            /** Review */
+            review: number;
+            /** Unknown */
+            unknown: number;
+        };
         /** QuestionOut */
         QuestionOut: {
             /**
@@ -4462,6 +4595,8 @@ export interface components {
             marketplace: string;
             /** Url */
             url: string;
+            /** Provider */
+            provider: string;
             /** Is Unusual */
             is_unusual: boolean;
         };
@@ -4847,8 +4982,11 @@ export interface components {
             key: string;
             /** Name */
             name: string;
-            /** Kind */
-            kind: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "prices" | "graded_sales" | "exchange_rates";
             /**
              * State
              * @enum {string}
@@ -4857,7 +4995,7 @@ export interface components {
             /** Delivered At */
             delivered_at: string | null;
             /** Records */
-            records: number;
+            records: number | null;
             /** Errors */
             errors: string[];
             past_days: components["schemas"]["PastDays"] | null;
@@ -5115,6 +5253,11 @@ export interface components {
             is_on: boolean;
             /** Recovery Codes Left */
             recovery_codes_left: number;
+        };
+        /** Undecided */
+        Undecided: {
+            card: components["schemas"]["CardOut"];
+            result: components["schemas"]["CollectedOut"];
         };
         /** Unread */
         Unread: {
@@ -7566,6 +7709,135 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_graded_sales_api_v1_graded_sales_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradedSales"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_collected_api_v1_cards__card_id__graded_sales_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Collected"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    choose_entry_api_v1_cards__card_id__graded_sales_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Choice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Collected"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_now_api_v1_cards__card_id__graded_sales_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Collected"];
+                };
             };
             /** @description Client Error */
             "4XX": {

@@ -7,6 +7,7 @@ from gradeorsell.api_deps import AdminActor, Config, Db
 from gradeorsell.core.clock import utcnow
 from gradeorsell.modules.integrations import service
 from gradeorsell.modules.integrations.rules import State
+from gradeorsell.modules.integrations.service import SourceKind
 from gradeorsell.modules.pricing import service as pricing
 
 router = APIRouter(prefix="/admin/integrations", tags=["administration"])
@@ -24,10 +25,11 @@ class SourceOut(BaseModel):
 
     key: str
     name: str
-    kind: str
+    kind: SourceKind
     state: State
     delivered_at: datetime | None
-    records: int
+    records: int | None
+    """Null for records that are private to each user."""
     errors: list[str]
     past_days: PastDays | None
 

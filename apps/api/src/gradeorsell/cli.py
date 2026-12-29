@@ -11,6 +11,7 @@ from gradeorsell.core.db import session_scope
 from gradeorsell.core.errors import AppError
 from gradeorsell.core.storage import BucketStorage, FileStorage, copy_missing
 from gradeorsell.main import create_app
+from gradeorsell.modules.graded_sales import collect as graded_sales
 from gradeorsell.modules.identity import service, two_factor
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
 from gradeorsell.modules.pricing import service as pricing
@@ -49,6 +50,9 @@ def main() -> None:
     purge = commands.add_parser("purge-prices", help="delete everything from one price source")
     purge.add_argument("provider", choices=sorted(PROVIDERS))
     commands.add_parser(
+        "purge-graded-sales", help="delete all sales that were collected from a source"
+    )
+    commands.add_parser(
         "copy-photos", help="copy the photos of this server into the bucket, which stays in use"
     )
     args = parser.parse_args()
@@ -76,6 +80,9 @@ def main() -> None:
     if args.command == "purge-prices":
         with session_scope() as session:
             print(f"Deleted {pricing.purge(session, args.provider)} products.")
+        return
+    if args.command == "purge-graded-sales":
+        print(f"Deleted {graded_sales.purge()} sales.")
         return
     try:
         if args.command == "turn-off-two-factor":

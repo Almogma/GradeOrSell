@@ -18,6 +18,8 @@ from gradeorsell.core.storage import get_storage
 from gradeorsell.core.telemetry import configure_logging, configure_telemetry
 from gradeorsell.modules.assistant import service as assistant
 from gradeorsell.modules.currencies import sync as currencies
+from gradeorsell.modules.graded_sales import collect as graded_sales
+from gradeorsell.modules.graded_sales.service import is_on as collects_graded_sales
 from gradeorsell.modules.identity import notices, password_links
 from gradeorsell.modules.identity.service import purge_expired_sessions, workspace_ids
 from gradeorsell.modules.inspection.service import remove_unclaimed_files
@@ -75,6 +77,12 @@ app.conf.update(
         "sync-exchange-rates": {
             "task": "currencies.sync",
             "schedule": crontab(minute="22", hour="*/3"),
+        },
+        # A part of the printings each hour, as much as the source allows.
+        "collect-graded-sales": {
+            "task": graded_sales.JOB,
+            "schedule": crontab(minute="27"),
+            "options": {"expires": 1800},
         },
         # After the prices. A change that a run missed is found by the next one.
         "check-alerts": {
@@ -173,6 +181,16 @@ def sync_exchange_rates(hour: str | None = None) -> None:
             return f"{currencies.sync(session, client)} new rates"
 
     run_once(currencies.SYNC_JOB, hour or utcnow().strftime("%Y-%m-%dT%H"), work)
+
+
+@app.task(name=graded_sales.JOB)
+def collect_graded_sales(hour: str | None = None) -> None:
+    if collects_graded_sales(get_settings()):
+        run_once(
+            graded_sales.JOB,
+            hour or utcnow().strftime("%Y-%m-%dT%H"),
+            lambda _: graded_sales.collect(get_redis()),
+        )
 
 
 @app.task(name=assistant.ANSWER_TASK)

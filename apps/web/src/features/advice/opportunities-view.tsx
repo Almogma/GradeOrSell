@@ -18,7 +18,7 @@ import { collectionList, gameList } from "@/features/cards/queries";
 import { useSignedMoney } from "@/features/grading/result";
 import { queryOf, SavedFilters } from "@/features/saved-filters/saved-filters";
 import type { Opportunity } from "@/lib/api/client";
-import { replaceAddress } from "@/lib/address";
+import { currentChoices, replaceAddress } from "@/lib/address";
 import { compareAddress, MOST_COMPARED } from "./comparison";
 import { CostsForm } from "./costs-form";
 import { useReasons, Verdict } from "./describe";
@@ -45,8 +45,10 @@ export function OpportunitiesView() {
   const [editing, setEditing] = useState(false);
   // Kept while the filters and the page change.
   const [compared, setCompared] = useState<string[]>([]);
-  const show = (change: Partial<AdviceFilters>) =>
-    replaceAddress(toAddress({ ...filters, page: 1, ...change }), { toTop: "page" in change });
+  const show = (change: Partial<AdviceFilters>) => {
+    const now = parseFilters(currentChoices());
+    replaceAddress(toAddress({ ...now, page: 1, ...change }), { toTop: "page" in change });
+  };
   const isFiltered = toAddress({ ...filters, sort: "score", page: 1 }) !== "/opportunities";
   const total = found.data?.total ?? 0;
   const needsCosts = costs.data?.grading_fee === null;

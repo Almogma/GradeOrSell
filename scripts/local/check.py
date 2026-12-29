@@ -86,6 +86,7 @@ def main() -> None:
         GOS_LOCAL_BACKUP_FOLDER=str(folder / "backups"),
         # Nothing is fetched from anywhere for this.
         GOS_PRICE_PROVIDERS="",
+        GOS_GRADED_SALES="",
         GOS_EXCHANGE_RATES="false",
         **{f"GOS_LOCAL_{name}_PORT": str(port) for name, port in PORTS.items()},
     )

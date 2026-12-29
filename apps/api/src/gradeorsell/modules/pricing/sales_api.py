@@ -86,6 +86,8 @@ class SaleOut(BaseModel):
     grade: Grade | None
     marketplace: str
     url: str
+    provider: str
+    """The source that it was collected from, or empty when a person recorded it."""
     is_unusual: bool
     """Far away from the others of the same grade. It still counts."""
 

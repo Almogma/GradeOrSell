@@ -6,6 +6,7 @@ from gradeorsell.modules.audit.models import AuditLog
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
 from gradeorsell.modules.collections.models import Collection
 from gradeorsell.modules.currencies.models import ExchangeRate
+from gradeorsell.modules.graded_sales.models import SaleLink
 from gradeorsell.modules.grading.models import GradingCosts, GradingScenario
 from gradeorsell.modules.identity.models import (
     User,
@@ -20,7 +21,13 @@ from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
 from gradeorsell.modules.messaging.models import Destination
 from gradeorsell.modules.notifications.models import Alert, AlertPreferences
 from gradeorsell.modules.plans.models import Plan
-from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, PriceSnapshot, Sale
+from gradeorsell.modules.pricing.models import (
+    DismissedSale,
+    PriceMatch,
+    PriceProduct,
+    PriceSnapshot,
+    Sale,
+)
 from gradeorsell.modules.recommendations.models import PastAdvice, PriceCheck
 from gradeorsell.modules.saved_filters.models import SavedFilter
 from gradeorsell.modules.selling.models import CardDisposal
@@ -43,6 +50,7 @@ __all__ = [
     "Collection",
     "ConditionAssessment",
     "Destination",
+    "DismissedSale",
     "ExchangeRate",
     "Game",
     "GradingCosts",
@@ -59,6 +67,7 @@ __all__ = [
     "PriceSnapshot",
     "Sale",
     "SaleImport",
+    "SaleLink",
     "SavedFilter",
     "Submission",
     "SubmissionItem",

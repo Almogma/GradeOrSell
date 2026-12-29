@@ -3874,6 +3874,201 @@
         }
       }
     },
+    "/api/v1/graded-sales": {
+      "get": {
+        "tags": [
+          "graded sales"
+        ],
+        "summary": "Get Graded Sales",
+        "operationId": "get_graded_sales_api_v1_graded_sales_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 0,
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradedSales"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}/graded-sales": {
+      "get": {
+        "tags": [
+          "graded sales"
+        ],
+        "summary": "Get Collected",
+        "operationId": "get_collected_api_v1_cards__card_id__graded_sales_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Collected"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "graded sales"
+        ],
+        "summary": "Choose Entry",
+        "description": "Say which entry this printing is. Its sales come with the next check.",
+        "operationId": "choose_entry_api_v1_cards__card_id__graded_sales_put",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Choice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Collected"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}/graded-sales/check": {
+      "post": {
+        "tags": [
+          "graded sales"
+        ],
+        "summary": "Check Now",
+        "description": "Ask the source about this printing now, without waiting for its turn.",
+        "operationId": "check_now_api_v1_cards__card_id__graded_sales_check_post",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Collected"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/sold": {
       "post": {
         "tags": [
@@ -7956,6 +8151,117 @@
         ],
         "title": "Checklist"
       },
+      "Choice": {
+        "properties": {
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "external_id"
+        ],
+        "title": "Choice"
+      },
+      "Collected": {
+        "properties": {
+          "is_on": {
+            "type": "boolean",
+            "title": "Is On"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CollectedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_on",
+          "result"
+        ],
+        "title": "Collected"
+      },
+      "CollectedOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "confirmed",
+              "review",
+              "none",
+              "new"
+            ],
+            "title": "Status"
+          },
+          "doubt": {
+            "type": "string",
+            "enum": [
+              "",
+              "price"
+            ],
+            "title": "Doubt"
+          },
+          "entry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EntryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/EntryOut"
+            },
+            "type": "array",
+            "title": "Candidates"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "status",
+          "doubt",
+          "entry",
+          "candidates",
+          "checked_at"
+        ],
+        "title": "CollectedOut",
+        "description": "What is known about the sales of one printing at the source."
+      },
       "CollectionInput": {
         "properties": {
           "name": {
@@ -8609,6 +8915,50 @@
           "failed_at"
         ],
         "title": "DestinationOut"
+      },
+      "EntryOut": {
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "title": "External Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "set_name": {
+            "type": "string",
+            "title": "Set Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "variety": {
+            "type": "string",
+            "title": "Variety"
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "external_id",
+          "title",
+          "set_name",
+          "number",
+          "variety",
+          "sales",
+          "url"
+        ],
+        "title": "EntryOut",
+        "description": "A card in the source's catalog, in the words of the label on the slab."
       },
       "ErrorDetail": {
         "properties": {
@@ -9434,6 +9784,36 @@
         ],
         "title": "GradedMove",
         "description": "The value at the top grade, from recorded sales."
+      },
+      "GradedSales": {
+        "properties": {
+          "is_on": {
+            "type": "boolean",
+            "title": "Is On"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/ProgressOut"
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/Undecided"
+            },
+            "type": "array",
+            "title": "Waiting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_on",
+          "source",
+          "progress",
+          "waiting"
+        ],
+        "title": "GradedSales"
       },
       "GradingAssessment": {
         "properties": {
@@ -12539,6 +12919,34 @@
         ],
         "title": "Product"
       },
+      "ProgressOut": {
+        "properties": {
+          "printings": {
+            "type": "integer",
+            "title": "Printings"
+          },
+          "found": {
+            "type": "integer",
+            "title": "Found"
+          },
+          "review": {
+            "type": "integer",
+            "title": "Review"
+          },
+          "unknown": {
+            "type": "integer",
+            "title": "Unknown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "printings",
+          "found",
+          "review",
+          "unknown"
+        ],
+        "title": "ProgressOut"
+      },
       "QuestionOut": {
         "properties": {
           "id": {
@@ -13130,6 +13538,10 @@
             "type": "string",
             "title": "Url"
           },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
           "is_unusual": {
             "type": "boolean",
             "title": "Is Unusual"
@@ -13147,6 +13559,7 @@
           "grade",
           "marketplace",
           "url",
+          "provider",
           "is_unusual"
         ],
         "title": "SaleOut"
@@ -14261,6 +14674,11 @@
           },
           "kind": {
             "type": "string",
+            "enum": [
+              "prices",
+              "graded_sales",
+              "exchange_rates"
+            ],
             "title": "Kind"
           },
           "state": {
@@ -14287,7 +14705,14 @@
             "title": "Delivered At"
           },
           "records": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Records"
           },
           "errors": {
@@ -15025,6 +15450,22 @@
           "recovery_codes_left"
         ],
         "title": "TwoFactorState"
+      },
+      "Undecided": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CardOut"
+          },
+          "result": {
+            "$ref": "#/components/schemas/CollectedOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card",
+          "result"
+        ],
+        "title": "Undecided"
       },
       "Unread": {
         "properties": {

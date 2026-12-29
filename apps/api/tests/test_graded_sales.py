@@ -1,0 +1,476 @@
+"""Sales of graded cards from a source. Every sale, price and link is invented."""
+
+from collections.abc import Callable
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import httpx2
+import pytest
+from fastapi.testclient import TestClient
+
+from conftest import Register
+from gradeorsell.core.config import RegistrationMode, Settings
+from gradeorsell.core.redis import get_redis
+from gradeorsell.modules.graded_sales import assetra, budget
+from gradeorsell.modules.graded_sales.budget import Budget, SpentError
+from gradeorsell.modules.graded_sales.collect import collect, purge
+from gradeorsell.modules.graded_sales.matching import Wanted, find, words_of
+from gradeorsell.modules.graded_sales.source import Listed
+from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
+from test_cards import URL, add, make_collection
+from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401
+from test_sales import ago, sale
+
+BASE = "Base / no variant"
+OP01 = "ONE PIECE OP01-ROMANCE DAWN"
+PRE = "POKEMON PRE EN-PRISMATIC EVOLUTIONS"
+
+SANJI = Wanted(
+    name="Sanji",
+    number="OP01-013",
+    set_name="Romance Dawn",
+    language="en",
+    artwork="Standard",
+    detail="",
+    finish="Foil",
+    edition="",
+    is_reprint=False,
+    shares_number=True,
+)
+ALTERNATE = replace(SANJI, artwork="Alternate Art")
+GLACEON = replace(
+    SANJI,
+    name="Glaceon",
+    number="025/131",
+    set_name="Prismatic Evolutions",
+    finish="Holofoil",
+    shares_number=False,
+)
+
+
+def entry(
+    variety: str = BASE,
+    set_name: str = OP01,
+    number: str = "013",
+    title: str = "Sanji",
+    language: str = "en",
+    sales: int = 20,
+) -> Listed:
+    words = f"{title} {set_name} {number} {variety} {sales}"
+    return Listed(words, title, set_name, number, variety, language, sales, "https://assetra.co/")
+
+
+def glaceon(variety: str, sales: int = 20) -> Listed:
+    return entry(variety, PRE, "025", "Glaceon", sales=sales)
+
+
+@pytest.mark.parametrize(
+    ("wanted", "listed", "expected"),
+    [
+        (ALTERNATE, [entry("Op Alt Art"), entry()], 0),
+        (replace(ALTERNATE, artwork="Parallel"), [entry(), entry("Alternate Art")], 1),
+        # Labels often say nothing about the artwork. Then both could be meant.
+        (ALTERNATE, [entry()], None),
+        (SANJI, [entry()], None),
+        # Here they do tell the two apart.
+        (SANJI, [entry("Op Alt Art"), entry()], 1),
+        (replace(SANJI, artwork="Parallel, Manga, Alternate Art"), [entry("Op Manga Art")], 0),
+        (ALTERNATE, [entry("Op Manga Art")], None),
+        (replace(SANJI, artwork="Wanted Poster"), [entry("Op Wanted Sp"), entry()], 0),
+        (ALTERNATE, [entry("Op Alt Art · Special")], None),
+        (ALTERNATE, [entry("Alternate Art-Errata")], None),
+        (replace(ALTERNATE, is_reprint=True), [entry("Op Alt Art")], None),
+        # Two that fit: only a slip is overlooked.
+        (ALTERNATE, [entry("Op Alt Art"), entry("Alternate Art", sales=9)], None),
+        (ALTERNATE, [entry("Op Alt Art"), entry("Op Alt Art", sales=1)], 0),
+        # Another set, number, language or name.
+        (ALTERNATE, [entry("Op Alt Art", "ONE PIECE OP02-PARAMOUNT WAR")], None),
+        (ALTERNATE, [entry("Op Alt Art", "ONE PIECE EB01-ROMANCE DAWN")], None),
+        (ALTERNATE, [entry("Op Alt Art", number="OP01013")], 0),
+        (ALTERNATE, [entry("Op Alt Art", number="014")], None),
+        (ALTERNATE, [entry("Op Alt Art", "ONE PIECE JAPANESE OP01-ROMANCE DAWN")], None),
+        (ALTERNATE, [entry("Op Alt Art", language="ja")], None),
+        (ALTERNATE, [entry("Op Alt Art", title="Zeff")], None),
+        # A stamp has to be on the label too.
+        (replace(SANJI, detail="Box Topper"), [entry("Box Topper")], 0),
+        (replace(SANJI, detail="Box Topper"), [entry("Op Alt Art"), entry()], None),
+        (SANJI, [entry("Op Alt Art"), entry("Prerelease")], None),
+        # Foils of one number.
+        (GLACEON, [glaceon("Reverse Holo"), glaceon("Holo"), glaceon("Holo · Mini Pack 8")], 1),
+        (GLACEON, [glaceon(BASE)], 0),
+        (GLACEON, [glaceon("Holo"), glaceon(BASE)], None),
+        (replace(GLACEON, finish="Normal"), [glaceon("Holo"), glaceon(BASE)], 1),
+        (
+            replace(GLACEON, detail="Master Ball Pattern"),
+            [glaceon("Poke Ball · Reverse Holo"), glaceon("Master Ball · Reverse Holo")],
+            1,
+        ),
+        (
+            replace(GLACEON, finish="Reverse Holofoil"),
+            [glaceon("Master Ball · Reverse Holo"), glaceon("Reverse Holo")],
+            1,
+        ),
+        # Every artwork of this game has its own number.
+        (replace(GLACEON, artwork="Full Art"), [glaceon(BASE)], 0),
+        (replace(GLACEON, detail="25 Full Art"), [glaceon("Special Art Rare")], 0),
+        (replace(SANJI, detail="Full Art"), [entry("Op Alt Art"), entry()], None),
+        # "Evolutions" is another set.
+        (replace(GLACEON, set_name="Evolutions"), [glaceon(BASE)], None),
+        (GLACEON, [glaceon("1st Edition")], None),
+        (replace(GLACEON, edition="1st Edition"), [glaceon("1st Edition"), glaceon(BASE)], 0),
+    ],
+)
+def test_which_entry_is_ours(wanted: Wanted, listed: list[Listed], expected: int | None) -> None:
+    match = find(wanted, listed)
+    assert match.chosen == (None if expected is None else listed[expected])
+    assert match.chosen not in match.candidates
+
+
+@pytest.mark.parametrize(
+    ("ours", "theirs"),
+    [
+        ("Celebrations: Classic Collection", "POKEMON CELEBRATIONS CLASSIC COLLECTION"),
+        ("SM - Cosmic Eclipse", "POKEMON SUN & MOON COSMIC ECLIPSE"),
+        ("SWSH07: Evolving Skies", "POKEMON SWORD & SHIELD EVOLVING SKIES"),
+        ("Pokemon 151", "POKEMON SV2a-POKEMON CARD 151"),
+        ("Crown Zenith: Galarian Gallery", "POKEMON SWORD AND SHIELD CROWN ZENITH"),
+        ("SV8a: Terastal Festival ex", "POKEMON SV8a-TERASTAL FEST ex"),
+        ("Scarlet & Violet Promo", "POKEMON SVP EN-SV BLACK STAR PROMO"),
+        ("Black and White Promos", "POKEMON BW BLACK STAR PROMO"),
+    ],
+)
+def test_sets_that_are_written_in_another_way(ours: str, theirs: str) -> None:
+    listed = entry(BASE, theirs, "025", "Glaceon")
+    assert find(replace(GLACEON, set_name=ours), [listed]).chosen == listed
+
+
+@pytest.mark.parametrize(
+    ("ours", "theirs"),
+    [
+        ("Scarlet & Violet Promo", "POKEMON SWSH BLACK STAR PROMO"),
+        ("Burger King Promos", "POKEMON SWSH BLACK STAR PROMO"),
+        ("Scarlet & Violet Promo", "POKEMON SCARLET & VIOLET"),
+        ("Terastal Festival ex", "POKEMON FESTIVAL ex"),
+        ("Base Set 2", "POKEMON BASE SET"),
+        ("Crown Zenith", "POKEMON RUSSIAN CROWN ZENITH"),
+    ],
+)
+def test_sets_that_only_look_alike(ours: str, theirs: str) -> None:
+    listed = entry(BASE, theirs, "025", "Glaceon")
+    assert find(replace(GLACEON, set_name=ours), [listed]).chosen is None
+
+
+def test_a_person_sees_the_most_likely_entries_first() -> None:
+    elsewhere = entry("Op Alt Art", "ONE PIECE PROMOS", "OP01-013", sales=900)
+    same_set, fits, twin = entry(sales=50), entry("Op Alt Art"), entry("Alternate Art", sales=15)
+    match = find(ALTERNATE, [elsewhere, same_set, twin, fits, entry(title="Zeff")])
+    assert match.candidates == (fits, twin, same_set, elsewhere)
+
+
+def test_what_is_searched_for() -> None:
+    kid = replace(SANJI, name='Eustass"Captain"Kid', language="ja", set_name="OP01: Romance Dawn")
+    assert words_of(kid) == "Eustass Captain Kid OP01-013 Romance Dawn Japanese"
+    assert words_of(GLACEON, with_set=False) == "Glaceon 025"
+
+
+# --- With a source that answers -------------------------------------------------------------
+
+PAGE = "https://assetra.co/comps/2022-nami-016-7"
+
+
+def card(variety: str, number: int = 7, sales: int = 30) -> dict[str, Any]:
+    return {
+        "id": number,
+        "title": "Nami",
+        "set_name": OP01,
+        "card_number": "016",
+        "year": "2022",
+        "variety": variety,
+        "language": "English",
+        "sales_recorded": sales,
+        "url": f"https://assetra.co/comps/2022-nami-016-{number}",
+    }
+
+
+def sold(price: float, days: int, **change: Any) -> dict[str, Any]:
+    return {
+        "sold_at": ago(days),
+        "price_usd": price,
+        "grader": "PSA",
+        "grade": "10 GEM MT",
+        "marketplace": "eBay",
+        "market_state": "sold",
+        "card_count": 1,
+        "assetra_record_url": f"{PAGE}#sale={price}-{days}",
+        "listing_url": "https://example.com/item",
+    } | change
+
+
+class Source:
+    """Answers like Assetra. Nothing leaves the test."""
+
+    def __init__(self) -> None:
+        self.cards = [card("Op Alt Art", 8), card(BASE)]
+        self.sales = {
+            "10": [
+                sold(100, 5),
+                sold(110, 20),
+                sold(120, 40),
+                # None of these is a clean sale of one PSA 10.
+                sold(1, 1, market_state="pending"),
+                sold(2, 1, card_count=3),
+                sold(3, 1, grade="10 GEM MT (ST)"),
+                sold(4, 1, grader="BGS"),
+                sold(0, 1),
+                sold(5, 1, assetra_record_url="https://example.com/elsewhere"),
+            ],
+            "9": [sold(40, 9, grade="9 MINT"), sold(41, 9, grade="9.5 MINT+")],
+        }
+        self.asked: list[httpx2.Request] = []
+        self.refusal: httpx2.Response | None = None
+
+    @property
+    def searches(self) -> list[str]:
+        words = (item.url.params.get("q") for item in self.asked)
+        return [str(item) for item in words if item]
+
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+        self.asked.append(request)
+        if self.refusal:
+            return self.refusal
+        if request.url.path == "/.well-known/search":
+            return httpx2.Response(200, json={"cards": self.cards, "sealed": []})
+        found = self.sales[request.url.params["grade"]]
+        return httpx2.Response(200, json={"currency": "USD", "sales": found})
+
+
+@pytest.fixture
+def source(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> Source:
+    answers = Source()
+
+    def pretend(url: str, *, pause: float, attempts: int) -> PoliteClient:
+        return PoliteClient(url, pause=0, attempts=1, transport=httpx2.MockTransport(answers))
+
+    monkeypatch.setattr(assetra, "PoliteClient", pretend)
+    settings.graded_sales = "assetra"
+    return answers
+
+
+@pytest.fixture
+def ada(register: Register) -> TestClient:
+    return register("ada@example.com")
+
+
+@pytest.fixture
+def nami(ada: TestClient) -> str:
+    [found] = add(ada, make_collection(ada)).json()
+    return str(found)
+
+
+type Call = Callable[..., Any]
+
+
+@pytest.fixture
+def collected(ada: TestClient, nami: str) -> Call:
+    def run(method: str = "GET", path: str = "", body: Any = None, status: int = 200) -> Any:
+        response = ada.request(method, f"{URL}/{nami}/graded-sales{path}", json=body)
+        assert response.status_code == status, response.text
+        return response.json()
+
+    return run
+
+
+def recorded(browser: TestClient, card_id: str) -> list[tuple[str, str, str]]:
+    items = browser.get(f"{URL}/{card_id}/sales").json()["items"]
+    return [(item["grade"], item["amount"].split(".")[0], item["provider"]) for item in items]
+
+
+def test_sales_are_collected_and_become_the_value(
+    source: Source, ada: TestClient, nami: str, collected: Call
+) -> None:
+    assert collected()["result"]["status"] == "new"
+    assert collect(get_redis()) == "1 printings, 4 new sales"
+    assert [str(item.url.params["q"]) for item in source.asked[:1]] == [
+        "Nami OP01-016 Romance Dawn"
+    ]
+
+    result = collected()["result"]
+    assert (result["status"], result["entry"]["external_id"]) == ("automatic", "7")
+    assert recorded(ada, nami) == [
+        ("10", "100", "assetra"),
+        ("9", "40", "assetra"),
+        ("10", "110", "assetra"),
+        ("10", "120", "assetra"),
+    ]
+    best = ada.get(f"{URL}/{nami}/sales").json()["summaries"][0]
+    assert (best["grade"], best["value"].split(".")[0]) == ("10", "110")
+
+    # Not due again before a week. Asking now finds what is new, without another search.
+    before = len(source.asked)
+    assert collect(get_redis()) == "0 printings, 0 new sales"
+    source.sales["10"].insert(0, sold(130, 1))
+    collected("POST", "/check")
+    assert len(source.asked) - before == 2
+    assert len(recorded(ada, nami)) == 5
+
+
+def test_a_removed_or_typed_sale_is_not_collected(
+    source: Source, ada: TestClient, nami: str, collected: Call
+) -> None:
+    ada.post(f"{URL}/{nami}/sales", json=sale("110", days=20))
+    collected("POST", "/check")
+    assert recorded(ada, nami).count(("10", "110", "")) == 1
+    assert ("10", "110", "assetra") not in recorded(ada, nami)
+
+    items = ada.get(f"{URL}/{nami}/sales").json()["items"]
+    unwanted = next(item for item in items if item["amount"].startswith("120"))
+    assert ada.delete(f"{URL}/{nami}/sales/{unwanted['id']}").status_code == 200
+    collected("POST", "/check")
+    assert ("10", "120", "assetra") not in recorded(ada, nami)
+
+
+def test_a_person_chooses_when_in_doubt(
+    source: Source, ada: TestClient, nami: str, collected: Call
+) -> None:
+    source.cards = [card(BASE), card("Prerelease", 9)]
+    collect(get_redis())
+    page = ada.get("/api/v1/graded-sales").json()
+    assert page["progress"] == {"printings": 1, "found": 0, "review": 1, "unknown": 0}
+    [waiting] = page["waiting"]
+    assert waiting["card"]["id"] == nami
+    assert [item["variety"] for item in waiting["result"]["candidates"]] == [BASE, "Prerelease"]
+    assert recorded(ada, nami) == []
+
+    collected("PUT", "", {"external_id": "404"}, status=404)
+    result = collected("PUT", "", {"external_id": "7"})["result"]
+    assert (result["status"], result["entry"]["external_id"]) == ("confirmed", "7")
+    # Its turn comes at once.
+    assert collect(get_redis()) == "1 printings, 4 new sales"
+    assert collected()["result"]["status"] == "confirmed"
+
+    # The choice was wrong: what came with it goes, and nobody asks again.
+    assert collected("PUT", "", {"external_id": None})["result"]["status"] == "none"
+    assert recorded(ada, nami) == []
+    assert collect(get_redis()) == "0 printings, 0 new sales"
+    assert len(collected()["result"]["candidates"]) == 2
+
+
+@pytest.mark.usefixtures("source")
+def test_a_price_below_the_raw_card_is_doubted(
+    ada: TestClient,
+    nami: str,
+    collected: Call,
+    publish: Sync,  # noqa: F811
+) -> None:
+    publish(replace(PLAIN, quote=usd("300")))
+    result = collected("POST", "/check")["result"]
+    assert (result["status"], result["doubt"]) == ("review", "price")
+    assert [item["external_id"] for item in result["candidates"]] == ["7", "8"]
+    assert recorded(ada, nami) == []
+    # Somebody who has looked knows better.
+    collected("PUT", "", {"external_id": "7"})
+    assert collected("POST", "/check")["result"]["status"] == "confirmed"
+    assert len(recorded(ada, nami)) == 4
+
+
+@pytest.mark.usefixtures("source")
+def test_everything_from_the_source_can_be_deleted(
+    ada: TestClient, nami: str, collected: Call
+) -> None:
+    ada.post(f"{URL}/{nami}/sales", json=sale("77"))
+    collected("POST", "/check")
+    assert purge() == 4
+    assert recorded(ada, nami) == [("10", "77", "")]
+    assert collected()["result"]["status"] == "new"
+
+
+def test_an_unknown_card_is_searched_twice(
+    source: Source, ada: TestClient, collected: Call
+) -> None:
+    source.cards = []
+    assert collected("POST", "/check")["result"]["status"] == "none"
+    assert source.searches == ["Nami OP01-016 Romance Dawn", "Nami OP01-016"]
+    assert ada.get("/api/v1/graded-sales").json()["progress"]["unknown"] == 1
+
+
+def test_the_limits_of_the_source_are_kept(
+    source: Source, collected: Call, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source.refusal = httpx2.Response(429, headers={"Retry-After": "900"})
+    assert collected("POST", "/check", status=429)["error"]["code"] == "source_quota"
+    # It said when to come back. Until then nobody asks, also not in the background.
+    source.refusal = None
+    assert collect(get_redis()) == "0 printings, 0 new sales"
+    assert collected("POST", "/check", status=429)["error"]["code"] == "source_quota"
+    assert len(source.asked) == 1
+
+    get_redis().flushdb()
+    monkeypatch.setattr(budget, "PER_HOUR", 42)
+    now = datetime(2026, 1, 1, tzinfo=UTC)
+    background = Budget(get_redis(), "demo", is_background=True)
+    background.spend(now)
+    background.spend(now)
+    with pytest.raises(SpentError):
+        background.spend(now)
+    # People still have what was left for them, and the next hour is new.
+    Budget(get_redis(), "demo", is_background=False).spend(now)
+    background.spend(now + timedelta(hours=1))
+
+
+def test_a_source_that_fails_changes_nothing(source: Source, collected: Call) -> None:
+    source.refusal = httpx2.Response(500)
+    assert collected("POST", "/check", status=502)["error"]["code"] == "source_failed"
+    source.refusal = httpx2.Response(200, json={"cards": [{"id": 1}]})
+    assert collected("POST", "/check", status=502)["error"]["code"] == "source_failed"
+    assert collected()["result"]["status"] == "new"
+
+
+def test_the_background_work_gives_up_on_a_source_that_is_down(
+    source: Source, ada: TestClient
+) -> None:
+    binder = make_collection(ada)
+    for number in range(5):
+        add(ada, binder, {"number": f"OP01-02{number}"})
+    source.refusal = httpx2.Response(500)
+    with pytest.raises(SourceUnavailableError):
+        collect(get_redis())
+    assert len(source.asked) == 3
+
+
+def test_what_comes_first(source: Source, ada: TestClient) -> None:
+    """An owned PSA 10, then the others. Sealed items and cards without a number never."""
+    binder = make_collection(ada)
+    add(ada, binder, {"number": "OP01-020"})
+    add(ada, binder, {"number": "OP01-021"}, grading_company="PSA", grade="10", condition=None)
+    add(ada, binder, {"kind": "sealed", "number": "", "name": "Booster Box"})
+    collect(get_redis())
+    numbers = [
+        str(item.url.params["q"]).split()[1] for item in source.asked if item.url.params.get("q")
+    ]
+    assert list(dict.fromkeys(numbers)) == ["OP01-021", "OP01-020"]
+
+
+def test_it_is_off_unless_chosen_and_not_for_strangers(
+    ada: TestClient, collected: Call, settings: Settings
+) -> None:
+    assert collected() == {"is_on": False, "result": None}
+    collected("POST", "/check", status=404)
+    collected("PUT", "", {"external_id": None}, status=404)
+    assert ada.get("/api/v1/graded-sales").json()["is_on"] is False
+
+    settings.graded_sales = "assetra"
+    assert collected()["is_on"] is True
+    deployed = settings.model_copy(
+        update={"environment": "production", "registration_mode": RegistrationMode.open}
+    )
+    assert deployed.is_for_strangers
+
+
+def test_a_short_pause_is_kept_and_a_long_one_is_not() -> None:
+    answers = iter(
+        [httpx2.Response(429, headers={"Retry-After": "0"}), httpx2.Response(200, text="fine")]
+    )
+    transport = httpx2.MockTransport(lambda _: next(answers))
+    with PoliteClient("https://example.com", pause=0, transport=transport) as client:
+        assert client.text("/") == "fine"

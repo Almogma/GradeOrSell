@@ -15,7 +15,7 @@ import { Pager } from "@/components/ui/pager";
 import { queryOf, SavedFilters } from "@/features/saved-filters/saved-filters";
 import { SellButton } from "@/features/selling/sell-dialog";
 import { api, unwrap, type Card } from "@/lib/api/client";
-import { replaceAddress } from "@/lib/address";
+import { currentChoices, replaceAddress } from "@/lib/address";
 import { BulkForm } from "./bulk-form";
 import { CardGrid } from "./card-grid";
 import { ViewSwitch } from "./view-switch";
@@ -49,7 +49,8 @@ export function CardsView({ currency }: { currency: string }) {
   const show = (change: Partial<CardFilters>) => {
     // A hidden selection could be removed by accident.
     setSelected(new Set());
-    replaceAddress(toAddress({ ...filters, page: 1, ...change }), { toTop: "page" in change });
+    const now = parseFilters(currentChoices());
+    replaceAddress(toAddress({ ...now, page: 1, ...change }), { toTop: "page" in change });
   };
   const total = cards.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));

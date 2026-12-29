@@ -184,6 +184,11 @@ workspace wants to hear about, and `price_targets` the prices that single cards 
 `price_checks` holds what the user found when a graded price was looked up and there was nothing
 to record, with the price that would have mattered that day. A new answer is a new row.
 
+`sale_links` says which entry of a source of graded sales a printing is, who decided that, and the
+entries it could be. The sales themselves are in `sales`, with the source in `provider`. A
+collected sale that a user removes leaves a row in `dismissed_sales`, so that it does not come
+back. See [ADR 0037](adr/0037-collected-graded-sales.md).
+
 `saved_filters` holds the filters of a list under a name, as they stand in its address.
 `message_destinations` holds where a user gets alerts outside the application, with the address
 encrypted. See [ADR 0027](adr/0027-messages-outside-the-application.md).

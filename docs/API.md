@@ -67,6 +67,9 @@ While developing, browse it at `/api/docs`.
 | `POST /cards/{id}/grading/preview` | Calculate a scenario without saving it |
 | `POST /cards/{id}/sales/several` | Record up to 20 sales, all or none |
 | `GET, POST /cards/{id}/sales`, `DELETE /cards/{id}/sales/{sale}` | Completed sales of the printing, and what they say about its value |
+| `GET, PUT /cards/{id}/graded-sales` | Which entry of the source this printing is; choose the right one, or none |
+| `POST /cards/{id}/graded-sales/check` | Ask the source for its sales now |
+| `GET /graded-sales` | How far collecting is, and the printings that wait for a choice |
 | `GET /sales/imports/template`, `POST /sales/imports/preview` | A workbook with the owned printings to fill in; what a file with completed sales would add |
 | `GET, POST /sales/imports`, `DELETE /sales/imports/{id}` | Files that were read before; record the sales of a file; take them back |
 | `GET /opportunities` | Ungraded cards with advice, filtered and ranked |

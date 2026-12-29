@@ -8,6 +8,8 @@ from typing import Any, Self
 import httpx2
 
 RETRY_STATUS = {429, 500, 502, 503, 504}
+_PATIENCE = 30
+"""Seconds. A source that asks us to wait longer is left alone until then."""
 
 
 class SourceUnavailableError(Exception):
@@ -16,6 +18,14 @@ class SourceUnavailableError(Exception):
 
 class NotThereError(SourceUnavailableError):
     """The source answered that it has no such file."""
+
+
+class AskedToWaitError(SourceUnavailableError):
+    """We asked for too much. The source says when to come back."""
+
+    def __init__(self, path: str, seconds: int) -> None:
+        super().__init__(f"{path}: asked to wait {seconds} seconds")
+        self.seconds = seconds
 
 
 class PoliteClient:
@@ -110,4 +120,8 @@ class PoliteClient:
                 raise NotThereError(f"{path}: {problem}")
             if response.status_code not in RETRY_STATUS:
                 break
+            wait = response.headers.get("retry-after", "")
+            if wait.isdigit() and int(wait) > _PATIENCE:
+                raise AskedToWaitError(path, int(wait))
+            time.sleep(int(wait) if wait.isdigit() else 0)
         raise SourceUnavailableError(f"{path}: {problem}")

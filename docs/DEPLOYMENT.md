@@ -27,7 +27,8 @@ deletes it with everything in it. Export your collection before that. To continu
 same codespace from [the list](https://github.com/codespaces) instead of creating another.
 
 Estimated prices are on here, from sources for personal use only: see [Prices](#prices). To
-turn them off, run `GOS_PRICE_PROVIDERS= docker compose up --detach` in the terminal.
+turn them off, run `GOS_PRICE_PROVIDERS= docker compose up --detach` in the terminal. Sales of
+graded cards are on too, and `GOS_GRADED_SALES=` turns those off.
 
 ## One server
 
@@ -60,7 +61,7 @@ Over plain HTTP, scanning still works by choosing a photo.
 
 `gos connect` lists what can be connected, and what already is. `gos connect telegram` asks for
 the key, saves it in `.env` and restarts. The names are `telegram`, `email`, `ebay`, `ebay-sold`,
-`psa`, `pricecharting`, `prices`, `assistant`, `backup` and `photos`. The sections below say
+`psa`, `pricecharting`, `prices`, `graded-sales`, `assistant`, `backup` and `photos`. The sections below say
 where each key comes from.
 
 ## Two-step sign-in
@@ -97,6 +98,21 @@ Past prices from TCGCSV follow by themselves over the next hours. `fill-price-hi
 
 To remove everything from a source, turn it off and run
 `gos exec api python -m gradeorsell.cli purge-prices tcgcsv`.
+
+## Sales of graded cards
+
+`GOS_GRADED_SALES=assetra` collects completed PSA 9 and PSA 10 sales of the cards in the
+collections, from the free public data of [Assetra](https://assetra.co). It needs no key. The
+source allows 600 requests a day, and each printing takes two to four, so the first round over a
+large collection takes days. The cards for which grading can pay most easily come first.
+
+This is for personal use only. Assetra does not say how it gets the sales or whether they may be
+kept, and the application refuses the setting where anyone can register. The names, numbers and sets of the
+cards are sent as search words, and nothing about you. See
+[ADR 0037](adr/0037-collected-graded-sales.md).
+
+To remove everything from it, turn it off and run
+`gos exec api python -m gradeorsell.cli purge-graded-sales`. Sales that users recorded stay.
 
 ## Looking up single cards
 

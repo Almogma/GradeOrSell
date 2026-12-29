@@ -126,6 +126,7 @@ def body_of(method: str, path: str, ids: Ids) -> Any:
         ("PUT", "/collections/{collection_id}"): {"name": "Bob's now"},
         ("PUT", "/cards/{card_id}"): card,
         ("PUT", "/cards/{card_id}/price"): {"product_id": None},
+        ("PUT", "/cards/{card_id}/graded-sales"): {"external_id": None},
         ("POST", "/cards/{card_id}/sales"): raw("5"),
         ("POST", "/cards/{card_id}/price-checks"): {"verdict": "nothing_sold"},
         ("POST", "/cards/{card_id}/sales/several"): {"sales": [raw("5")]},

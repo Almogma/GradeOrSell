@@ -17,6 +17,8 @@ RULES = [
     "catalog/games.py",
     "catalog/identity.py",
     "catalog/naming.py",
+    "graded_sales/matching.py",
+    "graded_sales/source.py",
     "grading/economics.py",
     "grading/scenario.py",
     "importing/interpreting.py",

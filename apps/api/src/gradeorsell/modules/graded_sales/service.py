@@ -1,0 +1,289 @@
+"""Collects completed PSA 9 and PSA 10 sales of the printings that a user owns.
+
+Asking the source takes seconds, so it happens between two transactions: `prepare` reads what is
+needed, `ask` talks to the source, and `save` writes the answer.
+"""
+
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
+from decimal import Decimal
+from statistics import median
+from uuid import UUID
+
+import structlog
+from redis import Redis
+from redis.exceptions import RedisError
+from sqlalchemy import delete
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from gradeorsell.core.clock import utcnow
+from gradeorsell.core.config import Settings
+from gradeorsell.core.errors import AppError, NotFoundError, ServiceUnavailableError
+from gradeorsell.modules.audit import service as audit
+from gradeorsell.modules.catalog.games import BY_SLUG
+from gradeorsell.modules.catalog.models import CardVariant
+from gradeorsell.modules.currencies import service as currencies
+from gradeorsell.modules.graded_sales import matching
+from gradeorsell.modules.graded_sales.assetra import Assetra
+from gradeorsell.modules.graded_sales.budget import Budget, SpentError
+from gradeorsell.modules.graded_sales.models import SaleLink
+from gradeorsell.modules.graded_sales.source import GRADES, Grade, Listed, Sold
+from gradeorsell.modules.identity.service import Actor
+from gradeorsell.modules.marketplaces.client import AskedToWaitError, SourceUnavailableError
+from gradeorsell.modules.pricing import sales
+from gradeorsell.modules.pricing import service as pricing
+from gradeorsell.modules.pricing.sale_values import ENOUGH_SALES, RECENT, Bucket, SaleDetails
+
+log = structlog.get_logger("gradeorsell.graded_sales")
+
+MOST_CANDIDATES = 8
+SUSPICIOUS = Decimal("0.6")
+"""A PSA 10 that sells for less than this share of the raw card is probably another artwork."""
+
+
+class SalesSourceFailedError(AppError):
+    status = 502
+    code = "source_failed"
+    message = "The source did not answer."
+
+
+class SalesSourceQuotaError(AppError):
+    status = 429
+    code = "source_quota"
+    message = "The source allows no more requests now."
+
+
+class NotCollectedError(NotFoundError):
+    message = "Sales of this card are not collected."
+
+
+@dataclass(frozen=True)
+class Question:
+    """What to ask about one printing."""
+
+    variant_id: UUID
+    wanted: matching.Wanted
+    entry: Listed | None
+    """Known since an earlier time, so that searching is not needed."""
+    is_manual: bool
+    """A person chose the entry."""
+    was_decided: bool
+    """A person decided, also when it was that no entry fits. Asking again starts afresh."""
+    raw_value: tuple[Decimal, str] | None
+
+
+@dataclass(frozen=True)
+class Answer:
+    match: matching.Match
+    sold: Mapping[Grade, list[Sold]] = field(default_factory=dict)
+
+
+def is_on(settings: Settings) -> bool:
+    return bool(settings.graded_sales) and not settings.is_for_strangers
+
+
+def link_of(session: Session, workspace_id: UUID, variant_id: UUID) -> SaleLink | None:
+    return session.get(SaleLink, (workspace_id, variant_id), populate_existing=True)
+
+
+def prepare(session: Session, actor: Actor, variant: CardVariant) -> Question:
+    printing = variant.definition
+    if printing.kind != "card":
+        raise NotCollectedError
+    link = link_of(session, actor.workspace_id, variant.id)
+    _, product = pricing.matches(session, actor, [variant.id]).get(variant.id, (None, None))
+    return Question(
+        variant_id=variant.id,
+        wanted=matching.Wanted(
+            name=printing.name,
+            number=printing.number,
+            set_name=printing.card_set.name,
+            language=variant.language,
+            artwork=variant.artwork,
+            detail=variant.detail,
+            finish=variant.finish,
+            edition=variant.edition,
+            is_reprint=variant.is_reprint,
+            shares_number=BY_SLUG[printing.card_set.game_slug].shares_numbers,
+        ),
+        entry=Listed(**link.entry) if link and link.entry else None,
+        is_manual=bool(link and link.is_manual and link.entry),
+        was_decided=bool(link and link.is_manual),
+        raw_value=(
+            (product.amount, product.currency)
+            if product and product.amount and product.currency
+            else None
+        ),
+    )
+
+
+def ask(source: Assetra, budget: Budget, question: Question) -> Answer:
+    """One to four requests."""
+    try:
+        match = matching.Match(question.entry)
+        if match.chosen is None:
+            match = _search(source, budget, question.wanted)
+        if match.chosen is None:
+            return Answer(match)
+        sold: dict[Grade, list[Sold]] = {}
+        for grade in GRADES:
+            budget.spend(utcnow())
+            sold[grade] = source.sales(match.chosen, grade)
+        return Answer(match, sold)
+    except AskedToWaitError as error:
+        budget.wait(error.seconds)
+        raise SpentError from error
+    except (KeyError, TypeError, ValueError, ArithmeticError) as error:
+        # An answer of another shape than the source describes.
+        raise SourceUnavailableError(type(error).__name__) from error
+
+
+def _search(source: Assetra, budget: Budget, wanted: matching.Wanted) -> matching.Match:
+    if not wanted.number:
+        return matching.Match(None)
+    match = matching.Match(None)
+    # The set's name can be another one at the source. Then the number has to do.
+    for with_set in (True, False):
+        budget.spend(utcnow())
+        match = matching.find(wanted, source.search(matching.words_of(wanted, with_set=with_set)))
+        if match.chosen or match.candidates:
+            break
+    return match
+
+
+def save(session: Session, actor: Actor, question: Question, answer: Answer, now: datetime) -> int:
+    """Return how many sales were new."""
+    before = link_of(session, actor.workspace_id, question.variant_id)
+    if bool(before and before.is_manual) != question.was_decided:
+        # A person decided while we asked.
+        return 0
+    match, doubt = answer.match, ""
+    if match.chosen and not question.is_manual and _is_too_cheap(session, question, answer, now):
+        others = match.candidates or [
+            Listed(**item) for item in (before.candidates if before else [])
+        ]
+        match = matching.Match(None, (match.chosen, *others))
+        doubt = "price"
+    status = "automatic" if match.chosen else "review" if match.candidates else "none"
+    _store(
+        session,
+        actor,
+        question.variant_id,
+        status="confirmed" if match.chosen and question.is_manual else status,
+        doubt=doubt,
+        entry=match.chosen,
+        # Kept from the search, so that a person can still change the choice.
+        candidates=match.candidates if question.entry is None or doubt else None,
+        is_manual=question.is_manual,
+        checked_at=now,
+    )
+    if match.chosen is None:
+        sales.remove_collected(session, actor.workspace_id, Assetra.key, question.variant_id)
+        return 0
+    return sales.add_collected(
+        session,
+        actor.workspace_id,
+        question.variant_id,
+        Assetra.key,
+        [
+            SaleDetails(
+                kind="completed_sale",
+                sold_on=sale.sold_on,
+                amount=sale.amount,
+                bucket=Bucket("PSA", Decimal(grade), None, sale.currency),
+                marketplace=sale.marketplace[:80],
+                url=sale.url,
+            )
+            for grade, found in answer.sold.items()
+            for sale in found
+        ],
+    )
+
+
+def refresh(session: Session, redis: Redis, actor: Actor, variant: CardVariant) -> None:
+    """Ask now, for somebody who waits."""
+    actor.require_editor()
+    wanted = prepare(session, actor, variant)
+    try:
+        with Assetra() as source:
+            budget = Budget(redis, Assetra.key, is_background=False)
+            answer = ask(source, budget, wanted)
+    except SpentError as error:
+        raise SalesSourceQuotaError from error
+    except SourceUnavailableError as error:
+        log.warning("graded_sales_failed", error=str(error))
+        raise SalesSourceFailedError from error
+    except RedisError as error:
+        raise ServiceUnavailableError from error
+    save(session, actor, wanted, answer, utcnow())
+
+
+def choose(session: Session, actor: Actor, variant: CardVariant, external_id: str | None) -> None:
+    """A person says which entry this printing is, or that none of them is."""
+    actor.require_editor()
+    link = link_of(session, actor.workspace_id, variant.id)
+    if link is None:
+        raise NotFoundError
+    known = [Listed(**item) for item in ([link.entry] if link.entry else []) + link.candidates]
+    chosen = next((entry for entry in known if entry.external_id == external_id), None)
+    if external_id is not None and chosen is None:
+        raise NotFoundError
+    if link.entry is None or link.entry["external_id"] != external_id:
+        sales.remove_collected(session, actor.workspace_id, link.provider, variant.id)
+    _store(
+        session,
+        actor,
+        variant.id,
+        status="confirmed" if chosen else "none",
+        doubt="",
+        entry=chosen,
+        candidates=[entry for entry in known if entry != chosen],
+        is_manual=True,
+        # The next check comes at once, except when there is nothing to ask.
+        checked_at=None if chosen else link.checked_at,
+    )
+    audit.record(
+        session,
+        "sales.matched",
+        actor_user_id=actor.user.id,
+        subject_type="card_variant",
+        subject_id=variant.id,
+        details={"provider": link.provider, "external_id": external_id},
+    )
+
+
+def purge(session: Session, workspace_id: UUID) -> int:
+    """Remove everything that was collected for one workspace."""
+    session.execute(delete(SaleLink).where(SaleLink.workspace_id == workspace_id))
+    return sales.remove_collected(session, workspace_id, Assetra.key)
+
+
+def _is_too_cheap(session: Session, question: Question, answer: Answer, now: datetime) -> bool:
+    recent = [sale for sale in answer.sold.get("10", []) if sale.sold_on >= now.date() - RECENT]
+    if question.raw_value is None or len(recent) < ENOUGH_SALES:
+        return False
+    amount, currency = question.raw_value
+    raw = currencies.latest(session).convert(amount, currency, recent[0].currency)
+    return raw is not None and median(sale.amount for sale in recent) < raw * SUSPICIOUS
+
+
+def _store(
+    session: Session,
+    actor: Actor,
+    variant_id: UUID,
+    *,
+    entry: Listed | None,
+    candidates: "list[Listed] | tuple[Listed, ...] | None",
+    **values: object,
+) -> None:
+    """`candidates=None` leaves the known ones."""
+    values |= {"provider": Assetra.key, "entry": entry and asdict(entry)}
+    if candidates is not None:
+        values["candidates"] = [asdict(item) for item in candidates[:MOST_CANDIDATES]]
+    session.execute(
+        insert(SaleLink)
+        .values(workspace_id=actor.workspace_id, variant_id=variant_id, **values)
+        .on_conflict_do_update(index_elements=["workspace_id", "variant_id"], set_=values)
+    )

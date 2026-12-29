@@ -13,6 +13,7 @@ from gradeorsell.modules.pricing.matching import (
     most_alike,
     number_key,
     product_printing,
+    says_the_same,
 )
 
 NAMI = Printing(
@@ -151,6 +152,11 @@ def test_similar_sealed_products_are_put_in_order() -> None:
         ("Sword & Shield Promo", "SWSH: Sword & Shield Promo Cards"),
         ("Premium Booster", "PRB01: Premium Booster -The Best-"),
         ("Starter Deck EX: Gear 5", "ST-21: Starter Deck 21 EX Gear 5"),
+        (
+            "Super Pre-Release Starter Deck 1: Straw Hat Crew",
+            "ST-01: Starter Deck 1 Straw Hat Crew (Super Pre-Release Edition)",
+        ),
+        ("Terastal Festival ex", "SV8a: Terastal Fest ex"),
     ],
 )
 def test_another_spelling_of_a_set_is_the_same_set(ours: str, theirs: str) -> None:
@@ -173,6 +179,77 @@ def test_a_remark_that_says_nothing_does_not_hide_a_price() -> None:
     )
     stamped = replace(horsea, details=details_of("Stamped"))
     assert find_match(stamped, [listed]) == Match(None, (0,))
+
+
+def test_a_manga_card_and_a_treasure_rare_are_written_in_several_ways() -> None:
+    manga = replace(NAMI, details=details_of("Manga Alternate Art"))
+    products = [product("Nami (Parallel)"), product("Nami (Parallel) (Manga) (Alternate Art)")]
+    assert find_match(manga, products).product == 1
+    treasure = replace(NAMI, details=details_of("Alternate Art"), is_treasure=True)
+    assert find_match(treasure, [product(), product("Nami (TR)")]).product == 1
+    assert find_match(replace(treasure, is_treasure=False), [product("Nami (TR)")]).product is None
+
+
+POKEMON = replace(NAMI, name="Old Amber", number="154/165", shares_number=False)
+
+
+@pytest.mark.parametrize(
+    ("ours", "theirs", "is_same"),
+    [
+        ("Old Amber", "Antique Old Amber", True),
+        ("BuddyPoffin", "Buddy-Buddy Poffin", True),
+        ("Professor's Research", "Professor's Research [Professor Oak]", True),
+        ("Flabebe", "Flab\u00e9b\u00e9", True),
+        ("Old Amber", "Moo-Moo Milk", False),
+        ("Old Amber", "Antique Old Amber (Master Ball Pattern)", False),
+    ],
+)
+def test_a_number_of_its_own_forgives_another_name(ours: str, theirs: str, is_same: bool) -> None:
+    listed = product(theirs, number="154/165")
+    match = find_match(replace(POKEMON, name=ours), [listed])
+    assert (match.product == 0) is is_same
+    elsewhere = replace(listed, set_name="Expedition", set_code="EX")
+    assert find_match(replace(POKEMON, name=ours), [elsewhere]).product is None
+
+
+def test_a_promo_number_names_its_set() -> None:
+    promo = replace(NAMI, name="Pikachu", number="SM167", set_code="", shares_number=False)
+    promo = replace(promo, set_name="Sun & Moon Promo")
+    listed = product("Pikachu - SM167", number="SM167", set_name="SM Promos", set_code="SMP")
+    assert find_match(promo, [listed]).product == 0
+    assert find_match(replace(promo, set_name="Sun & Moon"), [listed]).product is None
+
+
+def test_a_stamped_card_is_among_the_miscellaneous_ones() -> None:
+    card = replace(NAMI, details=details_of("Launch Stamped"))
+    mixed = "Miscellaneous Cards & Products"
+    stamped = product("Nami (Launch Stamped)", set_name=mixed, set_code="M")
+    assert find_match(card, [stamped, product()]).product == 0
+    assert find_match(NAMI, [product(set_name=mixed, set_code="M")]).product is None
+
+
+def test_a_foil_that_only_exists_as_a_box_topper() -> None:
+    foil = replace(NAMI, finish="Foil")
+    topper = product("Nami (Box Topper)", finish="Foil")
+    assert find_match(foil, [product(), topper]).product == 1
+    assert find_match(foil, [topper, product("Nami (Parallel)", finish="Foil")]).product is None
+    # It is easy to forget to say that a card is a parallel, and a dear mistake.
+    assert find_match(foil, [product("Nami (Parallel)", finish="Foil")]).product is None
+
+
+@pytest.mark.parametrize(
+    ("ours", "theirs", "of_set", "is_same"),
+    [
+        ("XY Dawn Booster Pack", "Dawn Booster Pack", "XY - Dawn", True),
+        ("Starter Deck 10: Ultimate Deck: Crew", "Ultra Deck: Crew", "ST-10: Crew", True),
+        ("Dawn Booster Pack Case", "Dawn Booster Pack", "XY - Dawn", False),
+        ("Dawn Booster Pack", "Dawn Booster Pack Case", "XY - Dawn", False),
+    ],
+)
+def test_a_sealed_product_can_repeat_its_set(
+    ours: str, theirs: str, of_set: str, is_same: bool
+) -> None:
+    assert says_the_same(ours, theirs, of_set) is is_same
 
 
 def test_what_is_spelled_the_same_comes_before_what_is_not() -> None:

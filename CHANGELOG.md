@@ -120,6 +120,8 @@
 
 ### Fixed
 
+- More cards and sealed products find their price by themselves: names and sets in another spelling,
+  DON!! cards, promos and stamped cards.
 - Many items without a price now have one: promos, starter decks, EX Dragon Frontiers cards and
   sealed products that the price source spells in another way.
 - PSA sales that the source took back or leaves out of its own values no longer count.

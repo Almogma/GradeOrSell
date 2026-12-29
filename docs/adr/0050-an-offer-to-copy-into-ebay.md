@@ -14,8 +14,9 @@ the title and the description, and to settle on a price.
 - **Only recorded facts.** An unknown condition is not mentioned, and the page asks the user to look
   at the card. Flaws that the owner marked in an examination are told to the buyer. The owner's own
   notes, costs and collection never are.
-- **The title fits eBay's 80 characters.** The number and the language always have room. After them
-  come the artwork and other parts that tell printings apart, and the rarity and "NM" last.
+- **The title fits eBay's 80 characters.** The number, the language and the artwork have room even
+  beside a long name. The other parts that tell printings apart follow, then the game, the rarity, the
+  set and "NM". Where the number does not name the set, as in Pokémon, the set goes before the rarity.
 - **The price is the estimate itself, in US dollars.** We know of no measured margin to add. It comes
   from the application's own value, never from offers or sales read at eBay.
 - **No price when anything speaks against it**: the doubts of ADR 0047, a copy recorded as worn, a

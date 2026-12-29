@@ -950,7 +950,7 @@
     "fits": "{count, plural, one {קלף אחד נכנס} two {שני קלפים נכנסים} other {# קלפים נכנסים}}, בעלות {cost}.",
     "addAll": "הוספת כולם",
     "add": "הוספה",
-    "addNamed": "הוספת {name}",
+    "addNamed": "הוספה: {name}",
     "copies": "{count} עותקים",
     "more": "{shown} הראשונים מתוך {total, number}. אפשר לחפש אחרים.",
     "remove": "מחיקת המשלוח",
@@ -965,7 +965,8 @@
     "expectedFrozen": "מול מכירה כ־RAW, נכון ליום המשלוח",
     "actualNote": "לפי שווי הציון, לא לפי מכירה",
     "saved": "המשלוח נשמר",
-    "resultsSaved": "התוצאות נשמרו"
+    "resultsSaved": "התוצאות נשמרו",
+    "progress": "התקדמות"
   },
   "scan": {
     "title": "סריקת קלף",
@@ -1493,7 +1494,8 @@
     "short_does_not_pay": "לא משתלם",
     "short_unknown": "אין מספיק נתונים",
     "unsureHint": "יש מעט מדי מכירות אחרונות, או שהן שונות מדי זו מזו, כדי לסמוך על המחיר.",
-    "populationHintTotal": "עותקים שדורגו בכל הציונים"
+    "populationHintTotal": "עותקים שדורגו בכל הציונים",
+    "sales": "{count, plural, one {מכירה אחת} other {# מכירות}}"
   },
   "firstSteps": {
     "title": "הדרך להמלצה הראשונה",

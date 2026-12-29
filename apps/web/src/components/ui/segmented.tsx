@@ -30,7 +30,12 @@ export function Segmented<Value extends string | number>({
             key={option.value}
             type="button"
             aria-pressed={isChosen}
-            aria-label={option.title}
+            // The name begins with what is written on it, for people who speak to click.
+            aria-label={
+              option.title && typeof option.label === "string"
+                ? `${option.label}, ${option.title}`
+                : option.title
+            }
             title={option.title}
             onClick={() => onChange(option.value)}
             className={cn(

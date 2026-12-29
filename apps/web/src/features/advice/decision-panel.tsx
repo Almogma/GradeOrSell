@@ -126,6 +126,9 @@ function Explained({
         <span className="min-w-0">
           <span className="block text-xl font-semibold">{t(`advice.decision_${decision}`)}</span>
           <span className="block text-sm text-ink">
+            {/* The list of recommendations calls it by this name. */}
+            {(advice.category === "inspect" || advice.category === "conditional_grade") &&
+              `${t(`advice.${advice.category}`)}. `}
             {t(`worthGrading.verdict_${worth.verdict}`, { company: price.company })}
           </span>
         </span>

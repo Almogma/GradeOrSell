@@ -965,7 +965,8 @@
     "expectedFrozen": "Against selling RAW, as of the day you sent them",
     "actualNote": "By the value of the grade, not a sale",
     "saved": "Submission saved",
-    "resultsSaved": "Results saved"
+    "resultsSaved": "Results saved",
+    "progress": "Progress"
   },
   "scan": {
     "title": "Scan a card",
@@ -1493,7 +1494,8 @@
     "short_does_not_pay": "Does not pay",
     "short_unknown": "Insufficient data",
     "unsureHint": "There are too few recent sales, or they differ too much, to rely on this price.",
-    "populationHintTotal": "Copies graded in all grades"
+    "populationHintTotal": "Copies graded in all grades",
+    "sales": "{count, plural, one {# sale} other {# sales}}"
   },
   "firstSteps": {
     "title": "Get to your first recommendation",

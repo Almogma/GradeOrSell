@@ -24,7 +24,7 @@ export function Empty({
       <span className="grid size-10 place-items-center rounded-lg bg-raised text-muted">
         <Icon size={20} aria-hidden="true" />
       </span>
-      <p className="max-w-md text-base font-medium">{title}</p>
+      <h2 className="max-w-md text-base font-medium">{title}</h2>
       {children && (
         <div className="flex max-w-md flex-wrap items-center justify-center gap-2 text-sm text-muted">
           {children}

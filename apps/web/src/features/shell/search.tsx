@@ -47,12 +47,9 @@ export function Search({ isAdmin }: { isAdmin: boolean }) {
   }, []);
   return (
     <Primitive.Root open={isOpen} onOpenChange={setOpen}>
-      <Primitive.Trigger
-        aria-label={t("open")}
-        className="flex size-control items-center justify-center gap-2 rounded-md text-sm text-muted transition-colors hover:text-ink sm:w-full sm:max-w-80 sm:justify-start sm:border sm:border-control/70 sm:bg-surface sm:px-2.5 sm:hover:border-control"
-      >
+      <Primitive.Trigger className="flex size-control items-center justify-center gap-2 rounded-md text-sm text-muted transition-colors hover:text-ink sm:w-full sm:max-w-80 sm:justify-start sm:border sm:border-control/70 sm:bg-surface sm:px-2.5 sm:hover:border-control">
         <SearchIcon size={16} aria-hidden="true" className="shrink-0 max-sm:size-5" />
-        <span className="hidden flex-1 truncate text-start sm:block">{t("placeholder")}</span>
+        <span className="flex-1 truncate text-start max-sm:sr-only">{t("placeholder")}</span>
         <kbd
           aria-hidden="true"
           className="hidden rounded-sm border border-line bg-raised px-1.5 font-sans text-2xs sm:block pointer-coarse:hidden"

@@ -15,7 +15,10 @@ const whenWide = "hidden lg:group-data-[sidebar=open]/shell:block";
 export function Sidebar({ isAdmin, onToggle }: { isAdmin: boolean; onToggle: () => void }) {
   const t = useTranslations("nav");
   return (
-    <div className="sticky top-0 z-10 hidden h-dvh flex-col overflow-y-auto border-e border-line bg-surface px-2.5 py-3 md:flex">
+    <nav
+      aria-label={t("main")}
+      className="sticky top-0 z-10 hidden h-dvh flex-col overflow-y-auto border-e border-line bg-surface px-2.5 py-3 md:flex"
+    >
       <Link href="/" className="mb-4 flex min-h-9 items-center rounded-md px-1.5">
         <Logo iconOnly />
         <span
@@ -25,7 +28,7 @@ export function Sidebar({ isAdmin, onToggle }: { isAdmin: boolean; onToggle: () 
           GradeOrSell
         </span>
       </Link>
-      <nav aria-label={t("main")} className="flex flex-1 flex-col gap-4">
+      <div className="flex flex-1 flex-col gap-4">
         {groups.map(({ label, places }) => (
           <div key={label}>
             <p className={cn("px-2 pb-1 text-2xs font-medium text-muted", whenWide)}>{t(label)}</p>
@@ -63,8 +66,8 @@ export function Sidebar({ isAdmin, onToggle }: { isAdmin: boolean; onToggle: () 
             </button>
           </li>
         </ul>
-      </nav>
-    </div>
+      </div>
+    </nav>
   );
 }
 

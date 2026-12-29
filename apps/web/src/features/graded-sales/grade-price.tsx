@@ -87,7 +87,7 @@ export function PriceTrio({
   prices: Pick<CardPrices, "raw_value" | "currency" | "company" | "prices">;
   /** How many copies were graded in all. */
   population?: number | null | undefined;
-  /** Also the gain in money and how many copies got each grade. */
+  /** Also the gain in money, and how many sales and graded copies there are. */
   hasDetails?: boolean;
   className?: string;
 }) {
@@ -99,28 +99,31 @@ export function PriceTrio({
     {
       name: t("raw"),
       value: <bdi className="font-medium">{money(raw_value, currency) ?? "–"}</bdi>,
+      sales: undefined,
       count: population,
       of: "total" as const,
     },
     ...[nine, ten].map((grade, index) => ({
       name: `${company} ${9 + index}`,
       value: <GradeValue grade={grade} currency={currency} hasAmount={hasDetails} />,
+      sales: grade?.sales,
       count: grade?.population,
       of: "grade" as const,
     })),
   ];
   return (
     <dl className={cn("grid grid-cols-3 gap-2 text-sm", className)}>
-      {columns.map(({ name, value, count, of }, index) => (
+      {columns.map(({ name, value, sales, count, of }, index) => (
         <div key={name} className="min-w-0">
           <dt className="flex items-center gap-1 text-2xs whitespace-nowrap text-muted">
             <span aria-hidden="true" className={cn("size-1.5 rounded-xs", dots[index])} />
             <bdi>{name}</bdi>
           </dt>
           <dd className="break-words">{value}</dd>
-          {hasDetails && typeof count === "number" && (
-            <dd className="text-2xs text-muted">
-              <Population count={count} of={of} isPlain />
+          {hasDetails && Boolean(sales || typeof count === "number") && (
+            <dd className="flex flex-wrap gap-x-2 text-2xs text-muted">
+              {Boolean(sales) && <span>{t("sales", { count: sales ?? 0 })}</span>}
+              {typeof count === "number" && <Population count={count} of={of} isPlain />}
             </dd>
           )}
         </div>

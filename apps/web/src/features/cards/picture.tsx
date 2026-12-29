@@ -108,8 +108,14 @@ export function CardPicture({
       ) : (
         <Placeholder card={card} isSmall={size === "small" || size === "tiny"} />
       )}
-      {likeness === "similar" && size !== "tiny" && (
-        <span className="absolute end-0 bottom-0 rounded-ss bg-surface px-1 text-xs font-semibold text-ink">
+      {likeness === "similar" && (
+        <span
+          title={t("similarPicture")}
+          className={cn(
+            "absolute end-0 bottom-0 rounded-ss bg-surface font-semibold text-ink",
+            size === "tiny" ? "px-0.5 text-2xs leading-none" : "px-1 text-xs",
+          )}
+        >
           <span aria-hidden="true">≈</span>
           <span className="sr-only">{t("similarPicture")}</span>
         </span>

@@ -20,7 +20,7 @@ export function Steps({ status }: { status: Submission["status"] }) {
   const t = useTranslations("submissions");
   const now = statuses.indexOf(status);
   return (
-    <ol aria-label={t("status")} className="grid grid-cols-7 gap-1 panel px-4 py-3">
+    <ol aria-label={t("progress")} className="grid grid-cols-7 gap-1 panel px-4 py-3">
       {statuses.map((name, index) => {
         const isDone = index < now || status === "returned";
         const isNow = index === now;

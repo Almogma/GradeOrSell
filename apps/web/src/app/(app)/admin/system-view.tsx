@@ -130,7 +130,7 @@ function Jobs({
         <p className="px-4 pb-4 text-sm text-muted">{t("noJobs")}</p>
       ) : (
         <div
-          role="region"
+          role="group"
           aria-label={title}
           tabIndex={0}
           className="overflow-x-auto border-t border-line"

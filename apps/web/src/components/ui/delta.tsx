@@ -30,7 +30,7 @@ export function Delta({
     <bdi>{format.number(amount, { style: "currency", currency, signDisplay: "exceptZero" })}</bdi>
   );
   const percent = fraction !== undefined && (
-    <bdi className={cn(money && "text-xs opacity-90")}>
+    <bdi className={cn(money && "text-xs")}>
       {format.number(fraction, {
         style: "percent",
         maximumFractionDigits: digits,

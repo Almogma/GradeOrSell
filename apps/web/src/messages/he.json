@@ -1454,7 +1454,9 @@
     "chanceNeeded": "משתלם מהסיכוי הזה ל־10",
     "gemRate": "שיעור PSA 10",
     "gemOf": "<share></share> קיבלו PSA 10",
-    "costOf": "{cost} לדירוג"
+    "costOf": "{cost} לדירוג",
+    "likelyAndPending": "{count, plural, one {עוד קלף אחד משתלם} other {עוד # קלפים משתלמים}} ב-PSA 10, אבל עוד לא ידוע כמה פעמים PSA נותנת אותו",
+    "averagePending": "יוצג כשיגיעו האחוזים של PSA"
   },
   "gradedPrices": {
     "title": "מחירים מדורגים",

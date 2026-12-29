@@ -101,7 +101,7 @@ function SkippedRows({ job }: { job: ImportJob }) {
               {t("imports.line", { line })}:{" "}
               {issues.map((issue) => t(`issues.${issue}`)).join(". ")}
             </p>
-            <p className="text-xs break-words text-muted">
+            <p className="text-xs wrap-anywhere text-muted">
               <bdi>{cells.filter(Boolean).join(" · ")}</bdi>
             </p>
           </li>

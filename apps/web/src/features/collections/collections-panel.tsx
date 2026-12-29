@@ -110,7 +110,7 @@ function Row({
   return (
     <tr className="border-t border-line hover:bg-raised/40">
       <th scope="row" className={cn(cell, "max-w-0 py-2 text-start font-normal")}>
-        <h3 className="font-medium break-words">
+        <h3 className="font-medium wrap-anywhere">
           <Link
             href={toAddress({ ...noFilters, collection: collection.id })}
             className="hover:underline"

@@ -112,7 +112,7 @@ function Table({ submissions }: { submissions: Submission[] }) {
               <th scope="row" className="ps-4! text-start font-normal">
                 <Link
                   href={`/submissions/${id}`}
-                  className="font-medium break-words after:absolute after:inset-0"
+                  className="font-medium wrap-anywhere after:absolute after:inset-0"
                 >
                   <bdi>{name}</bdi>
                 </Link>
@@ -169,7 +169,7 @@ function OwnResults({ results }: { results: OwnResult[] }) {
                 <tbody>
                   {rows.map(({ company, name, graded, tens }) => (
                     <tr key={`${company}/${name}`} className="border-t border-line align-top">
-                      <th scope="row" className="py-1.5 pe-3 text-start font-normal break-words">
+                      <th scope="row" className="py-1.5 pe-3 text-start font-normal wrap-anywhere">
                         <bdi>{name}</bdi>{" "}
                         <span className="text-muted">
                           <bdi>{company}</bdi>

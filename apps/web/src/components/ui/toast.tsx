@@ -36,7 +36,7 @@ export function Toaster({ dir, children }: { dir: "ltr" | "rtl"; children: React
             className="flex animate-enter items-center gap-2.5 overlay py-1.5 ps-3.5 pe-1.5 text-sm"
           >
             <CircleCheck size={17} aria-hidden="true" className="shrink-0 text-good" />
-            <Primitive.Description className="min-w-0 flex-1 break-words">
+            <Primitive.Description className="min-w-0 flex-1 wrap-anywhere">
               {text}
             </Primitive.Description>
             <Primitive.Close

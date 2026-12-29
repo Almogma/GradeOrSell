@@ -44,7 +44,7 @@ export function GameView({ slug }: { slug: string }) {
         title={
           <span className="flex items-center gap-3">
             <GameMark game={game} />
-            <bdi className="min-w-0 break-words">{game.name}</bdi>
+            <bdi className="min-w-0 wrap-anywhere">{game.name}</bdi>
           </span>
         }
         actions={
@@ -127,7 +127,7 @@ function SetTile({ game, set }: { game: string; set: OwnedSet }) {
         className="grid h-full content-between gap-2.5 rounded-lg border border-line p-3 transition-colors hover:border-control hover:bg-raised"
       >
         <span>
-          <bdi className="block text-sm font-medium break-words">{set.name}</bdi>
+          <bdi className="block text-sm font-medium wrap-anywhere">{set.name}</bdi>
           <span className="text-xs text-muted">
             {[
               language(set.language),

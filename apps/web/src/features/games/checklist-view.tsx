@@ -89,7 +89,7 @@ function Header({ set, game, slug }: { set: Checklist; game: Game | undefined; s
         title={
           <span className="flex items-center gap-3">
             <GameMark game={game} />
-            <bdi className="min-w-0 break-words">{set.name}</bdi>
+            <bdi className="min-w-0 wrap-anywhere">{set.name}</bdi>
           </span>
         }
         intro={[
@@ -245,7 +245,7 @@ function Row({
         <Picture addresses={pictures(card)} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm break-words">
+        <p className="text-sm wrap-anywhere">
           {card.card_id ? (
             <Link
               href={`/cards/${card.card_id}`}
@@ -274,7 +274,7 @@ function Row({
                     href={printing.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="min-w-0 break-words text-action hover:underline"
+                    className="min-w-0 wrap-anywhere text-action hover:underline"
                   >
                     <bdi>
                       {[printing.name, printing.finish].filter(Boolean).join(" · ") ||

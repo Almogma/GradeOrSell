@@ -41,7 +41,7 @@ export function ConversationView({ id }: { id: string }) {
             <li key={item.id} className="grid gap-3">
               <h2
                 dir="auto"
-                className="justify-self-end rounded-xl bg-action-soft px-3.5 py-2 text-sm font-medium break-words whitespace-pre-wrap"
+                className="justify-self-end rounded-xl bg-action-soft px-3.5 py-2 text-sm font-medium wrap-anywhere whitespace-pre-wrap"
               >
                 {item.question}
               </h2>

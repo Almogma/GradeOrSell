@@ -84,7 +84,7 @@ function PlanCard({ plan, onEdit }: { plan: Plan; onEdit: () => void }) {
   return (
     <li className="rounded-lg border border-line p-3">
       <div className="flex items-start justify-between gap-4">
-        <h3 className="min-w-0 text-sm font-medium break-words">
+        <h3 className="min-w-0 text-sm font-medium wrap-anywhere">
           <bdi>{plan.name}</bdi>
           {plan.is_default && (
             <span className="block text-xs font-normal text-muted">{t("default")}</span>

@@ -89,7 +89,7 @@ function Tile({
       </span>
       <Link
         href={`/cards/${item.id}`}
-        className="line-clamp-2 text-sm leading-snug font-medium break-words after:absolute after:inset-0"
+        className="line-clamp-2 text-sm leading-snug font-medium wrap-anywhere after:absolute after:inset-0"
       >
         <bdi>{card.name}</bdi>
       </Link>

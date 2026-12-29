@@ -58,7 +58,7 @@ function Tile({
             )}
           >
             {/* Behind the picture, for when there is none. */}
-            <span aria-hidden="true" className="absolute px-1 text-center break-words">
+            <span aria-hidden="true" className="absolute px-1 text-center wrap-anywhere">
               <bdi>{card.number}</bdi>
             </span>
             <span className="absolute inset-0">

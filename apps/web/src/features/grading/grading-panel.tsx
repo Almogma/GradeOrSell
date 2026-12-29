@@ -256,7 +256,7 @@ function Outcomes({
             const name = item.grade ? `${form.company} ${item.grade}` : t("noGrade");
             return (
               <tr key={item.grade ?? "none"}>
-                <th scope="row" className="py-1 pe-2 text-start font-medium break-words">
+                <th scope="row" className="py-1 pe-2 text-start font-medium wrap-anywhere">
                   {item.grade ? <bdi>{name}</bdi> : name}
                 </th>
                 <td className="py-1 pe-2">

@@ -56,7 +56,7 @@ function Placeholder({ card, isSmall }: { card: Card["card"]; isSmall: boolean }
         isSmall ? "p-0.5 text-[0.6rem] leading-tight" : "px-2",
       )}
     >
-      <bdi aria-hidden="true" className="max-w-full break-words">
+      <bdi aria-hidden="true" className="max-w-full wrap-anywhere">
         {isSmall ? game?.mark : card.number || card.set_code || game?.mark}
       </bdi>
     </GameColor>
@@ -98,8 +98,8 @@ export function CardPicture({
       className={cn(
         "relative grid aspect-[63/88] shrink-0 place-items-center overflow-hidden bg-raised",
         corners[size],
-        // Boxes are photographed on white and in every shape.
-        card.kind === "sealed" && address && "isolate bg-white [&>img]:mix-blend-multiply",
+        // Boxes are photographed on white and in every shape. The ground tints that white.
+        card.kind === "sealed" && address && "isolate bg-photo [&>img]:mix-blend-multiply",
         widths[size],
       )}
     >

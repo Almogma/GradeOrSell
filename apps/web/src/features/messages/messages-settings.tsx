@@ -92,7 +92,7 @@ function EmailWay({ isReady, email }: { isReady: boolean; email: string }) {
       explanation={
         <>
           {t.rich(ask.isSuccess ? "emailSent" : "emailOff", {
-            address: () => <bdi className="break-words">{email}</bdi>,
+            address: () => <bdi className="wrap-anywhere">{email}</bdi>,
           })}
           <ErrorNotice error={ask.error} />
         </>

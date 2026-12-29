@@ -54,7 +54,7 @@ export function EntryChooser({ cardId, result }: { cardId: string; result: Colle
                   onChange={() => setChoice(entry.external_id)}
                 />
                 <span className="min-w-0 flex-1">
-                  <bdi className="block break-words">{describeEntry(entry)}</bdi>
+                  <bdi className="block wrap-anywhere">{describeEntry(entry)}</bdi>
                   <span className="block text-muted">{t("sales", { count: entry.sales })}</span>
                 </span>
               </label>

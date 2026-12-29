@@ -119,7 +119,7 @@ export function PriceTrio({
             <span aria-hidden="true" className={cn("size-1.5 rounded-xs", dots[index])} />
             <bdi>{name}</bdi>
           </dt>
-          <dd className="break-words">{value}</dd>
+          <dd className="wrap-anywhere">{value}</dd>
           {hasDetails && Boolean(sales || typeof count === "number") && (
             <dd className="flex flex-wrap gap-x-2 text-2xs text-muted">
               {Boolean(sales) && <span>{t("sales", { count: sales ?? 0 })}</span>}

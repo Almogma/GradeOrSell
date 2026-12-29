@@ -85,9 +85,9 @@ export function AddCards({ submission: { id, currency } }: { submission: Submiss
             <li key={owned.id} className="flex items-center gap-3 py-2">
               <CardPicture item={owned} />
               <div className="min-w-0 flex-1 text-sm">
-                <bdi className="text-base font-medium break-words">{card.name}</bdi>{" "}
+                <bdi className="text-base font-medium wrap-anywhere">{card.name}</bdi>{" "}
                 <bdi className="text-muted">{card.number}</bdi>
-                <span className="mb-0.5 block text-xs break-words text-muted">
+                <span className="mb-0.5 block text-xs wrap-anywhere text-muted">
                   <bdi>{[setLabel(card), printing(card)].filter(Boolean).join(" · ")}</bdi>
                   {copies > 1 && ` · ${t("copies", { count: copies })}`}
                 </span>

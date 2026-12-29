@@ -37,7 +37,7 @@ export function Dialog({
         >
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <Primitive.Title className="font-semibold text-lg break-words">
+              <Primitive.Title className="font-semibold text-lg wrap-anywhere">
                 {title}
               </Primitive.Title>
               {description && (

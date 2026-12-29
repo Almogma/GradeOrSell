@@ -26,7 +26,7 @@ export function Connections() {
             <Status state={item.is_on ? "good" : "off"}>
               {t(item.is_on ? "connectionOn" : "connectionOff")}
             </Status>
-            <p className="basis-full text-xs break-words text-muted">
+            <p className="basis-full text-xs wrap-anywhere text-muted">
               {!item.is_on
                 ? t("connectionNeeds", { settings: item.settings_needed.join(", ") })
                 : item.calls_per_day === null

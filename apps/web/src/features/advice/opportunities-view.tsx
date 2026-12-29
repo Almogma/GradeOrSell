@@ -322,11 +322,11 @@ function Row({
           <span className="min-w-0">
             <Link
               href={`/cards/${owned.id}`}
-              className="font-medium break-words after:absolute after:inset-0"
+              className="font-medium wrap-anywhere after:absolute after:inset-0"
             >
               <bdi>{card.name}</bdi>
             </Link>{" "}
-            <bdi className="text-xs whitespace-nowrap text-muted">{card.number}</bdi>
+            <bdi className="text-xs inline-block max-w-full text-muted">{card.number}</bdi>
             {copies > 1 && (
               <span className="ms-1.5 rounded-sm bg-raised px-1.5 py-0.5 text-xs font-medium">
                 {t("copies", { count: copies })}

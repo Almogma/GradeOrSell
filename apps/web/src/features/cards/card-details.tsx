@@ -79,7 +79,7 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
             id="edit-card"
             ref={focus}
             tabIndex={-1}
-            className="mb-4 text-3xl font-semibold break-words outline-none"
+            className="mb-4 text-3xl font-semibold wrap-anywhere outline-none"
           >
             {t("editNamed", { name: item.card.name })}
           </h1>
@@ -185,10 +185,10 @@ function Name({ item }: { item: Card }) {
   const { card } = item;
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight break-words sm:text-4xl">
+      <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">
         <bdi>{card.name}</bdi>
       </h1>
-      <p className="mt-1 text-sm break-words text-muted sm:text-base">
+      <p className="mt-1 text-sm wrap-anywhere text-muted sm:text-base">
         <bdi>{[card.number, card.set_name || card.set_code].filter(Boolean).join(" · ")}</bdi>
       </p>
       <p className="mt-2 flex flex-wrap gap-1.5">

@@ -164,7 +164,7 @@ function Items({ page: { submission, items } }: { page: SubmissionPage }) {
                 {item.card ? (
                   <Link
                     href={`/cards/${item.card.id}`}
-                    className="text-base font-medium break-words hover:underline"
+                    className="text-base font-medium wrap-anywhere hover:underline"
                   >
                     <bdi>{name}</bdi>
                   </Link>
@@ -174,7 +174,7 @@ function Items({ page: { submission, items } }: { page: SubmissionPage }) {
                 {item.card && (
                   <>
                     <bdi className="text-muted">{item.card.card.number}</bdi>
-                    <span className="block text-xs break-words text-muted">
+                    <span className="block text-xs wrap-anywhere text-muted">
                       <bdi>{setLabel(item.card.card)}</bdi>
                     </span>
                   </>

@@ -321,6 +321,17 @@ def values_of(session: Session, actor: Actor, game: str) -> Values:
     )
 
 
+def count(session: Session, actor: Actor, wanted: CardFilter, *, only: Sequence[UUID]) -> int:
+    """How many of these fit."""
+    return session.scalars(
+        _with_everything(select(OwnedCard))
+        .outerjoin(PriceMatch, pricing.is_match_of_copy())
+        .outerjoin(PriceMatch.product)
+        .where(*conditions_of(actor, wanted), one_of(OwnedCard.id, only))
+        .with_only_columns(func.count())
+    ).one()
+
+
 def ids_of(
     session: Session,
     actor: Actor,

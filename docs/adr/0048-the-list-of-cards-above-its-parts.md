@@ -19,7 +19,8 @@ modules that calculate it, because they are built on the inventory.
   requests, so another search or filter does not repeat it.
 - **Nothing is stored.** A stored number would be wrong after every new price, cost or rate.
 - **The same rules as on the tile.** A gain at a doubtful price is not shown as a gain, so it fits no
-  limit and comes after all that is sure. Cards without a graded price come last.
+  limit and comes after all that is sure. The answer says how many copies that leaves out, and
+  `with_unsure` lets them in. Cards without a graded price come last.
 
 ## Consequences
 

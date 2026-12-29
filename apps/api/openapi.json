@@ -1713,6 +1713,16 @@
             }
           },
           {
+            "name": "with_unsure",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "With Unsure"
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -2073,6 +2083,16 @@
                 }
               ],
               "title": "Min Return 10"
+            }
+          },
+          {
+            "name": "with_unsure",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "With Unsure"
             }
           }
         ],
@@ -8373,6 +8393,17 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "unsure": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsure"
           }
         },
         "type": "object",

@@ -24,8 +24,22 @@ from gradeorsell.modules.inventory.service import CardFilter
 Sort = Literal[inventory.SortKey, "return_9", "return_10"]
 NINE, TEN = Decimal(9), Decimal(10)
 _GRADES: dict[Sort, Decimal] = {"return_9": NINE, "return_10": TEN}
-Limits = Mapping[Decimal, Decimal]
-"""The least that a sale with a grade must leave, by grade."""
+
+
+@dataclass(frozen=True)
+class Limits:
+    least: Mapping[Decimal, Decimal]
+    """What a sale with a grade must leave, by grade. A card must reach all of them."""
+    with_unsure: bool = False
+    """Also those that reach them only at a price that is not sure."""
+
+
+@dataclass(frozen=True)
+class Found:
+    cards: Sequence[OwnedCard]
+    total: int
+    unsure: int | None
+    """Copies that reach the limits only at a price that is not sure. None without limits."""
 
 
 @dataclass(frozen=True)
@@ -49,14 +63,15 @@ def search(
     descending: bool,
     limit: int,
     offset: int,
-) -> tuple[Sequence[OwnedCard], int]:
+) -> Found:
     grade = _GRADES.get(sort)
-    returns = _returns(session, actor, settings) if limits or grade is not None else {}
-    return inventory.search(
+    returns = _returns(session, actor, settings) if limits.least or grade is not None else {}
+    fitting = _fitting(returns, limits.least) if limits.least else None
+    found, total = inventory.search(
         session,
         actor,
         cards,
-        only=_fitting(returns, limits),
+        only=fitting.chosen(limits) if fitting else None,
         first=None if grade is None else _ordered(returns, grade, descending=descending),
         # Those without a return follow by their value.
         sort="value" if grade is not None else cast(inventory.SortKey, sort),
@@ -64,6 +79,8 @@ def search(
         limit=limit,
         offset=offset,
     )
+    unsure = inventory.count(session, actor, cards, only=fitting.unsure) if fitting else None
+    return Found(found, total, unsure)
 
 
 def ids_of(
@@ -74,8 +91,10 @@ def ids_of(
     limits: Limits,
     limit: int,
 ) -> Sequence[UUID]:
-    returns = _returns(session, actor, settings) if limits else {}
-    return inventory.ids_of(session, actor, cards, limit, only=_fitting(returns, limits))
+    only = None
+    if limits.least:
+        only = _fitting(_returns(session, actor, settings), limits.least).chosen(limits)
+    return inventory.ids_of(session, actor, cards, limit, only=only)
 
 
 _Returns = dict[UUID, dict[Decimal, _Return]]
@@ -108,18 +127,28 @@ def _return(price: GradePrice) -> _Return | None:
     return _Return(price.rate, is_shown=price.is_sure or price.rate <= 0)
 
 
-def _fitting(returns: _Returns, limits: Limits) -> list[UUID] | None:
-    """None: every card fits, also those that cannot be graded."""
-    if not limits:
-        return None
+@dataclass(frozen=True)
+class _Fitting:
+    sure: list[UUID]
+    unsure: list[UUID]
 
-    def fits(found: dict[Decimal, _Return]) -> bool:
-        return all(
-            (known := found.get(grade)) is not None and known.is_shown and known.rate >= least
-            for grade, least in limits.items()
-        )
+    def chosen(self, limits: Limits) -> list[UUID]:
+        return [*self.sure, *self.unsure] if limits.with_unsure else self.sure
 
-    return [card_id for card_id, found in returns.items() if fits(found)]
+
+def _fitting(returns: _Returns, least: Mapping[Decimal, Decimal]) -> _Fitting:
+    """The copies that reach every limit. One price that is not sure makes the copy unsure."""
+    fitting = _Fitting([], [])
+    for card_id, found in returns.items():
+        reached = [found[grade] for grade, rate in least.items() if _reaches(found, grade, rate)]
+        if len(reached) == len(least):
+            is_sure = all(item.is_shown for item in reached)
+            (fitting.sure if is_sure else fitting.unsure).append(card_id)
+    return fitting
+
+
+def _reaches(found: Mapping[Decimal, _Return], grade: Decimal, least: Decimal) -> bool:
+    return grade in found and found[grade].rate >= least
 
 
 def _ordered(returns: _Returns, grade: Decimal, *, descending: bool) -> list[UUID]:

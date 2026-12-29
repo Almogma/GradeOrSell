@@ -77,6 +77,7 @@ Rules. The first four are checked by `tests/test_architecture.py`:
 | `own_data` | Download of everything a user has, and deleting an account |
 | `catalog` | Games, sets, cards, printings, canonical identity |
 | `collections`, `inventory` | A user's collections and physical copies |
+| `card_list` | The list of cards by everything that is known about them ([ADR 0048](adr/0048-the-list-of-cards-above-its-parts.md)) |
 | `checklists` | How much of each set is here, and what is missing |
 | `importing` | Files: reading, mapping, preview, commit, undo, export |
 | `marketplaces` | Provider interface, adapters, usage rights |

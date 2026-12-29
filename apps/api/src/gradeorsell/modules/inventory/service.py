@@ -7,7 +7,20 @@ from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, and_, case, delete, exists, func, or_, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    and_,
+    case,
+    delete,
+    exists,
+    func,
+    literal,
+    or_,
+    select,
+    update,
+)
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
@@ -235,8 +248,16 @@ def search(
     descending: bool,
     limit: int,
     offset: int,
+    only: Sequence[UUID] | None = None,
+    first: Sequence[UUID] | None = None,
 ) -> tuple[Sequence[OwnedCard], int]:
+    """`only` leaves out every other card. `first` puts these before all others, in this order.
+
+    Both are for what is calculated and not stored, so that a query cannot filter by it.
+    """
     conditions = conditions_of(actor, wanted)
+    if only is not None:
+        conditions.append(one_of(OwnedCard.id, only))
     query = (
         _with_everything(select(OwnedCard))
         .outerjoin(PriceMatch, pricing.is_match_of_copy())
@@ -250,6 +271,14 @@ def search(
         (column.desc() if descending else column.asc()).nulls_last()
         for column in _sort_columns(session, sort)
     ]
+    if first is not None:
+        places = (
+            func.unnest(literal(list(first), ARRAY(OwnedCard.id.type)))
+            .table_valued("id", with_ordinality="place", name="places")
+            .render_derived()
+        )
+        query = query.outerjoin(places, places.c.id == OwnedCard.id)
+        order.insert(0, places.c.place.asc().nulls_last())
     # The ID makes the order complete, so no card is repeated or skipped between pages.
     cards = session.scalars(query.order_by(*order, OwnedCard.id).limit(limit).offset(offset)).all()
     return cards, total
@@ -292,13 +321,23 @@ def values_of(session: Session, actor: Actor, game: str) -> Values:
     )
 
 
-def ids_of(session: Session, actor: Actor, wanted: CardFilter, limit: int) -> Sequence[UUID]:
-    """From the newest."""
+def ids_of(
+    session: Session,
+    actor: Actor,
+    wanted: CardFilter,
+    limit: int,
+    *,
+    only: Sequence[UUID] | None = None,
+) -> Sequence[UUID]:
+    """From the newest. `only` as in `search`."""
+    conditions = conditions_of(actor, wanted)
+    if only is not None:
+        conditions.append(one_of(OwnedCard.id, only))
     return session.scalars(
         _with_everything(select(OwnedCard))
         .outerjoin(PriceMatch, pricing.is_match_of_copy())
         .outerjoin(PriceMatch.product)
-        .where(*conditions_of(actor, wanted))
+        .where(*conditions)
         .with_only_columns(OwnedCard.id)
         .order_by(OwnedCard.created_at.desc(), OwnedCard.id)
         .limit(limit)

@@ -441,6 +441,8 @@
     "priceChecked": "Market data",
     "zoom": "Enlarge the picture of {name}",
     "sort_movement": "Biggest rise, 30 days",
+    "sort_return_10": "Highest PSA 10 profit, %",
+    "sort_return_9": "Highest PSA 9 profit, %",
     "price_stale": "Outdated price",
     "value": "Value",
     "change30": "30 days",

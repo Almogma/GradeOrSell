@@ -13,6 +13,8 @@ const orders = {
   added: true,
   value: true,
   movement: true,
+  return_10: true,
+  return_9: true,
   name: false,
   set: false,
   price: true,

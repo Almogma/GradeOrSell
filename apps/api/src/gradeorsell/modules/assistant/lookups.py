@@ -14,14 +14,16 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from sqlalchemy.orm import Session
 
+from gradeorsell.core.config import get_settings
 from gradeorsell.core.errors import AppError
 from gradeorsell.core.money import Amount, Currency, Result, plain
 from gradeorsell.modules.assistant.model import Tool
+from gradeorsell.modules.card_list.api import CardQuery, list_cards
 from gradeorsell.modules.grading.api import get_grading
 from gradeorsell.modules.grading.service import NotGradableError
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
-from gradeorsell.modules.inventory.api import CardOut, CardQuery, get_card, list_cards
+from gradeorsell.modules.inventory.api import CardOut, get_card
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.notifications.api import AlertQuery, list_alerts
 from gradeorsell.modules.pricing.api import (
@@ -224,7 +226,7 @@ def _price_changes(session: Session, actor: Actor, wanted: Period) -> Any:
 
 def _find_cards(session: Session, actor: Actor, wanted: FindCards) -> Any:
     query = CardQuery(q=wanted.text, **wanted.model_dump(exclude={"text"}))
-    page = list_cards(query, actor, session)
+    page = list_cards(query, actor, session, get_settings())
     return {"total": page.total, "cards": [_card(card) for card in page.items]}
 
 

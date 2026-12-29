@@ -31,6 +31,11 @@ ten days, and more than half of the cards waited for a choice between entries.
   year. Before, a year was always taken together, and prices move faster than that.
 - **What cannot be right is left out.** The medians of a card are not used when PSA 9 is above
   PSA 10, or when PSA 10 is below 60% of the raw estimate.
+- **A price that is not sure neither leads nor counts.** Fewer than five sales, prices far apart
+  or a long period are the doubts of [MARKET_ANALYSIS.md](../MARKET_ANALYSIS.md). Such a price is
+  shown with its doubt. The card is under "may pay", after all cards that pay at a sure price, and
+  the advice is conditional at most. The first real list was led by a card at $30,000 whose
+  three sales were $10,000, $30,000 and $49,100.
 - **Cards that already have a PSA 10 price from either source are asked about last.**
 
 ## Rejected

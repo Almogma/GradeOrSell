@@ -13,12 +13,13 @@ from gradeorsell.core.rate_limit import Limit, enforce
 from gradeorsell.modules.graded_sales import collect, prices, service
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.models import SaleLink
-from gradeorsell.modules.graded_sales.prices import Sort, State, Why
+from gradeorsell.modules.graded_sales.prices import Sort, State, StateGroup, Why
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.api import CardOut, describe
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.inventory.values import Grade, GradingCompany
+from gradeorsell.modules.pricing.sales_api import ConfidenceOut
 
 router = APIRouter(tags=["graded sales"])
 
@@ -124,6 +125,8 @@ class GradePriceOut(BaseModel):
     """Who took the median. Empty: it is of the sales in this application."""
     versus_raw: Result | None
     """What it leaves after grading and selling, against selling raw."""
+    confidence: ConfidenceOut | None
+    """In the median. Null without one, and for what the user typed."""
 
 
 class PriceRow(BaseModel):
@@ -151,7 +154,7 @@ class PriceQuery(BaseModel):
     q: Annotated[str, Field(max_length=100)] = ""
     collection: UUID | None = None
     game: str | None = None
-    state: Literal["pays", "does_not_pay", "unknown"] | None = None
+    state: StateGroup | None = None
     sort: Sort = "gain"
     limit: Annotated[int, Field(ge=1, le=100)] = 25
     offset: Annotated[int, Field(ge=0)] = 0

@@ -788,7 +788,8 @@
     "compared": "נבחרו {count} מתוך {most} קלפים לכל היותר",
     "compareNone": "ניקוי",
     "lookUp": "מחירים מדורגים",
-    "why_price_frozen": "מחיר ה־RAW לא זז {days} יום. אולי לא היו מכירות, אז כדאי לבדוק אותו לפני שסומכים עליו."
+    "why_price_frozen": "מחיר ה־RAW לא זז {days} יום. אולי לא היו מכירות, אז כדאי לבדוק אותו לפני שסומכים עליו.",
+    "why_top_value_unsure": "לציון הגבוה יש מעט מכירות, מכירות ישנות או מחירים רחוקים זה מזה. לכן הרווח מדירוג לא בטוח."
   },
   "submissions": {
     "title": "משלוחים לדירוג",
@@ -1206,7 +1207,8 @@
     "few_sales": "פחות מ־5 מכירות",
     "old_sales": "אין מכירה ב־90 הימים האחרונים",
     "wide_range": "מחירים רחוקים זה מזה",
-    "frozen": "לא זז 90 יום, אולי כי לא היו מכירות"
+    "frozen": "לא זז 90 יום, אולי כי לא היו מכירות",
+    "long_period": "מכירות מתקופה של יותר מ־90 יום"
   },
   "compare": {
     "title": "השוואת קלפים",
@@ -1301,11 +1303,12 @@
   "gradedPrices": {
     "title": "מחירים מדורגים",
     "intro": "בכמה כל קלף RAW שלך נמכר כ־PSA 9 וכ־PSA 10, וכמה הדירוג ישאיר לך אחרי כל העלויות. המחירים מגיעים לבד.",
-    "summary": "{all, plural, =0 {אין קלפי RAW.} other {יש מחיר ל־{known, number} מתוך {all, number} קלפים. דירוג יכול להשתלם ב־{pays, number} מהם.}}",
+    "summary": "{all, plural, =0 {אין קלפי RAW.} other {יש מחיר ל־{known, number} מתוך {all, number} קלפים. דירוג יכול להשתלם ב־{pays, number} מהם{mayPay, plural, =0 {} other {, ואולי גם בעוד {mayPay, number} שהמחיר שלהם לא בטוח}}.}}",
     "show": "מה להציג",
     "all": "כל קלפי ה־RAW",
     "option": "{name} ({count, number})",
     "show_pays": "דירוג יכול להשתלם",
+    "show_may_pay": "אולי ישתלם, המחיר לא בטוח",
     "show_does_not_pay": "דירוג לא משתלם",
     "show_unknown": "עוד אין מחיר",
     "sort_gain": "הרווח הכי גבוה בציון הגבוה",
@@ -1320,8 +1323,10 @@
     "afterCosts": "לעומת מכירה כ־RAW, אחרי עלויות",
     "salesUntil": "{count, plural, one {מכירה אחת} two {שתי מכירות} other {# מכירות}}, האחרונה {date}",
     "salesIn": "{count, plural, one {מכירה אחת} two {שתי מכירות} other {# מכירות}} ב־{days} יום",
+    "notSure": "לא בטוח: {why}",
     "state_pays_at_9": "דירוג משתלם גם ב־{company} 9",
     "state_pays_at_10": "דירוג משתלם רק ב־{company} 10",
+    "state_may_pay": "דירוג אולי ישתלם, אבל המחיר לא בטוח.",
     "state_does_not_pay": "דירוג לא משתלם.",
     "state_unknown": "עוד אין מחיר.",
     "why_not_checked": "עוד לא נבדק. התור שלו יגיע לבד.",

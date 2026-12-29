@@ -198,8 +198,10 @@ def facts_of(
     graded = [item for item in assessment.outcomes if item.grade is not None]
     top = max(graded, key=lambda item: item.grade or ZERO)
     typed = {item.grade for item in scenario.outcomes if item.value is not None}
+    doubted = {grade for grade, item in assessment.graded.items() if not item.confidence.is_sure}
     support = [
-        ZERO if item.value is None else HALF if item.grade in typed else ONE for item in graded
+        ZERO if item.value is None else HALF if item.grade in typed | doubted else ONE
+        for item in graded
     ]
     return Facts(
         raw_value=assessment.raw_value,
@@ -208,6 +210,7 @@ def facts_of(
         changes=changes,
         costs=assessment.costs,
         top_value=top.value,
+        is_top_value_sure=top.grade in typed or top.grade not in doubted,
         top_upcharge=assessment.top_upcharge,
         graded_support=sum(support, ZERO) / len(support),
         evaluation=assessment.result,

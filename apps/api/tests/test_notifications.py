@@ -201,12 +201,12 @@ def test_better_numbers_are_told_once(
     outcomes[0]["value"] = None
     own = {**SCENARIO, "raw_value": None, "outcomes": outcomes}
     assert ada.put(f"{URL}/{card}/grading", json=own).status_code == 200
-    for amount in ("290", "300", "310"):
+    for amount in ("290", "300", "300", "300", "310"):
         ada.post(f"{URL}/{card}/sales", json=sale(amount))
     assert check() == 0
 
-    # The median of 290, 300, 310 and three more is 355: 18% more, and 19.14 more on average.
-    for amount in ("400", "410", "420"):
+    # The median with five more is 355: 18% more, and 19.14 more on average.
+    for amount in ("400", "400", "410", "410", "420"):
         ada.post(f"{URL}/{card}/sales", json=sale(amount))
     assert check() == 0
     ada.put(f"{ALERTS}/settings", json={"min_change": "0.15", "min_gain": "19"})
@@ -223,7 +223,7 @@ def test_better_numbers_are_told_once(
     assert by_kind["gain"]["price"] is None
 
     # What was told is the new number to compare with.
-    for _ in range(4):
+    for _ in range(8):
         ada.post(f"{URL}/{card}/sales", json=sale("500"))
     assert check() == 2
     assert alerts(ada, kind="graded")[0]["graded"]["before"] == "355"

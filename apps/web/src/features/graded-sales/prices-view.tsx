@@ -42,7 +42,8 @@ export function GradedPricesView() {
   const counts: Partial<Record<GradedPriceRow["state"], number>> = found.data?.counts ?? {};
   const unknown = counts.unknown ?? 0;
   const pays = (counts.pays_at_9 ?? 0) + (counts.pays_at_10 ?? 0);
-  const all = pays + unknown + (counts.does_not_pay ?? 0);
+  const mayPay = counts.may_pay ?? 0;
+  const all = pays + mayPay + unknown + (counts.does_not_pay ?? 0);
   const rows = found.data?.items ?? [];
 
   return (
@@ -58,7 +59,7 @@ export function GradedPricesView() {
       <Filters
         key={filters.q}
         filters={filters}
-        counts={{ pays, unknown, does_not_pay: counts.does_not_pay ?? 0 }}
+        counts={{ pays, may_pay: mayPay, unknown, does_not_pay: counts.does_not_pay ?? 0 }}
         onChange={show}
       />
       {found.isPending && <Skeleton className="h-96" />}
@@ -66,7 +67,7 @@ export function GradedPricesView() {
       {found.data && (
         <>
           <p className="mb-3 text-sm text-muted" role="status">
-            {t("summary", { known: all - unknown, all, pays })}
+            {t("summary", { known: all - unknown, all, pays, mayPay })}
           </p>
           {rows.length === 0 ? (
             <div className="flex flex-wrap items-center gap-4 py-8">
@@ -197,7 +198,7 @@ function Row({ row }: { row: GradedPriceRow }) {
             <span
               className={cn(
                 "font-semibold",
-                state === "unknown" || state === "does_not_pay" ? "text-muted" : "text-good",
+                state === "pays_at_9" || state === "pays_at_10" ? "text-good" : "text-muted",
               )}
             >
               {t(`state_${state}`, { company })}
@@ -232,7 +233,9 @@ function Price({
   const format = useFormatter();
   const money = useMoney();
   const signed = useSignedMoney(currency);
+  const doubt = useTranslations("confidence");
   const { value, low, high, sales, days, newest, versus_raw } = price;
+  const doubts = price.confidence?.doubts ?? [];
   const range =
     low !== high ? `${money(low, currency)}–${money(high, currency)}` : money(low, currency);
   const gain = value === null ? undefined : signed(versus_raw);
@@ -245,7 +248,12 @@ function Price({
         {value ? <bdi>{money(value, currency)}</bdi> : low ? <bdi>{range}</bdi> : t("none")}
       </span>
       {gain && (
-        <span className={cn("block", Number(versus_raw) > 0 ? "text-good" : "text-muted")}>
+        <span
+          className={cn(
+            "block",
+            Number(versus_raw) > 0 && doubts.length === 0 ? "text-good" : "text-muted",
+          )}
+        >
           <span className="sr-only">{t("afterCosts")}: </span>
           <bdi>{gain}</bdi>
         </span>
@@ -258,6 +266,11 @@ function Price({
                 date: format.dateTime(new Date(newest), { day: "numeric", month: "short" }),
               })
             : t("salesIn", { count: sales, days: days ?? 0 })}
+        </span>
+      )}
+      {doubts.length > 0 && (
+        <span className="block font-semibold text-ink">
+          {t("notSure", { why: doubts.map((item) => doubt(item)).join(", ") })}
         </span>
       )}
     </span>

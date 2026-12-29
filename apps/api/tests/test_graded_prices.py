@@ -143,12 +143,14 @@ def test_medians_fill_the_list_by_themselves(
     assert collect_medians.collect(get_redis()) == "2 cards, 1 with a price"
     assert sorted(source.asked[0]) == ["1", "2"]
     body = prices(ada)
-    assert body["counts"] == {"pays_at_9": 1, "unknown": 1}
+    assert body["counts"] == {"pays_at_10": 1, "unknown": 1}
     row = body["items"][0]
-    assert (row["card"]["id"], row["state"], row["why"]) == (plain, "pays_at_9", None)
+    assert (row["card"]["id"], row["state"], row["why"]) == (plain, "pays_at_10", None)
     [ten, nine] = row["prices"]
     assert (ten["grade"], ten["value"], ten["sales"], ten["days"]) == ("10", "300", 12, 30)
     assert (nine["value"], nine["source"]) == ("140.5", "oneprice")
+    # Three sales in half a year are a hint, not a reason to grade.
+    assert nine["confidence"]["doubts"] == ["few_sales", "long_period"]
     assert Decimal(ten["versus_raw"]) > Decimal(nine["versus_raw"]) > 0
     # The advice and the calculation of the card use the same.
     [graded, _] = ada.get(f"{URL}/{plain}/grading").json()["graded"]
@@ -164,7 +166,7 @@ def test_medians_fill_the_list_by_themselves(
     settings.graded_sales = "assetra"
     assert prices(ada)["counts"] == {"unknown": 2}
     settings.graded_sales = "oneprice"
-    assert prices(ada)["counts"] == {"pays_at_9": 1, "unknown": 1}
+    assert prices(ada)["counts"] == {"pays_at_10": 1, "unknown": 1}
     purge()
     assert prices(ada)["counts"] == {"unknown": 2}
 
@@ -213,7 +215,7 @@ def test_the_list_says_what_is_missing_and_what_pays(
             done = ada.post(f"{URL}/{card}/sales", json=sale(amount, days))
             assert done.status_code == 201, done.text
 
-    sell(pays, "300", "310", "320")
+    sell(pays, "300", "310", "310", "310", "320")
     sell(not_pays, "120", "120", "120")
     sell(few, "500", "400")
     link = """
@@ -262,3 +264,75 @@ def test_the_list_says_what_is_missing_and_what_pays(
 def test_an_unknown_source_is_refused() -> None:
     with pytest.raises(ValueError, match="does not know ebay"):
         Settings(graded_sales="assetra,ebay")
+
+
+@pytest.mark.parametrize(
+    ("amounts", "days_ago", "doubts"),
+    [
+        ([10_000, 30_000, 49_100], 5, ("few_sales", "wide_range")),
+        ([100, 100, 100, 100], 5, ("few_sales",)),
+        ([100, 101, 102, 103, 104], 5, ()),
+        ([100, 101, 102, 103, 104], 200, ("old_sales",)),
+        ([100, 150, 300, 450, 500], 5, ("wide_range",)),
+    ],
+)
+def test_a_value_says_what_speaks_against_it(
+    amounts: list[int], days_ago: int, doubts: tuple[str, ...]
+) -> None:
+    confidence = choose(own(amounts, days_ago), [], None)[TEN].confidence
+    assert (confidence.doubts, confidence.is_sure) == (doubts, not doubts)
+
+
+def test_a_median_of_a_source_is_judged_by_what_it_rests_on() -> None:
+    for sales, days, doubts in (
+        (5, 90, ()),
+        (4, 30, ("few_sales",)),
+        (10, 180, ("long_period",)),
+    ):
+        value = replace(given("60"), sales=sales, days=days)
+        assert choose([], [value], None)[TEN].confidence.doubts == doubts
+
+
+def test_a_doubtful_price_neither_leads_nor_counts_as_paying(
+    source: Medians,
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    raw = [replace(PLAIN, external_id=f"{n}:Normal", number=f"OP01-00{n}") for n in (1, 2, 3)]
+    publish(*(replace(card, quote=usd("100")) for card in raw))
+    binder = make_collection(ada)
+    [doubtful, sure, loses] = [
+        add(ada, binder, NAMI | {"number": card.number}).json()[0] for card in raw
+    ]
+    for card, amounts in (
+        (doubtful, ["10000", "30000", "49100"]),
+        (sure, ["300"] * 5),
+        (loses, ["110"] * 5),
+    ):
+        for amount in amounts:
+            assert ada.post(f"{URL}/{card}/sales", json=sale(amount, 1)).status_code == 201
+    for sort, order in (
+        ("gain", [sure, doubtful, loses]),
+        ("price", [sure, loses, doubtful]),
+    ):
+        assert [item["card"]["id"] for item in prices(ada, sort=sort)["items"]] == order
+    body = prices(ada, state="may_pay")
+    assert body["counts"] == {"pays_at_10": 1, "may_pay": 1, "does_not_pay": 1}
+    [row] = body["items"]
+    assert row["card"]["id"] == doubtful
+    assert row["prices"][0]["confidence"] == {
+        "level": "low",
+        "doubts": ["few_sales", "wide_range"],
+    }
+    [reason] = [
+        item
+        for item in ada.get(f"{URL}/{doubtful}/advice").json()["advice"]["reasons"]
+        if item["code"] == "top_value_unsure"
+    ]
+    assert reason["amount"] is None
+
+    # What a person typed is their own judgement.
+    scenario = ada.get(f"{URL}/{doubtful}/grading").json()["scenario"]
+    scenario["outcomes"][0]["value"] = "500"
+    assert ada.put(f"{URL}/{doubtful}/grading", json=scenario).status_code == 200
+    assert prices(ada, state="may_pay")["total"] == 0

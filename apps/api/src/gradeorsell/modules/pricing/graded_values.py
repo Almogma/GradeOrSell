@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from gradeorsell.modules.pricing.analysis import Confidence, median_confidence
 from gradeorsell.modules.pricing.sale_values import NEWEST, Summary
 
 TEN, NINE = Decimal(10), Decimal(9)
@@ -25,6 +26,12 @@ class GradedValue:
     source: str = ""
     """Who took the median. Empty: it is of the sales in this application."""
     newest: date | None = None
+    measured: Confidence | None = None
+    """From the sales themselves, where these are known."""
+
+    @property
+    def confidence(self) -> Confidence:
+        return self.measured or median_confidence(self.sales, self.days)
 
 
 def choose(
@@ -48,6 +55,7 @@ def choose(
             sales=item.recent,
             days=item.days,
             newest=item.newest,
+            measured=item.confidence,
         )
     return {
         grade: found[grade]

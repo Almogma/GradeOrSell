@@ -40,8 +40,12 @@ def history(session: Session, workspace_id: UUID, variant_id: UUID) -> Sequence[
 
 
 def by_grade(found: PopulationDay) -> list[tuple[str, int]]:
-    """The best grade first. What is no number, such as Auth, comes last."""
-    counts: dict[str, int] = found.graded.get("grades", {})
+    """The best grade first. What is no number, such as Auth, comes last.
+
+    The oldest days have only the two top grades.
+    """
+    top = {"10": found.graded["ten"], "9": found.graded["nine"]}
+    counts: dict[str, int] = found.graded.get("grades") or top
     return sorted(
         counts.items(),
         key=lambda item: (-float(item[0]) if item[0].replace(".", "").isdigit() else 1, item[0]),

@@ -771,6 +771,9 @@ def test_the_population_is_kept_day_by_day(
         connection.execute(text("UPDATE population_days SET day = day - 7"))
         # Kept before every grade was: asked again at once.
         connection.execute(text("UPDATE sale_links SET graded = graded - 'grades'"))
+        connection.execute(text("UPDATE population_days SET graded = graded - 'grades'"))
+    # Until then the two top grades are known, and nothing is said about the others.
+    assert seen()["grades"] == [{"grade": "10", "count": 80}, {"grade": "9", "count": 15}]
     source.populations = [population("PSA", 90, 20, 5)]
     collect(get_redis())
     found = seen()

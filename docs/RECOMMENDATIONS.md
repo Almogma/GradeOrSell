@@ -5,7 +5,7 @@ How GradeOrSell decides between grading, holding and selling an ungraded card. T
 [GRADING_ECONOMICS.md](GRADING_ECONOMICS.md).
 
 These are fixed rules, not a prediction. The odds are the user's own. Every answer carries
-the version of the method, and this page describes version **3**.
+the version of the method, and this page describes version **4**.
 
 ## Inputs
 
@@ -37,6 +37,7 @@ a raw value.
 | The top grade pays off, and there are no complete odds | Inspect the card |
 | The expected gain is zero or less | Do not grade |
 | The expected shortfall is at least the expected gain | Grade only if it looks perfect |
+| The price of the top grade is not sure: few, old or widely spread sales | Grade only if it looks perfect |
 | Return on grading ≥ 50%, chance of loss ≤ 25%, data quality ≥ 70 | Strong candidate |
 | Otherwise | Worth grading |
 
@@ -62,7 +63,7 @@ Each is from 0 to 100, and "not known" when nothing supports it.
 - **Condition checked**: how much of the card its owner examined: corners, edges, surface and
   the centering of each side, 20 each. It says how sure one can be, not how good the card is.
 - **Data quality**: up to 30 for the raw value (15 if typed in, old or standing still), up to 50 for the
-  values of the grades (full for recorded sales, half for typed in), 20 for a price
+  values of the grades (full for sales, half for typed in or not sure), 20 for a price
   history of 90 days.
 
 The opportunity score is 70% profit and 30% market, and never higher than the data
@@ -73,7 +74,7 @@ there is an expected result. Equal scores are ordered by profit.
 
 The page "Graded prices" shows each raw card with its PSA 9 and PSA 10 price and what grading
 leaves after costs, compared with selling it raw. A card without a price for the top grade has no
-advice yet, and shows `V*`. Prices are collected in the order of `V*` divided by the raw value,
+advice yet, and shows `V*`. A price that is not sure comes after the sure ones and says why. Prices are collected in the order of `V*` divided by the raw value,
 lowest first.
 
 ## Finding and comparing

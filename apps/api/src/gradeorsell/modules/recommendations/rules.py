@@ -11,7 +11,7 @@ from typing import Literal
 from gradeorsell.modules.grading.economics import Costs, Evaluation, Expectation
 from gradeorsell.modules.pricing.analysis import is_frozen
 
-METHOD = "3"
+METHOD = "4"
 
 ZERO, ONE = Decimal(0), Decimal(1)
 STRONG_RETURN = Decimal("0.5")
@@ -39,6 +39,7 @@ ReasonCode = Literal[
     "raw_value_missing",
     "costs_missing",
     "top_value_missing",
+    "top_value_unsure",
     "graded_values_missing",
     "odds_missing",
     "major_defect",
@@ -83,6 +84,8 @@ class Facts:
     evaluation: Evaluation | None
     condition_checked: Decimal | None = None
     """How much of the card its owner has examined, from 0 to 1. None: nothing."""
+    is_top_value_sure: bool = True
+    """False when the sales of the top grade are few, old or far apart."""
     has_major_defect: bool = False
     """The owner saw one. What it does to the grade is for the owner to judge."""
 
@@ -182,6 +185,9 @@ def _decide(facts: Facts) -> tuple[Category, list[Reason]]:
     # Odds that make grading pay need a second look when the card has a major defect.
     if facts.has_major_defect and category in ("strong_grade", "grade", "conditional_grade"):
         category, reasons = "inspect", [Reason("major_defect"), *reasons]
+    # What grading earns is as uncertain as the price of the top grade.
+    if category in ("strong_grade", "grade"):
+        category = category if facts.is_top_value_sure else "conditional_grade"
     market = _market_reasons(facts)
     # An advice to act needs a price that holds still.
     if category != "hold" and any(
@@ -227,6 +233,8 @@ def _without_grading(
 
 def _market_reasons(facts: Facts) -> list[Reason]:
     reasons = []
+    if facts.top_value is not None and not facts.is_top_value_sure:
+        reasons.append(Reason("top_value_unsure"))
     if facts.price_age_days is not None and facts.price_age_days > STALE_DAYS:
         reasons.append(Reason("price_stale", days=facts.price_age_days))
     month, quarter = facts.changes.get(30), facts.changes.get(90)

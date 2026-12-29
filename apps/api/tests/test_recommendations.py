@@ -252,3 +252,9 @@ def test_advice_is_private_and_for_ungraded_cards(register: Register) -> None:
         ada, make_collection(ada, "Slabs"), grading_company="PSA", grade="9", condition=None
     ).json()
     assert ada.get(f"{URL}/{slab}/advice").json()["error"]["code"] == "not_gradable"
+
+
+def test_an_unsure_price_of_the_top_grade_makes_the_advice_conditional() -> None:
+    advice = advise(facts(is_top_value_sure=False))
+    assert advice.category == "conditional_grade"
+    assert "top_value_unsure" in codes(advice)

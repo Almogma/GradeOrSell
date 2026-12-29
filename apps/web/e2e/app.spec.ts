@@ -872,8 +872,8 @@ test("see at once which cards are worth grading", async ({ page }) => {
     const { id } = await send("/collections", { name: "Binder" });
     const card = { game: "one-piece", language: "en", set_code: "T1", set_name: "Test Set" };
     const sold_on = new Date().toISOString().slice(0, 10);
-    const three = (amount: string, grade?: string) =>
-      [1, 2, 3].map(() => ({
+    const five = (amount: string, grade?: string) =>
+      [1, 2, 3, 4, 5].map(() => ({
         sold_on,
         amount,
         currency: "USD",
@@ -890,11 +890,7 @@ test("see at once which cards are worth grading", async ({ page }) => {
         quantity: 1,
       });
       await send(`/cards/${owned}/sales/several`, {
-        sales: [
-          ...three(raw!),
-          ...(nine ? three(nine, "9") : []),
-          ...(ten ? three(ten, "10") : []),
-        ],
+        sales: [...five(raw!), ...(nine ? five(nine, "9") : []), ...(ten ? five(ten, "10") : [])],
       });
     }
   });
@@ -920,7 +916,7 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expect(navigator).toContainText("Grading pays only at PSA 10");
   await expect(navigator).toContainText("$410.00");
   await expect(navigator).toContainText("+$280.00");
-  await expect(navigator).toContainText("3 sales, newest");
+  await expect(navigator).toContainText("5 sales, newest");
   await expect(row("Test Cook")).toContainText("Grading does not pay.");
   await expect(row("Test Pirate")).toContainText("PSA 10 has to sell for more than $330.00.");
   await expectAccessible(page);

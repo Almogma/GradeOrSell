@@ -2691,7 +2691,7 @@ export interface components {
              */
             level: "high" | "medium" | "low";
             /** Doubts */
-            doubts: ("stale" | "any_condition" | "short_history" | "unstable" | "frozen" | "few_sales" | "old_sales" | "wide_range")[];
+            doubts: ("stale" | "any_condition" | "short_history" | "unstable" | "frozen" | "few_sales" | "old_sales" | "long_period" | "wide_range")[];
         };
         /** ConfirmEmail */
         ConfirmEmail: {
@@ -3245,6 +3245,7 @@ export interface components {
             source: string;
             /** Versus Raw */
             versus_raw: string | null;
+            confidence: components["schemas"]["ConfidenceOut"] | null;
         };
         /**
          * GradedMove
@@ -3314,6 +3315,7 @@ export interface components {
             days: number;
             /** Source */
             source: string;
+            confidence: components["schemas"]["ConfidenceOut"];
         };
         /** GradingAssessment */
         GradingAssessment: {
@@ -4408,7 +4410,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "pays_at_9" | "pays_at_10" | "does_not_pay" | "unknown";
+            state: "pays_at_9" | "pays_at_10" | "may_pay" | "does_not_pay" | "unknown";
             /** Why */
             why: ("not_checked" | "on_its_way" | "few_sales" | "no_sales" | "unclear" | "off") | null;
         };
@@ -4559,7 +4561,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "raw_value_missing" | "costs_missing" | "top_value_missing" | "graded_values_missing" | "odds_missing" | "major_defect" | "top_grade_does_not_pay" | "grading_gains" | "grading_loses" | "risk_outweighs_gain" | "chance_of_loss" | "selling_costs_more" | "price_rising" | "price_falling" | "price_unstable" | "price_stale" | "price_frozen";
+            code: "raw_value_missing" | "costs_missing" | "top_value_missing" | "top_value_unsure" | "graded_values_missing" | "odds_missing" | "major_defect" | "top_grade_does_not_pay" | "grading_gains" | "grading_loses" | "risk_outweighs_gain" | "chance_of_loss" | "selling_costs_more" | "price_rising" | "price_falling" | "price_unstable" | "price_stale" | "price_frozen";
             /** Amount */
             amount: string | null;
             /** Fraction */
@@ -7818,7 +7820,7 @@ export interface operations {
                 q?: string;
                 collection?: string | null;
                 game?: string | null;
-                state?: ("pays" | "does_not_pay" | "unknown") | null;
+                state?: ("pays" | "may_pay" | "does_not_pay" | "unknown") | null;
                 sort?: "gain" | "value" | "price";
                 limit?: number;
                 offset?: number;

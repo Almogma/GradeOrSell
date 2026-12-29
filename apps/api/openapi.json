@@ -3859,6 +3859,7 @@
                 {
                   "enum": [
                     "pays",
+                    "may_pay",
                     "does_not_pay",
                     "unknown"
                   ],
@@ -8356,6 +8357,7 @@
                 "frozen",
                 "few_sales",
                 "old_sales",
+                "long_period",
                 "wide_range"
               ]
             },
@@ -9827,6 +9829,16 @@
               }
             ],
             "title": "Versus Raw"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfidenceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -9839,7 +9851,8 @@
           "days",
           "newest",
           "source",
-          "versus_raw"
+          "versus_raw",
+          "confidence"
         ],
         "title": "GradePriceOut"
       },
@@ -9912,6 +9925,7 @@
               "enum": [
                 "pays_at_9",
                 "pays_at_10",
+                "may_pay",
                 "does_not_pay",
                 "unknown"
               ]
@@ -9985,6 +9999,9 @@
           "source": {
             "type": "string",
             "title": "Source"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/ConfidenceOut"
           }
         },
         "type": "object",
@@ -9993,7 +10010,8 @@
           "value",
           "sales",
           "days",
-          "source"
+          "source",
+          "confidence"
         ],
         "title": "GradedValueOut",
         "description": "The median of completed sales at one grade."
@@ -13049,6 +13067,7 @@
             "enum": [
               "pays_at_9",
               "pays_at_10",
+              "may_pay",
               "does_not_pay",
               "unknown"
             ],
@@ -13535,6 +13554,7 @@
               "raw_value_missing",
               "costs_missing",
               "top_value_missing",
+              "top_value_unsure",
               "graded_values_missing",
               "odds_missing",
               "major_defect",

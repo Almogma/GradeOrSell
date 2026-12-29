@@ -45,6 +45,7 @@ Doubt = Literal[
     "frozen",
     "few_sales",
     "old_sales",
+    "long_period",
     "wide_range",
 ]
 
@@ -78,6 +79,11 @@ class Confidence:
         # An old value is not trusted, however good it was.
         is_low = len(found) > 1 or "stale" in found
         return cls("low" if is_low else "medium" if found else "high", found)
+
+    @property
+    def is_sure(self) -> bool:
+        """Nothing speaks against the value."""
+        return not self.doubts
 
 
 def ranges(history: Sequence[Observed], now: datetime) -> list[Range]:
@@ -161,6 +167,11 @@ def sales_confidence(amounts: Sequence[Decimal], newest: date, today: date) -> C
             "wide_range": distance > WIDE * middle,
         }
     )
+
+
+def median_confidence(sales: int, days: int) -> Confidence:
+    """In a median of which the sales themselves are not known, only how many and since when."""
+    return Confidence.of({"few_sales": sales < FEW_SALES, "long_period": days > RECENT_SALES.days})
 
 
 def unusual[K: Hashable](sales: Iterable[tuple[K, Decimal]]) -> set[K]:

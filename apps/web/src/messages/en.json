@@ -788,7 +788,8 @@
     "compared": "{count} of at most {most} cards chosen",
     "compareNone": "Clear",
     "lookUp": "Graded prices",
-    "why_price_frozen": "The raw price has not moved for {days} days. There may have been no sales, so check it before you rely on it."
+    "why_price_frozen": "The raw price has not moved for {days} days. There may have been no sales, so check it before you rely on it.",
+    "why_top_value_unsure": "The top grade has few or old sales, or sales at very different prices. What grading earns is not sure."
   },
   "submissions": {
     "title": "Grading submissions",
@@ -1206,7 +1207,8 @@
     "few_sales": "fewer than 5 sales",
     "old_sales": "no sale in 90 days",
     "wide_range": "prices far apart",
-    "frozen": "has not moved for 90 days, maybe because nothing sold"
+    "frozen": "has not moved for 90 days, maybe because nothing sold",
+    "long_period": "sales spread over more than 90 days"
   },
   "compare": {
     "title": "Compare cards",
@@ -1301,11 +1303,12 @@
   "gradedPrices": {
     "title": "Graded prices",
     "intro": "What each of your raw cards sells for as a PSA 9 and a PSA 10, and what grading would leave you after all costs. The prices come by themselves.",
-    "summary": "{all, plural, =0 {No raw cards.} other {Prices are known for {known, number} of {all, number} cards. Grading can pay for {pays, number} of them.}}",
+    "summary": "{all, plural, =0 {No raw cards.} other {Prices are known for {known, number} of {all, number} cards. Grading can pay for {pays, number} of them{mayPay, plural, =0 {} other {, and may pay for {mayPay, number} more whose price is not sure}}.}}",
     "show": "Show",
     "all": "All raw cards",
     "option": "{name} ({count, number})",
     "show_pays": "Grading can pay",
+    "show_may_pay": "May pay, price not sure",
     "show_does_not_pay": "Grading does not pay",
     "show_unknown": "No price yet",
     "sort_gain": "Highest gain at the top grade",
@@ -1320,8 +1323,10 @@
     "afterCosts": "Against selling raw, after costs",
     "salesUntil": "{count, plural, one {# sale} other {# sales}}, newest {date}",
     "salesIn": "{count, plural, one {# sale} other {# sales}} in {days} days",
+    "notSure": "Not sure: {why}",
     "state_pays_at_9": "Grading pays even at {company} 9",
     "state_pays_at_10": "Grading pays only at {company} 10",
+    "state_may_pay": "Grading may pay, but the price is not sure.",
     "state_does_not_pay": "Grading does not pay.",
     "state_unknown": "No price yet.",
     "why_not_checked": "Not checked yet. Its turn comes by itself.",

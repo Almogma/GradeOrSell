@@ -12,7 +12,7 @@ from gradeorsell.modules.grading.economics import BreakEven, Factor, Status
 from gradeorsell.modules.grading.fees import PSA
 from gradeorsell.modules.grading.scenario import Scenario, UsualCosts
 from gradeorsell.modules.inventory.values import Grade, GradingCompany
-from gradeorsell.modules.pricing.sales_api import SaleSummary
+from gradeorsell.modules.pricing.sales_api import ConfidenceOut, SaleSummary
 
 router = APIRouter(prefix="/cards/{card_id}/grading", tags=["grading"])
 
@@ -122,6 +122,7 @@ class GradedValueOut(BaseModel):
     """How far back they go."""
     source: str
     """Who took the median. Empty: it is of the sales in this application."""
+    confidence: ConfidenceOut
 
 
 class GradingAssessment(BaseModel):

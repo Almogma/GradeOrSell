@@ -3,7 +3,12 @@ import type { paths } from "@/lib/api/schema";
 type Query = NonNullable<paths["/api/v1/graded-prices"]["get"]["parameters"]["query"]>;
 
 export const PAGE_SIZE = 25;
-export const states = ["pays", "does_not_pay", "unknown"] as const satisfies Query["state"][];
+export const states = [
+  "pays",
+  "may_pay",
+  "does_not_pay",
+  "unknown",
+] as const satisfies Query["state"][];
 export const sorts = ["gain", "price", "value"] as const satisfies Query["sort"][];
 
 /** Kept in the address, like the filters of the other lists. */

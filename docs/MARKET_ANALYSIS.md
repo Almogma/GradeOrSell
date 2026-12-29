@@ -22,7 +22,7 @@ so none may have happened. Cheap cards stand still because of rounding and are l
 
 Only sales of the same printing, grade, company or condition, and currency are compared.
 
-- **Value**: the median of the last 365 days, from three sales.
+- **Value**: the median of the last 90 days, from three sales. With fewer, of the last 365 days.
 - **Sales in 90 days**: how many the user recorded. It is not the volume of the market, which
   no source that we may use tells us.
 - **Far from the others**: from five sales, a sale is marked when its distance from the median
@@ -42,8 +42,9 @@ always names the doubts.
 | Less than 90 days of prices | yes | |
 | Unstable, as above | yes | |
 | The lowest and the highest price of 90 days are within 0.5%, from a price of 5 | yes | |
-| Fewer than 5 sales in a year | | yes |
+| Fewer than 5 sales behind the value | | yes |
 | No sale in 90 days | | yes |
+| Only for a source's median: its sales go back more than 90 days | | yes |
 | The usual distance from the median is over 25% of it | | yes |
 
 The limits are judgement, not fitted to results. The confidence is shown next to the value.

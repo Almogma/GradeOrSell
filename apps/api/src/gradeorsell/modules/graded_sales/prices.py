@@ -21,14 +21,19 @@ from gradeorsell.modules.graded_sales.service import is_on
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.pricing import sales
+from gradeorsell.modules.pricing.analysis import Confidence
 from gradeorsell.modules.pricing.sale_values import Summary
 from gradeorsell.modules.recommendations import service as recommendations
 from gradeorsell.modules.recommendations.service import Opportunity, Wanted
 
 SHOWN = (Decimal(10), Decimal(9))
 
-State = Literal["pays_at_9", "pays_at_10", "does_not_pay", "unknown"]
-"""Against selling raw, after all costs. Unknown: a price or a cost is missing."""
+State = Literal["pays_at_9", "pays_at_10", "may_pay", "does_not_pay", "unknown"]
+"""Against selling raw, after all costs. Unknown: a price or a cost is missing.
+
+May pay: only at a price that is not sure, because its sales are few, old or far apart.
+"""
+StateGroup = Literal["pays", "may_pay", "does_not_pay", "unknown"]
 Why = Literal["not_checked", "on_its_way", "few_sales", "no_sales", "unclear", "off"]
 """Why the price of the top grade is missing."""
 Sort = Literal["gain", "value", "price"]
@@ -49,6 +54,16 @@ class GradePrice:
     """Who took the median. Empty: it is of the sales in this application."""
     versus_raw: Decimal | None
     """What it leaves after grading and selling, against selling raw."""
+    confidence: Confidence | None = None
+    """In the median. None without one, and for what the user typed."""
+
+    @property
+    def is_sure(self) -> bool:
+        return self.confidence is None or self.confidence.is_sure
+
+    @property
+    def pays(self) -> bool:
+        return self.versus_raw is not None and self.versus_raw > 0
 
 
 @dataclass(frozen=True)
@@ -66,7 +81,7 @@ def search(
     cards: CardFilter,
     currency: Currency,
     *,
-    state: Literal["pays", "does_not_pay", "unknown"] | None = None,
+    state: StateGroup | None = None,
     sort: Sort = "gain",
 ) -> tuple[list[Row], Counter[State]]:
     """All that fit, and how many there are of each state before that filter."""
@@ -95,8 +110,8 @@ def search(
     return sorted(rows, key=lambda row: _order(row, sort)), counts
 
 
-def _group(state: State) -> str:
-    return "pays" if state in ("pays_at_9", "pays_at_10") else state
+def _group(state: State) -> StateGroup:
+    return "pays" if state == "pays_at_9" or state == "pays_at_10" else state
 
 
 def _row(
@@ -118,15 +133,18 @@ def _row(
     )
     prices = tuple(_price(item, grade, summaries, gains.get(grade), rates) for grade in SHOWN)
     ten, nine = prices
-    state: State
-    if nine.versus_raw is not None and nine.versus_raw > 0:
-        state = "pays_at_9"
-    elif ten.versus_raw is None:
-        state = "unknown"
-    else:
-        state = "pays_at_10" if ten.versus_raw > 0 else "does_not_pay"
     why = None if ten.value is not None else _why(ten, link, is_collected=is_collected)
-    return Row(item, prices, state, why)
+    return Row(item, prices, _state(ten, nine), why)
+
+
+def _state(ten: GradePrice, nine: GradePrice) -> State:
+    if nine.pays and nine.is_sure:
+        return "pays_at_9"
+    if ten.pays and ten.is_sure:
+        return "pays_at_10"
+    if nine.pays or ten.pays:
+        return "may_pay"
+    return "unknown" if ten.versus_raw is None else "does_not_pay"
 
 
 def _price(
@@ -148,6 +166,7 @@ def _price(
             newest=known.newest,
             source=known.source,
             versus_raw=versus_raw,
+            confidence=known.confidence,
         )
     few = next(
         (
@@ -187,8 +206,27 @@ def _why(ten: GradePrice, link: SaleLink | None, *, is_collected: bool) -> Why:
     return "unclear" if link.status == "review" else "no_sales"
 
 
-def _order(row: Row, sort: Sort) -> tuple[bool, Decimal, UUID]:
-    """The highest first, and what is not known last."""
-    ten = row.prices[0]
-    value = {"gain": ten.versus_raw, "value": row.item.raw_value, "price": ten.value}[sort]
-    return value is None, -(value or Decimal(0)), row.item.card_id
+_RANKS: dict[StateGroup, int] = {"pays": 0, "may_pay": 1, "does_not_pay": 2, "unknown": 3}
+
+
+def _order(row: Row, sort: Sort) -> tuple[int, bool, Decimal, UUID]:
+    """The highest first and what is not known last. A price that is not sure never leads."""
+    ten, nine = row.prices
+    rank = 0
+    match sort:
+        case "gain":
+            rank = _RANKS[_group(row.state)]
+            is_by_nine = ten.versus_raw is None or (row.state == "pays_at_9" and not ten.is_sure)
+            value = nine.versus_raw if is_by_nine else ten.versus_raw
+        case "price":
+            rank = 0 if ten.is_sure else 1
+            value = ten.value
+        case "value":
+            value = row.item.raw_value
+    # Without a value it comes after everything, also after what is not sure.
+    return (
+        (rank if value is not None else 9),
+        value is None,
+        -(value or Decimal(0)),
+        row.item.card_id,
+    )

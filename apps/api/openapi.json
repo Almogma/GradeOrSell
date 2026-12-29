@@ -11542,13 +11542,18 @@
           },
           "likeness": {
             "$ref": "#/components/schemas/Likeness"
+          },
+          "similar_url": {
+            "type": "string",
+            "title": "Similar Url"
           }
         },
         "type": "object",
         "required": [
           "small_url",
           "large_url",
-          "likeness"
+          "likeness",
+          "similar_url"
         ],
         "title": "Picture",
         "description": "A product picture at the price source. The browser loads it from there."

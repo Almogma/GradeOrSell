@@ -1,26 +1,27 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { GameColor, useGame } from "@/features/games/game";
 import type { Card } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 
-/** The first of these pictures that loads. Without any, what is inside. */
-export function Picture({
-  addresses,
-  alt = "",
-  className,
-  children,
-}: {
-  addresses: readonly string[];
-  alt?: string;
-  className?: string;
-  children?: ReactNode;
-}) {
+/** The first of these addresses that loads, and what to do when it does not. */
+function useFirstThatLoads(addresses: readonly string[]) {
   const [failed, setFailed] = useState<readonly string[]>([]);
   const address = addresses.find((each) => !failed.includes(each));
-  if (!address) return children;
+  return { address, onError: () => address && setFailed([...failed, address]) };
+}
+
+function Photo({
+  address,
+  alt = "",
+  onError,
+}: {
+  address: string;
+  alt?: string;
+  onError: () => void;
+}) {
   return (
     // Photos are private, and product pictures stay at their source. The optimizer would need
     // a copy of both.
@@ -32,10 +33,16 @@ export function Picture({
       loading="lazy"
       // The source learns which picture was loaded, but not from which page.
       referrerPolicy="no-referrer"
-      onError={() => setFailed([...failed, address])}
-      className={cn("size-full object-contain", className)}
+      onError={onError}
+      className="size-full object-contain"
     />
   );
+}
+
+/** The first of these product pictures that loads. Without any, nothing. */
+export function Picture({ addresses }: { addresses: readonly string[] }) {
+  const { address, onError } = useFirstThatLoads(addresses);
+  return address && <Photo address={address} onError={onError} />;
 }
 
 /** Where there is no picture: the number, in the colour of the game. */
@@ -56,7 +63,7 @@ function Placeholder({ card, isSmall }: { card: Card["card"]; isSmall: boolean }
   );
 }
 
-const widths = { small: "w-11", tile: "w-full", large: "w-32 sm:w-56" };
+const widths = { small: "w-11", tile: "w-full", large: "w-full" };
 
 /** What the item looks like: the owner's own photo, else the product picture. */
 export function CardPicture({
@@ -68,25 +75,34 @@ export function CardPicture({
 }) {
   const t = useTranslations("cards");
   const { card, picture, photo_id: photo } = item;
-  const addresses = [
-    photo && `/api/v1/card-images/${photo}?small=true`,
-    size === "large" && picture?.large_url,
-    picture?.small_url,
-  ].filter((address) => typeof address === "string");
-  return (
+  const own = photo && `/api/v1/card-images/${photo}?small=true`;
+  const { address, onError } = useFirstThatLoads(
+    [own, size === "large" && picture?.large_url, picture?.small_url, picture?.similar_url].filter(
+      (each): each is string => Boolean(each),
+    ),
+  );
+  const likeness =
+    !address || address === own
+      ? "same"
+      : address === picture?.similar_url
+        ? "similar"
+        : picture?.likeness;
+  const shown = (
     <span
       className={cn(
         "relative grid aspect-[63/88] shrink-0 place-items-center overflow-hidden bg-raised",
         size === "small" ? "rounded" : "rounded-lg",
         // Boxes are photographed on white and in every shape.
-        card.kind === "sealed" && addresses.length > 0 && "bg-white",
+        card.kind === "sealed" && address && "bg-white",
         widths[size],
       )}
     >
-      <Picture addresses={addresses} alt={size === "large" ? card.name : ""}>
+      {address ? (
+        <Photo address={address} alt={size === "large" ? card.name : ""} onError={onError} />
+      ) : (
         <Placeholder card={card} isSmall={size === "small"} />
-      </Picture>
-      {!photo && picture?.likeness === "similar" && (
+      )}
+      {likeness === "similar" && (
         <span className="absolute end-0 bottom-0 rounded-ss bg-surface px-1 text-xs font-semibold text-ink">
           <span aria-hidden="true">≈</span>
           <span className="sr-only">{t("similarPicture")}</span>
@@ -94,15 +110,15 @@ export function CardPicture({
       )}
     </span>
   );
-}
-
-/** What to know about the picture on the card's page. Nothing when it shows this printing. */
-export function PictureNote({ picture }: { picture: Card["picture"] }) {
-  const t = useTranslations("cards");
-  if (!picture || picture.likeness === "same") return null;
+  if (size !== "large") return shown;
   return (
-    <p className="text-sm text-muted">
-      {t(picture.likeness === "similar" ? "similarPictureNote" : "translatedPictureNote")}
-    </p>
+    <figure className="w-32 shrink-0 sm:w-56">
+      {shown}
+      {likeness !== "same" && (
+        <figcaption className="mt-2 text-sm text-muted">
+          {t(likeness === "similar" ? "similarPictureNote" : "translatedPictureNote")}
+        </figcaption>
+      )}
+    </figure>
   );
 }

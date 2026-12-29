@@ -228,6 +228,8 @@ class Portfolio(BaseModel):
     priced: int
     review: int
     without_cost: int
+    stale: int
+    """Priced copies whose price the source has not confirmed for two weeks."""
     by_game: list[Slice]
     by_collection: list[Slice]
     by_set: list[Slice]
@@ -278,6 +280,7 @@ def get_portfolio(actor: CurrentActor, db: Db, part: Part) -> Portfolio:
         priced=result.priced,
         review=result.review,
         without_cost=result.without_cost,
+        stale=result.stale,
         by_game=slices(result.by_game),
         by_collection=slices(result.by_collection),
         by_set=slices(result.by_set),

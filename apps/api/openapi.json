@@ -1640,7 +1640,8 @@
                   "enum": [
                     "priced",
                     "review",
-                    "missing"
+                    "missing",
+                    "stale"
                   ],
                   "type": "string"
                 },
@@ -1682,7 +1683,8 @@
                 "set",
                 "price",
                 "acquired",
-                "value"
+                "value",
+                "movement"
               ],
               "type": "string",
               "default": "added",
@@ -2002,7 +2004,8 @@
                   "enum": [
                     "priced",
                     "review",
-                    "missing"
+                    "missing",
+                    "stale"
                   ],
                   "type": "string"
                 },
@@ -8076,6 +8079,16 @@
               }
             ]
           },
+          "movement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Movement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "photo_id": {
             "anyOf": [
               {
@@ -11703,6 +11716,36 @@
         ],
         "title": "MoveCards"
       },
+      "Movement": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "fraction": {
+            "type": "string",
+            "title": "Fraction",
+            "examples": [
+              "0.7726"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "before",
+          "fraction"
+        ],
+        "title": "Movement",
+        "description": "How the estimate changed, by the same rule as the changes on the page of the card."
+      },
       "MoverOut": {
         "properties": {
           "card_id": {
@@ -13057,6 +13100,10 @@
             "type": "integer",
             "title": "Without Cost"
           },
+          "stale": {
+            "type": "integer",
+            "title": "Stale"
+          },
           "by_game": {
             "items": {
               "$ref": "#/components/schemas/Slice"
@@ -13119,6 +13166,7 @@
           "priced",
           "review",
           "without_cost",
+          "stale",
           "by_game",
           "by_collection",
           "by_set",

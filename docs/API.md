@@ -60,7 +60,7 @@ While developing, browse it at `/api/docs`.
 | `GET, PUT, DELETE /collections/{id}` | One collection |
 | `GET /catalog/games` | Every game with its rarities in order, languages, editions, finishes and number format |
 | `GET /catalog/sets?game=` | Choices for the card form |
-| `GET, POST /cards` | Search, filter and sort; add identical copies |
+| `GET, POST /cards` | Search, filter and sort, with how each estimate moved in 30 days; add identical copies |
 | `GET, PUT /cards/{id}` | One copy |
 | `GET, PUT /cards/{id}/price` | The estimate, its history and other candidates; choose the right product |
 | `GET, PUT, DELETE /cards/{id}/grading` | The grading scenario of an ungraded card, with its result |
@@ -102,7 +102,7 @@ While developing, browse it at `/api/docs`.
 | `GET /checklists/set?game=&language=&name=` | Every card of a set, its printings with estimates, and which are here |
 | `GET, PUT, DELETE /cards/{id}/target` | The price that the ungraded copies of this printing wait for |
 | `GET /cards/values?game=` | The sets, rarities and artworks among the cards of a game, for filters |
-| `GET /portfolio` | Totals and their parts by type, game, set and rarity, and what is missing from them |
+| `GET /portfolio` | Totals and their parts by type, game, set and rarity, and what is missing from them or old |
 | `GET /portfolio/history?days=` | Value over 7, 30, 90 or 365 days of the items owned today |
 | `GET /portfolio/movers?days=` | Items whose price rose and fell the most |
 | `POST /cards/move`, `/cards/remove` | Many copies, all or none |

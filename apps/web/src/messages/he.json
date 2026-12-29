@@ -396,7 +396,9 @@
     "anyValue": "הכול",
     "costState": "מחיר קנייה",
     "cost_known": "ידוע",
-    "cost_missing": "לא ידוע"
+    "cost_missing": "לא ידוע",
+    "sort_movement": "העלייה הגבוהה ביותר ב־30 יום",
+    "price_stale": "הערכה בת יותר משבועיים"
   },
   "imports": {
     "title": "ייבוא קובץ אקסל",

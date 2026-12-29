@@ -63,7 +63,7 @@ function Placeholder({ card, isSmall }: { card: Card["card"]; isSmall: boolean }
   );
 }
 
-const widths = { small: "w-11", tile: "w-full", large: "w-full" };
+const widths = { small: "w-14", tile: "w-full", large: "w-full" };
 
 /** What the item looks like: the owner's own photo, else the product picture. */
 export function CardPicture({
@@ -91,7 +91,8 @@ export function CardPicture({
     <span
       className={cn(
         "relative grid aspect-[63/88] shrink-0 place-items-center overflow-hidden bg-raised",
-        size === "small" ? "rounded" : "rounded-lg",
+        size === "small" ? "rounded-md" : "rounded-xl",
+        size === "large" && "shadow-2xl ring-1 shadow-black/25 ring-line",
         // Boxes are photographed on white and in every shape.
         card.kind === "sealed" && address && "bg-white",
         widths[size],
@@ -112,7 +113,7 @@ export function CardPicture({
   );
   if (size !== "large") return shown;
   return (
-    <figure className="w-32 shrink-0 sm:w-56">
+    <figure className="w-28 shrink-0 sm:w-56 lg:w-64 2xl:w-72">
       {shown}
       {likeness !== "same" && (
         <figcaption className="mt-2 text-sm text-muted">

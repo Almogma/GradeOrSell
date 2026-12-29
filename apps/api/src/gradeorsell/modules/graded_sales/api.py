@@ -127,6 +127,8 @@ class GradePriceOut(BaseModel):
     """Who took the median. Empty: it is of the sales in this application."""
     versus_raw: Result | None
     """What it leaves after grading and selling, against selling raw."""
+    rate: Ratio | None
+    """The same as a part of what selling raw would leave and grading costs, together."""
     confidence: ConfidenceOut | None
     """In the median. Null without one, and for what the user typed."""
 
@@ -137,6 +139,8 @@ class PriceRow(BaseModel):
     company: GradingCompany
     currency: Currency
     raw_value: Amount | None
+    raw_net: Result | None
+    """What selling raw leaves after the selling fees."""
     needed: Result | None
     """What the top grade must sell for to bring as much as selling raw."""
     prices: list[GradePriceOut]
@@ -258,6 +262,7 @@ def _price_rows(db: Session, actor: Actor, rows: Sequence[prices.Row]) -> list[P
             company=row.item.company,
             currency=row.item.currency,
             raw_value=row.item.raw_value,
+            raw_net=row.item.advice.raw_net,
             needed=row.item.advice.needed_top_value,
             prices=[GradePriceOut.model_validate(price) for price in row.prices],
             state=row.state,
@@ -281,25 +286,37 @@ def list_worth_grading(
         currency,
         sort=query.sort,
     )
-    shown = _price_rows(db, actor, [pick.row for pick in found.picks])
     return WorthGrading.model_construct(
-        items=[
-            WorthRow.model_construct(
-                price=price,
-                verdict=pick.worth.verdict,
-                average=pick.worth.average,
-                average_return=pick.worth.average_return,
-                needed_share=pick.worth.needed_share,
-                shares=_shares(pick.row.graded),
-                cost=pick.row.item.advice.grading_cost,
-            )
-            for price, pick in zip(shown, found.picks, strict=True)
-        ],
+        items=_worth_rows(db, actor, found.picks),
         counts=dict(found.counts),
         copies=found.copies,
         cost=found.cost,
         currency=currency,
     )
+
+
+def _worth_rows(db: Session, actor: Actor, picks: Sequence[worth_list.Pick]) -> list[WorthRow]:
+    shown = _price_rows(db, actor, [pick.row for pick in picks])
+    return [
+        WorthRow.model_construct(
+            price=price,
+            verdict=pick.worth.verdict,
+            average=pick.worth.average,
+            average_return=pick.worth.average_return,
+            needed_share=pick.worth.needed_share,
+            shares=_shares(pick.row.graded),
+            cost=pick.row.item.advice.grading_cost,
+        )
+        for price, pick in zip(shown, picks, strict=True)
+    ]
+
+
+@router.get("/cards/{card_id}/worth")
+def get_worth(card_id: UUID, actor: CurrentActor, db: Db, settings: Config) -> WorthRow:
+    """One raw card against its top grades, by the same rules as the list."""
+    currency = cast(Currency, actor.user.preferences.currency)
+    [row] = _worth_rows(db, actor, [worth_list.of_card(db, actor, settings, card_id, currency)])
+    return row
 
 
 def _shares(graded: Graded | None) -> SharesOut | None:

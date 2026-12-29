@@ -26,10 +26,7 @@ export function FirstSteps({ portfolio }: { portfolio: Portfolio }) {
   const current = steps.find((step) => !step.done);
   if (!current) return null;
   return (
-    <section
-      aria-labelledby="steps-title"
-      className="mb-8 max-w-3xl rounded-xl border border-line bg-surface p-5"
-    >
+    <section aria-labelledby="steps-title" className="mb-8 max-w-3xl panel p-5">
       <h2 id="steps-title" className="label-type text-xl">
         {t("title")}
       </h2>

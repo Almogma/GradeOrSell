@@ -58,12 +58,7 @@ function Comparison({ columns }: { columns: Column[] }) {
   const figures = useFigures();
   return (
     // The table scrolls inside its frame, and by keyboard too.
-    <div
-      className="overflow-x-auto rounded-xl border border-line bg-surface"
-      tabIndex={0}
-      role="region"
-      aria-label={t("title")}
-    >
+    <div className="overflow-x-auto panel" tabIndex={0} role="region" aria-label={t("title")}>
       <table className="w-full text-sm">
         <thead>
           <tr className="align-bottom">

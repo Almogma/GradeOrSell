@@ -19,6 +19,11 @@
   --on-action: light-dark(#ffffff, #0c0f15);
   --danger: light-dark(#ad2318, #ff9d92);
   --good: light-dark(#0f6b46, #6bd3a2);
+  --good-soft: light-dark(#e3f5ec, #12302a);
+  --danger-soft: light-dark(#fdecea, #35201f);
+  /* Where no game gives its own colour. */
+  --game: var(--action);
+  --game-soft: var(--raised);
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -42,6 +47,8 @@
   --color-on-action: var(--on-action);
   --color-danger: var(--danger);
   --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-danger-soft: var(--danger-soft);
   --color-game: var(--game);
   --color-game-soft: var(--game-soft);
 
@@ -84,6 +91,29 @@
   ::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Every box on the page. The light mode has shadows, and the dark one lighter surfaces. */
+@utility panel {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background-color: var(--surface);
+  box-shadow:
+    0 1px 2px light-dark(rgb(18 23 34 / 0.05), transparent),
+    0 8px 24px -12px light-dark(rgb(18 23 34 / 0.12), transparent);
+}
+
+/* Light in the game's colour, from the corner where reading starts. */
+@utility glow {
+  --corner: 0%;
+  background-image: radial-gradient(
+    ellipse 75% 100% at var(--corner) 0%,
+    var(--game-soft),
+    transparent 75%
+  );
+  &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+    --corner: 100%;
   }
 }
 

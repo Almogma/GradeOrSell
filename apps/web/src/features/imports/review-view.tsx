@@ -110,7 +110,7 @@ export function ReviewView({ review }: { review: ImportReview }) {
       <Settings review={review} busy={isBusy} onChange={(next) => change.mutate(next)} />
       <Columns review={review} busy={isBusy} onChange={(mapping) => change.mutate({ mapping })} />
 
-      <div className="sticky bottom-20 flex flex-wrap gap-3 rounded-xl border border-line bg-surface p-3 shadow-lg md:bottom-4">
+      <div className="sticky bottom-20 flex flex-wrap gap-3 panel p-3 shadow-lg md:bottom-4">
         <Button
           disabled={report.added + report.changed === 0}
           busy={isBusy}
@@ -153,7 +153,7 @@ function Problems({
             onCorrect(line, field, String(new FormData(event.currentTarget).get("value")));
           };
           return (
-            <li key={line} className="rounded-xl border border-line bg-surface p-4">
+            <li key={line} className="panel p-4">
               <p className="text-sm text-muted">
                 {t("imports.line", { line })} ·{" "}
                 <bdi>
@@ -195,7 +195,7 @@ function Samples({ samples }: { samples: ImportReview["samples"] }) {
   return (
     <section>
       <h2 className="label-type mb-3 text-xl">{t("imports.sample")}</h2>
-      <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+      <ul className="divide-y divide-line panel">
         {samples.slice(0, 8).map((row) => (
           <li key={row.line} className="grid gap-x-4 px-4 py-3 sm:grid-cols-2">
             <span className="min-w-0 break-words">
@@ -322,7 +322,7 @@ function Columns({
   const mapping = plan.mapping ?? {};
   const fieldAt = (index: number) => fieldNames.find((name) => mapping[name] === index) ?? "";
   return (
-    <details className="rounded-xl border border-line bg-surface">
+    <details className="panel">
       <summary className="label-type cursor-pointer px-5 py-4 text-lg">
         {t("imports.columns")}
       </summary>

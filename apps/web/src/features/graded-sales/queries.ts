@@ -36,6 +36,14 @@ export const gradedPrices = (filters: PriceFilters) =>
 
 export type WorthFilters = { game: string; sort: "return" | "gain" };
 
+/** One raw card against its top grades, by the same rules as the list below. */
+export const cardWorth = (cardId: string) =>
+  queryOptions({
+    queryKey: [...cardsKey, "worth-grading", "card", cardId],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/cards/{card_id}/worth", { params: { path: { card_id: cardId } } })),
+  });
+
 /** Only the cards that pay after all costs. Fills itself like the prices it rests on. */
 export const worthGrading = ({ game, sort }: WorthFilters) =>
   queryOptions({

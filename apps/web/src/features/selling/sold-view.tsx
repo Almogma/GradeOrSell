@@ -52,7 +52,7 @@ export function SoldView({ currency }: { currency: string }) {
               </dd>
             </div>
           </dl>
-          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+          <ul className="divide-y divide-line panel">
             {sold.data.items.map((item) => (
               <SoldRow key={item.card.id} item={item} currency={currency} />
             ))}

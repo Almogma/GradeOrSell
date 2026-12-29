@@ -33,13 +33,13 @@ export function CardGrid({
           })}
         </p>
       )}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+      <ul className="grid grid-cols-2 gap-3 lg:gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
         {cards.map((item) => {
           const { card, estimate } = item;
           return (
             <li
               key={item.id}
-              className="relative isolate min-w-0 rounded-xl border border-line bg-surface p-2 hover:border-control"
+              className="panel group relative isolate min-w-0 p-2 transition hover:border-control motion-safe:hover:-translate-y-0.5"
             >
               <label className="absolute start-2 top-2 z-10 grid size-11 cursor-pointer place-items-center rounded-md bg-surface/85">
                 <span className="sr-only">{t("select", { name: card.name })}</span>
@@ -53,16 +53,16 @@ export function CardGrid({
               <Link href={`/cards/${item.id}`} className="grid gap-2">
                 <CardPicture item={item} size="tile" />
                 <span className="min-w-0 px-1 pb-1 text-sm">
-                  <span className="block truncate font-semibold">
-                    <bdi>{card.name}</bdi>
+                  <span dir="auto" className="block truncate font-semibold rtl:text-right">
+                    {card.name}
                   </span>
-                  <span className="block truncate text-muted">
-                    <bdi>{[card.number, printing(card)].filter(Boolean).join(" · ")}</bdi>
+                  <span dir="auto" className="block truncate text-muted rtl:text-right">
+                    {[card.number, printing(card)].filter(Boolean).join(" · ")}
                   </span>
                   <span className="flex flex-wrap justify-between gap-x-2">
                     <bdi className="text-muted">{copyState(item)}</bdi>
                     {estimate && (
-                      <bdi className="font-semibold">
+                      <bdi className="label-type text-base">
                         {money(estimate.amount, estimate.currency)}
                       </bdi>
                     )}

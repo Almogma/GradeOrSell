@@ -1147,6 +1147,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cards/{card_id}/worth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Worth
+         * @description One raw card against its top grades, by the same rules as the list.
+         */
+        get: operations["get_worth_api_v1_cards__card_id__worth_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cards/{card_id}/graded-sales": {
         parameters: {
             query?: never;
@@ -3265,6 +3285,8 @@ export interface components {
             source: string;
             /** Versus Raw */
             versus_raw: string | null;
+            /** Rate */
+            rate: string | null;
             confidence: components["schemas"]["ConfidenceOut"] | null;
         };
         /**
@@ -4422,6 +4444,8 @@ export interface components {
             currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
             /** Raw Value */
             raw_value: string | null;
+            /** Raw Net */
+            raw_net: string | null;
             /** Needed */
             needed: string | null;
             /** Prices */
@@ -7962,6 +7986,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorthGrading"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_worth_api_v1_cards__card_id__worth_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorthRow"];
                 };
             };
             /** @description Client Error */

@@ -76,6 +76,7 @@ While developing, browse it at `/api/docs`.
 | `POST /sold`, `GET /sold` | Record that copies were sold, and what the sold ones earned |
 | `GET`, `DELETE /sold/{id}` | One sold copy, and taking its sale back |
 | `GET /graded-prices` | Raw, PSA 9 and PSA 10 price of each ungraded printing, and whether grading pays |
+| `GET /cards/{id}/worth` | The same for one raw card, whatever comes out of it |
 | `GET /worth-grading` | Only the printings worth sending, with the average gain and PSA's shares |
 | `GET /cards/{id}/advice` | The advice for one card, with its reasons |
 | `GET, PUT /grading-costs` | What grading and selling usually cost |

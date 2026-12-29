@@ -539,7 +539,8 @@
     "steady": "יציב: בדרך כלל זז {weekly} בשבוע.",
     "moves": "זז: בדרך כלל {weekly} בשבוע.",
     "unstable": "לא יציב: בדרך כלל זז {weekly} בשבוע.",
-    "volatilityUnknown": "אין מספיק שבועות של מחירים כדי לומר כמה הוא זז."
+    "volatilityUnknown": "אין מספיק שבועות של מחירים כדי לומר כמה הוא זז.",
+    "allTime": "הכול"
   },
   "portfolio": {
     "estimate": "שווי משוער",
@@ -1340,7 +1341,17 @@
     "sellsFor": "נמכר ב־<price></price>",
     "promising": "משתלם ב־PSA 10, האחוזים עוד לא ידועים",
     "promisingHint": "מספיק סיכוי של עד 50% לקבל 10. האחוזים של PSA יגיעו לבד, ואז הקלף יעלה למעלה או ייצא מהרשימה.",
-    "notSure": "לא בטוח"
+    "notSure": "לא בטוח",
+    "verdict_safe": "משתלם לדרג, גם ב־{company} 9",
+    "verdict_likely": "משתלם לדרג בממוצע, בזכות {company} 10",
+    "verdict_promising": "משתלם לדרג רק ב־{company} 10",
+    "verdict_no_shares": "משתלם לדרג רק ב־{company} 10",
+    "verdict_unlikely": "לא משתלם בממוצע: ציון גבוה נדיר מדי",
+    "verdict_unsure": "אולי משתלם, אבל המחיר לא בטוח",
+    "verdict_does_not_pay": "לא משתלם לדרג, עדיף למכור כ־RAW",
+    "verdict_unknown": "עוד אין מחיר לציון הגבוה",
+    "stake": "האחוזים הם הרווח או ההפסד על <total></total>: <raw></raw> שיישארו ממכירה כ־RAW, ועוד <cost></cost> לדירוג ולמשלוח. עמלות המכירה כבר ירדו. <link>לשינוי העלויות</link>",
+    "costUnknown": "עלות הדירוג לא ידועה, ולכן אין רווח או הפסד."
   },
   "gradedPrices": {
     "title": "מחירים מדורגים",
@@ -1379,7 +1390,10 @@
     "why_off": "לא נאספים מחירים לקלף הזה.",
     "needed": "<grade></grade> צריך להימכר ביותר מ־<amount></amount>.",
     "pricesBy": "Prices by {source}",
-    "onlyWorth": "רק מה ששווה לשלוח"
+    "onlyWorth": "רק מה ששווה לשלוח",
+    "rawLeaves": "נשאר <amount></amount> אחרי עמלות מכירה",
+    "unsure": "לא בטוח",
+    "share": "<share></share> מהעותקים שדורגו קיבלו {grade}"
   },
   "firstSteps": {
     "title": "הדרך להמלצה הראשונה",

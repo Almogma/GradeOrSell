@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
@@ -11,8 +11,8 @@ import { UsualCostsButton } from "@/features/advice/usual-costs-button";
 import { CardLine } from "@/features/cards/card-line";
 import { useMoney } from "@/features/cards/describe";
 import { useSignedMoney } from "@/features/grading/result";
-import type { GradePrice, WorthRow } from "@/lib/api/client";
-import { cn } from "@/lib/cn";
+import type { WorthRow } from "@/lib/api/client";
+import { Comparison, usePercent } from "./comparison";
 import { worthGrading, type WorthFilters } from "./queries";
 import { Attribution } from "./sources";
 
@@ -44,7 +44,9 @@ export function WorthView() {
         </div>
         <div className="flex flex-wrap gap-3">
           <UsualCostsButton />
-          <ButtonLink href="/graded-prices">{t("allPrices")}</ButtonLink>
+          <ButtonLink href="/graded-prices" variant="secondary">
+            {t("allPrices")}
+          </ButtonLink>
         </div>
       </div>
       {found.isPending && <Skeleton className="h-96" />}
@@ -107,7 +109,7 @@ function Group({ name, rows }: { name: (typeof groups)[number]; rows: WorthRow[]
         {t(name)} <bdi className="font-normal text-muted">({rows.length})</bdi>
       </h2>
       <p className="mt-1 mb-3 text-sm text-muted">{t(`${name}Hint`)}</p>
-      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+      <ul className="divide-y divide-line overflow-hidden panel">
         {rows.map((row) => (
           <Row key={row.price.card.id} row={row} />
         ))}
@@ -118,64 +120,35 @@ function Group({ name, rows }: { name: (typeof groups)[number]; rows: WorthRow[]
 
 function Row({ row }: { row: WorthRow }) {
   const t = useTranslations("worthGrading");
-  const prices = useTranslations("gradedPrices");
   const money = useMoney();
   const percent = usePercent();
   const { price, shares, average, average_return, needed_share, cost } = row;
   const signed = useSignedMoney(price.currency);
-  const [ten, nine] = price.prices;
   return (
     <li>
       <Link
         href={`/cards/${price.card.id}`}
-        className="grid gap-x-6 gap-y-3 px-4 py-4 hover:bg-raised lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center"
+        className="grid gap-x-8 gap-y-4 p-4 transition-colors hover:bg-raised sm:p-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-center"
       >
-        <span className="min-w-0">
+        <span className="grid min-w-0 gap-3">
           <CardLine card={price.card} />
-          <span className="mt-2 block text-sm text-muted">
-            {t("raw")} <bdi>{money(price.raw_value, price.currency)}</bdi> · {t("cost")}{" "}
-            <bdi>{money(cost, price.currency)}</bdi>
-            {price.copies > 1 && <> · {prices("copies", { count: price.copies })}</>}
-          </span>
-        </span>
-        <span className="min-w-0">
-          <span className="grid grid-cols-3 gap-3 text-sm">
-            <Figure label={t("average")}>
-              {average ? (
+          {average && (
+            <span className="justify-self-start rounded-full bg-good-soft px-3 py-1 text-sm font-semibold text-good">
+              {t("average")} <bdi>{signed(average)}</bdi>
+              {average_return && (
                 <>
-                  <span className="block text-base font-semibold break-words text-good">
-                    <bdi>{signed(average)}</bdi>
-                  </span>
-                  {average_return && (
-                    <span className="block font-semibold">
-                      {t.rich("averageReturn", {
-                        rate: () => <bdi>{percent(average_return)}</bdi>,
-                      })}
-                    </span>
-                  )}
+                  {" · "}
+                  <bdi>{percent(average_return)}</bdi>
                 </>
-              ) : (
-                <span className="block text-muted">–</span>
               )}
-            </Figure>
-            {ten && (
-              <Grade
-                price={ten}
-                company={price.company}
-                currency={price.currency}
-                share={shares?.ten}
-              />
-            )}
-            {nine && (
-              <Grade
-                price={nine}
-                company={price.company}
-                currency={price.currency}
-                share={shares?.nine}
-              />
-            )}
-          </span>
-          <span className="mt-2 block text-sm text-muted">
+            </span>
+          )}
+        </span>
+        <div className="min-w-0">
+          <Comparison price={price} shares={shares} />
+          <p className="mt-2 text-sm text-muted">
+            {t("cost")} <bdi>{money(cost, price.currency)}</bdi>
+            {" · "}
             {shares ? (
               <>
                 {t("graded", { count: shares.graded })}
@@ -188,68 +161,10 @@ function Row({ row }: { row: WorthRow }) {
             {needed_share && (
               <> · {t.rich("needed", { share: () => <bdi>{percent(needed_share)}</bdi> })}</>
             )}
-          </span>
-        </span>
+          </p>
+        </div>
       </Link>
     </li>
-  );
-}
-
-function Figure({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <span className="min-w-0">
-      <span className="block text-muted">{label}</span>
-      {children}
-    </span>
-  );
-}
-
-/** What this grade leaves, how often it is given, and what it sells for. */
-function Grade({
-  price,
-  company,
-  currency,
-  share,
-}: {
-  price: GradePrice;
-  company: string;
-  currency: string;
-  share: string | undefined;
-}) {
-  const t = useTranslations("worthGrading");
-  const prices = useTranslations("gradedPrices");
-  const money = useMoney();
-  const percent = usePercent();
-  const signed = useSignedMoney(currency);
-  const gain = signed(price.versus_raw);
-  const isSure = !price.confidence?.doubts.length;
-  return (
-    <Figure label={<bdi>{`${company} ${price.grade}`}</bdi>}>
-      {gain ? (
-        <span
-          className={cn(
-            "block text-base font-semibold break-words",
-            Number(price.versus_raw) > 0 ? "text-good" : "text-danger",
-          )}
-        >
-          <span className="sr-only">{prices("afterCosts")}: </span>
-          <bdi>{gain}</bdi>
-        </span>
-      ) : (
-        <span className="block text-base text-muted">{t("noPrice")}</span>
-      )}
-      {share && (
-        <span className="block">
-          {t.rich("ofCopies", { share: () => <bdi>{percent(share)}</bdi> })}
-        </span>
-      )}
-      {price.value && (
-        <span className="block text-muted">
-          {!isSure && <>{t("notSure")} · </>}
-          {t.rich("sellsFor", { price: () => <bdi>{money(price.value, currency)}</bdi> })}
-        </span>
-      )}
-    </Figure>
   );
 }
 
@@ -278,10 +193,4 @@ function Left({ counts }: { counts: Partial<Record<WorthRow["verdict"], number>>
       </ul>
     </section>
   );
-}
-
-function usePercent() {
-  const format = useFormatter();
-  return (fraction: string) =>
-    format.number(Number(fraction), { style: "percent", maximumFractionDigits: 0 });
 }

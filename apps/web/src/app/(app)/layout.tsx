@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </a>
       <div className="min-h-dvh pb-20 md:grid md:grid-cols-[15rem_1fr] md:pb-0">
         <Navigation name={user.display_name} isAdmin={user.role === "admin"} />
-        <main id="content" tabIndex={-1} className="w-full max-w-6xl p-5 outline-none sm:p-8">
+        <main id="content" tabIndex={-1} className="w-full max-w-7xl p-5 outline-none sm:p-8">
           {children}
         </main>
       </div>

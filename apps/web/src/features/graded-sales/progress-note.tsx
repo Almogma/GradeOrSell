@@ -15,7 +15,7 @@ export function ProgressNote() {
   return (
     <section
       aria-label={t("title")}
-      className="mb-6 flex max-w-3xl flex-wrap items-center gap-4 rounded-xl border border-line bg-surface p-5"
+      className="mb-6 flex max-w-3xl flex-wrap items-center gap-4 panel p-5"
     >
       <div className="min-w-0 flex-1 basis-64">
         <p className="font-semibold">

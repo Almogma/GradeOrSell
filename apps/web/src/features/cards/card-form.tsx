@@ -167,7 +167,7 @@ export function CardForm<T>({
       </Section>
 
       <details
-        className="rounded-xl border border-line bg-surface"
+        className="panel"
         open={Boolean(card.rarity ?? card.edition ?? card.finish ?? card.detail)}
       >
         <summary className="label-type cursor-pointer px-5 py-4 text-lg">{t("cards.more")}</summary>
@@ -399,7 +399,7 @@ function Optional({ children }: { children: ReactNode }) {
 export function NeedCollection() {
   const t = useTranslations();
   return (
-    <section className="max-w-lg rounded-xl border border-line bg-surface p-8">
+    <section className="max-w-lg panel p-8">
       <p className="mb-6">{t("cards.needCollection")}</p>
       <ButtonLink href="/">{t("collections.create")}</ButtonLink>
     </section>

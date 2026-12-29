@@ -29,10 +29,7 @@ export function GradingPanel({ cardId }: { cardId: string }) {
   const t = useTranslations("grading");
   const saved = useQuery(cardGrading(cardId));
   return (
-    <section
-      aria-labelledby="grading-title"
-      className="mb-8 max-w-3xl rounded-xl border border-line bg-surface p-5"
-    >
+    <section aria-labelledby="grading-title" className="panel p-5 sm:p-6">
       <h2 id="grading-title" className="font-semibold">
         {t("title")}
       </h2>

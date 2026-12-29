@@ -94,7 +94,7 @@ export function OpportunitiesView() {
               <p className="mb-3 text-sm text-muted" role="status">
                 {t("count", { count: total })}
               </p>
-              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+              <ul className="divide-y divide-line overflow-hidden panel">
                 {found.data.items.map((item) => (
                   <Row
                     key={item.card.id}

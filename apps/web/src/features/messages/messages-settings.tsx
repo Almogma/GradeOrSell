@@ -30,7 +30,7 @@ export function MessagesSettings({ email }: { email: string }) {
           {t("what")}
         </Link>
       </p>
-      <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+      <ul className="divide-y divide-line panel">
         <DeviceWay serverKey={push_key} known={destinations.map((item) => item.address_hash)} />
         {!has("telegram") && <TelegramWay isReady={telegram_ready} />}
         {!has("email") && <EmailWay isReady={email_ready} email={email} />}

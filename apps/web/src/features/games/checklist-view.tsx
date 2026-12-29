@@ -65,7 +65,7 @@ export function ChecklistView(which: { game: string; language: string; name: str
       </div>
       {view === "grid" && <ChecklistTiles cards={shown} which={which} />}
       {view === "list" && shown.length > 0 && (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+        <ul className="divide-y divide-line panel">
           {shown.map((card) => (
             <Row key={`${card.number} ${card.name}`} card={card} which={which} profile={game} />
           ))}

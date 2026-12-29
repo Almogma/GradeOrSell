@@ -17,13 +17,17 @@ import { SellButton } from "@/features/selling/sell-dialog";
 import { SoldPanel } from "@/features/selling/sold-panel";
 import { api, unwrap } from "@/lib/api/client";
 import { gameAddress } from "@/features/games/addresses";
+import { GameColor } from "@/features/games/game";
+import { WorthPanel } from "@/features/graded-sales/worth-panel";
 import { CardFacts } from "./card-facts";
 import { CardForm } from "./card-form";
-import { useCopyState } from "./describe";
+import { printing, setLabel, useCopyState } from "./describe";
 import { CardPicture } from "./picture";
 import { PricePanel } from "./price-panel";
 import { SalesPanel } from "./sales-panel";
 import { cardDetails, cardsKey, collectionList, gameList } from "./queries";
+
+const column = "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6";
 
 /** The button that opened the form is gone, so the keyboard continues at its heading. */
 const focus = (heading: HTMLElement | null) => heading?.focus();
@@ -52,7 +56,7 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
   const error = card.error ?? games.error ?? collections.error;
   if (error) return <ErrorNotice error={error} />;
   if (!card.data || !games.data || !collections.data) {
-    return <Skeleton className="h-96 max-w-3xl" />;
+    return <Skeleton className="h-96" />;
   }
   const { game: slug, name, number, kind } = card.data.card;
   const game = games.data.find((item) => item.slug === slug);
@@ -64,68 +68,41 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
       <Link href="/cards" className="text-sm font-semibold text-action hover:underline">
         {t("back")}
       </Link>
-      <div className="mt-3 mb-8 flex items-center gap-4 sm:gap-6">
-        <CardPicture item={card.data} size="large" />
-        <div className="grid min-w-0 gap-2">
-          <h1 className="label-type text-3xl break-words">
-            <bdi>{name}</bdi>
-          </h1>
-          <p className="text-muted">
-            <Link href={gameAddress(slug)} className="font-semibold text-action hover:underline">
-              <bdi>{game?.name}</bdi>
-            </Link>{" "}
-            ·{" "}
-            {number && (
-              <>
-                <bdi>{number}</bdi> ·{" "}
-              </>
-            )}
-            <bdi>{copyState(card.data)}</bdi>
-          </p>
-        </div>
-      </div>
-      {isEditing ? (
-        <section aria-labelledby="edit-card">
-          <h2
-            id="edit-card"
-            ref={focus}
-            tabIndex={-1}
-            className="label-type mb-6 text-2xl outline-none"
-          >
-            {t("edit")}
-          </h2>
-          <CardForm
-            card={card.data.card}
-            copy={card.data.copy_info}
-            games={games.data}
-            collections={collections.data}
-            defaultCurrency={defaultCurrency}
-            submitLabel={t("saveCard")}
-            save={({ card, copy_info }) =>
-              unwrap(
-                api.PUT("/api/v1/cards/{card_id}", {
-                  params: { path: { card_id: id } },
-                  body: { card, copy_info },
-                }),
-              )
-            }
-            onSaved={() => setMode("saved")}
-          >
-            <Button variant="secondary" onClick={() => setMode("closed")}>
-              {common("cancel")}
-            </Button>
-          </CardForm>
-        </section>
-      ) : (
-        <>
-          {isSold && <SoldPanel cardId={id} currency={defaultCurrency} />}
-          <CertificateCheck cardId={id} copy={card.data.copy_info} />
-          {!isSold && <PricePanel cardId={id} isGraded={isGraded} />}
-          {!isSold && isRaw && <AdvicePanel cardId={id} />}
-          <CardFacts
-            item={card.data}
-            actions={
-              <>
+      <GameColor game={game} className="mt-3 grid gap-6">
+        <header className="panel glow grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-5 gap-y-6 p-4 sm:gap-x-8 sm:p-8">
+          <div className="lg:row-span-2">
+            <CardPicture item={card.data} size="large" />
+          </div>
+          <div className="grid min-w-0 gap-3 self-center lg:self-start">
+            <h1 className="label-type text-2xl break-words sm:text-4xl">
+              <bdi>{name}</bdi>
+            </h1>
+            <p className="text-muted">
+              <bdi>{setLabel(card.data.card)}</bdi>
+            </p>
+            <p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold sm:gap-2 sm:text-sm">
+              <Link
+                href={gameAddress(slug)}
+                className="inline-flex min-h-11 items-center rounded-full bg-game-soft px-3 text-game sm:px-4 ring-1 ring-game/30 hover:ring-game"
+              >
+                <bdi>{game?.name}</bdi>
+              </Link>
+              {[number, printing(card.data.card), copyState(card.data)]
+                .filter(Boolean)
+                .map((fact) => (
+                  <bdi
+                    key={fact}
+                    className="rounded-full border border-line bg-surface px-2.5 py-1 sm:px-3"
+                  >
+                    {fact}
+                  </bdi>
+                ))}
+            </p>
+          </div>
+          {!isEditing && (
+            <div className="col-span-full grid min-w-0 gap-6 lg:col-span-1 lg:col-start-2">
+              {!isSold && isRaw && <WorthPanel cardId={id} />}
+              <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
                 <Button
                   variant="secondary"
                   autoFocus={mode !== "reading"}
@@ -143,15 +120,60 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
                 <p role="status" className="text-sm font-semibold text-good">
                   {mode === "saved" ? t("saved") : ""}
                 </p>
-              </>
-            }
-          />
-          <SalesPanel cardId={id} card={card.data.card} currency={defaultCurrency} />
-          {!isSold && <LookupPanel cardId={id} isSealed={kind === "sealed"} />}
-          {!isSold && isRaw && <GradingPanel cardId={id} />}
-          <CardAssessments cardId={id} canAdd={!isSold && isRaw} />
-        </>
-      )}
+              </div>
+            </div>
+          )}
+        </header>
+        {isEditing ? (
+          <section aria-labelledby="edit-card">
+            <h2
+              id="edit-card"
+              ref={focus}
+              tabIndex={-1}
+              className="label-type mb-6 text-2xl outline-none"
+            >
+              {t("edit")}
+            </h2>
+            <CardForm
+              card={card.data.card}
+              copy={card.data.copy_info}
+              games={games.data}
+              collections={collections.data}
+              defaultCurrency={defaultCurrency}
+              submitLabel={t("saveCard")}
+              save={({ card, copy_info }) =>
+                unwrap(
+                  api.PUT("/api/v1/cards/{card_id}", {
+                    params: { path: { card_id: id } },
+                    body: { card, copy_info },
+                  }),
+                )
+              }
+              onSaved={() => setMode("saved")}
+            >
+              <Button variant="secondary" onClick={() => setMode("closed")}>
+                {common("cancel")}
+              </Button>
+            </CardForm>
+          </section>
+        ) : (
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className={column}>
+              {isSold && <SoldPanel cardId={id} currency={defaultCurrency} />}
+              <CertificateCheck cardId={id} copy={card.data.copy_info} />
+              {!isSold && <PricePanel cardId={id} isGraded={isGraded} />}
+              <SalesPanel cardId={id} card={card.data.card} currency={defaultCurrency} />
+              {!isSold && isRaw && <GradingPanel cardId={id} />}
+            </div>
+            <div className={column}>
+              {!isSold && isRaw && <AdvicePanel cardId={id} />}
+              <CardFacts item={card.data} />
+              <CardAssessments cardId={id} canAdd={!isSold && isRaw} />
+              {!isSold && <LookupPanel cardId={id} isSealed={kind === "sealed"} />}
+            </div>
+          </div>
+        )}
+      </GameColor>
       <Confirm
         open={confirming}
         onClose={() => setConfirming(false)}

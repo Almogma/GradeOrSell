@@ -112,7 +112,7 @@ export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
       )}
       {found.data && total > 0 && (
         <>
-          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+          <ul className="divide-y divide-line overflow-hidden panel">
             {found.data.items.map((alert) => (
               <Row
                 key={alert.id}

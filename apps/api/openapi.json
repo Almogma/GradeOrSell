@@ -4010,6 +4010,50 @@
         }
       }
     },
+    "/api/v1/cards/{card_id}/worth": {
+      "get": {
+        "tags": [
+          "graded sales"
+        ],
+        "summary": "Get Worth",
+        "description": "One raw card against its top grades, by the same rules as the list.",
+        "operationId": "get_worth_api_v1_cards__card_id__worth_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorthRow"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/cards/{card_id}/graded-sales": {
       "get": {
         "tags": [
@@ -9905,6 +9949,20 @@
             ],
             "title": "Versus Raw"
           },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
           "confidence": {
             "anyOf": [
               {
@@ -9927,6 +9985,7 @@
           "newest",
           "source",
           "versus_raw",
+          "rate",
           "confidence"
         ],
         "title": "GradePriceOut"
@@ -13116,6 +13175,20 @@
             ],
             "title": "Raw Value"
           },
+          "raw_net": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Net"
+          },
           "needed": {
             "anyOf": [
               {
@@ -13175,6 +13248,7 @@
           "company",
           "currency",
           "raw_value",
+          "raw_net",
           "needed",
           "prices",
           "state",

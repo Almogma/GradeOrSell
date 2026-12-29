@@ -16,7 +16,7 @@ import { cn } from "@/lib/cn";
 import { changeOf } from "./change";
 import { movers, periods, valueOverTime, type Period } from "./queries";
 
-const panel = "min-w-0 rounded-xl border border-line bg-surface p-5";
+const panel = "min-w-0 panel p-5";
 
 /** What the market did to the cards that are owned today. */
 export function Trends({ part }: { part: Part }) {

@@ -51,7 +51,7 @@ export function Attention() {
         {t("title")}
       </h2>
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+        <ul className="divide-y divide-line overflow-hidden panel">
           {shown.map((line) => (
             <li key={line.key}>
               <Link
@@ -69,7 +69,7 @@ export function Attention() {
           ))}
         </ul>
         {best.length > 0 && (
-          <div className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="overflow-hidden panel">
             <h3 className="px-5 pt-4 pb-2 font-semibold">{t("best")}</h3>
             <ul className="divide-y divide-line">
               {best.map((item) => (

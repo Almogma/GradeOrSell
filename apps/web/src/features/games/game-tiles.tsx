@@ -34,7 +34,7 @@ function Tile({ part, currency }: { part: Portfolio["by_game"][number]; currency
     <li>
       <Link
         href={gameAddress(part.key ?? "")}
-        className="flex h-full items-center gap-4 rounded-xl border border-line bg-surface p-4 hover:border-control"
+        className="flex h-full items-center gap-4 panel p-4 hover:border-control"
       >
         <GameMark game={game} />
         <span className="min-w-0 flex-1">

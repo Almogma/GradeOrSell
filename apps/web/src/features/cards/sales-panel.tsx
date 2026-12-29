@@ -34,10 +34,7 @@ export function SalesPanel({
   const sales = useQuery(cardSales(cardId));
   const [adding, setAdding] = useState<SaleStart | null>(null);
   return (
-    <section
-      aria-labelledby="sales-title"
-      className="mb-8 max-w-3xl rounded-xl border border-line bg-surface p-5"
-    >
+    <section aria-labelledby="sales-title" className="panel p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h2 id="sales-title" className="font-semibold">

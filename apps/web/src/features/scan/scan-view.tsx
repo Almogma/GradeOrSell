@@ -61,11 +61,7 @@ export function ScanView({ initialCard }: { initialCard: string | null }) {
         {cardSides.map((side) => {
           const state = scan.state[side];
           return (
-            <section
-              key={side}
-              aria-labelledby={`${side}-title`}
-              className="rounded-xl border border-line bg-surface p-5"
-            >
+            <section key={side} aria-labelledby={`${side}-title`} className="panel p-5">
               <h2 id={`${side}-title`} className="label-type mb-4 text-xl">
                 {t(side)}
               </h2>

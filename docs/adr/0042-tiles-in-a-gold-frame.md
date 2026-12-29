@@ -1,6 +1,7 @@
 # 0042. Tiles in a gold frame
 
-Status: accepted, 2026-12-29. Builds on [0041](0041-raw-beside-its-grades.md)
+Status: accepted, 2026-12-29. Builds on [0041](0041-raw-beside-its-grades.md).
+Its look was replaced by [0045](0045-one-design-system.md)
 
 ## Context
 

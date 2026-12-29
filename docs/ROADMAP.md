@@ -198,6 +198,10 @@ Found on 2026-12-28 by walking through the application as a new user with a real
 15. [x] **Only what is worth sending** ([ADR 0040](adr/0040-which-cards-are-worth-sending.md)).
    *Accept:* every card on the list pays after all costs, sending included; the shares are named as
    what they are; no price that is not sure brings a card onto it.
+16. [x] **One interface** ([ADR 0045](adr/0045-one-design-system.md), [design system](DESIGN_SYSTEM.md)).
+   *Accept:* every page is built from the same tokens and components, in light and dark; no page
+   scrolls sideways from 390 to 2560 px; axe finds nothing by WCAG 2.2 AA; the numbers and their
+   rules are the same as before.
 
 Security and the separation of accounts are reviewed on their own.
 

@@ -45,6 +45,7 @@ You need [uv](https://docs.astral.sh/uv/) and Node.js 26. See
 | [Grading economics](docs/GRADING_ECONOMICS.md) | Formulas with a worked example |
 | [Recommendations](docs/RECOMMENDATIONS.md) | The rules behind grade, hold or sell |
 | [Market analysis](docs/MARKET_ANALYSIS.md) | Ranges, volatility, unusual sales and confidence |
+| [Design system](docs/DESIGN_SYSTEM.md) | Colours, type, components and rules of the interface |
 | [Roadmap](docs/ROADMAP.md) | Phases, acceptance criteria, risks |
 | [API](docs/API.md) | Conventions and errors |
 | [Local installation](docs/LOCAL.md) | One computer without Docker, with daily backups |

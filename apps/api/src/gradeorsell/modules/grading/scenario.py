@@ -101,9 +101,18 @@ class Scenario(UsualCosts):
             raise ValueError("at least one grade is required")
         return self
 
-    def possible(self) -> list[Outcome]:
+    def possible(self, known: Mapping[Decimal, Decimal] | None = None) -> list[Outcome]:
+        """`known` are values by grade, for those that the user left empty."""
+        found = known or {}
         return [
-            Outcome(item.grade, item.value, item.probability, item.upcharge)
+            Outcome(
+                item.grade,
+                found.get(item.grade)
+                if item.value is None and item.grade is not None
+                else item.value,
+                item.probability,
+                item.upcharge,
+            )
             for item in self.outcomes
         ]
 

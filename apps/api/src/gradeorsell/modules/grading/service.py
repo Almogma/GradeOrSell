@@ -288,16 +288,13 @@ def assess(
         else (),
         raw_value,
     )
-    outcomes = [
-        replace(item, value=graded[item.grade].value)
-        if item.value is None and item.grade in graded
-        else item
-        for item in scenario.possible()
-    ]
+    outcomes = scenario.possible({grade: item.value for grade, item in graded.items()})
     fee, top_fee = _listed_fees(scenario, raw_value, _top(outcomes), rates)
     if fee is not None:
         outcomes = [
-            replace(item, upcharge=item.upcharge or _extra(item, scenario, fee, rates))
+            item
+            if item.upcharge or not (extra := _extra(item, scenario, fee, rates))
+            else replace(item, upcharge=extra)
             for item in outcomes
         ]
     costs = scenario.costs(fee.amount if fee else None)

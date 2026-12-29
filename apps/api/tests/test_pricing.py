@@ -442,3 +442,30 @@ def test_a_choice_in_a_source_that_is_off_is_replaced(
     settings.price_providers = "tcgcsv"
     publish(replace(PLAIN, language="ja"))
     assert price_of(ada, card)["status"] == "automatic"
+
+
+def test_a_sealed_product_with_another_name_is_offered(ada: TestClient, publish: Sync) -> None:
+    box = replace(
+        PLAIN, external_id="77:Normal", kind="sealed", number="", name="Dawn - Booster Box"
+    )
+    publish(box, replace(box, external_id="78:Normal", name="Something Else"))
+    binder = make_collection(ada)
+    ours = {"kind": "sealed", "number": "", "finish": "", "rarity": "", "artwork": "Standard"}
+    [card_id] = add(ada, binder, ours | {"name": "XY Dawn Booster Box"}).json()
+    price = ada.get(f"{URL}/{card_id}/price").json()
+    assert (price["status"], price["product"]) == ("review", None)
+    assert [item["name"] for item in price["candidates"]] == ["Dawn - Booster Box"]
+    [same] = add(ada, binder, ours | {"name": "Booster Box Dawn"}).json()
+    assert ada.get(f"{URL}/{same}/price").json()["status"] == "automatic"
+
+
+def test_a_number_without_the_size_of_the_set_is_found_in_its_set(
+    ada: TestClient, publish: Sync
+) -> None:
+    listed = replace(PLAIN, external_id="79:Normal", number="53/181")
+    publish(listed)
+    binder = make_collection(ada)
+    [card_id] = add(ada, binder, {"number": "53"}).json()
+    assert ada.get(f"{URL}/{card_id}/price").json()["status"] == "automatic"
+    [other] = add(ada, binder, {"number": "53", "set_code": "OP09", "set_name": "Later"}).json()
+    assert ada.get(f"{URL}/{other}/price").json()["status"] == "none"

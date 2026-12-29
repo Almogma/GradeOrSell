@@ -3414,6 +3414,21 @@ export interface components {
             population?: number | null;
         };
         /**
+         * GradedHoldings
+         * @description What the graded copies sell for, by the median of completed sales of the same grade.
+         *
+         *     Not in any total, because those are estimates of ungraded copies.
+         */
+        GradedHoldings: {
+            /** Valued */
+            valued: number;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+        };
+        /**
          * GradedMove
          * @description The value at the top grade, from recorded sales.
          */
@@ -4430,6 +4445,7 @@ export interface components {
             /** By Kind */
             by_kind: components["schemas"]["Slice"][];
             gain: components["schemas"]["Gain"] | null;
+            graded_holdings: components["schemas"]["GradedHoldings"];
         };
         /** PossibleGrade */
         PossibleGrade: {

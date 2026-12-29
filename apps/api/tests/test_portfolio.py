@@ -20,6 +20,7 @@ from test_cards import URL, add, make_collection
 from test_currencies import forget_rates, set_rates  # noqa: F401
 from test_notifications import Later, later  # noqa: F401
 from test_pricing import PARALLEL, PLAIN, Sync, publish, usd  # noqa: F401
+from test_sales import sale
 
 PORTFOLIO = "/api/v1/portfolio"
 ZORO = replace(PLAIN, external_id="9:Normal", name="Zoro", number="OP01-001")
@@ -349,3 +350,26 @@ def test_old_prices_are_counted_and_found(
     # Two raw copies. A graded one has no estimate that could be old.
     publish(replace(ZORO, quote=usd("50")))
     assert stale() == (2, 2)
+
+
+def test_graded_cards_have_a_value_of_their_own(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    publish(replace(PLAIN, quote=usd("10")))
+    binder = make_collection(ada)
+    add(ada, binder)
+    slab = {"grading_company": "PSA", "grade": "10"}
+    [card_id, _] = add(ada, binder, quantity=2, **slab).json()
+    add(ada, binder, grading_company="BGS", grade="10")
+    assert get(ada)["graded_holdings"] == {"valued": 0, "amount": "0"}
+
+    # Two sales are too few for a value, and three far apart are not sure enough.
+    for days, amount in enumerate(("50", "60", "61", "62", "70"), start=1):
+        ada.post(f"{URL}/{card_id}/sales", json=sale(amount, days=days))
+        found = get(ada)
+        if days < 5:
+            assert found["graded_holdings"]["valued"] == 0
+    assert found["graded_holdings"] == {"valued": 2, "amount": "122"}
+    # The total stays that of ungraded items.
+    assert (found["estimate_total"], found["priced"], found["graded"]) == ("10", 1, 3)

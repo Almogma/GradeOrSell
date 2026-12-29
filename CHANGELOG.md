@@ -116,6 +116,10 @@
 
 ### Fixed
 
+- Many items without a price now have one: promos, starter decks, EX Dragon Frontiers cards and
+  sealed products that the price source spells in another way.
+- PSA sales that the source took back or leaves out of its own values no longer count.
+- The first page says that graded cards are not in the portfolio value, and what they sell for.
 - Sorting by value compares euros and dollars by their value.
 - The parts of the portfolio, the value over time and the largest changes add up when prices
   come in several currencies. Before, dollars were converted as if they were euros.

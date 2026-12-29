@@ -10,6 +10,7 @@ REPOSITORY=${GOS_REPOSITORY:-https://github.com/Almogma/GradeOrSell.git}
 BRANCH=${GOS_BRANCH:-main}
 DIRECTORY=/opt/gradeorsell
 BACKUPS=/srv/gradeorsell/backups
+MOVES=""
 
 step() { printf '\n==> %s\n' "$*"; }
 fail() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
@@ -53,6 +54,7 @@ points_here() { # domain
 ask_settings() {
   DOMAIN=""
   PRICES=""
+  GRADED=""
   if [ -f "$DIRECTORY/.env" ]; then
     DOMAIN=$(sed -n 's/^GOS_DOMAIN=//p' "$DIRECTORY/.env")
     echo "Keeping the existing settings for $DOMAIN."
@@ -70,8 +72,12 @@ ask_settings() {
     fi
   done
   local answer
-  read -rp "Show estimated prices? The sources are for personal use only. [Y/n] " answer
-  [[ $answer == [nN]* ]] || PRICES=tcgcsv,cardmarket
+  echo "Estimated prices, and what graded cards sold for, come from sources for personal use only."
+  read -rp "Show them? [Y/n] " answer
+  if [[ $answer != [nN]* ]]; then
+    PRICES=tcgcsv,cardmarket
+    GRADED=assetra,oneprice
+  fi
 }
 
 apt_install() { apt-get -o DPkg::Lock::Timeout=600 install -y -q "$@"; }
@@ -144,6 +150,7 @@ write_settings() {
 GOS_DOMAIN=$DOMAIN
 GOS_REGISTRATION_MODE=closed
 GOS_PRICE_PROVIDERS=$PRICES
+GOS_GRADED_SALES=$GRADED
 GOS_OWNER_DB_PASSWORD=$(openssl rand -hex 32)
 GOS_APP_DB_PASSWORD=$(openssl rand -hex 32)
 GOS_SECRETS_KEY=$(openssl rand -hex 32)
@@ -173,6 +180,8 @@ if [ "\${1:-}" = update ]; then
 elif [ "\${1:-}" = connect ]; then
   shift
   exec bash scripts/connect.sh "\$@"
+elif [ "\${1:-}" = receive ]; then
+  exec bash scripts/receive.sh
 else
   gos "\$@"
 fi
@@ -181,11 +190,17 @@ COMMAND
 }
 
 create_account() {
-  local users email name
+  local users answer email name
   users=$(gos exec -T postgres psql -U gradeorsell_owner -d gradeorsell -At \
     -c 'SELECT count(*) FROM users')
   if [ "$users" != 0 ]; then return; fi
   step "Your account. Nobody else can create one."
+  echo "If GradeOrSell already runs on your computer, its account can move here with the collection."
+  read -rp "Move it from your computer? [y/N] " answer
+  if [[ $answer == [yY]* ]]; then
+    MOVES=yes
+    return
+  fi
   while true; do
     read -rp "Email: " email
     read -rp "Your name: " name
@@ -228,6 +243,9 @@ main() {
   else
     echo "It does not answer over HTTPS yet. Check that $DOMAIN leads to this server and that"
     echo "ports 80 and 443 are open at the provider. Then look at: gos logs --tail 50 proxy"
+  fi
+  if [ -n "$MOVES" ]; then
+    echo "Next, on your computer: stop GradeOrSell and run \"GradeOrSell: move to a server\"."
   fi
   echo "To connect Telegram, email, eBay and others: gos connect"
   echo "To update later: gos update"

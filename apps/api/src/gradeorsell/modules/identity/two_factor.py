@@ -4,13 +4,14 @@ import secrets
 from dataclasses import dataclass
 from uuid import UUID
 
+from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gradeorsell.core import totp
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
-from gradeorsell.core.encryption import decrypt, encrypt
+from gradeorsell.core.encryption import decrypt, encrypt, encrypt_again
 from gradeorsell.core.errors import AppError
 from gradeorsell.core.security import hash_token
 from gradeorsell.modules.audit import service as audit
@@ -119,6 +120,12 @@ def remove(session: Session, user: User) -> None:
         raise TwoFactorOffError
     session.delete(found)
     audit.record(session, "user.two_factor_removed", subject_type="user", subject_id=user.id)
+
+
+def change_key(session: Session, old: SecretStr, new: SecretStr) -> None:
+    """The apps of all users keep working after the server's key changed."""
+    for found in session.scalars(select(TwoFactor)):
+        found.encrypted_secret = encrypt_again(old, new, found.encrypted_secret)
 
 
 def check_sign_in(session: Session, settings: Settings, user: User, code: str | None) -> None:

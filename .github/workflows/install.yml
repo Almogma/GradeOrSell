@@ -1,7 +1,7 @@
 name: Server installation
 
-# Runs scripts/install-server.sh as an owner would, on a bare Ubuntu server of each processor
-# type. The server is a container with its own systemd and network, because the test machine
+# Runs scripts/install-server.sh as an owner would, on bare servers of both systems and both
+# processor types, and then moves a collection there that was made on Windows. The server is a container with its own systemd and network, because the test machine
 # already has Docker and sometimes a program of its own on port 443. It is slow, so it runs
 # only when a file that decides how a server starts changes.
 on:
@@ -10,6 +10,9 @@ on:
       - .github/workflows/install.yml
       - scripts/install-server.sh
       - scripts/connect.sh
+      - scripts/receive.sh
+      - scripts/local/backup.py
+      - scripts/local/move.py
       - docker-compose.yml
       - infrastructure/**
       - apps/*/Dockerfile
@@ -19,20 +22,46 @@ permissions:
   contents: read
 
 jobs:
+  local:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Make a collection and back it up
+        run: python scripts/local/check.py
+        env:
+          TMPDIR: ${{ runner.temp }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: local-backup
+          path: ${{ runner.temp }}/gradeorsell-check-*/backups
+          if-no-files-found: error
+          retention-days: 1
+
   install:
+    needs: local
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.os }}
+        include:
+          - { runner: ubuntu-24.04, system: "debian:13" }
+          - { runner: ubuntu-24.04, system: "ubuntu:24.04" }
+          - { runner: ubuntu-24.04-arm, system: "ubuntu:24.04" }
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - name: Start a bare server
         run: |
           git checkout -q -B install-test
-          docker build -q -t bare-server - <<'DOCKERFILE'
-          FROM ubuntu:24.04
+          docker build -q -t bare-server - <<DOCKERFILE
+          FROM ${{ matrix.system }}
           RUN apt-get update -q && apt-get install -y -q curl expect iproute2 openssh-server sudo systemd-sysv
           CMD ["/sbin/init"]
           DOCKERFILE
@@ -52,7 +81,8 @@ jobs:
           expect "Address of the site" { send "not-a-domain\r" }
           expect "not a valid address"
           expect "Address of the site" { send "https://cards.localhost/\r" }
-          expect "estimated prices" { send "n\r" }
+          expect "Show them" { send "n\r" }
+          expect "from your computer" { send "n\r" }
           expect "Email: " { send "owner@example.com\r" }
           expect "Your name: " { send "Owner\r" }
           expect "Password: " { send "short\r" }
@@ -103,6 +133,44 @@ jobs:
           test "$recorded" = succeeded
           expect -c 'set timeout 900; spawn bash /source/scripts/install-server.sh; expect "Keeping the existing"; expect eof; exit [lindex [wait] 3]' < /dev/null
           curl -fsSk https://cards.localhost/api/health/ready
+          SCRIPT
+      - uses: actions/download-artifact@v8
+        with:
+          name: local-backup
+          path: local-backup
+      - name: Move a collection from Windows
+        run: |
+          # The archive keeps the part of the path that had a wildcard.
+          GOS_LOCAL_BACKUP_FOLDER=$(ls -d "$PWD"/local-backup/gradeorsell-check-*/backups)
+          export GOS_LOCAL_BACKUP_FOLDER
+          mkdir -p ~/.ssh
+          ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
+          docker exec -i server install -D -m 600 /dev/stdin /root/.ssh/authorized_keys < ~/.ssh/id_ed25519.pub
+          address=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' server)
+          ssh-keyscan "$address" >> ~/.ssh/known_hosts
+          cat > move.py <<'PYTHON'
+          import sys
+          sys.path.insert(0, "scripts/local")
+          import backup, move
+          move.send(backup.backups()[0], move.login(sys.argv[1]))
+          PYTHON
+          # First one that breaks off, which must change nothing.
+          if tar -c -C "$GOS_LOCAL_BACKUP_FOLDER" photos | ssh "root@$address" gos receive; then exit 1; fi
+          docker exec -i server bash -ex <<'SCRIPT'
+          site=https://cards.localhost
+          sign_in='{"email":"owner@example.com","password":"only-for-this-test"}'
+          curl -fsSk --retry 5 --retry-all-errors -o /dev/null -H "Origin: $site" --json "$sign_in" "$site/api/v1/auth/login"
+          SCRIPT
+          python3 move.py "$address"
+          docker exec -i server bash -ex <<'SCRIPT'
+          site=https://cards.localhost
+          sign_in='{"email":"ada@example.com","password":"correct horse battery"}'
+          curl -fsSk -c /tmp/cookies -o /dev/null -H "Origin: $site" --json "$sign_in" "$site/api/v1/auth/login"
+          curl -fsSk -b /tmp/cookies "$site/api/v1/collections" | grep '"Before"'
+          gos exec -T api cat /var/lib/gradeorsell/photos/ab/photo.jpg < /dev/null | grep 'stands in for a photo'
+          gos exec -T postgres psql -U gradeorsell_owner -lqtA < /dev/null | grep '^gradeorsell_before_'
+          if ls -d /srv/gradeorsell/backups/receiving.*; then exit 1; fi
+          gos update < /dev/null
           SCRIPT
       - if: failure()
         run: docker exec server gos logs --tail 100

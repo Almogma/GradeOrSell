@@ -13,7 +13,7 @@ cd GradeOrSell
 python scripts/local/install.py
 ```
 
-It adds five buttons to VS Code ("Run and Debug") and PyCharm. The same from a terminal, with
+It adds six buttons to VS Code ("Run and Debug") and PyCharm. The same from a terminal, with
 `apps\api\.venv\Scripts\python` on Windows and `apps/api/.venv/bin/python` elsewhere:
 
 | Button | Script | What it does |
@@ -23,6 +23,7 @@ It adds five buttons to VS Code ("Run and Debug") and PyCharm. The same from a t
 | GradeOrSell: restore a backup | `scripts/local/restore.py` | Shows the backups and brings one back |
 | GradeOrSell: update | `scripts/local/update.py` | Makes a backup, then gets the newest version |
 | GradeOrSell: open on the phone | `scripts/local/phone.py` | Lets your own phone in: see below |
+| GradeOrSell: move to a server | `scripts/local/move.py` | Sends the collection to [your own server](DEPLOYMENT.md#moving-from-your-own-computer) |
 
 The first start of each version prepares the pages, which takes a minute or two. To change the
 program itself and see every edit at once, run `pnpm dev` in `apps/web` instead: see

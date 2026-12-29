@@ -17,6 +17,11 @@ def encrypt(key: SecretStr, text: str) -> str:
     return _cipher(key).encrypt(text.encode()).decode()
 
 
+def encrypt_again(old: SecretStr, new: SecretStr, encrypted: str) -> str:
+    """The same text for another key. Raises InvalidToken like `decrypt`."""
+    return encrypt(new, decrypt(old, encrypted))
+
+
 def decrypt(key: SecretStr, encrypted: str) -> str:
     """Raises cryptography.fernet.InvalidToken when the key is not the one that encrypted it."""
     return _cipher(key).decrypt(encrypted).decode()

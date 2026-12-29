@@ -25,6 +25,7 @@ from gradeorsell.modules.card_list.api import router as card_list_router
 from gradeorsell.modules.catalog.api import router as catalog_router
 from gradeorsell.modules.checklists.api import router as checklists_router
 from gradeorsell.modules.collections.api import router as collections_router
+from gradeorsell.modules.daily_summary.api import router as daily_summary_router
 from gradeorsell.modules.graded_sales.api import router as graded_sales_router
 from gradeorsell.modules.grading.api import costs_router as grading_costs_router
 from gradeorsell.modules.grading.api import router as grading_router
@@ -46,6 +47,7 @@ from gradeorsell.modules.price_updates.api import router as price_updates_router
 from gradeorsell.modules.pricing.api import portfolio_router
 from gradeorsell.modules.pricing.api import router as pricing_router
 from gradeorsell.modules.pricing.sales_api import router as sales_router
+from gradeorsell.modules.purchases.api import router as purchases_router
 from gradeorsell.modules.recommendations.api import router as recommendations_router
 from gradeorsell.modules.saved_filters.api import router as saved_filters_router
 from gradeorsell.modules.selling.api import router as selling_router
@@ -188,12 +190,14 @@ def create_app() -> FastAPI:
         recommendations_router,
         graded_sales_router,
         buying_router,
+        purchases_router,
         selling_router,
         worth_selling_router,
         listing_router,
         submissions_router,
         alerts_router,
         target_router,
+        daily_summary_router,
         messaging_router,
         inspection_router,
         imports_router,

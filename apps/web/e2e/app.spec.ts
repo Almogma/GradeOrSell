@@ -794,6 +794,14 @@ test("pages carry security headers", async ({ request }) => {
 test("see where alerts can go, and follow links from emails", async ({ page }) => {
   await register(page);
   await page.goto("/alerts");
+  await page.getByRole("button", { name: "Notification rules" }).click();
+  await page.getByLabel("Hour of the daily summary").selectOption("7");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("link", { name: "Daily summary" }).click();
+  await expect(page.getByText("No summary yet")).toBeVisible();
+  await expectAccessible(page);
+  await page.goto("/alerts");
   await page.getByRole("link", { name: "Get them on your phone or by email" }).click();
   const ways = page.getByRole("region", { name: "Notifications" });
   // The browser of these tests blocks notifications, and nothing can allow them.
@@ -816,6 +824,79 @@ test("see where alerts can go, and follow links from emails", async ({ page }) =
   await page.getByRole("button", { name: "Save the password" }).click();
   await expect(page.getByText("This link was used already or is too old.")).toBeVisible();
   await expectAccessible(page);
+});
+
+test("fill in what cards cost, one by one and several bought together", async ({ page }) => {
+  await register(page);
+  await page.evaluate(async () => {
+    const send = (path: string, body: object) =>
+      fetch(`/api/v1${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }).then((response) => response.json());
+    const { id } = await send("/collections", { name: "Binder" });
+    const card = { game: "one-piece", language: "en", set_code: "T1", set_name: "Test Set" };
+    for (const [number, name, quantity] of [
+      ["T1-001", "Test Captain", 2],
+      ["T1-002", "Test Cook", 1],
+      ["T1-003", "Test Pirate", 3],
+    ] as const) {
+      await send("/cards", {
+        card: { ...card, number, name },
+        copy_info: { collection_id: id },
+        quantity,
+      });
+    }
+  });
+  await openPage(page, "Purchase prices");
+  await expect(page.getByText("0 of 6")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+
+  // Enter saves and goes on.
+  const captain = page.getByLabel("Price paid for each copy of Test Captain T1-001");
+  const cook = page.getByLabel("Price paid for Test Cook T1-002");
+  await captain.fill("4,5");
+  await captain.press("Enter");
+  await expect(cook).toBeFocused();
+  await expect(page.getByText("2 of 6")).toBeVisible();
+  await cook.fill("a lot");
+  await cook.press("Enter");
+  await expect(page.getByText("Enter an amount, such as 12.50.")).toBeVisible();
+  // An empty field takes the price back.
+  await captain.fill("");
+  await captain.blur();
+  await expect(page.getByText("0 of 6")).toBeVisible();
+  await captain.fill("4.50");
+  await captain.blur();
+  await expect(page.getByText("2 of 6")).toBeVisible();
+
+  await page.getByLabel("Select Test Cook T1-002").check();
+  await page.getByLabel("Select Test Pirate T1-003").check();
+  await page.getByRole("button", { name: "Bought together" }).click();
+  const dialog = page.getByRole("dialog", { name: "4 items bought together" });
+  // No price source is on in this environment.
+  await expect(dialog.getByText("4 items have no known value")).toBeVisible();
+  await dialog.getByRole("button", { name: "Divide equally" }).click();
+  await dialog.getByLabel("Total paid").fill("1,000");
+  await expect(dialog.getByText("Each gets $250.00")).toBeVisible();
+  await expectAccessible(page);
+  await dialog.getByRole("button", { name: "Save for 4 items" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Every item has a purchase price.")).toBeVisible();
+  const latest = page.getByRole("region", { name: "Bought together" });
+  await expect(latest.getByText("$1,000.00 for 4 items")).toBeVisible();
+
+  await page.goto("/cards?q=cook");
+  await page.getByRole("link", { name: /Test Cook/ }).click();
+  await expect(page.getByText("Part of $1,000.00 for 4 items")).toBeVisible();
+
+  await page.goto("/purchase-prices");
+  await latest.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("2 of 6")).toBeVisible();
+  await expect(cook).toHaveValue("");
 });
 
 test("change many cards at once, see them as pictures and keep the filters", async ({ page }) => {
@@ -1147,6 +1228,8 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Test Navigator" })).toBeVisible();
   await page.goto("/graded-prices");
 
+  // The filters are drawn before they work. The cards come only once the page does.
+  await expect(prices.getByRole("listitem").first()).toBeVisible();
   await openFilters(page);
   await prices.getByLabel("Show", { exact: true }).selectOption("pays");
   await expect(prices.getByRole("listitem")).toHaveCount(1);

@@ -65,6 +65,27 @@ def search(
 
     Copies that wait for a grade cannot be sold and are left out.
     """
+    found = candidates(session, actor, settings, cards, currency, least=least)
+    wanted = SHOWN if state is None else (state,)
+    return (
+        sorted(
+            (item for item in found if item.offer.state in wanted),
+            key=lambda item: _order(item, sort),
+        ),
+        _totals(found),
+    )
+
+
+def candidates(
+    session: Session,
+    actor: Actor,
+    settings: Settings,
+    cards: CardFilter,
+    currency: Currency,
+    *,
+    least: Decimal = ZERO,
+) -> list[Candidate]:
+    """Every raw card that can be sold, whatever speaks for it."""
     picks = grading.judged(
         session,
         actor,
@@ -97,15 +118,7 @@ def search(
         )
         return Candidate(pick, offer, converted(item.raw_value), net, year)
 
-    found = [candidate(pick) for pick in picks]
-    wanted = SHOWN if state is None else (state,)
-    return (
-        sorted(
-            (item for item in found if item.offer.state in wanted),
-            key=lambda item: _order(item, sort),
-        ),
-        _totals(found),
-    )
+    return [candidate(pick) for pick in picks]
 
 
 def _years(session: Session, picks: list[Pick]) -> dict[UUID, Year]:

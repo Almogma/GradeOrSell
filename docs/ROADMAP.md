@@ -211,7 +211,11 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    ([ADR 0050](adr/0050-an-offer-to-copy-into-ebay.md)).
    *Accept:* the text says only what is recorded about the copy; a doubtful price is never suggested;
    nothing is sent to eBay or read from it.
-19. [x] **What to buy** ([ADR 0056](adr/0056-what-to-buy-raw.md), [BUYING.md](BUYING.md)).
+19. [x] **One summary each morning.** Alerts were about single cards, and nobody said how the
+   collection did ([ADR 0055](adr/0055-one-summary-each-morning.md)).
+   *Accept:* one message a day at the chosen hour; no move is told twice; a doubtful price never
+   leads; only what is new on a list is named.
+20. [x] **What to buy** ([ADR 0056](adr/0056-what-to-buy-raw.md), [BUYING.md](BUYING.md)).
    *Accept:* every card says the most to pay for a raw copy after all costs; the assumed chance of
    a 10 is named and can be changed; a new set or a fast growing population never leads the list.
 

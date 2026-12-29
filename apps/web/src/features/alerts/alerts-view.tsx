@@ -1,11 +1,11 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellOff, CheckCheck, SlidersHorizontal } from "lucide-react";
+import { BellOff, CheckCheck, Newspaper, SlidersHorizontal } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Empty } from "@/components/ui/empty";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
@@ -66,6 +66,10 @@ export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
                 {t("alerts.readAll")}
               </Button>
             )}
+            <ButtonLink href="/daily-summary" variant="secondary">
+              <Newspaper size={16} aria-hidden="true" />
+              {t("alerts.summary")}
+            </ButtonLink>
             {settings.data && (
               <Button variant="secondary" onClick={() => setEditing(true)}>
                 <SlidersHorizontal size={16} aria-hidden="true" />

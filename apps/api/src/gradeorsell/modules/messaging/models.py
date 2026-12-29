@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, String
@@ -36,6 +36,8 @@ class Destination(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     told_until: Mapped[datetime] = mapped_column(default=utcnow)
     """The time of the newest alert that was sent here."""
+    summary_day: Mapped[date | None]
+    """The day of the newest daily summary that was sent here."""
     last_sent_at: Mapped[datetime | None]
     failed_at: Mapped[datetime | None]
     """Of the last attempt, when it failed."""

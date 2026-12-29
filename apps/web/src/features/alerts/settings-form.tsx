@@ -1,14 +1,16 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useTimeZone, useTranslations } from "next-intl";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { CheckField, TextField } from "@/components/ui/field";
+import { CheckField, SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
 import { toFraction, toPercent } from "@/features/grading/form";
 import { api, unwrap, type AlertSettings } from "@/lib/api/client";
 import { alertSettings } from "./queries";
+
+const hours = Array.from({ length: 24 }, (_, hour) => hour);
 
 export function SettingsForm({
   settings,
@@ -20,6 +22,7 @@ export function SettingsForm({
   onDone: () => void;
 }) {
   const t = useTranslations();
+  const zone = useTimeZone();
   const client = useQueryClient();
   const save = useMutation({
     mutationFn: (body: AlertSettings) => unwrap(api.PUT("/api/v1/alerts/settings", { body })),
@@ -43,10 +46,30 @@ export function SettingsForm({
       advice: form.has("advice"),
       sources: form.has("sources"),
       server: isAdmin ? form.has("server") : settings.server,
+      summary: form.has("summary"),
+      summary_hour: Number(text("summary_hour")),
     });
   };
   return (
     <form onSubmit={onSubmit} className="grid gap-4" autoComplete="off">
+      <CheckField
+        label={t("alerts.summary")}
+        hint={t("alerts.summaryHint")}
+        name="summary"
+        defaultChecked={settings.summary}
+      />
+      <SelectField
+        label={t("alerts.summaryHour")}
+        hint={t("alerts.summaryHourHint", { zone: zone ?? "UTC" })}
+        name="summary_hour"
+        defaultValue={settings.summary_hour}
+      >
+        {hours.map((hour) => (
+          <option key={hour} value={hour}>
+            {String(hour).padStart(2, "0")}:00
+          </option>
+        ))}
+      </SelectField>
       <CheckField label={t("alerts.prices")} name="prices" defaultChecked={settings.prices} />
       <CheckField
         label={t("alerts.graded")}

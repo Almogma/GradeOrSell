@@ -16,7 +16,7 @@ from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.inventory.service import CardFilter, conditions_of
-from gradeorsell.modules.pricing.history import recent_changes
+from gradeorsell.modules.pricing.history import earlier_prices, recent_changes
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 from gradeorsell.modules.pricing.service import is_match_of_copy
 
@@ -57,6 +57,25 @@ class Movers:
     currency: str
     up: list[Mover]
     down: list[Mover]
+
+
+@dataclass(frozen=True)
+class Move(Mover):
+    """A price that is another one than at some moment, with what helps to believe it."""
+
+    price: Decimal
+    """In the currency of the source."""
+    seen_at: datetime
+    changes: dict[int, Decimal]
+    """How it changed over the periods that were asked for, by days."""
+
+
+@dataclass(frozen=True)
+class Moves:
+    currency: str
+    priced: int
+    """All copies that have a price, moved or not."""
+    moves: list[Move]
 
 
 @dataclass(frozen=True)
@@ -218,6 +237,42 @@ def movers(
         up=_first([item for item in reversed(found) if item.fraction > 0]),
         down=_first([item for item in found if item.fraction < 0]),
     )
+
+
+def moves_since(
+    session: Session,
+    actor: Actor,
+    since: datetime,
+    periods: Sequence[int],
+    currency: str,
+    now: datetime,
+) -> Moves:
+    """Every price that differs from the one that was valid at that moment."""
+    held = _held(session, actor, CardFilter())
+    rates = currencies.latest(session)
+    shown, held = _in_one_currency(held, rates, currency)
+    products = [item.product for item in held]
+    earlier = earlier_prices(session, products, [0], since)
+    changes = recent_changes(session, products, periods, now)
+    moves = []
+    for item in held:
+        price, before = item.product.amount, earlier.get(item.product.id, {}).get(0)
+        if price is None or before is None or price == before:
+            continue
+        rate = rates.convert(Decimal(1), item.currency, shown) or Decimal(0)
+        moves.append(
+            Move(
+                card_id=item.card_id,
+                copies=item.copies,
+                before=before * rate,
+                amount=price * rate,
+                fraction=price / before - 1,
+                price=price,
+                seen_at=item.product.seen_at,
+                changes=changes.get(item.product.id, {}),
+            )
+        )
+    return Moves(shown, sum(item.copies for item in held), moves)
 
 
 def _first(found: Sequence[Mover]) -> list[Mover]:

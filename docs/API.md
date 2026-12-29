@@ -75,6 +75,8 @@ While developing, browse it at `/api/docs`.
 | `GET /sales/imports/template`, `POST /sales/imports/preview` | A workbook with the owned printings to fill in; what a file with completed sales would add |
 | `GET, POST /sales/imports`, `DELETE /sales/imports/{id}` | Files that were read before; record the sales of a file; take them back |
 | `GET /opportunities` | Ungraded cards with advice, filtered and ranked |
+| `GET /purchases/missing` | Copies whose price is not known, the most valuable first |
+| `POST /purchases`, `GET /purchases`, `DELETE /purchases/{id}` | One total for several copies, divided between them, and taking it back. `POST /purchases/preview` only calculates |
 | `POST /sold`, `GET /sold` | Record that copies were sold, and what the sold ones earned |
 | `GET`, `DELETE /sold/{id}` | One sold copy, and taking its sale back |
 | `GET /graded-prices` | Raw, PSA 9 and PSA 10 price of each ungraded printing, and whether grading pays |
@@ -94,7 +96,8 @@ While developing, browse it at `/api/docs`.
 | `GET /submissions/own-results` | How many own cards came back as a 10 |
 | `GET /cards/{id}/advice/history` | How the advice for a card changed |
 | `GET /alerts`, `GET /alerts/unread`, `POST /alerts/read` | What changed in the market |
-| `GET, PUT /alerts/settings` | What to alert about |
+| `GET, PUT /alerts/settings` | What to alert about, and the hour of the daily summary |
+| `GET /daily-summary` | The newest daily summary, as it was sent |
 | `GET /messages`, `DELETE /messages/{id}`, `POST /messages/{id}/test` | Where alerts go outside the application |
 | `POST /messages/browsers`, `/messages/telegram`, `/messages/email` | Add a browser, or start with Telegram or email |
 | `POST /auth/password/forgot`, `/auth/password/reset` | A new password through a link by email |

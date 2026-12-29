@@ -19,6 +19,7 @@ from gradeorsell.core.telemetry import configure_logging, configure_telemetry
 from gradeorsell.modules.assistant import service as assistant
 from gradeorsell.modules.buying import collect as buying
 from gradeorsell.modules.currencies import sync as currencies
+from gradeorsell.modules.daily_summary import service as daily_summary
 from gradeorsell.modules.graded_sales import collect as graded_sales
 from gradeorsell.modules.graded_sales import collect_medians
 from gradeorsell.modules.graded_sales.oneprice import OnePrice
@@ -256,6 +257,14 @@ def check_workspace_alerts(workspace_id: str) -> None:
     check(UUID(workspace_id))
     # Also when nothing is new: an earlier message may have failed.
     messaging.send_alerts(UUID(workspace_id), get_settings())
+    # Its own task, so that an error in one of them does not stop the other.
+    send_daily_summary.delay(workspace_id)
+
+
+@app.task(name="daily_summary.send")
+def send_daily_summary(workspace_id: str) -> None:
+    daily_summary.prepare(UUID(workspace_id), get_settings())
+    messaging.send_summary(UUID(workspace_id), get_settings())
 
 
 @app.task(name=messaging.CONFIRM_EMAIL_TASK, **_SEND_AGAIN)

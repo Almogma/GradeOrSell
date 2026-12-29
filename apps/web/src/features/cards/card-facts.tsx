@@ -9,6 +9,7 @@ import { useGame } from "@/features/games/game";
 import { cardWorth } from "@/features/graded-sales/queries";
 import type { Card } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
+import { purchaseOf } from "@/features/purchases/queries";
 import { setLabel, useCopyState, useLanguageName, useMoney } from "./describe";
 import { cardPrice } from "./queries";
 
@@ -89,6 +90,8 @@ export function CopyFacts({ item }: { item: Card }) {
   const traitName = useTranslations("traits");
   // The price source also tells what the card is in its game.
   const found = useQuery(cardPrice(item.id)).data?.product?.traits;
+  const tPurchases = useTranslations("purchases");
+  const purchase = useQuery({ ...purchaseOf(item.id), enabled: copy.price !== null }).data;
   const facts = known([
     [t("set"), setLabel(card)],
     [t("artwork"), card.artwork !== "Standard" && card.artwork],
@@ -102,6 +105,14 @@ export function CopyFacts({ item }: { item: Card }) {
     [copy.grading_company ? t("grade") : t("condition"), card.kind === "card" && copyState(item)],
     [t("certification"), copy.certification_number],
     [t("price"), money(copy.price, copy.currency) ?? t("unknown")],
+    [
+      t("costOrigin"),
+      purchase &&
+        tPurchases.rich("partOf", {
+          count: purchase.copies,
+          amount: () => <bdi>{money(purchase.total, purchase.currency)}</bdi>,
+        }),
+    ],
     [t("expenses"), money(copy.expenses, copy.currency)],
     [t("acquiredOn"), day(copy.acquired_on)],
     [t("source"), copy.source],

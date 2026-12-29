@@ -45,6 +45,8 @@
   with a link to eBay's sold items and an answer in one tap.
 - Prices, dates and notes that were filled in in an exported file are taken over when it is
   imported again. Every change is shown first and can be undone.
+- A page “Purchase prices”: the items whose cost is not known, the most valuable first, to type
+  prices one after another, or one total for several that were bought together. It can be undone.
 - The first steps of a new account, from the first cards to the first advice.
 - On a phone the filters of a list wait behind one button, and equal copies share one line.
 - An estimate that stands still for 90 days is doubted, because it may have had no sales.
@@ -69,6 +71,8 @@
   stopped, with settings and an unread count. Each card shows how its advice changed.
 - Alerts when the value at the top grade moves, or when grading is expected to bring more.
 - Comparison of two to four cards side by side, and more limits for the list of advice.
+- A daily summary on the phone at the hour you choose: what rose, what fell, and what is new to
+  sell or to grade. Prices in doubt are kept apart.
 - Alerts as notifications on a phone or computer, by Telegram and by email, and links for
   forgotten passwords. Telegram and email need an account of the administrator.
 - The application can be put on the home screen of a phone.
@@ -120,6 +124,8 @@
 
 ### Fixed
 
+- A PSA price that mixes the first and the corrected print of a card says so and no longer counts as
+  sure.
 - More cards and sealed products find their price by themselves: names and sets in another spelling,
   DON!! cards, promos and stamped cards.
 - Many items without a price now have one: promos, starter decks, EX Dragon Frontiers cards and

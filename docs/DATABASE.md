@@ -30,6 +30,8 @@ erDiagram
   card_variants ||--o{ owned_cards : "copies of"
   owned_cards ||--|| card_acquisitions : "bought for"
   owned_cards ||--o| card_disposals : "sold for"
+  owned_cards ||--o{ purchase_shares : "cost a part of"
+  purchases ||--|{ purchase_shares : "divided into"
   card_variants ||--o{ market_observations : "observed as"
   marketplace_providers ||--o{ raw_records : returned
   raw_records ||--o| market_observations : "normalized to"
@@ -78,6 +80,7 @@ and the new Bandai game), so each is its own row in `games`.
 | Table | Notes |
 | --- | --- |
 | `owned_cards` | One row per **physical copy**: condition, or grading company, grade, label and certification number; notes |
+| `purchases`, `purchase_shares` | What several copies cost together, how it was divided, and which values it filled in. The price of the copy stays in `card_acquisitions`, see [ADR 0054](adr/0054-one-price-for-several-cards.md) |
 | `card_disposals` | What a sold copy brought: date, price, fees, currency, buyer. `owned_cards.sold_on` keeps it out of every list and total, see [ADR 0033](adr/0033-sold-copies-stay.md) |
 | `card_acquisitions` | What a copy cost: date, price, expenses, currency, source. Null is unknown, not free |
 | `import_jobs` | File checksum, how to read it, state, report |
@@ -180,6 +183,8 @@ printing when the card is removed. See [ADR 0018](adr/0018-grading-submissions.m
 scenario, all facts the rules used, and the method version. `alerts` holds what the hourly
 check found, with details that depend on the kind. `alert_preferences` says what a
 workspace wants to hear about, and `price_targets` the prices that single cards wait for. See [ADR 0019](adr/0019-alerts.md).
+`daily_summaries` keeps what each daily summary said for 30 days, and which printings were on its
+lists. See [ADR 0055](adr/0055-one-summary-each-morning.md).
 `plans` holds limits and feature switches. `users.plan_id` is null for the default plan.
 `price_checks` holds answers from before graded prices were collected. Nothing reads or writes it.
 

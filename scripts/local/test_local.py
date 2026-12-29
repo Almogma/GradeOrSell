@@ -3,11 +3,13 @@
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import backup
 import install
 import place
 import pytest
+import quotas
 
 NOW = datetime(2026, 12, 29, 20).astimezone()
 
@@ -112,3 +114,41 @@ def test_the_settings_file_is_read(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert (found["GOS_B"], found["GOS_PRICE_PROVIDERS"]) == ("two", "")
     assert found["GOS_GRADED_SALES"] == "assetra"
     assert not {"GOS_A", "PATH"} & found.keys()
+
+
+class Store:
+    """The four commands of Redis that are needed."""
+
+    def __init__(self) -> None:
+        self.kept: dict[bytes, tuple[bytes, int]] = {}
+
+    def scan_iter(self, match: str) -> Any:
+        return iter([key for key in self.kept if key.startswith(match.rstrip("*").encode())])
+
+    def get(self, name: bytes) -> bytes:
+        return self.kept[name][0]
+
+    def pttl(self, name: bytes) -> int:
+        return self.kept[name][1]
+
+    def set(self, name: str, value: str, *, px: int) -> None:
+        self.kept[name.encode()] = (value.encode(), px)
+
+
+def test_used_requests_are_counted_on_after_a_restart(tmp_path: Path) -> None:
+    before, after, file = Store(), Store(), tmp_path / "quotas.json"
+    before.set("gos:quota:shop:day", "570", px=90_000)
+    before.set("gos:quota:shop:hour", "12", px=10_000)
+    before.set("gos:link:secret", "1", px=90_000)
+    file.write_text(json.dumps(quotas.snapshot(before, now=1000)))
+    quotas.load(after, file, now=1030)
+    assert after.kept == {b"gos:quota:shop:day": (b"570", 60_000)}
+
+
+@pytest.mark.parametrize("content", [None, "", "[]", '{"a": 1}', '{"a": ["x", 5]}'])
+def test_a_broken_count_does_not_stop_the_start(tmp_path: Path, content: str | None) -> None:
+    store, file = Store(), tmp_path / "quotas.json"
+    if content is not None:
+        file.write_text(content)
+    quotas.load(store, file, now=0)
+    assert store.kept == {}

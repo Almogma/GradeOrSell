@@ -24,7 +24,8 @@
 - The System page shows storage, starts background work on request, and administrators get an
   alert when backups stop.
 - A page for each game with its value and how much of every set is here, and a checklist for each
-  set with what is missing and what it costs to complete.
+  set with what is missing and what it costs to complete, as a binder of
+  pictures or as a list.
 - A target price for a card, with one alert when its estimate rises or falls to it.
 - Filters by set, rarity, artwork and whether the price paid is known, and a card form that follows the game.
 - Plans with limits and feature switches for accounts, without payments.

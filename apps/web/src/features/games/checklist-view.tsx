@@ -8,13 +8,14 @@ import { useState } from "react";
 import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { useLanguageName } from "@/features/cards/describe";
+import type { View } from "@/features/cards/filters";
+import { ViewSwitch } from "@/features/cards/view-switch";
 import { Picture } from "@/features/cards/picture";
 import type { Checklist, Game } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { gameAddress, newCardAddress } from "./addresses";
 import {
   byRarity,
-  cheapest,
   choose,
   costToComplete,
   everything,
@@ -25,6 +26,8 @@ import {
   type ListedCard,
   type Show,
 } from "./checklist-rules";
+import { ChecklistTiles } from "./checklist-tiles";
+import { usePriceText } from "./price-text";
 import { GameColor, GameMark, useGame } from "./game";
 import { Progress } from "./progress";
 import { checklist } from "./queries";
@@ -35,6 +38,7 @@ export function ChecklistView(which: { game: string; language: string; name: str
   const game = useGame(which.game);
   const found = useQuery(checklist(which));
   const [choice, setChoice] = useState(everything);
+  const [view, setView] = useState<View>("grid");
   if (found.isError) return <ErrorNotice error={found.error} />;
   if (!found.data) return <Skeleton className="h-96" />;
   const shown = choose(found.data.cards, choice);
@@ -53,10 +57,14 @@ export function ChecklistView(which: { game: string; language: string; name: str
         choice={choice}
         onChange={(change) => setChoice({ ...choice, ...change })}
       />
-      <p role="status" className="mb-3 text-sm text-muted">
-        {t("shown", { count: shown.length })}
-      </p>
-      {shown.length > 0 && (
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p role="status" className="text-sm text-muted">
+          {t("shown", { count: shown.length })}
+        </p>
+        <ViewSwitch view={view} onChange={setView} />
+      </div>
+      {view === "grid" && <ChecklistTiles cards={shown} which={which} />}
+      {view === "list" && shown.length > 0 && (
         <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
           {shown.map((card) => (
             <Row key={`${card.number} ${card.name}`} card={card} which={which} profile={game} />
@@ -203,7 +211,7 @@ function Row({
   const t = useTranslations("games");
   const format = useFormatter();
   const isHere = card.copies > 0;
-  const price = cheapest(card);
+  const price = usePriceText()(card);
   const traits = profile?.traits.flatMap((trait) =>
     trait === "family" ? [] : (card.traits[trait]?.join("/") ?? []),
   );
@@ -278,13 +286,7 @@ function Row({
         )}
       </div>
       <span className="shrink-0 text-end">
-        {price && (
-          <bdi className="block font-semibold">
-            {card.printings.length > 1
-              ? t("from", { amount: money(price.amount, price.currency) })
-              : money(price.amount, price.currency)}
-          </bdi>
-        )}
+        {price && <bdi className="block font-semibold">{price}</bdi>}
         {!isHere && (
           <Link
             href={newCardAddress({

@@ -43,17 +43,20 @@ export function KeyFacts({ item, className }: { item: Card; className?: string }
     [t("rarity"), card.rarity && rarityLabel(game, card.rarity)],
     [t("language"), language(card.language)],
     [t("finish"), card.finish !== "Normal" && card.finish],
-    [t("owned"), worth.data && format.number(worth.data.price.copies)],
+    // The rows are there from the start, with a dash until the number arrives.
+    [t("owned"), isRaw && (worth.data ? format.number(worth.data.price.copies) : "–")],
     [t("price"), money(copy.price, copy.currency) ?? t("unknown")],
     [t("acquiredOn"), day(copy.acquired_on)],
     [t("collection"), item.collection_name],
     [
       t("priceChecked"),
-      seen && (
-        <time dateTime={seen} title={day(seen) || undefined}>
-          {format.relativeTime(new Date(seen), now)}
-        </time>
-      ),
+      price.isPending
+        ? "–"
+        : seen && (
+            <time dateTime={seen} title={day(seen) || undefined}>
+              {format.relativeTime(new Date(seen), now)}
+            </time>
+          ),
     ],
   ]);
   return (

@@ -12,6 +12,7 @@ import { collectionList, gameList, portfolio, type Part } from "@/features/cards
 import { CollectionForm } from "@/features/collections/collection-form";
 import { CollectionsPanel } from "@/features/collections/collections-panel";
 import { GameTiles } from "@/features/games/game-tiles";
+import { soldPage } from "@/features/selling/queries";
 import { PriceUpdates } from "@/features/price-updates/price-updates";
 import type { Collection } from "@/lib/api/client";
 import { Attention } from "./attention";
@@ -30,6 +31,8 @@ export function Overview() {
   const collections = useQuery(collectionList);
   const everything = useQuery(portfolio());
   const found = useQuery(portfolio(part));
+  // Decides how many figures the first row has, so the page waits for it instead of moving.
+  const sold = useQuery(soldPage(1));
   if (collections.data?.length === 0) return <Welcome />;
   const isEmpty = everything.data?.copies === 0;
   const hasPrices = Boolean(found.data && found.data.priced > 0);
@@ -46,7 +49,7 @@ export function Overview() {
         error={collections.error ?? everything.error ?? found.error}
         onRetry={() => void Promise.all([collections.refetch(), found.refetch()])}
       />
-      {!collections.data || !everything.data || !found.data ? (
+      {!collections.data || !everything.data || !found.data || sold.isPending ? (
         !collections.error && !everything.error && !found.error && <Loading />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">

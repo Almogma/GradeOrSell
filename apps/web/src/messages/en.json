@@ -1792,7 +1792,7 @@
     "noPrice": "No suggested price",
     "estimate": "The estimate is {amount}, but it is not a price to rely on for this copy:",
     "limit_no_value": "No price is known for this card.",
-    "limit_source_disputed": "The price source for this card disagrees with another one, and which is right is still being checked.",
+    "limit_too_cheap": "The estimate is under a dollar. Single cards are hardly listed for less than a few dollars.",
     "limit_worn_copy": "Estimates are for near mint copies, and this one is recorded as worn.",
     "limit_major_defect": "You recorded a major defect on it.",
     "soldSearch": "See sold copies on eBay",
@@ -1803,6 +1803,7 @@
     "copy": "Copy",
     "copyNamed": "Copy {part}",
     "copied": "Copied",
-    "copyFailed": "Your browser refused. Select the text and copy it."
+    "copyFailed": "Your browser refused. Select the text and copy it.",
+    "lowForEbay": "Sales on eBay were often higher than the source of this price. Look at recent ones first."
   }
 }

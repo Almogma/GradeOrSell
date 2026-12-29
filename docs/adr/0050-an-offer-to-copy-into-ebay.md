@@ -19,15 +19,14 @@ the title and the description, and to settle on a price.
 - **The price is the estimate itself, in US dollars.** We know of no measured margin to add. It comes
   from the application's own value, never from offers or sales read at eBay.
 - **No price when anything speaks against it**: the doubts of ADR 0047, a copy recorded as worn, a
-  major defect, or a source that is itself in dispute. The estimate is still shown, with the reason
-  and a link to eBay's sold items.
-- **A source says itself whether it is disputed** (`is_disputed`). Cardmarket is, until the question
-  why its Japanese prices are far below those of another application is settled. A value that the user
-  typed in is not affected.
+  major defect, or an estimate under one dollar, because hardly anyone lists a single card for cents.
+  The estimate is still shown, with the reason and a link to eBay's sold items.
+- **A source says itself whether it runs low for eBay** (`is_low_for_ebay`). Cardmarket does: in a
+  comparison of 36 Japanese parallels it was at 0.69 of completed eBay sales in the middle. The page
+  says so beside the price and points to recent sales. No factor is added, because the sample is small.
 
 ## Consequences
 
 - The text is English, whatever the language of the page, because it is for buyers on ebay.com.
-- Settling the dispute about Cardmarket means changing one line in its provider.
 - The offer is for one copy. Copies of the same printing can differ in condition, so each has its own.
 - Shipping, returns and photos are left to the user.

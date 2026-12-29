@@ -96,6 +96,7 @@ function PricePart({ listing, card }: { listing: Listing; card: CardInfo }) {
         <p className="mt-1 text-sm text-muted">
           {left ? t("priceNote", { net: left }) : t("priceNoteNoNet")}
         </p>
+        {listing.is_low_for_ebay && <p className="mt-1 text-sm text-warn">{t("lowForEbay")}</p>}
         <p className="mt-1">{search}</p>
       </Part>
     );

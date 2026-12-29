@@ -76,7 +76,7 @@ class TcgCsvProvider:
     name = "TCGplayer market price (TCGCSV)"
     rights = ProviderRights(may_show_to_others=False)
     is_near_mint = True
-    is_disputed = False
+    is_low_for_ebay = False
 
     def __init__(self, client: Callable[[], PoliteClient] = _default_client) -> None:
         self._client = client

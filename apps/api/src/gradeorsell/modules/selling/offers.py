@@ -43,6 +43,8 @@ class Listing:
     price: Price
     net: Decimal | None
     """What a sale at the estimate leaves after the user's usual fees."""
+    is_low_for_ebay: bool
+    """The source of the estimate is often below what eBay's buyers paid."""
     waits_for_grade: bool
 
 
@@ -69,18 +71,18 @@ def prepare(session: Session, actor: Actor, card_id: UUID) -> Listing:
             market_reasons(advised.facts),
             condition=condition,
             has_major_defect=examination is not None and examination.has_major_defect,
-            # A value that the user typed in, or that comes from sales, has no such source.
-            is_disputed=advised.product_id is not None and _is_disputed(session, actor, copy),
         ),
+        # A value that the user typed in, or that comes from sales, has no such source.
+        is_low_for_ebay=advised.product_id is not None and _is_low(session, actor, copy),
         net=in_dollars(advised.advice.raw_net),
         waits_for_grade=card_id in submissions.in_progress(session, actor),
     )
 
 
-def _is_disputed(session: Session, actor: Actor, copy: OwnedCard) -> bool:
+def _is_low(session: Session, actor: Actor, copy: OwnedCard) -> bool:
     match = pricing.matches(session, actor, [copy.variant_id]).get(copy.variant_id)
     product = match[1] if match else None
-    return product is not None and PROVIDERS[product.provider]().is_disputed
+    return product is not None and PROVIDERS[product.provider]().is_low_for_ebay
 
 
 def _identity(copy: OwnedCard) -> CardIdentity:

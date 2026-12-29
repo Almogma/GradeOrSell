@@ -19,6 +19,8 @@ from gradeorsell.modules.selling.worth import doubts_in
 
 CURRENCY: Currency = "USD"
 """Of ebay.com."""
+LEAST = Decimal(1)
+"""In dollars. Below it nobody lists a single card, so an estimate of cents is no price there."""
 LONGEST_TITLE = 80
 """developer.ebay.com, user guide of the Trading API, "Listing title"."""
 
@@ -54,7 +56,7 @@ EBAY_CONDITIONS: Mapping[Condition, str] = {
 """What to choose in eBay's form for an ungraded card of a card game."""
 
 Flaw = Literal["minor", "major"]
-Limit = Literal["no_value", "source_disputed", "worn_copy", "major_defect"]
+Limit = Literal["no_value", "too_cheap", "worn_copy", "major_defect"]
 """Why the estimate is no price for this copy, besides what the price itself did."""
 
 
@@ -77,12 +79,11 @@ def price_of(
     *,
     condition: Condition | None,
     has_major_defect: bool,
-    is_disputed: bool,
 ) -> Price:
     """`market` is what the estimate did. The estimates are for near mint copies."""
     known: dict[Limit, bool] = {
         "no_value": not estimate,
-        "source_disputed": is_disputed,
+        "too_cheap": estimate is not None and 0 < estimate < LEAST,
         "worn_copy": condition not in (None, "near_mint"),
         "major_defect": has_major_defect,
     }

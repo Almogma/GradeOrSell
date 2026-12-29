@@ -11940,7 +11940,7 @@
               "type": "string",
               "enum": [
                 "no_value",
-                "source_disputed",
+                "too_cheap",
                 "worn_copy",
                 "major_defect"
               ]
@@ -11954,6 +11954,10 @@
             },
             "type": "array",
             "title": "Doubts"
+          },
+          "is_low_for_ebay": {
+            "type": "boolean",
+            "title": "Is Low For Ebay"
           },
           "waits_for_grade": {
             "type": "boolean",
@@ -11972,6 +11976,7 @@
           "net",
           "limits",
           "doubts",
+          "is_low_for_ebay",
           "waits_for_grade"
         ],
         "title": "ListingOut"

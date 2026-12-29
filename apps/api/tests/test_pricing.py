@@ -63,7 +63,7 @@ class InventedSource:
     name = "Invented"
     rights = ProviderRights(may_show_to_others=False)
     is_near_mint = True
-    is_disputed = False
+    is_low_for_ebay = False
 
     def __init__(self, *products: ListedProduct) -> None:
         self._products = list(products)

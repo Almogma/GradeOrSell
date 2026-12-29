@@ -29,6 +29,8 @@ class ListingOut(BaseModel):
     """What a sale at the estimate leaves after the user's usual fees."""
     limits: list[Limit]
     doubts: list[ReasonOut]
+    is_low_for_ebay: bool
+    """Sales on eBay were often higher than the source of this estimate says."""
     waits_for_grade: bool
     """It is in a grading submission."""
 
@@ -48,5 +50,6 @@ def get_listing(card_id: UUID, actor: CurrentActor, db: Db) -> ListingOut:
         net=found.net,
         limits=list(found.price.limits),
         doubts=[ReasonOut.model_validate(doubt) for doubt in found.price.doubts],
+        is_low_for_ebay=found.is_low_for_ebay,
         waits_for_grade=found.waits_for_grade,
     )

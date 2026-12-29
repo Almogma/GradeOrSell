@@ -3878,9 +3878,11 @@ export interface components {
             /** Net */
             net: string | null;
             /** Limits */
-            limits: ("no_value" | "source_disputed" | "worn_copy" | "major_defect")[];
+            limits: ("no_value" | "too_cheap" | "worn_copy" | "major_defect")[];
             /** Doubts */
             doubts: components["schemas"]["ReasonOut"][];
+            /** Is Low For Ebay */
+            is_low_for_ebay: boolean;
             /** Waits For Grade */
             waits_for_grade: boolean;
         };

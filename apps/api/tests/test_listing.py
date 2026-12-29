@@ -80,14 +80,14 @@ def test_every_language_of_a_card_has_a_name() -> None:
 
 
 @pytest.mark.parametrize(
-    ("estimate", "market", "condition", "defect", "disputed", "limits"),
+    ("estimate", "market", "condition", "defect", "limits"),
     [
-        ("50", [], None, False, False, ()),
-        ("50", [Reason("price_rising")], "near_mint", False, False, ()),
-        (None, [], None, False, False, ("no_value",)),
-        ("50", [], "lightly_played", False, False, ("worn_copy",)),
-        ("50", [], "near_mint", True, False, ("major_defect",)),
-        ("50", [], None, False, True, ("source_disputed",)),
+        ("1", [], None, False, ()),
+        ("50", [Reason("price_rising")], "near_mint", False, ()),
+        (None, [], None, False, ("no_value",)),
+        ("50", [], "lightly_played", False, ("worn_copy",)),
+        ("50", [], "near_mint", True, ("major_defect",)),
+        ("0.99", [], None, False, ("too_cheap",)),
     ],
 )
 def test_a_price_is_suggested_only_when_nothing_speaks_against_it(
@@ -95,13 +95,10 @@ def test_a_price_is_suggested_only_when_nothing_speaks_against_it(
     market: list[Reason],
     condition: Condition | None,
     defect: bool,
-    disputed: bool,
     limits: tuple[Limit, ...],
 ) -> None:
     amount = None if estimate is None else Decimal(estimate)
-    price = price_of(
-        amount, market, condition=condition, has_major_defect=defect, is_disputed=disputed
-    )
+    price = price_of(amount, market, condition=condition, has_major_defect=defect)
     assert (price.estimate, price.limits) == (amount, limits)
     assert price.suggested == (None if limits else amount)
 
@@ -115,9 +112,7 @@ def test_a_price_is_suggested_only_when_nothing_speaks_against_it(
     ],
 )
 def test_a_doubtful_estimate_is_no_price(reason: Reason) -> None:
-    price = price_of(
-        Decimal(50), [reason], condition=None, has_major_defect=False, is_disputed=False
-    )
+    price = price_of(Decimal(50), [reason], condition=None, has_major_defect=False)
     assert price.suggested is None
     assert price.doubts
     assert price.estimate == 50
@@ -159,21 +154,22 @@ def test_the_offer_of_a_card(ada: TestClient, publish: Sync) -> None:  # noqa: F
     assert offer["limits"] == ["major_defect"]
 
 
-def test_no_price_from_a_disputed_source(
+def test_a_source_that_is_low_for_ebay_is_said_to_be(
     ada: TestClient,
     publish: Sync,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    assert CardmarketProvider.is_disputed
-    monkeypatch.setattr(TcgCsvProvider, "is_disputed", True)
+    assert CardmarketProvider.is_low_for_ebay
+    monkeypatch.setattr(TcgCsvProvider, "is_low_for_ebay", True)
     publish(replace(PLAIN, quote=usd("100")))
     [card] = add(ada, make_collection(ada)).json()
     offer = ada.get(f"{URL}/{card}/listing").json()
-    assert (offer["suggested_price"], offer["limits"]) == (None, ["source_disputed"])
+    assert (offer["suggested_price"], offer["is_low_for_ebay"]) == ("100", True)
     # A price that the user typed in does not come from that source.
     scenario = ada.get(f"{URL}/{card}/grading").json()["scenario"]
     ada.put(f"{URL}/{card}/grading", json=scenario | {"raw_value": "70"})
-    assert ada.get(f"{URL}/{card}/listing").json()["suggested_price"] == "70"
+    offer = ada.get(f"{URL}/{card}/listing").json()
+    assert (offer["suggested_price"], offer["is_low_for_ebay"]) == ("70", False)
 
 
 def test_only_a_raw_card_that_is_here_is_offered(ada: TestClient) -> None:

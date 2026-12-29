@@ -71,6 +71,8 @@ pages. A new page is added to `places.ts`, which feeds the sidebar, the bottom b
 
 - Text is in both message files. Say RAW, PSA 9 and PSA 10; franchise, not game.
 - `ms-`, `pe-` and `text-start` instead of left and right, `bdi` around names and amounts.
+- Any name may be 100 letters long without a space. Text in `bdi` breaks where it must; do not
+  put `whitespace-nowrap` on it.
 - A table that does not fit moves its less important columns under the name. The page
   itself never scrolls sideways.
 - Every control has a name that contains its visible text; an icon alone needs `aria-label`.

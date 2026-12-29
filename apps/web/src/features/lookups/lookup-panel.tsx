@@ -93,7 +93,7 @@ function Row({ item }: { item: Found }) {
           href={item.url}
           target="_blank"
           rel="noreferrer"
-          className="font-semibold break-words text-action hover:underline"
+          className="font-semibold wrap-anywhere text-action hover:underline"
         >
           <bdi>{item.title}</bdi>
         </a>

@@ -93,7 +93,9 @@ export function WorthView() {
                 <Stat
                   label={t("worthSending")}
                   value={format.number(found.data.copies)}
-                  note={t("worthSendingNote", { count: rows.length })}
+                  note={t("worthSendingNote", {
+                    count: inGroup("safe").length + inGroup("likely").length,
+                  })}
                 />
                 <Stat
                   label={t("totalCost")}
@@ -107,10 +109,12 @@ export function WorthView() {
                 />
                 <Stat
                   label={t("likely")}
-                  value={cards("cardCount", {
-                    count: inGroup("likely").length + inGroup("promising").length,
-                  })}
-                  note={t("likelyHint")}
+                  value={cards("cardCount", { count: inGroup("likely").length })}
+                  note={
+                    inGroup("promising").length > 0
+                      ? t("likelyAndPending", { count: inGroup("promising").length })
+                      : t("likelyHint")
+                  }
                 />
               </StatStrip>
               {groups.map((group) => (
@@ -153,18 +157,29 @@ function Group({ name, rows }: { name: (typeof groups)[number]; rows: WorthRow[]
           <PriceRow key={price.card.id} price={price}>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 lg:grid-cols-1">
               <div>
-                <dt className="caption">{t(average ? "average" : "chanceNeeded")}</dt>
-                <dd className="font-semibold">
-                  {average ? (
-                    <Delta
-                      amount={Number(average)}
-                      fraction={average_return === null ? undefined : Number(average_return)}
-                      currency={price.currency}
-                    />
-                  ) : (
-                    needed_share && percent(needed_share)
-                  )}
-                </dd>
+                {average ? (
+                  <>
+                    <dt className="caption">{t("average")}</dt>
+                    <dd className="font-semibold">
+                      <Delta
+                        amount={Number(average)}
+                        fraction={average_return === null ? undefined : Number(average_return)}
+                        currency={price.currency}
+                      />
+                    </dd>
+                  </>
+                ) : needed_share ? (
+                  <>
+                    <dt className="caption">{t("chanceNeeded")}</dt>
+                    <dd className="font-semibold">{percent(needed_share)}</dd>
+                  </>
+                ) : (
+                  <>
+                    {/* A 9 pays already, so no chance of a 10 is needed. */}
+                    <dt className="caption">{t("average")}</dt>
+                    <dd className="text-xs text-muted">{t("averagePending")}</dd>
+                  </>
+                )}
               </div>
               <div>
                 {shares ? (

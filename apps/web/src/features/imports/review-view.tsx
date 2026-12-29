@@ -195,7 +195,7 @@ function Samples({ samples }: { samples: ImportReview["samples"] }) {
       <ul className="divide-y divide-line border-t border-line">
         {samples.slice(0, 8).map((row) => (
           <li key={row.line} className="grid gap-x-4 px-4 py-2 text-sm sm:grid-cols-2">
-            <span className="min-w-0 break-words">
+            <span className="min-w-0 wrap-anywhere">
               <span className="font-medium">{row.quantity} × </span>
               <bdi className="font-medium">{row.name}</bdi>{" "}
               <bdi className="text-sm text-muted">{row.number}</bdi>

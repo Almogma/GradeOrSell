@@ -31,11 +31,12 @@ export function Overview() {
   const collections = useQuery(collectionList);
   const everything = useQuery(portfolio());
   const found = useQuery(portfolio(part));
-  // Decides how many figures the first row has, so the page waits for it instead of moving.
+  // Decides how many figures the first row has, so that row waits for it instead of moving.
   const sold = useQuery(soldPage(1));
   if (collections.data?.length === 0) return <Welcome />;
   const isEmpty = everything.data?.copies === 0;
-  const hasPrices = Boolean(found.data && found.data.priced > 0);
+  // The totals of a large collection take a while. Nothing else on the page waits for them.
+  const hasPrices = !found.data || found.data.priced > 0;
   return (
     <>
       <PageHeader
@@ -47,14 +48,21 @@ export function Overview() {
       />
       <ErrorNotice
         error={collections.error ?? everything.error ?? found.error}
-        onRetry={() => void Promise.all([collections.refetch(), found.refetch()])}
+        onRetry={() =>
+          void Promise.all([collections, everything, found].map((one) => one.refetch()))
+        }
       />
-      {!collections.data || !everything.data || !found.data || sold.isPending ? (
-        !collections.error && !everything.error && !found.error && <Loading />
+      {!collections.data ? (
+        !collections.error && <Loading />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-          <FirstSteps portfolio={everything.data} />
-          {!isEmpty && <PortfolioSummary portfolio={found.data} part={part} />}
+          {everything.data && <FirstSteps portfolio={everything.data} />}
+          {!isEmpty &&
+            (found.data && !sold.isPending ? (
+              <PortfolioSummary portfolio={found.data} part={part} />
+            ) : (
+              !found.error && <Skeleton className="h-72 lg:h-28" />
+            ))}
           {!isEmpty && (
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3">
               {hasPrices && (
@@ -71,11 +79,15 @@ export function Overview() {
                 <>
                   <Movers part={part} days={days} />
                   <TopHoldings part={part} />
-                  <Composition portfolio={found.data} className="lg:col-span-2" />
+                  {found.data ? (
+                    <Composition portfolio={found.data} className="lg:col-span-2" />
+                  ) : (
+                    !found.error && <Skeleton className="h-72 lg:col-span-2" />
+                  )}
                 </>
               )}
               <div className="grid content-start gap-4">
-                <GameTiles portfolio={everything.data} />
+                {everything.data && <GameTiles portfolio={everything.data} />}
                 <PriceUpdates />
               </div>
             </div>

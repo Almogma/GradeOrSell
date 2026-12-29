@@ -15,6 +15,9 @@
   --line: light-dark(#dfe4ec, #232d3d);
   --control: light-dark(#7c889b, #5d6b82);
 
+  /* Under product photos, which bring a white ground of their own. */
+  --photo: light-dark(#ffffff, #aab4c3);
+
   /* Text. */
   --ink: light-dark(#0f172a, #f1f5f9);
   --muted: light-dark(#526075, #97a4b8);
@@ -65,6 +68,7 @@
   --color-page: var(--page);
   --color-surface: var(--surface);
   --color-raised: var(--raised);
+  --color-photo: var(--photo);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -136,6 +140,16 @@
     line-height: var(--text-base--line-height);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
+  }
+  /*
+   * Names, numbers and amounts stand in `bdi`. A name of any length may break where it must, so
+   * that a page is never wider than the screen. In the cells of a table only the name gives way.
+   */
+  bdi {
+    overflow-wrap: anywhere;
+  }
+  td bdi {
+    white-space: nowrap;
   }
   h1,
   h2,

@@ -25,7 +25,11 @@ export function Delta({
   className?: string;
 }) {
   const format = useFormatter();
-  const direction = Math.sign(amount ?? fraction ?? 0);
+  // By the number as it is shown, so that 0% never comes with an arrow.
+  const direction =
+    amount === undefined || !currency
+      ? Math.sign(Number(((fraction ?? 0) * 100).toFixed(digits)))
+      : Math.sign(Number(amount.toFixed(2)));
   const money = amount !== undefined && currency && (
     <bdi>{format.number(amount, { style: "currency", currency, signDisplay: "exceptZero" })}</bdi>
   );

@@ -20,7 +20,7 @@ function Line({ pieces }: { pieces: Piece[] }) {
 export function Answer({ text }: { text: string }) {
   return (
     // One direction for all of it, so that a line of card names does not turn around.
-    <div dir="auto" className="grid gap-3 break-words">
+    <div dir="auto" className="grid gap-3 wrap-anywhere">
       {parseAnswer(text).map(({ kind, lines }, index) =>
         kind === "list" ? (
           <ul key={index} className="grid list-disc gap-1 ps-5">

@@ -51,7 +51,7 @@ export function CollectionForm({
   if (collection && confirming) {
     return (
       <div className="grid gap-4">
-        <p className="font-medium break-words">
+        <p className="font-medium wrap-anywhere">
           {t("collections.deleteQuestion", { name: collection.name })}
         </p>
         <p className="text-sm text-muted">{t("collections.deleteBody")}</p>

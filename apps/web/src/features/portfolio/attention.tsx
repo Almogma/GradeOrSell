@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { Skeleton } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { noFilters as anyAdvice, toAddress as toAdvice } from "@/features/advice/filters";
 import { opportunities } from "@/features/advice/queries";
@@ -29,7 +30,7 @@ import { cn } from "@/lib/cn";
 import { away, isLate } from "./attention-rules";
 
 /** What to act on, each with its reason and a way to get there. Nothing when all is quiet. */
-export function Attention({ portfolio }: { portfolio: Portfolio }) {
+export function Attention({ portfolio }: { portfolio: Portfolio | undefined }) {
   const t = useTranslations("attention");
   const alerts = useQuery(unreadAlerts);
   const advice = useQuery(opportunities(anyAdvice));
@@ -40,7 +41,7 @@ export function Attention({ portfolio }: { portfolio: Portfolio }) {
   const sent = away(submissions.data ?? []);
   const late = sent.filter((item: Submission) => isLate(item, new Date()));
   // Without a source nothing has a price, and there is nothing to do about it here.
-  const unpriced = portfolio.source
+  const unpriced = portfolio?.source
     ? portfolio.copies - portfolio.graded - portfolio.priced - portfolio.review
     : 0;
   const lines = [
@@ -93,14 +94,14 @@ export function Attention({ portfolio }: { portfolio: Portfolio }) {
       key: "review",
       icon: ListChecks,
       isUrgent: true,
-      count: portfolio.review,
+      count: portfolio?.review ?? 0,
       href: toCards({ ...anyCard, price: "review" }),
     },
     {
       key: "stale",
       icon: CalendarClock,
       isUrgent: false,
-      count: portfolio.stale,
+      count: portfolio?.stale ?? 0,
       href: toCards({ ...anyCard, price: "stale" }),
     },
     {
@@ -112,7 +113,8 @@ export function Attention({ portfolio }: { portfolio: Portfolio }) {
     },
   ] as const;
   const shown = lines.filter((line) => line.count > 0);
-  if (shown.length === 0) return null;
+  const isWaiting = !portfolio || [alerts, advice, submissions, worth].some((one) => one.isPending);
+  if (shown.length === 0) return isWaiting ? <Skeleton className="h-72" /> : null;
   return (
     <Panel title={t("title")} flush>
       <ul className="divide-y divide-line border-t border-line">
@@ -137,6 +139,11 @@ export function Attention({ portfolio }: { portfolio: Portfolio }) {
             </Link>
           </li>
         ))}
+        {isWaiting && (
+          <li className="px-4 py-2" aria-hidden="true">
+            <Skeleton className="h-4" />
+          </li>
+        )}
       </ul>
     </Panel>
   );

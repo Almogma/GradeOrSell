@@ -101,7 +101,7 @@ function AssessmentItem({
       </div>
       <SeenOnCard assessment={assessment} />
       {assessment.notes && (
-        <p className="mt-2 text-sm break-words whitespace-pre-line">
+        <p className="mt-2 text-sm wrap-anywhere whitespace-pre-line">
           <bdi>{assessment.notes}</bdi>
         </p>
       )}

@@ -1454,7 +1454,9 @@
     "chanceNeeded": "Pays from this chance of a 10",
     "gemRate": "PSA 10 rate",
     "gemOf": "<share></share> graded PSA 10",
-    "costOf": "{cost} to grade"
+    "costOf": "{cost} to grade",
+    "likelyAndPending": "{count, plural, one {# more pays} other {# more pay}} at PSA 10, but how often PSA gives one is not known yet",
+    "averagePending": "Known once PSA's percentages arrive"
   },
   "gradedPrices": {
     "title": "Graded prices",

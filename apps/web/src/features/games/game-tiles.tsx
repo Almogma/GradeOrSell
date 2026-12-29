@@ -36,7 +36,7 @@ function Tile({ part, currency }: { part: Portfolio["by_game"][number]; currency
       >
         <GameMark game={game} />
         <span className="min-w-0 flex-1">
-          <bdi className="block text-sm font-medium break-words">{part.name}</bdi>
+          <bdi className="block text-sm font-medium wrap-anywhere">{part.name}</bdi>
           <span className="block text-xs text-muted">{t("copies", { count: part.copies })}</span>
         </span>
         {part.priced > 0 && (

@@ -203,14 +203,14 @@ function Row({
               {/* The whole row leads to the card, and the name is what a reader hears. */}
               <Link
                 href={`/cards/${item.id}`}
-                className="font-medium break-words after:absolute after:inset-0"
+                className="font-medium wrap-anywhere after:absolute after:inset-0"
               >
                 <bdi>{card.name}</bdi>
               </Link>
-              <bdi className="text-xs whitespace-nowrap text-muted">{card.number}</bdi>
+              <bdi className="text-xs inline-block max-w-full text-muted">{card.number}</bdi>
               {copies}
             </span>
-            <span className="line-clamp-1 text-xs break-words text-muted">
+            <span className="line-clamp-1 text-xs wrap-anywhere text-muted">
               <bdi>{setLabel(card)}</bdi>
               {[printing(card), card.rarity, languageName(card.language)]
                 .filter(Boolean)

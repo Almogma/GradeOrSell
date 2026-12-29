@@ -78,7 +78,9 @@ def names(browser: Browser) -> list[str]:
 
 
 def main() -> None:
-    folder = Path(tempfile.mkdtemp(prefix="gradeorsell-check-"))
+    # Not mkdtemp, which on Windows keeps the database out: see install.py.
+    folder = Path(tempfile.gettempdir()) / f"gradeorsell-check-{os.getpid()}"
+    folder.mkdir()
     os.environ.update(
         GOS_LOCAL_FOLDER=str(folder / "installation"),
         GOS_LOCAL_BACKUP_FOLDER=str(folder / "backups"),

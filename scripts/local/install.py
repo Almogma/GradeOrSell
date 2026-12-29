@@ -6,7 +6,6 @@ Needs Python 3.12 or newer, Node.js, Git and PostgreSQL. Everything else goes in
 import json
 import os
 import subprocess
-import tempfile
 import venv
 from pathlib import Path
 from typing import Any
@@ -63,13 +62,17 @@ def install_packages() -> None:
 
 def create_database() -> None:
     if not CLUSTER.exists():
-        with tempfile.TemporaryDirectory() as folder:
-            password = Path(folder) / "password"
-            password.write_text(OWNER_PASSWORD)
+        # Not in a temporary folder: initdb gives up an administrator's rights, and Windows
+        # then does not let it in there.
+        password = DATA / "password"
+        password.write_text(OWNER_PASSWORD)
+        try:
             database.postgres(
                 "initdb", "-D", CLUSTER, "-U", OWNER, f"--pwfile={password}",
                 "--auth=scram-sha-256", "--encoding=UTF8", "--locale=C",
             )  # fmt: skip
+        finally:
+            password.unlink()
         with (CLUSTER / "postgresql.conf").open("a", encoding="utf-8") as settings:
             settings.write(f"\nport = {DATABASE_PORT}\nlisten_addresses = '127.0.0.1'\n")
             if not IS_WINDOWS:

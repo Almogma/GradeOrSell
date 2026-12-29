@@ -469,3 +469,34 @@ def test_a_number_without_the_size_of_the_set_is_found_in_its_set(
     assert ada.get(f"{URL}/{card_id}/price").json()["status"] == "automatic"
     [other] = add(ada, binder, {"number": "53", "set_code": "OP09", "set_name": "Later"}).json()
     assert ada.get(f"{URL}/{other}/price").json()["status"] == "none"
+
+
+def test_a_card_without_a_number_is_found_by_its_remark(ada: TestClient, publish: Sync) -> None:
+    koby, plain = (
+        replace(PLAIN, external_id=f"{n}:Foil", number="", name=name, finish="Foil")
+        for n, name in enumerate(["DON!! Card (Koby)", "DON!! Card"], 80)
+    )
+    publish(koby, plain)
+    don = {"number": "", "name": "DON!! Card", "finish": "Foil"}
+    [card_id] = add(ada, make_collection(ada), don | {"detail": "Koby"}).json()
+    price = ada.get(f"{URL}/{card_id}/price").json()
+    assert price["status"] == "automatic"
+    assert price["product"]["name"] == "DON!! Card (Koby)"
+
+
+def test_a_set_code_of_one_language_decides_the_language(ada: TestClient, publish: Sync) -> None:
+    listed = replace(
+        PLAIN,
+        external_id="85:Normal",
+        language="ja",
+        set_code="M6a",
+        set_name="M6a: Expansion Celebration",
+        number="131/103",
+    )
+    publish(listed)
+    binder = make_collection(ada)
+    card = {"number": "131/103", "set_code": ""}
+    [card_id] = add(ada, binder, card | {"set_name": "M6a: Celebration"}).json()
+    assert ada.get(f"{URL}/{card_id}/price").json()["status"] == "automatic"
+    [other] = add(ada, binder, card | {"set_name": "M6a: Another Set"}).json()
+    assert ada.get(f"{URL}/{other}/price").json()["status"] == "none"

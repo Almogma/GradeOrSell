@@ -396,7 +396,9 @@
     "anyValue": "All",
     "costState": "Price paid is",
     "cost_known": "Known",
-    "cost_missing": "Unknown"
+    "cost_missing": "Unknown",
+    "sort_movement": "Highest rise in 30 days",
+    "price_stale": "Estimate older than two weeks"
   },
   "imports": {
     "title": "Import a spreadsheet",

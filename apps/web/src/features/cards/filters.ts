@@ -5,13 +5,14 @@ type Query = NonNullable<paths["/api/v1/cards"]["get"]["parameters"]["query"]>;
 
 export const PAGE_SIZE = 50;
 export const states = ["raw", "graded", "sealed"] as const;
-export const priceStates = ["priced", "review", "missing"] as const;
+export const priceStates = ["priced", "stale", "review", "missing"] as const;
 export const costStates = ["known", "missing"] as const;
 
 /** Each order has one useful direction, so the user picks a meaning and not a direction. */
 const orders = {
   added: true,
   value: true,
+  movement: true,
   name: false,
   set: false,
   price: true,

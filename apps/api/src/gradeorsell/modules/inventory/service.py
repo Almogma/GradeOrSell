@@ -2,12 +2,12 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import Select, case, delete, exists, func, or_, select, update
+from sqlalchemy import ColumnElement, Select, and_, case, delete, exists, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
@@ -25,13 +25,15 @@ from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard, ever_held_by, held_by
 from gradeorsell.modules.plans import service as plans
 from gradeorsell.modules.pricing import service as pricing
-from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, Sale
+from gradeorsell.modules.pricing.analysis import STALE
+from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, PriceSnapshot, Sale
 from gradeorsell.modules.submissions.models import SubmissionItem
 
-SortKey = Literal["added", "name", "set", "price", "acquired", "value"]
+SortKey = Literal["added", "name", "set", "price", "acquired", "value", "movement"]
 State = Literal["raw", "graded", "sealed"]
-PriceState = Literal["priced", "review", "missing"]
+PriceState = Literal["priced", "review", "missing", "stale"]
 CostState = Literal["known", "missing"]
+MOVEMENT_DAYS = 30
 
 
 class CertificationTakenError(AppError):
@@ -109,6 +111,15 @@ def _with_everything(query: Select[OwnedCard]) -> Select[OwnedCard]:
     )
 
 
+def has_stale_price() -> ColumnElement[bool]:
+    """The source gave a price, and has not confirmed it for a while. Joins the product."""
+    return and_(
+        OwnedCard.grading_company.is_(None),
+        PriceProduct.amount.is_not(None),
+        PriceProduct.seen_at < utcnow() - STALE,
+    )
+
+
 def conditions_of(actor: Actor, wanted: CardFilter) -> list[Any]:
     """For a query that joins what the filter needs: the card, its set and its price."""
     conditions: list[Any] = [held_by(actor.workspace_id)]
@@ -138,6 +149,8 @@ def conditions_of(actor: Actor, wanted: CardFilter) -> list[Any]:
             conditions += [is_raw, PriceProduct.amount.is_not(None)]
         case "review":
             conditions += [is_raw, PriceMatch.status == "review"]
+        case "stale":
+            conditions.append(has_stale_price())
         case "missing":
             conditions += [
                 is_raw,
@@ -179,10 +192,28 @@ _SORT_COLUMNS: dict[str, Sequence[Any]] = {
 }
 
 
+def _movement() -> ColumnElement[Any]:
+    """The price now as a multiple of the one that was valid then. No price then: nothing."""
+    before = (
+        select(PriceSnapshot.amount)
+        .where(
+            PriceSnapshot.product_id == PriceProduct.id,
+            PriceSnapshot.observed_at <= utcnow() - timedelta(days=MOVEMENT_DAYS),
+        )
+        .order_by(PriceSnapshot.observed_at.desc())
+        .limit(1)
+        .correlate(PriceProduct)
+        .scalar_subquery()
+    )
+    return func.nullif(PriceProduct.amount, 0) / func.nullif(before, 0)
+
+
 def _sort_columns(session: Session, sort: SortKey) -> Sequence[Any]:
-    if sort != "value":
+    if sort in _SORT_COLUMNS:
         return _SORT_COLUMNS[sort]
     is_raw = OwnedCard.grading_company.is_(None)
+    if sort == "movement":
+        return [case((is_raw, _movement()))]
     rates = currencies.latest(session)
     if rates.day is None:
         # Without rates, each currency is a group.

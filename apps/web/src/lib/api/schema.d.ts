@@ -2586,6 +2586,7 @@ export interface components {
             /** Sold On */
             sold_on?: string | null;
             picture?: components["schemas"]["Picture"] | null;
+            movement?: components["schemas"]["Movement"] | null;
             /** Photo Id */
             photo_id?: string | null;
             /**
@@ -3879,6 +3880,24 @@ export interface components {
              */
             collection_id: string;
         };
+        /**
+         * Movement
+         * @description How the estimate changed, by the same rule as the changes on the page of the card.
+         */
+        Movement: {
+            /** Days */
+            days: number;
+            /**
+             * Before
+             * @example 129.90
+             */
+            before: string;
+            /**
+             * Fraction
+             * @example 0.7726
+             */
+            fraction: string;
+        };
         /** MoverOut */
         MoverOut: {
             /**
@@ -4376,6 +4395,8 @@ export interface components {
             review: number;
             /** Without Cost */
             without_cost: number;
+            /** Stale */
+            stale: number;
             /** By Game */
             by_game: components["schemas"]["Slice"][];
             /** By Collection */
@@ -6970,9 +6991,9 @@ export interface operations {
                 rarity?: string | null;
                 artwork?: string | null;
                 state?: ("raw" | "graded" | "sealed") | null;
-                price?: ("priced" | "review" | "missing") | null;
+                price?: ("priced" | "review" | "missing" | "stale") | null;
                 cost?: ("known" | "missing") | null;
-                sort?: "added" | "name" | "set" | "price" | "acquired" | "value";
+                sort?: "added" | "name" | "set" | "price" | "acquired" | "value" | "movement";
                 descending?: boolean;
                 limit?: number;
                 offset?: number;
@@ -7078,7 +7099,7 @@ export interface operations {
                 rarity?: string | null;
                 artwork?: string | null;
                 state?: ("raw" | "graded" | "sealed") | null;
-                price?: ("priced" | "review" | "missing") | null;
+                price?: ("priced" | "review" | "missing" | "stale") | null;
                 cost?: ("known" | "missing") | null;
             };
             header?: never;

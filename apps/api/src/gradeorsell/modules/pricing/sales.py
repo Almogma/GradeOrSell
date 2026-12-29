@@ -1,6 +1,6 @@
 """Completed sales, recorded by a user or collected from a source."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
@@ -207,6 +207,33 @@ def remove_collected(
             )
             .returning(Sale.id)
         ).all()
+    )
+
+
+def withdraw_collected(
+    session: Session,
+    workspace_id: UUID,
+    variant_id: UUID,
+    provider: str,
+    grade: Decimal,
+    *,
+    after: date,
+    known: Collection[str],
+) -> None:
+    """Remove collected sales that the source no longer reports.
+
+    An answer only names the newest sales. It says nothing about those before its oldest one, and
+    on that day itself some can be missing.
+    """
+    session.execute(
+        delete(Sale).where(
+            Sale.workspace_id == workspace_id,
+            Sale.variant_id == variant_id,
+            Sale.provider == provider,
+            Sale.grade == grade,
+            Sale.sold_on > after,
+            Sale.url.not_in(known),
+        )
     )
 
 

@@ -22,6 +22,7 @@ from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import one_of
 from gradeorsell.core.errors import AppError
 from gradeorsell.modules.audit import service as audit
+from gradeorsell.modules.catalog.games import BY_SLUG
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
@@ -31,6 +32,7 @@ from gradeorsell.modules.pricing.matching import (
     Printing,
     details_of,
     find_match,
+    most_alike,
     number_key,
     product_printing,
 )
@@ -40,6 +42,8 @@ from gradeorsell.modules.system.jobs import forget_runs
 SYNC_JOB, HISTORY_JOB = "pricing.sync", "pricing.history"
 # Sources publish every day. After this long, something is wrong.
 SILENT_AFTER = timedelta(days=3)
+MOST_ALIKE = 5
+"""Sealed products with a similar name, to choose from."""
 
 
 class NoPriceSourceError(AppError):
@@ -83,6 +87,7 @@ def printing_of(variant: CardVariant) -> Printing:
         # Sources sell a first edition as a finish of its own: "1st Edition Holofoil".
         finish=f"{variant.edition} {variant.finish}".strip(),
         is_reprint=variant.is_reprint,
+        shares_number=BY_SLUG[definition.card_set.game_slug].shares_numbers,
     )
 
 
@@ -132,6 +137,69 @@ def _find(
         possible = found[variant.id]
         match = find_match(printing_of(variant), [listed_printing(item) for item in possible])
         result[variant.id] = (match, possible)
+    unknown = [variant for variant in variants if result[variant.id][0] == Match(None)]
+    sealed = [variant for variant in unknown if variant.definition.kind == "sealed"]
+    short = [variant for variant in unknown if variant.definition.number.isdigit()]
+    return (
+        result
+        | _find_alike(session, provider, sealed)
+        | _find_by_short_number(session, provider, short)
+    )
+
+
+def _find_by_short_number(
+    session: Session, provider: str, variants: Sequence[CardVariant]
+) -> dict[UUID, tuple[Match, list[PriceProduct]]]:
+    """Some files say 53 where the card says 53/181."""
+    result = {}
+    for variant in variants:
+        possible = list(
+            session.scalars(
+                select(PriceProduct)
+                .where(
+                    PriceProduct.provider == provider,
+                    PriceProduct.game_slug == variant.definition.card_set.game_slug,
+                    PriceProduct.number_key.startswith(
+                        f"{variant.definition.number}/", autoescape=True
+                    ),
+                )
+                .order_by(PriceProduct.external_id)
+            )
+        )
+        match = find_match(printing_of(variant), [listed_printing(item) for item in possible])
+        # A card of another set with this number and name is another card.
+        result[variant.id] = (match if match.product is not None else Match(None), possible)
+    return result
+
+
+def _find_alike(
+    session: Session, provider: str, variants: Sequence[CardVariant]
+) -> dict[UUID, tuple[Match, list[PriceProduct]]]:
+    """For sealed products that the source calls something else: the same words in another
+    order, or similar names for a person to choose from."""
+    groups: dict[tuple[str, str], list[CardVariant]] = {}
+    for variant in variants:
+        key = variant.definition.card_set.game_slug, variant.language
+        groups.setdefault(key, []).append(variant)
+    result = {}
+    for (game, language), group in groups.items():
+        listed = session.execute(
+            select(PriceProduct.id, PriceProduct.name)
+            .where(
+                PriceProduct.provider == provider,
+                PriceProduct.game_slug == game,
+                PriceProduct.language == language,
+                PriceProduct.kind == "sealed",
+            )
+            .order_by(PriceProduct.external_id)
+        ).all()
+        names = [row[1] for row in listed]
+        for variant in group:
+            alike = most_alike(variant.definition.name, names, MOST_ALIKE)
+            possible = [session.get_one(PriceProduct, listed[index][0]) for index in alike]
+            match = find_match(printing_of(variant), [listed_printing(item) for item in possible])
+            others = tuple(index for index in range(len(possible)) if index != match.product)
+            result[variant.id] = (Match(match.product, others), possible)
     return result
 
 

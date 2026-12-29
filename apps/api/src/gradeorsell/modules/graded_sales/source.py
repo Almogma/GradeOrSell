@@ -1,7 +1,7 @@
 """What a source of completed sales of graded cards tells us."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from typing import Literal, get_args
@@ -59,3 +59,5 @@ class Known:
 
     sold: Mapping[Grade, list[Sold]]
     graded: Graded | None = None
+    since: Mapping[Grade, date] = field(default_factory=dict)
+    """The day of the oldest sale in the answer. After it, the answer names every sale."""

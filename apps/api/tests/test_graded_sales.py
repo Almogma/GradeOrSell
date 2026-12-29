@@ -428,6 +428,37 @@ def test_sales_are_collected_and_become_the_value(
     assert len(recorded(ada, nami)) == 5
 
 
+def test_a_sale_that_the_source_takes_back_no_longer_counts(
+    source: Source, ada: TestClient, nami: str, collected: Call
+) -> None:
+    ada.post(f"{URL}/{nami}/sales", json=sale("115", days=10))
+    collected("POST", "/check")
+    # One is unpaid after all, another one is gone, and the oldest is no longer among the newest.
+    source.sales["10"] = [sold(100, 5, copy="unpaid"), sold(130, 4), sold(105, 30)]
+    source.sales["9"] = []
+    collected("POST", "/check")
+    assert sorted(recorded(ada, nami)) == [
+        ("10", "105", "assetra"),
+        ("10", "115", ""),
+        ("10", "120", "assetra"),
+        ("10", "130", "assetra"),
+        ("9", "40", "assetra"),
+    ]
+
+
+def test_an_entry_that_is_asked_afresh_starts_without_its_old_sales(
+    source: Source, ada: TestClient, nami: str, owner_engine: Engine
+) -> None:
+    collect(get_redis())
+    # What migration 0035 does.
+    with owner_engine.begin() as connection:
+        connection.execute(text("UPDATE sale_links SET checked_at = NULL"))
+    assert len(recorded(ada, nami)) == 4
+    source.sales = {"10": [sold(200, 3)], "9": []}
+    collect(get_redis())
+    assert recorded(ada, nami) == [("10", "200", "assetra")]
+
+
 def test_a_removed_or_typed_sale_is_not_collected(
     source: Source, ada: TestClient, nami: str, collected: Call
 ) -> None:

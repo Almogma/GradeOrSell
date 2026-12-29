@@ -30,7 +30,18 @@ export function PortfolioSummary({
   const format = useFormatter();
   const money = useMoney();
   const sold = useQuery(soldPage(1));
-  const { source, copies, raw, graded, sealed, priced, without_cost, gain, currency } = portfolio;
+  const {
+    source,
+    copies,
+    raw,
+    graded,
+    sealed,
+    priced,
+    without_cost,
+    gain,
+    currency,
+    graded_holdings,
+  } = portfolio;
   const priceable = copies - graded;
   const list = { ...noFilters, game: part.game ?? "", collection: part.collection ?? "" };
   // Without a rate for every part, the amounts stay in their own currencies.
@@ -67,7 +78,20 @@ export function PortfolioSummary({
             </>
           }
           value={<bdi>{total(portfolio.estimates, portfolio.estimate_total)}</bdi>}
-          note={t("pricedOf", { priced, total: priceable })}
+          note={
+            <>
+              {t("pricedOf", { priced, total: priceable })}
+              {graded > 0 && (
+                <span className="block">
+                  {t.rich("gradedValue", {
+                    valued: graded_holdings.valued,
+                    graded,
+                    amount: () => <bdi>{money(graded_holdings.amount, currency)}</bdi>,
+                  })}
+                </span>
+              )}
+            </>
+          }
         />
       )}
       <Stat

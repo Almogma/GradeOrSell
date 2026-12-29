@@ -207,6 +207,17 @@ class Gain(BaseModel):
     copies: int
 
 
+class GradedHoldings(BaseModel):
+    """What the graded copies sell for, by the median of completed sales of the same grade.
+
+    Not in any total, because those are estimates of ungraded copies.
+    """
+
+    valued: int
+    """Copies whose sales are enough and agree. The others have no value here."""
+    amount: Amount
+
+
 class Portfolio(BaseModel):
     source: str | None
     estimates: list[Total]
@@ -238,6 +249,7 @@ class Portfolio(BaseModel):
     """Of cards only, because sealed products have none."""
     by_kind: list[Slice]
     gain: Gain | None
+    graded_holdings: GradedHoldings
 
 
 def _part(
@@ -287,6 +299,7 @@ def get_portfolio(actor: CurrentActor, db: Db, part: Part) -> Portfolio:
         by_rarity=slices(result.by_rarity),
         by_kind=slices(result.by_kind),
         gain=Gain.model_validate(result.gain, from_attributes=True) if result.gain else None,
+        graded_holdings=GradedHoldings.model_validate(result.graded_holdings, from_attributes=True),
     )
 
 

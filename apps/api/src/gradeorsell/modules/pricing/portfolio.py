@@ -16,6 +16,8 @@ from gradeorsell.modules.currencies.service import NO_RATES
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
 from gradeorsell.modules.inventory.service import CardFilter, conditions_of, has_stale_price
+from gradeorsell.modules.pricing import graded_holdings
+from gradeorsell.modules.pricing.graded_holdings import GradedHoldings
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 from gradeorsell.modules.pricing.service import is_match_of_copy
 
@@ -66,6 +68,7 @@ class Summary:
     by_rarity: list[Slice]
     by_kind: list[Slice]
     gain: Gain | None
+    graded_holdings: GradedHoldings
 
 
 def _total(parts: Iterable[Decimal | None]) -> Decimal | None:
@@ -227,4 +230,5 @@ def summarize(session: Session, actor: Actor, wanted: CardFilter, currency: str)
         by_rarity=_largest(slices(CardVariant.rarity, None, CardDefinition.kind == "card")),
         by_kind=slices(CardDefinition.kind, None, is_ungraded),
         gain=gain(),
+        graded_holdings=graded_holdings.value(session, actor, conditions, currency),
     )

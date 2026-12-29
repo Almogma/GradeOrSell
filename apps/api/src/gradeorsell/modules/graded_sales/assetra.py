@@ -131,8 +131,16 @@ class Assetra:
         """The newest ten sales at each of PSA's grades, and what PSA gave, in one request."""
         answer = self._json(urlsplit(entry.url).path, {"output": "json"})
         sold: dict[Grade, list[Sold]] = {grade: [] for grade in GRADES}
+        since: dict[Grade, date] = {}
         for group in answer["sales_by_grade"]:
             for grade in GRADES:
+                days = [
+                    date.fromisoformat(sale["sold_at"][:10])
+                    for sale in group["sales"]
+                    if sale["slab"] == f"PSA {grade}"
+                ]
+                if days:
+                    since[grade] = min(days)
                 sold[grade] += [
                     Sold(
                         sold_on=date.fromisoformat(sale["sold_at"][:10]),
@@ -144,7 +152,7 @@ class Assetra:
                     for sale in group["sales"]
                     if _counts(sale, grade)
                 ]
-        return Known(sold, _graded(answer.get("populations") or []))
+        return Known(sold, _graded(answer.get("populations") or []), since)
 
     def _json(self, path: str, params: Mapping[str, str]) -> dict[str, Any]:
         found = self._client.json(path, params=params)

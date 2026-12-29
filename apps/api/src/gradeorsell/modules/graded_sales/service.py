@@ -7,7 +7,7 @@ needed, `ask` talks to the source, and `save` writes the answer.
 from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from statistics import median
 from uuid import UUID
@@ -86,6 +86,7 @@ class Answer:
     match: matching.Match
     sold: Mapping[Grade, list[Sold]] = field(default_factory=dict)
     graded: Graded | None = None
+    since: Mapping[Grade, date] = field(default_factory=dict)
 
 
 def budget_of(redis: Redis, *, is_background: bool) -> Budget:
@@ -208,7 +209,7 @@ def ask(source: Assetra, budget: Budget, question: Question) -> Answer:
             return Answer(match)
         budget.spend(utcnow())
         known = source.about(match.chosen)
-        return Answer(match, known.sold, known.graded)
+        return Answer(match, known.sold, known.graded, known.since)
 
 
 def read_list(source: Assetra, budget: Budget, own: set_lists.OwnSet) -> set_lists.Found:
@@ -276,6 +277,20 @@ def save(session: Session, actor: Actor, question: Question, answer: Answer, now
         return 0
     if answer.graded:
         population.keep(session, actor.workspace_id, question.variant_id, answer.graded, now.date())
+    if before and before.entry and before.checked_at is None:
+        # Asked afresh, so what an earlier answer said does not count any more.
+        sales.remove_collected(session, actor.workspace_id, Assetra.key, question.variant_id)
+    for grade, day in answer.since.items():
+        # The source takes sales back: unpaid, an altered copy, or a price that cannot be right.
+        sales.withdraw_collected(
+            session,
+            actor.workspace_id,
+            question.variant_id,
+            Assetra.key,
+            Decimal(grade),
+            after=day,
+            known={sale.url for sale in answer.sold.get(grade, [])},
+        )
     return sales.add_collected(
         session,
         actor.workspace_id,

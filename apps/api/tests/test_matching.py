@@ -10,6 +10,7 @@ from gradeorsell.modules.pricing.matching import (
     details_of,
     find_match,
     find_picture,
+    most_alike,
     number_key,
     product_printing,
 )
@@ -114,6 +115,76 @@ def test_a_sealed_product_is_known_by_its_name() -> None:
     listed = replace(box, set_name="Elsewhere", name="Romance Dawn - Booster Box")
     case = replace(box, name="Romance Dawn - Booster Box Case")
     assert find_match(box, [case, listed]) == Match(1)
+
+
+@pytest.mark.parametrize(
+    ("ours", "theirs", "is_same"),
+    [
+        ("Cup Charizard Ultra Premium Collection", "Cup Ultra-Premium Collection: Charizard", True),
+        (
+            "Game: 1st Anniversary Set",
+            "Game: 1st Anniversary Set (Sealed Promotional Bundle)",
+            True,
+        ),
+        ("Dawn Booster Box (Wave 1 - Blue Bottom)", "Dawn - Booster Box (Wave 1 - Blue)", True),
+        ("Dawn Booster Box (Wave 1 - Blue Bottom)", "Dawn - Booster Box (Wave 2 - White)", False),
+        ("Dawn Booster Box", "Dawn Booster Box Case", False),
+    ],
+)
+def test_a_sealed_product_can_have_its_words_in_another_order(
+    ours: str, theirs: str, is_same: bool
+) -> None:
+    box = replace(NAMI, kind="sealed", number="", name=ours, finish="")
+    assert (find_match(box, [replace(box, name=theirs)]).product == 0) is is_same
+
+
+def test_similar_sealed_products_are_put_in_order() -> None:
+    names = ["Dawn Booster Box Case", "Something Else", "Dawn - Booster Box"]
+    assert most_alike("Dawn Booster Box", names, 5) == [2, 0]
+    assert most_alike("Dawn Booster Box", names, 1) == [2]
+
+
+@pytest.mark.parametrize(
+    ("ours", "theirs"),
+    [
+        ("Mega Evolution Promos", "ME: Mega Evolution Promo"),
+        ("Sword & Shield Promo", "SWSH: Sword & Shield Promo Cards"),
+        ("Premium Booster", "PRB01: Premium Booster -The Best-"),
+        ("Starter Deck EX: Gear 5", "ST-21: Starter Deck 21 EX Gear 5"),
+    ],
+)
+def test_another_spelling_of_a_set_is_the_same_set(ours: str, theirs: str) -> None:
+    card = replace(NAMI, set_code="", set_name=ours)
+    assert find_match(card, [product(set_name=theirs, set_code="X")]).product == 0
+
+
+def test_another_volume_or_kind_of_promo_is_another_set() -> None:
+    card = replace(NAMI, set_code="", set_name="Premium Booster")
+    second = product(set_name="PRB02: Premium Booster -The Best- Vol. 2", set_code="X")
+    assert find_match(card, [second]).product is None
+
+
+def test_a_remark_that_says_nothing_does_not_hide_a_price() -> None:
+    horsea = replace(NAMI, name="Horsea", number="31/101", finish="Reverse Holofoil")
+    listed = product("Horsea - 031/101 (Delta Species)", number="31/101", finish="Reverse Holofoil")
+    assert find_match(horsea, [listed]).product == 0
+    assert find_match(replace(horsea, details=details_of("31, Delta Species")), [listed]) == Match(
+        0
+    )
+    stamped = replace(horsea, details=details_of("Stamped"))
+    assert find_match(stamped, [listed]) == Match(None, (0,))
+
+
+def test_what_is_spelled_the_same_comes_before_what_is_not() -> None:
+    products = [product("Nami (SEC)"), product()]
+    assert find_match(NAMI, products).product == 1
+
+
+def test_an_artwork_is_told_by_the_number_only_where_numbers_are_not_shared() -> None:
+    full = replace(NAMI, details=details_of("Alternate Art"))
+    listed = [product("Nami (Alternate Full Art)")]
+    assert find_match(full, listed).product is None
+    assert find_match(replace(full, shares_number=False), listed).product == 0
 
 
 def test_what_has_no_number_is_found_by_name() -> None:

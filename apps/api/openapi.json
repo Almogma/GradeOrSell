@@ -10574,6 +10574,28 @@
         ],
         "title": "GradePriceOut"
       },
+      "GradedHoldings": {
+        "properties": {
+          "valued": {
+            "type": "integer",
+            "title": "Valued"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "valued",
+          "amount"
+        ],
+        "title": "GradedHoldings",
+        "description": "What the graded copies sell for, by the median of completed sales of the same grade.\n\nNot in any total, because those are estimates of ungraded copies."
+      },
       "GradedMove": {
         "properties": {
           "before": {
@@ -13416,6 +13438,9 @@
                 "type": "null"
               }
             ]
+          },
+          "graded_holdings": {
+            "$ref": "#/components/schemas/GradedHoldings"
           }
         },
         "type": "object",
@@ -13440,7 +13465,8 @@
           "by_set",
           "by_rarity",
           "by_kind",
-          "gain"
+          "gain",
+          "graded_holdings"
         ],
         "title": "Portfolio"
       },

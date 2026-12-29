@@ -9,6 +9,7 @@ import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { amount } from "@/features/advice/filters";
 import { Verdict } from "@/features/advice/describe";
 import { printing, setLabel, useMoney } from "@/features/cards/describe";
+import { CardPicture } from "@/features/cards/picture";
 import { useSignedMoney } from "@/features/grading/result";
 import { api, unwrap, type Submission } from "@/lib/api/client";
 import { candidates, useSubmissionChange } from "./queries";
@@ -88,6 +89,7 @@ export function AddCards({ submission: { id, currency } }: { submission: Submiss
           const gain = result.advice.expectation?.versus_raw;
           return (
             <li key={owned.id} className="flex items-center gap-3 py-2">
+              <CardPicture item={owned} />
               <div className="min-w-0 flex-1 text-sm">
                 <bdi className="text-base font-semibold break-words">{card.name}</bdi>{" "}
                 <bdi className="text-muted">{card.number}</bdi>

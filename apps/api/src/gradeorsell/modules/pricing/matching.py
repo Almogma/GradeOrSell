@@ -7,6 +7,7 @@ accepted without a person. Language is a veto: another language is never even a 
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from typing import Literal
 
 from gradeorsell.modules.catalog.identity import STANDARD_ARTWORK, normalize, same_name
 from gradeorsell.modules.catalog.naming import SPECIAL_VERSION, is_artwork, split_name
@@ -109,6 +110,34 @@ def find_match(card: Printing, products: Sequence[Printing]) -> Match:
     # Several equal products: usually we do not know the finish, and prices differ by it.
     accepted = exact[0] if len(exact) == 1 else None
     return Match(accepted, tuple(index for index in possible if index != accepted))
+
+
+type Likeness = Literal["same", "translation", "similar"]
+"""How a picture fits: this printing, the same one in another language, or another version."""
+
+
+def find_picture(card: Printing, products: Sequence[Printing]) -> tuple[int, Likeness] | None:
+    """Choose the product whose picture shows this card, and say how well it does.
+
+    A picture is no price. It is the same for every finish, and the same card in another
+    language has the same artwork. What is only similar is shown as that.
+    """
+    card = _spell_out_pattern(card)
+    best: tuple[tuple[int, int], int, Likeness] | None = None
+    for index, product in enumerate(products):
+        if product.kind != card.kind or not same_name(product.name, card.name):
+            continue
+        is_exact = _is_same(replace(card, finish=""), product)
+        speaks_same = product.language == card.language
+        likeness: Likeness = "similar" if not is_exact else "same" if speaks_same else "translation"
+        # Without a number the name can be that of many cards, such as "DON!! Card".
+        if likeness == "similar" and not card.number:
+            continue
+        rank = ("similar", "translation", "same").index(likeness)
+        order = (rank, 2 * _similarity(card, product) + speaks_same)
+        if best is None or order > best[0]:
+            best = order, index, likeness
+    return best and (best[1], best[2])
 
 
 def _is_same(card: Printing, product: Printing) -> bool:

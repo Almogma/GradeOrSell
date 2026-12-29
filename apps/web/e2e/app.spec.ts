@@ -796,6 +796,57 @@ test("change many cards at once, see them as pictures and keep the filters", asy
   await expect(page).toHaveURL("/price-checks");
 });
 
+test("show what each product looks like", async ({ page }) => {
+  await register(page);
+  await page.evaluate(async () => {
+    const send = (path: string, body: object) =>
+      fetch(`/api/v1${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }).then((response) => response.json());
+    const { id } = await send("/collections", { name: "Binder" });
+    await send("/cards", {
+      card: { game: "one-piece", language: "en", set_code: "T1", number: "T1-1", name: "Pirate" },
+      copy_info: { collection_id: id },
+    });
+  });
+  // No price source is on in this test, so its answer and its pictures are made up here.
+  const place = "https://tcgplayer-cdn.tcgplayer.com/product/";
+  const picture = { small_url: `${place}1_200w.jpg`, large_url: `${place}1_in_1000x1000.jpg` };
+  await page.route(/\/api\/v1\/cards(\/[\da-f-]{36})?(\?|$)/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const card of body.items ?? [body]) card.picture = { ...picture, likeness: "similar" };
+    await route.fulfill({ response, json: body });
+  });
+  let referer: string | undefined;
+  await page.route(`${place}**`, (route) => {
+    referer ??= route.request().headers().referer;
+    if (route.request().url() === picture.large_url) return route.fulfill({ status: 404 });
+    return route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="63" height="88"/>',
+    });
+  });
+  const isLoaded = (image: Element) => (image as HTMLImageElement).naturalWidth > 0;
+
+  await page.goto("/cards");
+  const row = page.getByRole("main").getByRole("link", { name: /Similar version/ });
+  await expect.poll(() => row.locator("img").evaluate(isLoaded)).toBe(true);
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+
+  // The large picture is missing, so the small one stands in for it.
+  await row.click();
+  const shown = page.getByRole("main").locator(`img[src="${picture.small_url}"]`);
+  await expect.poll(() => shown.evaluate(isLoaded)).toBe(true);
+  await expect(page.getByText("The picture shows a similar version")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  expect(referer).toBeUndefined();
+});
+
 test("look up graded prices one card at a time", async ({ page }) => {
   await register(page);
   await page.evaluate(async () => {

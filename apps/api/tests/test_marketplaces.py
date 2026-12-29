@@ -3,6 +3,7 @@ from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
 from io import BytesIO
+from pathlib import Path
 from typing import Any
 
 import httpx2
@@ -11,8 +12,9 @@ from py7zr import SevenZipFile
 
 from gradeorsell.core.config import Environment, RegistrationMode, Settings
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
+from gradeorsell.modules.marketplaces.pictures import PLACE, larger
 from gradeorsell.modules.marketplaces.registry import check_providers
-from gradeorsell.modules.marketplaces.tcgcsv import TcgCsvProvider
+from gradeorsell.modules.marketplaces.tcgcsv import CATEGORIES, TcgCsvProvider, parse_group
 
 Handler = Callable[[httpx2.Request], httpx2.Response]
 
@@ -33,6 +35,8 @@ ANSWERS: dict[str, Any] = {
         "results": [
             {
                 "productId": 1,
+                "imageUrl": "https://tcgplayer-cdn.tcgplayer.com/product/1_200w.jpg",
+                "imageCount": 1,
                 "name": "Test Pirate (Parallel)",
                 "url": "https://example.com/1",
                 "extendedData": [
@@ -98,6 +102,34 @@ def archive_of(files: dict[str, Any]) -> bytes:
         for name, content in files.items():
             archive.writestr(json.dumps({"results": content}), name)
     return packed.getvalue()
+
+
+@pytest.mark.parametrize(
+    ("address", "pictures"),
+    [("https://elsewhere.example.com/1.jpg", 1), (f"{PLACE}1_200w.jpg", 0), (None, 1)],
+)
+def test_only_a_picture_that_browsers_may_load_is_kept(address: str | None, pictures: int) -> None:
+    category, group = CATEGORIES[0], {"name": "Test Set"}
+    product: dict[str, Any] = {
+        "productId": 1,
+        "name": "A",
+        "url": "",
+        "imageUrl": address,
+        "imageCount": pictures,
+    }
+    price = {"productId": 1, "subTypeName": "Normal"}
+    [listed] = parse_group(category, group, [product], [price])
+    assert listed.picture_url == ""
+
+
+def test_the_browser_may_load_pictures_from_that_place_only() -> None:
+    policy = (Path(__file__).parents[2] / "web/src/proxy.ts").read_text()
+    assert f"img-src 'self' blob: data: {PLACE}\"" in policy
+
+
+def test_a_larger_picture_is_only_asked_for_where_there_is_one() -> None:
+    assert larger(f"{PLACE}1_200w.jpg") == f"{PLACE}1_in_1000x1000.jpg"
+    assert larger(f"{PLACE}1.png") == f"{PLACE}1.png"
 
 
 def test_tcgcsv_archive_gives_the_prices_of_our_games() -> None:

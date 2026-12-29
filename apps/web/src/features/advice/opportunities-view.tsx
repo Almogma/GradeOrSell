@@ -13,6 +13,7 @@ import { FilterPanel } from "@/components/ui/filter-panel";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { Pager } from "@/components/ui/pager";
 import { printing, setLabel, useMoney } from "@/features/cards/describe";
+import { CardPicture } from "@/features/cards/picture";
 import { collectionList, gameList } from "@/features/cards/queries";
 import { useSignedMoney } from "@/features/grading/result";
 import { queryOf, SavedFilters } from "@/features/saved-filters/saved-filters";
@@ -291,33 +292,36 @@ function Row({
       </label>
       <Link
         href={`/cards/${owned.id}`}
-        className="grid min-w-0 flex-1 gap-x-6 gap-y-1 px-4 py-3 hover:bg-raised sm:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,2fr)] sm:items-center"
+        className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2 hover:bg-raised"
       >
-        <span className="min-w-0">
-          <bdi className="font-semibold break-words">{card.name}</bdi>{" "}
-          <bdi className="text-sm text-muted">{card.number}</bdi>
-          <span className="block text-sm break-words text-muted">
-            <bdi>{[setLabel(card), printing(card)].filter(Boolean).join(" · ")}</bdi>
-          </span>
-        </span>
-        <span className="min-w-0 text-sm">
-          <Verdict category={advice.category} />
-          {advice.score !== null && (
-            <span className="text-muted"> · {t("scoreShort", { score: advice.score })}</span>
-          )}
-          <span className="block text-muted">{reasons[0]}</span>
-        </span>
-        <span className="flex flex-wrap justify-between gap-x-3 text-sm sm:block sm:text-end">
-          {gain && (
-            <span className="font-semibold sm:block">
-              <span className="sr-only">{t("gain")}: </span>
-              <bdi>{signed(gain)}</bdi>
+        <CardPicture item={owned} />
+        <span className="grid min-w-0 flex-1 gap-x-6 gap-y-1 sm:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,2fr)] sm:items-center">
+          <span className="min-w-0">
+            <bdi className="font-semibold break-words">{card.name}</bdi>{" "}
+            <bdi className="text-sm text-muted">{card.number}</bdi>
+            <span className="block text-sm break-words text-muted">
+              <bdi>{[setLabel(card), printing(card)].filter(Boolean).join(" · ")}</bdi>
             </span>
-          )}
-          {raw && <span className="text-muted sm:block">{t("raw", { amount: raw })}</span>}
-          {copies > 1 && (
-            <span className="text-muted sm:block">{t("copies", { count: copies })}</span>
-          )}
+          </span>
+          <span className="min-w-0 text-sm">
+            <Verdict category={advice.category} />
+            {advice.score !== null && (
+              <span className="text-muted"> · {t("scoreShort", { score: advice.score })}</span>
+            )}
+            <span className="block text-muted">{reasons[0]}</span>
+          </span>
+          <span className="flex flex-wrap justify-between gap-x-3 text-sm sm:block sm:text-end">
+            {gain && (
+              <span className="font-semibold sm:block">
+                <span className="sr-only">{t("gain")}: </span>
+                <bdi>{signed(gain)}</bdi>
+              </span>
+            )}
+            {raw && <span className="text-muted sm:block">{t("raw", { amount: raw })}</span>}
+            {copies > 1 && (
+              <span className="text-muted sm:block">{t("copies", { count: copies })}</span>
+            )}
+          </span>
         </span>
       </Link>
     </li>

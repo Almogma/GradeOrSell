@@ -12,7 +12,7 @@ from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.modules.grading.api import ExpectedResult
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
-from gradeorsell.modules.inventory.api import CardOut, with_estimates
+from gradeorsell.modules.inventory.api import CardOut, describe
 from gradeorsell.modules.recommendations import past, service
 from gradeorsell.modules.recommendations.rules import METHOD, Category, ReasonCode
 
@@ -111,7 +111,7 @@ def with_cards(
     copies = inventory.get_many(session, actor, [item.card_id for item in found])
     return [
         OpportunityOut.model_construct(card=card, copies=item.copies, result=CardAdvice.of(item))
-        for card, item in zip(with_estimates(session, actor, copies), found, strict=True)
+        for card, item in zip(describe(session, actor, copies), found, strict=True)
     ]
 
 

@@ -4,6 +4,7 @@ import {
   byRarity,
   choose,
   costToComplete,
+  pictures,
   everything,
   rarityLabel,
   setCodeOf,
@@ -32,10 +33,20 @@ const card = (number: string, copies: number, ...amounts: (string | null)[]): Li
     amount,
     currency: amount && "USD",
     url: "",
+    picture_url: "",
     copies: 0,
   })),
 });
 const cards = [card("1", 1, "9"), card("2", 0, "5", "2.5", null), card("3", 0, null)];
+
+it("shows the ordinary printing first, and each picture once", () => {
+  const { printings, ...rest } = card("1", 0, "1", "2", "3");
+  const [first, second, third] = printings.map((printing) => ({ ...printing }));
+  const shown = { ...rest, printings: [first!, { ...second!, picture_url: "a" }] };
+  expect(
+    pictures({ ...shown, printings: [...shown.printings, { ...third!, picture_url: "a" }] }),
+  ).toEqual(["a"]);
+});
 
 it("adds up the cheapest printing of each missing card", () => {
   expect(costToComplete(cards)).toEqual({

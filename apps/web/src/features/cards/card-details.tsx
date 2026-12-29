@@ -20,6 +20,7 @@ import { gameAddress } from "@/features/games/addresses";
 import { CardFacts } from "./card-facts";
 import { CardForm } from "./card-form";
 import { useCopyState } from "./describe";
+import { CardPicture, PictureNote } from "./picture";
 import { PricePanel } from "./price-panel";
 import { SalesPanel } from "./sales-panel";
 import { cardDetails, cardsKey, collectionList, gameList } from "./queries";
@@ -63,22 +64,26 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
       <Link href="/cards" className="text-sm font-semibold text-action hover:underline">
         {t("back")}
       </Link>
-      <div className="mt-2 mb-8 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="label-type text-3xl break-words">
-          <bdi>{name}</bdi>
-        </h1>
-        <p className="text-muted">
-          <Link href={gameAddress(slug)} className="font-semibold text-action hover:underline">
-            <bdi>{game?.name}</bdi>
-          </Link>{" "}
-          ·{" "}
-          {number && (
-            <>
-              <bdi>{number}</bdi> ·{" "}
-            </>
-          )}
-          <bdi>{copyState(card.data)}</bdi>
-        </p>
+      <div className="mt-3 mb-8 flex items-center gap-4 sm:gap-6">
+        <CardPicture item={card.data} size="large" />
+        <div className="grid min-w-0 gap-2">
+          <h1 className="label-type text-3xl break-words">
+            <bdi>{name}</bdi>
+          </h1>
+          <p className="text-muted">
+            <Link href={gameAddress(slug)} className="font-semibold text-action hover:underline">
+              <bdi>{game?.name}</bdi>
+            </Link>{" "}
+            ·{" "}
+            {number && (
+              <>
+                <bdi>{number}</bdi> ·{" "}
+              </>
+            )}
+            <bdi>{copyState(card.data)}</bdi>
+          </p>
+          <PictureNote picture={card.data.picture} />
+        </div>
       </div>
       {isEditing ? (
         <section aria-labelledby="edit-card">

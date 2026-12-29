@@ -103,6 +103,7 @@ def _values(product: ListedProduct) -> dict[str, object]:
         else card_key(product.number, split_name(product.name, product.number).name),
         "traits": dict(product.traits),
         "released_on": product.released_on,
+        "picture_url": product.picture_url,
         "amount": product.quote.amount if product.quote else None,
         "low": product.quote.low if product.quote else None,
         "currency": product.quote.currency if product.quote else None,

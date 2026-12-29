@@ -11,7 +11,7 @@ from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.money import Amount, Currency, Result
 from gradeorsell.modules.identity.service import Actor
-from gradeorsell.modules.inventory.api import CardIds, CardOut, with_estimates
+from gradeorsell.modules.inventory.api import CardIds, CardOut, describe
 from gradeorsell.modules.selling import service
 from gradeorsell.modules.selling.results import Missing
 
@@ -74,7 +74,7 @@ class SoldPage(BaseModel):
 
 
 def _out(db: Session, actor: Actor, found: list[service.Sold]) -> list[SoldOut]:
-    cards = with_estimates(db, actor, [item.copy for item in found])
+    cards = describe(db, actor, [item.copy for item in found])
     return [
         SoldOut.model_validate(
             {"card": card, "result": item.result}

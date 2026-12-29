@@ -7582,6 +7582,16 @@
             ],
             "title": "Sold On"
           },
+          "picture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Picture"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "photo_id": {
             "anyOf": [
               {
@@ -10234,6 +10244,14 @@
         "title": "LightSpot",
         "description": "Millimetres along the edge from its top or left end."
       },
+      "Likeness": {
+        "type": "string",
+        "enum": [
+          "same",
+          "translation",
+          "similar"
+        ]
+      },
       "ListedCard": {
         "properties": {
           "number": {
@@ -11512,6 +11530,29 @@
         ],
         "title": "PhotoFinding"
       },
+      "Picture": {
+        "properties": {
+          "small_url": {
+            "type": "string",
+            "title": "Small Url"
+          },
+          "large_url": {
+            "type": "string",
+            "title": "Large Url"
+          },
+          "likeness": {
+            "$ref": "#/components/schemas/Likeness"
+          }
+        },
+        "type": "object",
+        "required": [
+          "small_url",
+          "large_url",
+          "likeness"
+        ],
+        "title": "Picture",
+        "description": "A product picture at the price source. The browser loads it from there."
+      },
       "PlanChoice": {
         "properties": {
           "plan_id": {
@@ -12281,6 +12322,10 @@
             "type": "string",
             "title": "Url"
           },
+          "picture_url": {
+            "type": "string",
+            "title": "Picture Url"
+          },
           "copies": {
             "type": "integer",
             "title": "Copies"
@@ -12293,6 +12338,7 @@
           "amount",
           "currency",
           "url",
+          "picture_url",
           "copies"
         ],
         "title": "Printing"
@@ -12412,6 +12458,10 @@
             "type": "string",
             "title": "Url"
           },
+          "picture_url": {
+            "type": "string",
+            "title": "Picture Url"
+          },
           "traits": {
             "additionalProperties": {
               "items": {
@@ -12475,6 +12525,7 @@
           "number",
           "finish",
           "url",
+          "picture_url",
           "traits",
           "amount",
           "low",

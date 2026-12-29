@@ -215,6 +215,7 @@ class Printing:
     amount: Decimal | None
     currency: str | None
     url: str
+    picture_url: str
     copies: int
 
 
@@ -282,6 +283,7 @@ def checklist(
                 amount=product.amount,
                 currency=product.currency,
                 url=product.url,
+                picture_url=product.picture_url,
                 copies=of_product.get(product.id, 0),
             )
         )

@@ -18,6 +18,7 @@ from py7zr.io import BytesIOFactory
 
 from gradeorsell.modules.catalog.games import Trait
 from gradeorsell.modules.marketplaces.client import NotThereError, PoliteClient
+from gradeorsell.modules.marketplaces.pictures import picture_address
 from gradeorsell.modules.marketplaces.provider import (
     ListedProduct,
     PastPrices,
@@ -166,6 +167,10 @@ def parse_group(
                 quote=_quote(price),
                 traits=_traits(details),
                 released_on=_day(group.get("publishedOn")),
+                # Without a picture they still give an address, of nothing.
+                picture_url=picture_address(product.get("imageUrl"))
+                if product.get("imageCount", 1)
+                else "",
             )
         )
     return listed

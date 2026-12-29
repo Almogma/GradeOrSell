@@ -33,6 +33,8 @@ class Product(BaseModel):
     number: str
     finish: str
     url: str
+    picture_url: str
+    """Empty when the source has none."""
     traits: dict[str, list[str]]
     """What the card is in its game, such as its colour."""
     amount: Amount | None

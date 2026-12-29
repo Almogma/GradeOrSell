@@ -2,26 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { GameColor, useGame } from "@/features/games/game";
 import type { Card } from "@/lib/api/client";
 import { printing, useCopyState, useMoney } from "./describe";
+import { CardPicture } from "./picture";
 
-/** Until there is a photo: the number, in the colour of the game. */
-function Placeholder({ card }: { card: Card["card"] }) {
-  const game = useGame(card.game);
-  return (
-    <GameColor
-      game={game}
-      className="label-type grid size-full place-items-center bg-game-soft px-2 text-center text-game"
-    >
-      <bdi aria-hidden="true" className="break-words">
-        {card.number || card.set_code}
-      </bdi>
-    </GameColor>
-  );
-}
-
-/** The cards as pictures. Only the owner's own photos are shown. */
+/** The cards as pictures. */
 export function CardGrid({
   cards,
   selected,
@@ -34,12 +19,12 @@ export function CardGrid({
   const t = useTranslations("cards");
   const copyState = useCopyState();
   const money = useMoney();
-  const hasPhotos = cards.some((item) => item.photo_id);
+  const hasPictures = cards.some((item) => item.photo_id || item.picture);
   return (
     <>
-      {!hasPhotos && (
+      {!hasPictures && (
         <p className="mb-4 text-muted">
-          {t.rich("noPhotos", {
+          {t.rich("noPictures", {
             scan: (text) => (
               <Link href="/scan" className="font-semibold text-action hover:underline">
                 {text}
@@ -66,20 +51,7 @@ export function CardGrid({
                 />
               </label>
               <Link href={`/cards/${item.id}`} className="grid gap-2">
-                <span className="grid aspect-[63/88] place-items-center overflow-hidden rounded-lg bg-raised">
-                  {item.photo_id ? (
-                    // Private, and already small. The optimizer could not read it.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={`/api/v1/card-images/${item.photo_id}?small=true`}
-                      alt=""
-                      loading="lazy"
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <Placeholder card={card} />
-                  )}
-                </span>
+                <CardPicture item={item} size="tile" />
                 <span className="min-w-0 px-1 pb-1 text-sm">
                   <span className="block truncate font-semibold">
                     <bdi>{card.name}</bdi>

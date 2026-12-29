@@ -35,6 +35,11 @@ export function cheapest({ printings }: ListedCard): Price | undefined {
     .sort((a, b) => a.amount - b.amount)[0];
 }
 
+/** Of the ordinary printing, or of the first one that has a picture. */
+export function pictures({ printings }: ListedCard): string[] {
+  return [...new Set(printings.map((printing) => printing.picture_url).filter(Boolean))];
+}
+
 /** What the missing cards cost together. A card without an estimate is counted, not guessed. */
 export function costToComplete(cards: ListedCard[]) {
   const missing = cards.filter(({ copies }) => copies === 0);

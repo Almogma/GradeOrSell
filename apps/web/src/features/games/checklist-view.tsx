@@ -8,6 +8,7 @@ import { useState } from "react";
 import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { useLanguageName } from "@/features/cards/describe";
+import { Picture } from "@/features/cards/picture";
 import type { Checklist, Game } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { gameAddress, newCardAddress } from "./addresses";
@@ -17,6 +18,7 @@ import {
   choose,
   costToComplete,
   everything,
+  pictures,
   rarityLabel,
   shows,
   type Choice,
@@ -217,6 +219,9 @@ function Row({
       >
         {isHere && <Check size={15} strokeWidth={3} aria-hidden="true" />}
         <span className="sr-only">{t(isHere ? "here" : "missing")}</span>
+      </span>
+      <span className="aspect-[63/88] w-11 shrink-0 overflow-hidden rounded bg-raised">
+        <Picture addresses={pictures(card)} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="break-words">

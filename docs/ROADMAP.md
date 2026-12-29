@@ -38,7 +38,8 @@ Order of work, each a usable slice:
    duplicates, conflict resolution, report, undo, export.
    *Accept:* importing the same file twice changes nothing; nothing is overwritten
    without a choice; export then import gives the same collection.
-4. [x] **Card images.** Own photos from the scanner, shown on the card and in a picture view.
+4. [x] **Card images.** Own photos from the scanner, and product pictures for everything else
+   ([ADR 0035](adr/0035-product-pictures.md)).
 5. [x] **Portfolio foundation.** Invested capital and composition from real records only,
    value over time and the largest moves
    ([ADR 0021](adr/0021-value-over-time.md)).

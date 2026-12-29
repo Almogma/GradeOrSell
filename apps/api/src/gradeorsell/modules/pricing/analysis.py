@@ -47,6 +47,7 @@ Doubt = Literal[
     "old_sales",
     "long_period",
     "wide_range",
+    "two_prints",
 ]
 
 
@@ -169,9 +170,15 @@ def sales_confidence(amounts: Sequence[Decimal], newest: date, today: date) -> C
     )
 
 
-def median_confidence(sales: int, days: int) -> Confidence:
+def median_confidence(sales: int, days: int, *, mixes_prints: bool = False) -> Confidence:
     """In a median of which the sales themselves are not known, only how many and since when."""
-    return Confidence.of({"few_sales": sales < FEW_SALES, "long_period": days > RECENT_SALES.days})
+    return Confidence.of(
+        {
+            "few_sales": sales < FEW_SALES,
+            "long_period": days > RECENT_SALES.days,
+            "two_prints": mixes_prints,
+        }
+    )
 
 
 def unusual[K: Hashable](sales: Iterable[tuple[K, Decimal]]) -> set[K]:

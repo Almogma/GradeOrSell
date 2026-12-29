@@ -45,6 +45,7 @@ always names the doubts.
 | Fewer than 5 sales behind the value | | yes |
 | No sale in 90 days | | yes |
 | Only for a source's median: its sales go back more than 90 days | | yes |
+| Only for a source's median: it holds the first and the corrected print of the card | | yes |
 | The usual distance from the median is over 25% of it | | yes |
 
 The limits are judgement, not fitted to results. The confidence is shown next to the value.

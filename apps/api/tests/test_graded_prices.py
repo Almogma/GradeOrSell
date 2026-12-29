@@ -9,14 +9,24 @@ from typing import Any
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, select, text
 
 from conftest import Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
+from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.core.redis import get_redis
-from gradeorsell.modules.graded_sales import collect_medians, oneprice
+from gradeorsell.modules.catalog.models import CardVariant
+from gradeorsell.modules.graded_sales import (
+    collect,
+    collect_medians,
+    oneprice,
+    service,
+    set_lists,
+)
 from gradeorsell.modules.graded_sales.collect import purge
+from gradeorsell.modules.graded_sales.source import Listed
+from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
 from gradeorsell.modules.pricing.graded_values import GradedValue, choose
 from gradeorsell.modules.pricing.sale_values import Bucket, Summary, summarize
@@ -169,6 +179,48 @@ def test_medians_fill_the_list_by_themselves(
     assert prices(ada)["counts"] == {"pays_at_10": 1, "unknown": 1}
     purge()
     assert prices(ada)["counts"] == {"unknown": 2}
+
+
+def test_a_median_of_two_prints_is_not_sure(
+    source: Medians,
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    publish(PLAIN)
+    [card_id] = add(ada, make_collection(ada)).json()
+    collect_medians.collect(get_redis())
+
+    def doubts_with(*varieties: str) -> list[str]:
+        with session_scope() as session:
+            [workspace_id] = workspace_ids(session)
+            bind_workspace(session, workspace_id)
+            card = session.scalars(select(CardVariant)).one()
+            entries = tuple(
+                Listed(
+                    external_id=variety,
+                    title="Nami",
+                    set_name="Romance Dawn",
+                    number="016",
+                    variety=variety,
+                    language="en",
+                    sales=9,
+                    url="https://assetra.co/comps/x",
+                )
+                for variety in varieties
+            )
+            own_set = service.own_set(card)
+            set_lists.store(session, own_set, set_lists.Found("rd", entries), utcnow())
+        collect._decide(workspace_id)
+        [row] = prices(ada)["items"]
+        doubts: list[str] = row["prices"][0]["confidence"]["doubts"]
+        return doubts
+
+    assert doubts_with("", "Errata") == ["two_prints"]
+    assert prices(ada)["counts"] == {"may_pay": 1}
+    [graded, _] = ada.get(f"{URL}/{card_id}/grading").json()["graded"]
+    assert graded["confidence"]["doubts"] == ["two_prints"]
+    # The corrected print of another artwork says nothing about this one.
+    assert doubts_with("", "Alternate Art-Errata") == []
 
 
 def test_a_source_that_answers_something_else(

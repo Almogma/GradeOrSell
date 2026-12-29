@@ -1,17 +1,28 @@
-import type { Scenario } from "@/lib/api/client";
+import type { Scenario, UsualCosts } from "@/lib/api/client";
 
 /** What is in the fields: plain text, with rates in percent as people write them. */
 export type ScenarioForm = {
   company: NonNullable<Scenario["company"]>;
   currency: Scenario["currency"];
   raw_value: string;
+  /** Empty at a company with a price list: its price for the value of the card. */
   grading_fee: string;
+  has_bulk: boolean;
   shipping: string;
   other_costs: string;
   selling_rate: string;
   selling_fixed: string;
   outcomes: { grade: string | null; value: string; probability: string; upcharge: string }[];
 };
+
+/** The company whose prices the app knows. */
+const LISTED = "PSA";
+export const hasPriceList = (company: string) => company === LISTED;
+/** An empty fee means the price list, where there is one. */
+export const toFee = (company: string, fee: string): Pick<UsualCosts, "fees" | "grading_fee"> =>
+  number(fee)
+    ? { fees: "own", grading_fee: number(fee) }
+    : { fees: hasPriceList(company) ? "price_list" : "own", grading_fee: null };
 
 /** Zero stands for "nothing filled in" in most fields, so it is shown as an empty field. */
 const orEmpty = (value: string | null | undefined) => (value === "0" ? "" : (value ?? ""));
@@ -31,7 +42,8 @@ export function toForm(scenario: Scenario): ScenarioForm {
     company: scenario.company ?? "PSA",
     currency: scenario.currency,
     raw_value: scenario.raw_value ?? "",
-    grading_fee: scenario.grading_fee ?? "",
+    grading_fee: scenario.fees === "price_list" ? "" : (scenario.grading_fee ?? ""),
+    has_bulk: scenario.has_bulk ?? false,
     shipping: orEmpty(scenario.shipping),
     other_costs: orEmpty(scenario.other_costs),
     selling_rate: toPercent(scenario.selling_rate),
@@ -50,7 +62,8 @@ export function toScenario(form: ScenarioForm): Scenario {
     company: form.company,
     currency: form.currency,
     raw_value: number(form.raw_value) || null,
-    grading_fee: number(form.grading_fee) || null,
+    ...toFee(form.company, form.grading_fee),
+    has_bulk: form.has_bulk,
     shipping: number(form.shipping) || "0",
     other_costs: number(form.other_costs) || "0",
     selling_rate: toFraction(form.selling_rate),

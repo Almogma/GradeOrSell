@@ -18,6 +18,7 @@ import { ProgressNote } from "@/features/graded-sales/progress-note";
 import { api, unwrap, type PriceTask, type PriceVerdict } from "@/lib/api/client";
 import { CostsForm } from "./costs-form";
 import { priceChecks, usualCosts } from "./queries";
+import { UsualCostsButton } from "./usual-costs-button";
 
 const RANGES = [2, 4, 10] as const;
 /** What the user did with a card, so that it can be taken back or looked at. */
@@ -58,22 +59,25 @@ export function PriceChecksView() {
     <>
       <Heading />
       <ProgressNote />
-      <div className="mb-5 max-w-xs">
-        <SelectField
-          label={t("range")}
-          value={range ?? ""}
-          onChange={(event) => {
-            setRange(Number(event.target.value) || null);
-            setSkipped(0);
-          }}
-        >
-          {RANGES.map((times) => (
-            <option key={times} value={times}>
-              {t("upTo", { times })}
-            </option>
-          ))}
-          <option value="">{t("any")}</option>
-        </SelectField>
+      <div className="mb-5 flex max-w-3xl flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0 flex-1 basis-60 sm:max-w-xs">
+          <SelectField
+            label={t("range")}
+            value={range ?? ""}
+            onChange={(event) => {
+              setRange(Number(event.target.value) || null);
+              setSkipped(0);
+            }}
+          >
+            {RANGES.map((times) => (
+              <option key={times} value={times}>
+                {t("upTo", { times })}
+              </option>
+            ))}
+            <option value="">{t("any")}</option>
+          </SelectField>
+        </div>
+        <UsualCostsButton />
       </div>
       {found.isPending && <Skeleton className="h-80 max-w-3xl" />}
       {found.isError && <ErrorNotice error={found.error} onRetry={() => void found.refetch()} />}
@@ -226,6 +230,7 @@ function TaskCard({
               <bdi>{format.number(Number(task.times), { maximumFractionDigits: 2 })}</bdi>
             ),
           })}
+          {task.level && <> {t("level", { level: task.level })}</>}
         </p>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">

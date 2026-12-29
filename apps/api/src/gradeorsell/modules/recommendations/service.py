@@ -43,6 +43,8 @@ class Opportunity:
     raw_value: Decimal | None
     scenario: Scenario
     """What the user assumed. The facts add what is known from the market."""
+    top_level: str | None
+    """The level of the price list for the top grade. None when the user's own fee counts."""
     facts: Facts
     advice: Advice
 
@@ -173,6 +175,7 @@ def _advise(
                 currency=assessment.scenario.currency,
                 raw_value=assessment.raw_value,
                 scenario=assessment.scenario,
+                top_level=assessment.top_fee.level if assessment.top_fee else None,
                 facts=facts,
                 advice=advise(facts),
             )
@@ -199,9 +202,9 @@ def facts_of(
         is_raw_value_checked=assessment.raw_source in ("estimate", "sales"),
         price_age_days=(now - estimate.seen_at).days if is_estimate and estimate else None,
         changes=changes,
-        costs=scenario.costs(),
+        costs=assessment.costs,
         top_value=top.value,
-        top_upcharge=top.upcharge,
+        top_upcharge=assessment.top_upcharge,
         graded_support=sum(support, ZERO) / len(support),
         evaluation=assessment.result,
         condition_checked=(

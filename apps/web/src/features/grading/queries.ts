@@ -2,6 +2,13 @@ import { queryOptions } from "@tanstack/react-query";
 import { cardsKey } from "@/features/cards/queries";
 import { api, unwrap, type Scenario } from "@/lib/api/client";
 
+/** It changes only with a new version of the app. */
+export const priceList = queryOptions({
+  queryKey: ["price-list"],
+  queryFn: () => unwrap(api.GET("/api/v1/grading-costs/price-list")),
+  staleTime: Infinity,
+});
+
 const path = (id: string) => ({ path: { card_id: id } });
 
 export const cardGrading = (id: string) =>

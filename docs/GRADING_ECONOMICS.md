@@ -29,6 +29,17 @@ grading calculators mislead.
 Batch costs such as shipping are allocated across the cards in the submission
 once, by declared value or equally, and the allocated total must equal the bill.
 
+## Starting costs
+
+What counts until a user fills in something else. Read on 2026-12-29.
+
+| Cost | Start | Source |
+| --- | --- | --- |
+| Fee and `u_i` | PSA's level for the value | PSA's own page ([ADR 0038](adr/0038-the-price-list-of-the-grading-company.md)) |
+| Return shipping | $5.70 | Estimate: PSA's [postage table](https://www.psacard.com/submissions/postage) outside the US and Canada, about $114 for 20 cards |
+| Selling | 13.25% and $0.40 | Estimate: eBay in the US, trading cards, from a secondary source of 2026-10-06 |
+| Sending to PSA, import tax | Not included | No reliable number found |
+
 ## Results
 
 ```

@@ -3359,6 +3359,38 @@
         }
       }
     },
+    "/api/v1/grading-costs/price-list": {
+      "get": {
+        "tags": [
+          "grading"
+        ],
+        "summary": "Get Price List",
+        "description": "What the grading company charges, as it was read on its page on that day.",
+        "operationId": "get_price_list_api_v1_grading_costs_price_list_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/opportunities": {
       "get": {
         "tags": [
@@ -8107,6 +8139,28 @@
         ],
         "title": "ChangedRow"
       },
+      "ChargeOut": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "amount"
+        ],
+        "title": "ChargeOut",
+        "description": "The level of the price list that is used, in the scenario's currency."
+      },
       "Checklist": {
         "properties": {
           "name": {
@@ -9881,6 +9935,26 @@
             ],
             "title": "Acquisition Cost"
           },
+          "fee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChargeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upcharges": {
+            "items": {
+              "type": "string",
+              "examples": [
+                "129.90"
+              ]
+            },
+            "type": "array",
+            "title": "Upcharges"
+          },
           "result": {
             "anyOf": [
               {
@@ -9908,10 +9982,45 @@
           "raw_value",
           "sales",
           "acquisition_cost",
+          "fee",
+          "upcharges",
           "result",
           "sensitivity"
         ],
         "title": "GradingAssessment"
+      },
+      "GrowthOut": {
+        "properties": {
+          "above": {
+            "type": "string",
+            "title": "Above",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "step": {
+            "type": "string",
+            "title": "Step",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "fee": {
+            "type": "string",
+            "title": "Fee",
+            "examples": [
+              "129.90"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "above",
+          "step",
+          "fee"
+        ],
+        "title": "GrowthOut",
+        "description": "What the last level adds for each `step`, or part of it, of a value over `above`."
       },
       "ImageOut": {
         "properties": {
@@ -10589,6 +10698,86 @@
           "last"
         ],
         "title": "LateBackup"
+      },
+      "LevelOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "fee": {
+            "type": "string",
+            "title": "Fee",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "days": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Days"
+          },
+          "is_for_members": {
+            "type": "boolean",
+            "title": "Is For Members"
+          },
+          "min_cards": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Cards"
+          },
+          "most_per_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Per Month"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "fee",
+          "limit",
+          "days",
+          "is_for_members",
+          "min_cards",
+          "most_per_month"
+        ],
+        "title": "LevelOut"
       },
       "LightSpot": {
         "properties": {
@@ -12470,6 +12659,66 @@
         ],
         "title": "PriceChoice"
       },
+      "PriceListOut": {
+        "properties": {
+          "company": {
+            "type": "string",
+            "enum": [
+              "PSA",
+              "BGS",
+              "CGC",
+              "SGC",
+              "TAG",
+              "ACE",
+              "Other"
+            ],
+            "title": "Company"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "read_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Read On"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/LevelOut"
+            },
+            "type": "array",
+            "title": "Levels"
+          },
+          "growth": {
+            "$ref": "#/components/schemas/GrowthOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "currency",
+          "url",
+          "read_on",
+          "levels",
+          "growth"
+        ],
+        "title": "PriceListOut"
+      },
       "PriceMove": {
         "properties": {
           "before": {
@@ -12625,6 +12874,17 @@
             "examples": [
               "-12.5"
             ]
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
           }
         },
         "type": "object",
@@ -12633,7 +12893,8 @@
           "company",
           "grade",
           "needed",
-          "times"
+          "times",
+          "level"
         ],
         "title": "PriceTask"
       },
@@ -14112,6 +14373,20 @@
               }
             ],
             "title": "Grading Fee"
+          },
+          "fees": {
+            "type": "string",
+            "enum": [
+              "own",
+              "price_list"
+            ],
+            "title": "Fees",
+            "default": "own"
+          },
+          "has_bulk": {
+            "type": "boolean",
+            "title": "Has Bulk",
+            "default": false
           },
           "shipping": {
             "type": "string",
@@ -15595,6 +15870,20 @@
               }
             ],
             "title": "Grading Fee"
+          },
+          "fees": {
+            "type": "string",
+            "enum": [
+              "own",
+              "price_list"
+            ],
+            "title": "Fees",
+            "default": "own"
+          },
+          "has_bulk": {
+            "type": "boolean",
+            "title": "Has Bulk",
+            "default": false
           },
           "shipping": {
             "type": "string",

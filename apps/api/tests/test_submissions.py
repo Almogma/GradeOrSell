@@ -6,12 +6,13 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine, text
 
 from conftest import Register
 from gradeorsell.modules.grading.scenario import Scenario
 from gradeorsell.modules.submissions.returns import Candidate, plan, return_of
 from test_cards import URL, add, make_collection
-from test_grading import SCENARIO
+from test_grading import LISTED, SCENARIO, outcomes
 from test_recommendations import USUAL
 from test_sales import sale
 
@@ -129,6 +130,19 @@ def test_from_planning_to_graded_cards(ada: TestClient) -> None:
     gone = ada.get(url).json()["items"][0]
     assert (gone["card"], gone["grade"]) == (None, "10")
     assert ada.get(f"{SUBMISSIONS}/own-results").json() == own
+
+
+def test_a_sent_card_keeps_the_fees_of_that_day(ada: TestClient, owner_engine: Engine) -> None:
+    [card] = add(ada, make_collection(ada)).json()
+    ada.put(f"{URL}/{card}/grading", json=LISTED | outcomes("1200"))
+    url = start(ada, [card])
+    expected = ada.get(url).json()["submission"]["totals"]["expected_gain"]
+    ok(ada.put(url, json=BATCH | {"status": "shipped"}))
+    assert ada.get(url).json()["submission"]["totals"]["expected_gain"] == expected
+    with owner_engine.connect() as connection:
+        kept = connection.scalar(text("SELECT assumptions FROM grading_submission_items"))
+    assert (kept["fees"], Decimal(kept["grading_fee"])) == ("own", Decimal("31.99"))
+    assert [Decimal(item["upcharge"]) for item in kept["outcomes"]] == [48, 0]
 
 
 def test_recorded_sales_beat_the_assumed_value(ada: TestClient) -> None:

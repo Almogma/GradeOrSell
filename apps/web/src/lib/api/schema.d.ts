@@ -1013,6 +1013,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/grading-costs/price-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Price List
+         * @description What the grading company charges, as it was read on its page on that day.
+         */
+        get: operations["get_price_list_api_v1_grading_costs_price_list_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/opportunities": {
         parameters: {
             query?: never;
@@ -2611,6 +2631,19 @@ export interface components {
             before: components["schemas"]["CopyValues"];
             after: components["schemas"]["CopyValues"];
         };
+        /**
+         * ChargeOut
+         * @description The level of the price list that is used, in the scenario's currency.
+         */
+        ChargeOut: {
+            /** Level */
+            level: string;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+        };
         /** Checklist */
         Checklist: {
             /** Name */
@@ -3292,9 +3325,33 @@ export interface components {
             sales: components["schemas"]["SaleSummary"][];
             /** Acquisition Cost */
             acquisition_cost: string | null;
+            fee: components["schemas"]["ChargeOut"] | null;
+            /** Upcharges */
+            upcharges: string[];
             result: components["schemas"]["EvaluationResult"] | null;
             /** Sensitivity */
             sensitivity: components["schemas"]["SensitivityResult"][];
+        };
+        /**
+         * GrowthOut
+         * @description What the last level adds for each `step`, or part of it, of a value over `above`.
+         */
+        GrowthOut: {
+            /**
+             * Above
+             * @example 129.90
+             */
+            above: string;
+            /**
+             * Step
+             * @example 129.90
+             */
+            step: string;
+            /**
+             * Fee
+             * @example 129.90
+             */
+            fee: string;
         };
         /** ImageOut */
         ImageOut: {
@@ -3522,6 +3579,29 @@ export interface components {
             copy_kind: "here" | "elsewhere";
             /** Last */
             last: string | null;
+        };
+        /** LevelOut */
+        LevelOut: {
+            /** Name */
+            name: string;
+            /**
+             * Fee
+             * @example 129.90
+             */
+            fee: string;
+            /** Limit */
+            limit: string | null;
+            /** Days */
+            days: [
+                number,
+                number
+            ];
+            /** Is For Members */
+            is_for_members: boolean;
+            /** Min Cards */
+            min_cards: number | null;
+            /** Most Per Month */
+            most_per_month: number | null;
         };
         /**
          * LightSpot
@@ -4216,6 +4296,29 @@ export interface components {
             /** Product Id */
             product_id: string | null;
         };
+        /** PriceListOut */
+        PriceListOut: {
+            /**
+             * Company
+             * @enum {string}
+             */
+            company: "PSA" | "BGS" | "CGC" | "SGC" | "TAG" | "ACE" | "Other";
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Url */
+            url: string;
+            /**
+             * Read On
+             * Format: date
+             */
+            read_on: string;
+            /** Levels */
+            levels: components["schemas"]["LevelOut"][];
+            growth: components["schemas"]["GrowthOut"];
+        };
         /** PriceMove */
         PriceMove: {
             /**
@@ -4297,6 +4400,8 @@ export interface components {
              * @example -12.5
              */
             times: string;
+            /** Level */
+            level: string | null;
         };
         /** PriceTasks */
         PriceTasks: {
@@ -4774,6 +4879,17 @@ export interface components {
             currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
             /** Grading Fee */
             grading_fee?: string | null;
+            /**
+             * Fees
+             * @default own
+             * @enum {string}
+             */
+            fees?: "own" | "price_list";
+            /**
+             * Has Bulk
+             * @default false
+             */
+            has_bulk?: boolean;
             /**
              * Shipping
              * @default 0
@@ -5299,6 +5415,17 @@ export interface components {
             currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
             /** Grading Fee */
             grading_fee?: string | null;
+            /**
+             * Fees
+             * @default own
+             * @enum {string}
+             */
+            fees?: "own" | "price_list";
+            /**
+             * Has Bulk
+             * @default false
+             */
+            has_bulk?: boolean;
             /**
              * Shipping
              * @default 0
@@ -7506,6 +7633,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UsualCosts"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_price_list_api_v1_grading_costs_price_list_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListOut"];
                 };
             };
             /** @description Client Error */

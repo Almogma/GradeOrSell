@@ -1,7 +1,8 @@
 """What a person assumes about grading one card, as it is sent, stored and evaluated."""
 
+from collections.abc import Callable
 from decimal import Decimal
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
     BaseModel,
@@ -14,6 +15,7 @@ from pydantic import (
 
 from gradeorsell.core.money import Amount, Currency, plain
 from gradeorsell.modules.grading.economics import Costs, Outcome
+from gradeorsell.modules.grading.fees import PSA
 from gradeorsell.modules.inventory.values import Grade, GradingCompany
 
 
@@ -32,6 +34,9 @@ Fraction = Annotated[
 ]
 ZERO = Decimal(0)
 
+FeeSource = Literal["own", "price_list"]
+"""An amount of the user's, or what the company's price list says for the value of the card."""
+
 
 class PossibleGrade(BaseModel):
     grade: Grade | None
@@ -49,7 +54,10 @@ class UsualCosts(BaseModel):
     company: GradingCompany = "PSA"
     currency: Currency
     grading_fee: Amount | None = None
-    """Null: not filled in. Without it nothing is calculated."""
+    """Null: not filled in. Without it nothing is calculated, unless the price list is used."""
+    fees: FeeSource = "own"
+    has_bulk: bool = False
+    """The user can use the level for members, with enough cards at a time."""
     shipping: Amount = ZERO
     """Both ways, with insurance."""
     other_costs: Amount = ZERO
@@ -59,11 +67,19 @@ class UsualCosts(BaseModel):
     selling_fixed: Amount = ZERO
     """For each sale, with shipping to the buyer."""
 
-    def costs(self) -> Costs | None:
-        if self.grading_fee is None:
+    @model_validator(mode="after")
+    def check_price_list(self) -> Self:
+        if self.fees == "price_list" and self.company != PSA.company:
+            raise ValueError("there is no price list for this company")
+        return self
+
+    def costs(self, listed_fee: Decimal | None = None) -> Costs | None:
+        """`listed_fee` is that of the price list, in the currency of these costs."""
+        fee = self.grading_fee if self.fees == "own" else listed_fee
+        if fee is None:
             return None
         return Costs(
-            grading=self.grading_fee + self.shipping + self.other_costs,
+            grading=fee + self.shipping + self.other_costs,
             selling_rate=self.selling_rate,
             selling_fixed=self.selling_fixed,
         )
@@ -88,6 +104,22 @@ class Scenario(UsualCosts):
             Outcome(item.grade, item.value, item.probability, item.upcharge)
             for item in self.outcomes
         ]
+
+
+# Where nothing is filled in. In dollars, with where they come from in docs/GRADING_ECONOMICS.md.
+RETURN_SHIPPING = Decimal("5.70")
+SELLING_RATE, SELLING_FIXED = Decimal("0.1325"), Decimal("0.4")
+
+
+def starting_costs(currency: Currency, in_currency: Callable[[Decimal], Decimal]) -> UsualCosts:
+    """What can be known before the user fills anything in."""
+    return UsualCosts(
+        currency=currency,
+        fees="price_list",
+        shipping=in_currency(RETURN_SHIPPING),
+        selling_rate=SELLING_RATE,
+        selling_fixed=in_currency(SELLING_FIXED),
+    )
 
 
 USUAL_GRADES = (Decimal(10), Decimal(9), Decimal(8), None)

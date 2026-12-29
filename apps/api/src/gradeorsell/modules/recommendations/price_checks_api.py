@@ -23,6 +23,8 @@ class PriceTask(BaseModel):
     """What this grade must sell for to bring as much as selling raw."""
     times: Result
     """The same, as a multiple of the raw value."""
+    level: str | None
+    """The level of the company's price list that this includes. Null: the user's own fee."""
 
 
 class PriceTasks(BaseModel):
@@ -65,6 +67,7 @@ def list_price_checks(
                 grade=task.grade,
                 needed=task.needed,
                 times=task.times,
+                level=task.item.top_level,
             )
             for card, task in zip(cards, page, strict=True)
         ],

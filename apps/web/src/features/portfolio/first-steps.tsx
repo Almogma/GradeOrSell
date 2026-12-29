@@ -4,26 +4,24 @@ import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ButtonLink } from "@/components/ui/button";
-import { opportunities, priceChecks, usualCosts } from "@/features/advice/queries";
+import { opportunities, priceChecks } from "@/features/advice/queries";
 import { noFilters } from "@/features/advice/filters";
 import type { Portfolio } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { stepsOf } from "./first-steps-rules";
 
-const places = { cards: "/import", costs: "/price-checks", price: "/price-checks" } as const;
+const places = { cards: "/import", price: "/price-checks" } as const;
 
 /** The way from an empty account to the first advice. Gone once there is one. */
 export function FirstSteps({ portfolio }: { portfolio: Portfolio }) {
   const t = useTranslations("firstSteps");
-  const costs = useQuery(usualCosts);
   const advice = useQuery(opportunities(noFilters));
   const checks = useQuery(priceChecks(null, 0));
   // Only what is known counts, so that a finished step does not look open for a moment.
-  if (!costs.data || !advice.data || !checks.data) return null;
+  if (!advice.data || !checks.data) return null;
   const steps = stepsOf({
     copies: portfolio.copies,
     raw: portfolio.raw,
-    hasCosts: costs.data.grading_fee !== null,
     advice: advice.data.counts,
     answered: checks.data.answered,
   });

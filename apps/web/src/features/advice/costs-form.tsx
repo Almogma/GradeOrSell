@@ -2,13 +2,14 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
 import { currencies, gradingCompanies } from "@/features/cards/options";
 import { cardsKey } from "@/features/cards/queries";
-import { toFraction, toPercent } from "@/features/grading/form";
+import { hasPriceList, toFee, toFraction, toPercent } from "@/features/grading/form";
+import { BulkField, PriceListTable } from "@/features/grading/price-list";
 import { api, unwrap, type UsualCosts } from "@/lib/api/client";
 
 const AMOUNT = "\\d{1,11}([.,]\\d{1,4})?";
@@ -17,6 +18,8 @@ const AMOUNT = "\\d{1,11}([.,]\\d{1,4})?";
 export function CostsForm({ costs, onDone }: { costs: UsualCosts; onDone: () => void }) {
   const t = useTranslations();
   const client = useQueryClient();
+  const [company, setCompany] = useState(costs.company ?? "PSA");
+  const isListed = hasPriceList(company);
   const save = useMutation({
     mutationFn: (body: UsualCosts) => unwrap(api.PUT("/api/v1/grading-costs", { body })),
     onSuccess: async () => {
@@ -31,9 +34,10 @@ export function CostsForm({ costs, onDone }: { costs: UsualCosts; onDone: () => 
     const amount = (name: string) => text(name).replace(",", ".") || "0";
     // The lists hold only values that the API knows, and it checks them again.
     save.mutate({
-      company: text("company") as NonNullable<UsualCosts["company"]>,
+      company,
       currency: text("currency") as UsualCosts["currency"],
-      grading_fee: amount("grading_fee"),
+      ...toFee(company, text("grading_fee")),
+      has_bulk: form.has("has_bulk"),
       shipping: amount("shipping"),
       other_costs: amount("other_costs"),
       selling_rate: toFraction(text("selling_rate")),
@@ -56,7 +60,7 @@ export function CostsForm({ costs, onDone }: { costs: UsualCosts; onDone: () => 
       }
       inputMode="decimal"
       pattern={name === "selling_rate" ? "\\d{1,2}([.,]\\d{1,4})?" : AMOUNT}
-      required={name === "grading_fee"}
+      required={name === "grading_fee" && !isListed}
       dir="ltr"
       hint={hint}
     />
@@ -65,7 +69,12 @@ export function CostsForm({ costs, onDone }: { costs: UsualCosts; onDone: () => 
     <form onSubmit={onSubmit} className="grid gap-4" autoComplete="off">
       <p className="text-sm text-muted">{t("advice.costsIntro")}</p>
       <div className="grid grid-cols-2 gap-4">
-        <SelectField label={t("cards.company")} name="company" defaultValue={costs.company}>
+        <SelectField
+          label={t("cards.company")}
+          name="company"
+          value={company}
+          onChange={(event) => setCompany(event.target.value as typeof company)}
+        >
           {gradingCompanies.map((name) => (
             <option key={name}>{name}</option>
           ))}
@@ -75,12 +84,18 @@ export function CostsForm({ costs, onDone }: { costs: UsualCosts; onDone: () => 
             <option key={code}>{code}</option>
           ))}
         </SelectField>
-        {field("grading_fee")}
-        {field("shipping", t("grading.shippingHint"))}
-        {field("other_costs", t("grading.otherHint"))}
-        {field("selling_rate", t("grading.sellingRateHint"))}
+        {field("grading_fee", isListed ? t("fees.empty") : undefined)}
+        {field("shipping", t("fees.shippingHint"))}
+        {field("other_costs", t("fees.otherHint"))}
+        {field("selling_rate", t("fees.sellingHint"))}
         {field("selling_fixed", t("grading.sellingFixedHint"))}
       </div>
+      {isListed && (
+        <>
+          <BulkField name="has_bulk" defaultChecked={costs.has_bulk} />
+          <PriceListTable />
+        </>
+      )}
       <ErrorNotice error={save.error} />
       <Button type="submit" busy={save.isPending}>
         {t("common.save")}

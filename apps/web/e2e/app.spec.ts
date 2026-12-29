@@ -403,8 +403,13 @@ test("work out whether grading a card pays off", async ({ page }) => {
   await page.getByRole("link", { name: /Test Pirate/ }).click();
 
   // The worked example of docs/GRADING_ECONOMICS.md. The numbers are invented.
-  await expect(page.getByText("Fill in the grading fee")).toBeVisible();
+  await expect(page.getByText("Fill in the raw value")).toBeVisible();
   await page.getByLabel("Raw value").fill("100");
+  // Until the user types a fee, the price list counts.
+  await expect(page.getByText("PSA level: Value.")).toBeVisible();
+  await page.getByLabel("I am a Collectors Club member").check();
+  await expect(page.getByText("PSA level: Bulk.")).toBeVisible();
+  await expect(page.getByLabel("Grading fee")).toHaveAttribute("placeholder", "31.99");
   await page.getByLabel("Grading fee").fill("25");
   await page.getByLabel("Shipping", { exact: true }).fill("15");
   await page.getByLabel("Selling fees, %").fill("13");
@@ -882,8 +887,18 @@ test("look up graded prices one card at a time", async ({ page }) => {
     }
   });
   await page.goto("/price-checks");
-  await page.getByLabel("Grading fee").fill("30");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("This includes PSA's Value level.")).toBeVisible();
+  await page.getByRole("button", { name: "Usual costs" }).click();
+  const costs = page.getByRole("dialog", { name: "Usual costs" });
+  await costs.getByText("PSA price list").click();
+  await expect(costs.getByRole("row", { name: /Super Express/ })).toContainText("$349.00");
+  await expect(costs.getByRole("link", { name: "the company's page" })).toBeVisible();
+  await expectAccessible(page);
+  await costs.getByLabel("Grading fee").fill("30");
+  await costs.getByLabel("Shipping", { exact: true }).fill("");
+  await costs.getByLabel("Selling fees, %").fill("");
+  await costs.getByLabel("Cost per sale").fill("");
+  await costs.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("2 cards to look up.")).toBeVisible();
   const pirate = page.getByRole("region", { name: "Test Pirate" });
   await expect(pirate.getByText("$330.00")).toBeVisible();
@@ -989,9 +1004,7 @@ test("follow the first steps and see equal copies as one line", async ({ page })
   const steps = page.getByRole("region", { name: "The way to your first advice" });
   await expect(steps.getByText("Add your cards (done)")).toBeVisible();
   await expectAccessible(page);
-  await steps.getByRole("link", { name: "Enter costs" }).click();
-  await page.getByLabel("Grading fee").fill("30");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await steps.getByRole("link", { name: "Start looking" }).click();
   await expect(page.getByText("Nothing left to look up.")).toBeVisible();
 
   await page.goto("/cards");

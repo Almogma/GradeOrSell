@@ -79,6 +79,7 @@ While developing, browse it at `/api/docs`.
 | `POST /cards/{id}/price-checks` | Looked it up, and there is no price to record |
 | `GET /cards/{id}/advice` | The advice for one card, with its reasons |
 | `GET, PUT /grading-costs` | What grading and selling usually cost |
+| `GET /grading-costs/price-list` | The grading company's levels, with source and date |
 | `GET, POST /submissions`, `GET, PUT, DELETE /submissions/{id}` | Grading submissions with their totals |
 | `GET /submissions/{id}/candidates` | Cards to add, also within a budget |
 | `POST /submissions/{id}/cards`, `DELETE /submissions/{id}/cards/{item}` | Add cards or take one out |

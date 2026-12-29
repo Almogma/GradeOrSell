@@ -20,6 +20,7 @@ RULES = [
     "graded_sales/matching.py",
     "graded_sales/source.py",
     "grading/economics.py",
+    "grading/fees.py",
     "grading/scenario.py",
     "importing/interpreting.py",
     "importing/planning.py",

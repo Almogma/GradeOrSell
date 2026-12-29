@@ -67,10 +67,7 @@ export function Market({ item }: { item: Card }) {
           {view === "raw" ? <Raw item={item} /> : <Graded item={item} view={view} />}
         </div>
         {!isSealed && (
-          <MarketFacts
-            cardId={item.id}
-            className="border-line p-4 max-xl:border-t xl:border-s"
-          />
+          <MarketFacts cardId={item.id} className="border-line p-4 max-xl:border-t xl:border-s" />
         )}
       </div>
     </section>

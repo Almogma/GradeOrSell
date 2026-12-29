@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
+  CalendarClock,
   ChevronRight,
   CircleDollarSign,
   CircleHelp,
@@ -43,15 +44,15 @@ export function Attention({ portfolio }: { portfolio: Portfolio }) {
     ? portfolio.copies - portfolio.graded - portfolio.priced - portfolio.review
     : 0;
   const lines = [
-    { key: "alerts",
-      icon: Bell,
-      isUrgent: true, count: alerts.data?.count ?? 0, href: "/alerts" },
-    { key: "late",
-      icon: Clock,
-      isUrgent: true, count: late.length, href: "/submissions" },
-    { key: "worth",
+    { key: "alerts", icon: Bell, isUrgent: true, count: alerts.data?.count ?? 0, href: "/alerts" },
+    { key: "late", icon: Clock, isUrgent: true, count: late.length, href: "/submissions" },
+    {
+      key: "worth",
       icon: TrendingUp,
-      isUrgent: false, count: worth.data?.copies ?? 0, href: "/worth-grading" },
+      isUrgent: false,
+      count: worth.data?.copies ?? 0,
+      href: "/worth-grading",
+    },
     {
       key: "candidates",
       icon: Sparkles,
@@ -60,24 +61,47 @@ export function Attention({ portfolio }: { portfolio: Portfolio }) {
       // One list cannot show two kinds of advice, and the best come first in all of them.
       href: count.strong_grade ? inAdvice("strong_grade") : inAdvice("grade"),
     },
-    { key: "inspect",
+    {
+      key: "inspect",
       icon: ScanSearch,
-      isUrgent: false, count: count.inspect ?? 0, href: inAdvice("inspect") },
-    { key: "sell",
+      isUrgent: false,
+      count: count.inspect ?? 0,
+      href: inAdvice("inspect"),
+    },
+    {
+      key: "sell",
       icon: CircleDollarSign,
-      isUrgent: false, count: count.sell_raw ?? 0, href: inAdvice("sell_raw") },
-    { key: "away",
+      isUrgent: false,
+      count: count.sell_raw ?? 0,
+      href: inAdvice("sell_raw"),
+    },
+    {
+      key: "away",
       icon: Truck,
-      isUrgent: false, count: sent.length - late.length, href: "/submissions" },
-    { key: "missing",
+      isUrgent: false,
+      count: sent.length - late.length,
+      href: "/submissions",
+    },
+    {
+      key: "missing",
       icon: CircleHelp,
-      isUrgent: false, count: count.insufficient_data ?? 0, href: "/graded-prices?state=unknown" },
+      isUrgent: false,
+      count: count.insufficient_data ?? 0,
+      href: "/graded-prices?state=unknown",
+    },
     {
       key: "review",
       icon: ListChecks,
       isUrgent: true,
       count: portfolio.review,
       href: toCards({ ...anyCard, price: "review" }),
+    },
+    {
+      key: "stale",
+      icon: CalendarClock,
+      isUrgent: false,
+      count: portfolio.stale,
+      href: toCards({ ...anyCard, price: "stale" }),
     },
     {
       key: "unpriced",

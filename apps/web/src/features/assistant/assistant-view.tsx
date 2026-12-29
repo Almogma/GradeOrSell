@@ -1,9 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { MessageSquareOff } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
+import { Empty } from "@/components/ui/empty";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
+import { cn } from "@/lib/cn";
 import { AskForm } from "./ask-form";
 import { assistant, useAsk } from "./queries";
 
@@ -14,48 +19,57 @@ export function AssistantView() {
   const format = useFormatter();
   const found = useQuery(assistant);
   return (
-    <div className="grid max-w-3xl gap-8">
-      <div>
-        <h1 className="font-semibold text-3xl">{t("title")}</h1>
-        <p className="mt-2 text-muted">{t("intro")}</p>
-      </div>
-      <ErrorNotice error={found.error} onRetry={() => found.refetch()} />
-      {found.isPending && <Skeleton className="h-40" />}
-      {found.data &&
-        (found.data.is_on ? (
-          <>
-            <AskForm />
-            <Examples />
-          </>
-        ) : (
-          <section className="panel p-4">
-            <h2 className="font-semibold text-lg">{t("off")}</h2>
-            <p className="mt-2">{t("offNote")}</p>
-          </section>
-        ))}
-      {found.data && found.data.conversations.length > 0 && (
-        <section>
-          <h2 className="font-semibold mb-3 text-lg">{t("earlier")}</h2>
-          <ul className="divide-y divide-line panel">
-            {found.data.conversations.map((item) => (
-              <li key={item.id}>
-                <Link href={`/assistant/${item.id}`} className="block px-4 py-3 hover:bg-raised">
-                  <span dir="auto" className="line-clamp-2 font-semibold break-words">
-                    {item.first_question}
-                  </span>
-                  <span className="text-sm text-muted">
-                    {format.dateTime(new Date(item.created_at), {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}
-                  </span>
-                </Link>
-              </li>
+    <>
+      <PageHeader title={t("title")} intro={t("intro")} />
+      <div
+        className={cn(
+          "grid grid-cols-[minmax(0,1fr)] items-start gap-4",
+          Boolean(found.data?.conversations.length) && "xl:grid-cols-[minmax(0,1fr)_22rem]",
+        )}
+      >
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+          <ErrorNotice error={found.error} onRetry={() => found.refetch()} />
+          {found.isPending && <Skeleton className="h-40" />}
+          {found.data &&
+            (found.data.is_on ? (
+              <>
+                <div className="panel p-4">
+                  <AskForm />
+                </div>
+                <Examples />
+              </>
+            ) : (
+              <Empty icon={MessageSquareOff} title={t("off")}>
+                {t("offNote")}
+              </Empty>
             ))}
-          </ul>
-        </section>
-      )}
-    </div>
+        </div>
+        {found.data && found.data.conversations.length > 0 && (
+          <Panel title={t("earlier")} flush>
+            <ul className="divide-y divide-line border-t border-line">
+              {found.data.conversations.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    href={`/assistant/${item.id}`}
+                    className="block px-4 py-2.5 hover:bg-raised"
+                  >
+                    <span dir="auto" className="line-clamp-2 text-sm font-medium break-words">
+                      {item.first_question}
+                    </span>
+                    <span className="text-xs text-muted">
+                      {format.dateTime(new Date(item.created_at), {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -64,7 +78,7 @@ function Examples() {
   const ask = useAsk();
   return (
     <section>
-      <h2 className="font-semibold mb-3 text-lg">{t("examples")}</h2>
+      <h2 className="mb-2 text-sm font-medium">{t("examples")}</h2>
       <ErrorNotice error={ask.error} />
       <ul className="grid gap-2 sm:grid-cols-2">
         {examples.map((name) => (
@@ -73,7 +87,7 @@ function Examples() {
               type="button"
               disabled={ask.isPending}
               onClick={() => ask.mutate(t(`example.${name}`))}
-              className="h-full min-h-control w-full rounded-xl border border-control bg-surface px-4 py-3 text-start hover:border-action disabled:opacity-60"
+              className="h-full min-h-control w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-start text-sm transition-colors hover:border-control hover:bg-raised disabled:opacity-60"
             >
               {t(`example.${name}`)}
             </button>

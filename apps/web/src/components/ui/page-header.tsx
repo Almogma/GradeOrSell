@@ -43,7 +43,7 @@ export function PageHeader({
       <div className="min-w-0 grow basis-64">
         {crumbs && <Crumbs items={crumbs} />}
         <h1 className="text-3xl font-semibold break-words">{title}</h1>
-        {intro && <p className="mt-1 max-w-prose text-sm text-muted">{intro}</p>}
+        {intro && <p className="mt-1 max-w-3xl text-sm text-pretty text-muted">{intro}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

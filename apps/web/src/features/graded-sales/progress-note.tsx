@@ -13,33 +13,27 @@ export function ProgressNote() {
   if (!found.data?.is_on) return null;
   const { progress, source } = found.data;
   return (
-    <section
-      aria-label={t("title")}
-      className="mb-4 panel px-4 py-3 text-sm"
-    >
-        <p className="font-medium">
-          {t.rich("collects", {
-            source: () => (
-              <a
-                href="https://assetra.co"
-                target="_blank"
-                rel="noreferrer"
-                className="text-action underline"
-              >
-                <bdi>{source}</bdi>
-              </a>
-            ),
-          })}
-        </p>
-        <Progress progress={progress} />
-        {progress.review > 0 && (
-          <Link
-            href="/graded-sales"
-            className="font-medium text-action hover:underline"
-          >
-            {t("toChoose", { count: progress.review })}
-          </Link>
-        )}
+    <section aria-label={t("title")} className="mb-4 panel px-4 py-3 text-sm">
+      <p className="font-medium">
+        {t.rich("collects", {
+          source: () => (
+            <a
+              href="https://assetra.co"
+              target="_blank"
+              rel="noreferrer"
+              className="text-action underline"
+            >
+              <bdi>{source}</bdi>
+            </a>
+          ),
+        })}
+      </p>
+      <Progress progress={progress} />
+      {progress.review > 0 && (
+        <Link href="/graded-sales" className="font-medium text-action hover:underline">
+          {t("toChoose", { count: progress.review })}
+        </Link>
+      )}
     </section>
   );
 }

@@ -25,9 +25,7 @@ const foundCards = (q: string) =>
   });
 
 type Result = { id: string; href: string } & (
-  | { kind: "card"; card: Card }
-  | { kind: "place"; place: Place }
-  | { kind: "all"; text: string }
+  { kind: "card"; card: Card } | { kind: "place"; place: Place } | { kind: "all"; text: string }
 );
 
 /** Finds a card or a page from anywhere. Opens with Ctrl K, ⌘ K or a slash. */

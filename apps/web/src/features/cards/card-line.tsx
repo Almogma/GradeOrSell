@@ -12,7 +12,8 @@ export function CardLine({ card, copies = 1 }: { card: Card; copies?: number }) 
       <CardPicture item={card} />
       <span className="block min-w-0">
         <span className="block font-medium break-words">
-          <bdi>{card.card.name}</bdi> <bdi className="text-sm font-normal whitespace-nowrap text-muted">{card.card.number}</bdi>
+          <bdi>{card.card.name}</bdi>{" "}
+          <bdi className="text-sm font-normal whitespace-nowrap text-muted">{card.card.number}</bdi>
           {copies > 1 && (
             <span className="ms-1.5 rounded-sm bg-raised px-1.5 py-0.5 text-xs font-medium">
               <span aria-hidden="true">× {copies}</span>

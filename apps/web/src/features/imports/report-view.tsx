@@ -5,6 +5,8 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
+import { Crumbs } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
 import { api, unwrap, type ImportJob } from "@/lib/api/client";
 import { Numbers } from "./numbers";
 import { importJob, skippedRows } from "./queries";
@@ -27,22 +29,23 @@ export function ReportView({ job }: { job: ImportJob }) {
   const { report } = job;
   if (!report) return null;
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-4">
       <div role="status">
-        <h1 className="font-semibold text-3xl">
+        <Crumbs items={[{ href: "/import", label: t("title") }]} />
+        <h1 className="text-3xl font-semibold">
           {job.status === "undone"
             ? t("undone")
             : report.changed === 0
               ? t("done", { count: report.added })
               : t("doneChanges", { added: report.added, changed: report.changed })}
         </h1>
-        <p className="mt-2 text-muted">
+        <p className="mt-1 text-sm text-muted">
           <bdi className="break-all">{job.filename}</bdi>
           {job.committed_at &&
             ` · ${format.dateTime(new Date(job.committed_at), { dateStyle: "medium", timeStyle: "short" })}`}
         </p>
         {job.status === "undone" && (
-          <p className="mt-2">
+          <p className="mt-2 text-sm">
             {t(report.restored == null ? "undoneBody" : "restoredBody", {
               restored: format.number(report.restored ?? 0),
               removed: format.number(report.removed ?? 0),
@@ -90,21 +93,20 @@ function SkippedRows({ job }: { job: ImportJob }) {
   const t = useTranslations();
   const rows = useQuery(skippedRows(job.id));
   return (
-    <section>
-      <h2 className="font-semibold mb-3 text-lg">{t("imports.notImported")}</h2>
-      <ul className="divide-y divide-line panel">
+    <Panel title={t("imports.notImported")} flush>
+      <ul className="divide-y divide-line border-t border-line">
         {rows.data?.map(({ line, issues, cells }) => (
-          <li key={line} className="px-4 py-3">
-            <p className="font-semibold">
+          <li key={line} className="px-4 py-2">
+            <p className="text-sm font-medium">
               {t("imports.line", { line })}:{" "}
               {issues.map((issue) => t(`issues.${issue}`)).join(". ")}
             </p>
-            <p className="text-sm break-words text-muted">
+            <p className="text-xs break-words text-muted">
               <bdi>{cells.filter(Boolean).join(" · ")}</bdi>
             </p>
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }

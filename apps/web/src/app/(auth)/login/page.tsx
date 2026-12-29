@@ -12,19 +12,19 @@ export default async function LoginPage() {
   const [t, options] = await Promise.all([getTranslations(), authOptions()]);
   return (
     <>
-      <h1 className="font-semibold mb-4 text-3xl">{t("auth.signIn")}</h1>
+      <h1 className="mb-5 text-3xl font-semibold">{t("auth.signIn")}</h1>
       <AuthForm mode="login" />
       {options.password_links && (
         <p className="mt-5 text-sm">
-          <Link href="/forgot-password" className="text-action underline underline-offset-4">
+          <Link href="/forgot-password" className="font-medium text-action hover:underline">
             {t("links.forgot")}
           </Link>
         </p>
       )}
       {options.registration_open && (
-        <p className="mt-8 text-sm text-muted">
+        <p className="mt-6 text-sm text-muted">
           {t("auth.noAccount")}{" "}
-          <Link href="/register" className="font-semibold text-action underline underline-offset-4">
+          <Link href="/register" className="font-medium text-action hover:underline">
             {t("auth.createAccount")}
           </Link>
         </p>

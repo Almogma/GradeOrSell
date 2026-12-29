@@ -84,9 +84,7 @@ export function PortfolioSummary({
       {source && (
         <Stat
           label={t("unrealized")}
-          value={
-            gain ? <Delta amount={Number(gain.amount)} currency={currency} /> : t("unknown")
-          }
+          value={gain ? <Delta amount={Number(gain.amount)} currency={currency} /> : t("unknown")}
           note={
             gain && (
               <>

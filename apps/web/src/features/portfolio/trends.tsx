@@ -76,12 +76,7 @@ function Value({ value }: { value: ValueOverTime }) {
     <div className="flex h-full flex-col">
       <p className="mb-2 flex flex-wrap items-baseline gap-x-3">
         <bdi className="text-4xl font-semibold tracking-tight">{text(last.amount)}</bdi>
-        <Delta
-          amount={change.amount}
-          fraction={change.fraction}
-          currency={currency}
-          digits={1}
-        />
+        <Delta amount={change.amount} fraction={change.fraction} currency={currency} digits={1} />
       </p>
       <TimeChart
         series={[{ name: t("value"), tone: "value", look: "steps", parts }]}
@@ -162,8 +157,7 @@ function MoverList({
             >
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium">
-                  <bdi>{item.name}</bdi>{" "}
-                  <bdi className="font-normal text-muted">{item.number}</bdi>
+                  <bdi>{item.name}</bdi> <bdi className="font-normal text-muted">{item.number}</bdi>
                 </span>
                 <span className="block truncate text-xs text-muted">
                   <bdi>{item.set_name}</bdi>

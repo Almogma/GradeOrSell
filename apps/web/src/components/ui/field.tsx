@@ -85,7 +85,11 @@ export function SelectField({
   const id = useId();
   return (
     <Field id={id} label={label} hint={hint} error={error}>
-      <select {...describe(id, { hint, error })} className={cn(control, "select-arrow", className)} {...props} />
+      <select
+        {...describe(id, { hint, error })}
+        className={cn(control, "select-arrow", className)}
+        {...props}
+      />
     </Field>
   );
 }

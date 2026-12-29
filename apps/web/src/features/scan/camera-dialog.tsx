@@ -107,7 +107,7 @@ export function CameraDialog({ side, format, client, onPhoto, onClose }: CameraD
       <Primitive.Portal>
         <Primitive.Content
           aria-describedby={undefined}
-          className="fixed inset-0 z-20 flex flex-col bg-[#0c0f15] text-white"
+          className="fixed inset-0 z-20 flex flex-col bg-[#0b0f17] text-white"
         >
           <div className="flex items-center justify-between gap-3 px-4 py-2">
             <Primitive.Title className="font-semibold text-lg">
@@ -169,7 +169,7 @@ export function CameraDialog({ side, format, client, onPhoto, onClose }: CameraD
                   <span
                     className={cn(
                       "block size-full rounded-full",
-                      ready ? "bg-[#6bd3a2]" : "bg-white",
+                      ready ? "bg-[#4ade80]" : "bg-white",
                     )}
                   />
                 </button>
@@ -184,7 +184,7 @@ export function CameraDialog({ side, format, client, onPhoto, onClose }: CameraD
                         () => undefined,
                       );
                     }}
-                    className="grid size-12 place-items-center justify-self-center rounded-full border border-white/40 aria-pressed:bg-white aria-pressed:text-[#0c0f15]"
+                    className="grid size-12 place-items-center justify-self-center rounded-full border border-white/40 aria-pressed:bg-white aria-pressed:text-[#0b0f17]"
                   >
                     <Flashlight size={20} aria-hidden="true" />
                   </button>
@@ -223,7 +223,7 @@ function Outline({
         <polygon
           points={preview.quad.map((p) => `${p.x},${p.y}`).join(" ")}
           fill="none"
-          stroke={ready ? "#6bd3a2" : "#ffffff"}
+          stroke={ready ? "#4ade80" : "#ffffff"}
           strokeWidth={3}
           vectorEffect="non-scaling-stroke"
           strokeLinejoin="round"

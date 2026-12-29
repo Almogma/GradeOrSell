@@ -9,7 +9,7 @@ function Line({ pieces }: { pieces: Piece[] }) {
       <Link
         key={index}
         href={`/cards/${piece.card}`}
-        className="font-semibold text-action underline underline-offset-2"
+        className="font-medium text-action hover:underline"
       >
         <bdi>{piece.text}</bdi>
       </Link>

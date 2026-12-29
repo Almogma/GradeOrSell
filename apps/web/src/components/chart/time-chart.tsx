@@ -101,8 +101,7 @@ export function TimeChart({
   const inset = 8;
   const x = (at: number) =>
     inset + (end === start ? 1 : (at - start) / (end - start)) * (plot - 2 * inset);
-  const y = (amount: number) =>
-    TOP + ((high - amount) / (high - low)) * (height - TOP - BOTTOM);
+  const y = (amount: number) => TOP + ((high - amount) / (high - low)) * (height - TOP - BOTTOM);
   const isLong = end - start > 330 * DAY;
   const date = (at: number) =>
     format.dateTime(new Date(at), { dateStyle: "medium", timeZone: "UTC" });
@@ -205,14 +204,7 @@ export function TimeChart({
                       isActive={point === reading?.point}
                     />
                   ))
-              : one.parts.map((part) => (
-                  <Steps
-                    key={part[0]?.at}
-                    part={part}
-                    x={x}
-                    y={y}
-                  />
-                ))}
+              : one.parts.map((part) => <Steps key={part[0]?.at} part={part} x={x} y={y} />)}
           </g>
         ))}
         {events
@@ -309,13 +301,7 @@ function Steps({
     )
     .join("");
   return (
-    <path
-      d={line}
-      fill="none"
-      className="stroke-current"
-      strokeWidth={2}
-      strokeLinejoin="round"
-    />
+    <path d={line} fill="none" className="stroke-current" strokeWidth={2} strokeLinejoin="round" />
   );
 }
 

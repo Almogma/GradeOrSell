@@ -65,7 +65,9 @@ export function SavedFilters({
               key={id}
               className={cn(
                 "flex max-w-full items-center rounded-md border bg-surface text-xs",
-                query === current ? "border-action bg-action-soft text-action" : "border-line hover:border-control",
+                query === current
+                  ? "border-action bg-action-soft text-action"
+                  : "border-line hover:border-control",
               )}
             >
               <button
@@ -89,7 +91,11 @@ export function SavedFilters({
         </ul>
       )}
       {canSave && (
-        <Button variant="quiet" className="min-h-7 px-2 text-xs pointer-coarse:min-h-control" onClick={() => setNaming(true)}>
+        <Button
+          variant="quiet"
+          className="min-h-7 px-2 text-xs pointer-coarse:min-h-control"
+          onClick={() => setNaming(true)}
+        >
           <Bookmark size={14} aria-hidden="true" />
           {t("save")}
         </Button>

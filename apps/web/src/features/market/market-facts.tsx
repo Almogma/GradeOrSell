@@ -40,11 +40,7 @@ export function MarketFacts({ cardId, className }: { cardId: string; className?:
   const isFrozen = analysis?.confidence.doubts.includes("frozen");
   const year = analysis?.ranges.at(-1);
   const facts: [string, ReactNode, ReactNode?][] = [
-    [
-      t("liquidity"),
-      t(`liquidity_${level}`),
-      t("salesInDays", { count, days: DAYS }),
-    ],
+    [t("liquidity"), t(`liquidity_${level}`), t("salesInDays", { count, days: DAYS })],
     [
       t("volume"),
       count > 0 && currency ? <bdi>{money(String(volume), currency)}</bdi> : null,

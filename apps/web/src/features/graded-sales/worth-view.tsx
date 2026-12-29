@@ -100,7 +100,11 @@ export function WorthView() {
                   value={money(found.data.cost, found.data.currency) ?? "–"}
                   note={t("included")}
                 />
-                <Stat label={t("safe")} value={cards("cardCount", { count: inGroup("safe").length })} note={t("safeHint")} />
+                <Stat
+                  label={t("safe")}
+                  value={cards("cardCount", { count: inGroup("safe").length })}
+                  note={t("safeHint")}
+                />
                 <Stat
                   label={t("likely")}
                   value={cards("cardCount", {
@@ -168,7 +172,9 @@ function Group({ name, rows }: { name: (typeof groups)[number]; rows: WorthRow[]
                     <dt className="sr-only">{t("gemRate")}</dt>
                     <dd className="text-xs text-muted">
                       {t.rich("gemOf", {
-                        share: () => <bdi className="font-medium text-ink">{percent(shares.ten)}</bdi>,
+                        share: () => (
+                          <bdi className="font-medium text-ink">{percent(shares.ten)}</bdi>
+                        ),
                       })}
                       <Meter
                         share={Number(shares.ten)}

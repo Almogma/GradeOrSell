@@ -15,7 +15,14 @@ type DialogProps = {
   children: ReactNode;
 };
 
-export function Dialog({ open, onOpenChange, title, description, isWide = false, children }: DialogProps) {
+export function Dialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  isWide = false,
+  children,
+}: DialogProps) {
   const t = useTranslations("common");
   return (
     <Primitive.Root open={open} onOpenChange={onOpenChange}>
@@ -30,7 +37,9 @@ export function Dialog({ open, onOpenChange, title, description, isWide = false,
         >
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <Primitive.Title className="font-semibold text-lg break-words">{title}</Primitive.Title>
+              <Primitive.Title className="font-semibold text-lg break-words">
+                {title}
+              </Primitive.Title>
               {description && (
                 <Primitive.Description className="mt-1 text-sm text-muted">
                   {description}

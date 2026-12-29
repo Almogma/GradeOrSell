@@ -14,7 +14,10 @@ export function liquidity({ summaries, items }: Sales, now = Date.now()) {
   const volume = recent
     .filter((sale) => sale.currency === currency)
     .reduce((sum, { amount }) => sum + Number(amount), 0);
-  const newest = items.map(({ sold_on }) => sold_on).toSorted().at(-1);
+  const newest = items
+    .map(({ sold_on }) => sold_on)
+    .toSorted()
+    .at(-1);
   const level: Liquidity =
     count >= 12 ? "high" : count >= 4 ? "medium" : count >= 1 ? "low" : "none";
   return { level, count, volume, currency, newest };

@@ -48,15 +48,17 @@ export function Composition({
         />
       }
     >
-      <table className="w-full table-fixed text-sm">
-        <caption className="sr-only">{t("composition")}</caption>
+      {/* A hidden caption would take the place of the first row, which sets the widths. */}
+      <table aria-label={t("composition")} className="w-full table-fixed text-sm">
         <tbody>
           {parts.map((part) => {
             const amount = Number(part.amount);
             return (
               <tr key={part.key ?? "others"}>
                 <th scope="row" className="w-1/2 py-1 pe-3 text-start font-normal sm:w-1/3">
-                  <bdi className="line-clamp-1 break-words" title={nameOf(part)}>{nameOf(part)}</bdi>
+                  <bdi className="line-clamp-1 break-words" title={nameOf(part)}>
+                    {nameOf(part)}
+                  </bdi>
                 </th>
                 <td className="py-1 max-sm:hidden" aria-hidden="true">
                   <span className="block h-3 rounded-e-sm bg-raised">

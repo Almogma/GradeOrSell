@@ -11,7 +11,13 @@ import { api, unwrap, type Collection } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
 /** Creates a collection, or changes and deletes one. */
-export function CollectionForm({ collection, onDone }: { collection?: Collection; onDone: () => void }) {
+export function CollectionForm({
+  collection,
+  onDone,
+}: {
+  collection?: Collection;
+  onDone: () => void;
+}) {
   const t = useTranslations();
   const client = useQueryClient();
   const [confirming, setConfirming] = useState(false);

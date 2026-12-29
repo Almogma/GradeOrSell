@@ -66,7 +66,11 @@ function Comparison({ columns }: { columns: Column[] }) {
           <tr className="align-bottom">
             <td className="sticky start-0 bg-surface p-3" />
             {columns.map(({ owned }) => (
-              <th key={owned.id} scope="col" className="min-w-31 px-3 pt-3 pb-3 text-start font-normal">
+              <th
+                key={owned.id}
+                scope="col"
+                className="min-w-31 px-3 pt-3 pb-3 text-start font-normal"
+              >
                 <span className="mb-2 block w-20">
                   <CardPicture item={owned} size="tile" />
                 </span>
@@ -117,7 +121,10 @@ function Row({ figure, columns }: { figure: Figure; columns: Column[] }) {
         {figure.label}
       </th>
       {columns.map((column, index) => (
-        <td key={column.owned.id} className={winners.has(index) ? "px-3 py-2 font-semibold" : "px-3 py-2"}>
+        <td
+          key={column.owned.id}
+          className={winners.has(index) ? "px-3 py-2 font-semibold" : "px-3 py-2"}
+        >
           {figure.show(column) ?? <span className="text-muted">{t("unknown")}</span>}
           {winners.has(index) && (
             <Check size={16} className="ms-1 inline text-good" role="img" aria-label={t("best")} />

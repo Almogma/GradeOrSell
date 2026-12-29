@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  changeOf,
-  gemRate,
-  gradedSeries,
-  gradePlates,
-  inPeriod,
-  populationSeries,
-} from "./series";
+import { changeOf, gemRate, gradedSeries, gradePlates, inPeriod, populationSeries } from "./series";
 import { readings, type Series } from "@/components/chart/points";
 
 const day = (text: string) => Date.parse(text);

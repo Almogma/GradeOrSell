@@ -64,7 +64,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const busy = submit.isPending || submit.isSuccess;
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-5">
+    <form onSubmit={onSubmit} className="grid gap-4">
       <ErrorNotice error={isCodeRequest(submit.error) ? null : submit.error} />
       {mode === "register" && (
         <TextField

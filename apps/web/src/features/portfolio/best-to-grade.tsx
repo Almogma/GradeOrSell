@@ -26,24 +26,26 @@ export function BestToGrade() {
   if (!worth.data || !advice.data) {
     return worth.isError || advice.isError ? null : <Skeleton className="h-72" />;
   }
-  const rows = worth.data.items.slice(0, MOST).map(({ price, average, average_return, shares }) => ({
-    card: price.card,
-    note: shares
-      ? t("chanceOfTen", {
-          share: format.number(Number(shares.ten), {
-            style: "percent",
-            maximumFractionDigits: 0,
-          }),
-        })
-      : t("chanceUnknown"),
-    value: average && shares && (
-      <Delta
-        amount={Number(average)}
-        fraction={average_return === null ? undefined : Number(average_return)}
-        currency={price.currency}
-      />
-    ),
-  }));
+  const rows = worth.data.items
+    .slice(0, MOST)
+    .map(({ price, average, average_return, shares }) => ({
+      card: price.card,
+      note: shares
+        ? t("chanceOfTen", {
+            share: format.number(Number(shares.ten), {
+              style: "percent",
+              maximumFractionDigits: 0,
+            }),
+          })
+        : t("chanceUnknown"),
+      value: average && shares && (
+        <Delta
+          amount={Number(average)}
+          fraction={average_return === null ? undefined : Number(average_return)}
+          currency={price.currency}
+        />
+      ),
+    }));
   // Before any percentage is known, the rules can already know something from the user's odds.
   const others = promising(advice.data.items)
     .slice(0, MOST)

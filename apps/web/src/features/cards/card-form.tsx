@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Library } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -11,7 +12,9 @@ import {
   TextAreaField,
   TextField,
 } from "@/components/ui/field";
+import { Empty } from "@/components/ui/empty";
 import { ErrorNotice } from "@/components/ui/notice";
+import { Panel } from "@/components/ui/panel";
 import type { CardInfo, Collection, CopyInfo, Game } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 import { rarityLabel, setCodeOf } from "@/features/games/checklist-rules";
@@ -83,7 +86,7 @@ export function CardForm<T>({
     <form
       onSubmit={onSubmit}
       onChange={() => mutation.reset()}
-      className="grid max-w-3xl gap-8"
+      className="grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-4"
       autoComplete="off"
     >
       <Section title={t("cards.card")}>
@@ -170,8 +173,8 @@ export function CardForm<T>({
         className="panel"
         open={Boolean(card.rarity ?? card.edition ?? card.finish ?? card.detail)}
       >
-        <summary className="font-semibold cursor-pointer px-5 py-4 text-lg">{t("cards.more")}</summary>
-        <div className="grid gap-5 px-5 pb-5 sm:grid-cols-2">
+        <summary className="px-4 py-3 text-lg font-semibold">{t("cards.more")}</summary>
+        <div className="grid gap-4 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3">
           <SuggestField
             label={t("cards.rarity")}
             name="rarity"
@@ -218,7 +221,7 @@ export function CardForm<T>({
         </div>
       </details>
 
-      <Section title={t("cards.copy")}>
+      <Section title={t("cards.yourCopy")}>
         <SelectField
           label={t("cards.collection")}
           name="collection_id"
@@ -349,7 +352,7 @@ export function CardForm<T>({
           defaultValue={copy.source}
           maxLength={160}
         />
-        <div className="sm:col-span-2">
+        <div className="col-span-full">
           <TextAreaField
             label={<Optional>{t("cards.notes")}</Optional>}
             name="notes"
@@ -365,7 +368,7 @@ export function CardForm<T>({
           {submitLabel}
         </Button>
         {children}
-        <p role="status" className="text-sm font-semibold text-good">
+        <p role="status" className="text-sm font-medium text-good">
           {mutation.isSuccess ? t("cards.saved") : ""}
         </p>
       </div>
@@ -380,10 +383,12 @@ function placeOf(game: Game | undefined, language: string): number {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="grid gap-5 sm:grid-cols-2">
-      <legend className="font-semibold mb-3 text-lg">{title}</legend>
-      {children}
-    </fieldset>
+    <Panel title={title}>
+      <fieldset className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <legend className="sr-only">{title}</legend>
+        {children}
+      </fieldset>
+    </Panel>
   );
 }
 
@@ -399,9 +404,8 @@ function Optional({ children }: { children: ReactNode }) {
 export function NeedCollection() {
   const t = useTranslations();
   return (
-    <section className="max-w-lg panel p-8">
-      <p className="mb-6">{t("cards.needCollection")}</p>
+    <Empty icon={Library} title={t("cards.needCollection")}>
       <ButtonLink href="/">{t("collections.create")}</ButtonLink>
-    </section>
+    </Empty>
   );
 }

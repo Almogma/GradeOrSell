@@ -20,7 +20,7 @@ export function ResetForm() {
   if (token === "") return <p role="alert">{t("links.incomplete")}</p>;
   if (reset.isSuccess) {
     return (
-      <div className="grid gap-5">
+      <div className="grid gap-4">
         <p role="status">{t("links.resetDone")}</p>
         <ButtonLink href="/login">{t("links.signIn")}</ButtonLink>
       </div>
@@ -33,7 +33,7 @@ export function ResetForm() {
   };
   const isRejected = reset.error instanceof ApiError && reset.error.fields.includes("new_password");
   return (
-    <form onSubmit={onSubmit} className="grid gap-5">
+    <form onSubmit={onSubmit} className="grid gap-4">
       <ErrorNotice error={reset.error} />
       <TextField
         label={t("settings.newPassword")}

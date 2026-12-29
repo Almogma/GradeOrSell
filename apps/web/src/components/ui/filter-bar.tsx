@@ -36,30 +36,30 @@ export function FilterBar({
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
       {onSearch && (
-      <form
-        // The field starts over when the search changes elsewhere, such as in a saved filter.
-        key={q}
-        onSubmit={search}
-        role="search"
-        autoComplete="off"
-        className="relative min-w-0 grow basis-52 lg:max-w-56"
-      >
-        <Search
-          size={16}
-          aria-hidden="true"
-          className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-muted"
-        />
-        <input
-          name="q"
-          type="search"
-          aria-label={t("search")}
-          defaultValue={q}
-          placeholder={placeholder}
-          maxLength={100}
-          enterKeyHint="search"
-          className="min-h-control w-full rounded-md border border-control/70 bg-surface ps-8.5 pe-2 text-sm [unicode-bidi:plaintext] transition-colors placeholder:text-muted hover:border-control"
-        />
-      </form>
+        <form
+          // The field starts over when the search changes elsewhere, such as in a saved filter.
+          key={q}
+          onSubmit={search}
+          role="search"
+          autoComplete="off"
+          className="relative min-w-0 grow basis-52 lg:max-w-56"
+        >
+          <Search
+            size={16}
+            aria-hidden="true"
+            className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-muted"
+          />
+          <input
+            name="q"
+            type="search"
+            aria-label={t("search")}
+            defaultValue={q}
+            placeholder={placeholder}
+            maxLength={100}
+            enterKeyHint="search"
+            className="min-h-control w-full rounded-md border border-control/70 bg-surface ps-8.5 pe-2 text-sm [unicode-bidi:plaintext] transition-colors placeholder:text-muted hover:border-control"
+          />
+        </form>
       )}
       {children && (
         <>

@@ -1,12 +1,16 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Library } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { SelectField } from "@/components/ui/field";
+import { Empty } from "@/components/ui/empty";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
+import { Select } from "@/components/ui/select";
 import { useLanguageName } from "@/features/cards/describe";
 import { noFilters, toAddress } from "@/features/cards/filters";
 import { gameList, portfolio } from "@/features/cards/queries";
@@ -35,28 +39,33 @@ export function GameView({ slug }: { slug: string }) {
   const hasCards = found.data.copies > 0;
   return (
     <GameColor game={game}>
-      <div className="mb-8 flex flex-wrap items-center gap-4 border-s-4 border-game ps-4">
-        <GameMark game={game} />
-        <h1 className="font-semibold min-w-0 grow basis-56 text-3xl break-words">
-          <bdi>{game.name}</bdi>
-        </h1>
-        <div className="flex flex-wrap gap-3">
-          {hasCards && (
-            <ButtonLink href={toAddress({ ...noFilters, game: slug })} variant="secondary">
-              {t("allCards")}
-            </ButtonLink>
-          )}
-          <ButtonLink href={`/cards/new?game=${slug}`}>{t("add")}</ButtonLink>
-        </div>
-      </div>
+      <PageHeader
+        crumbs={[{ href: "/cards", label: t("collection") }]}
+        title={
+          <span className="flex items-center gap-3">
+            <GameMark game={game} />
+            <bdi className="min-w-0 break-words">{game.name}</bdi>
+          </span>
+        }
+        actions={
+          <>
+            {hasCards && (
+              <ButtonLink href={toAddress({ ...noFilters, game: slug })} variant="secondary">
+                {t("allCards")}
+              </ButtonLink>
+            )}
+            <ButtonLink href={`/cards/new?game=${slug}`}>{t("add")}</ButtonLink>
+          </>
+        }
+      />
       {hasCards ? (
-        <>
-          <PortfolioSummary portfolio={found.data} part={{ game: slug }} className="mb-6" />
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+          <PortfolioSummary portfolio={found.data} part={{ game: slug }} />
           {sets.data ? <Sets game={slug} sets={sets.data} /> : <Skeleton className="h-64" />}
           <Composition portfolio={found.data} dimensions={["by_rarity", "by_set", "by_kind"]} />
-        </>
+        </div>
       ) : (
-        <p className="text-muted">{t("empty")}</p>
+        <Empty icon={Library} title={t("empty")} />
       )}
     </GameColor>
   );
@@ -69,12 +78,10 @@ function Sets({ game, sets }: { game: string; sets: OwnedSet[] }) {
   const ordered = orderSets(sets, order);
   if (sets.length === 0) return null;
   return (
-    <section aria-labelledby="sets-title" className="mb-8">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-        <h2 id="sets-title" className="font-semibold text-lg">
-          {t("sets", { count: sets.length })}
-        </h2>
-        <SelectField
+    <Panel
+      title={t("sets", { count: sets.length })}
+      actions={
+        <Select
           label={t("order")}
           value={order}
           onChange={(event) => setOrder(event.target.value as SetOrder)}
@@ -84,22 +91,23 @@ function Sets({ game, sets }: { game: string; sets: OwnedSet[] }) {
               {t(`order_${name}`)}
             </option>
           ))}
-        </SelectField>
-      </div>
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        </Select>
+      }
+    >
+      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
         {(isOpen ? ordered : ordered.slice(0, FEW)).map((set) => (
           <SetTile key={`${set.language} ${set.code} ${set.name}`} game={game} set={set} />
         ))}
       </ul>
       {ordered.length > FEW && !isOpen && (
-        <Button variant="secondary" className="mt-4" onClick={() => setOpen(true)}>
+        <Button variant="secondary" className="mt-3" onClick={() => setOpen(true)}>
           {t("showSets", { count: ordered.length })}
         </Button>
       )}
       {sets.some(({ cards }) => cards === null) && (
-        <p className="mt-4 text-sm text-muted">{t("noList")}</p>
+        <p className="mt-3 text-xs text-muted">{t("noList")}</p>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -116,11 +124,11 @@ function SetTile({ game, set }: { game: string; set: OwnedSet }) {
     <li>
       <Link
         href={href}
-        className="grid h-full content-between gap-3 panel p-4 hover:border-control"
+        className="grid h-full content-between gap-2.5 rounded-lg border border-line p-3 transition-colors hover:border-control hover:bg-raised"
       >
         <span>
-          <bdi className="block font-semibold break-words">{set.name}</bdi>
-          <span className="text-sm text-muted">
+          <bdi className="block text-sm font-medium break-words">{set.name}</bdi>
+          <span className="text-xs text-muted">
             {[
               language(set.language),
               set.released_on &&

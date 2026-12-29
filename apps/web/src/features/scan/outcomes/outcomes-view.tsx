@@ -1,9 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ScanLine } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { Empty } from "@/components/ui/empty";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
 import { CardLine } from "@/features/cards/card-line";
 import { useCopyState } from "@/features/cards/describe";
 import type { AssessmentOutcome } from "@/lib/api/client";
@@ -18,23 +22,22 @@ export function OutcomesView() {
   const found = useQuery(gradedAssessments);
   return (
     <>
-      <Link href="/scan" className="text-sm font-medium text-action hover:underline">
-        {t("back")}
-      </Link>
-      <h1 className="font-semibold mt-2 text-3xl">{t("title")}</h1>
-      <p className="mt-2 mb-6 max-w-prose text-muted">{t("intro")}</p>
+      <PageHeader
+        crumbs={[{ href: "/scan", label: t("back") }]}
+        title={t("title")}
+        intro={t("intro")}
+      />
       {found.isPending && <Skeleton className="h-60" />}
       <ErrorNotice error={found.error} onRetry={() => void found.refetch()} />
       {found.data?.length === 0 && (
-        <div className="max-w-prose panel p-4">
-          <h2 className="text-lg font-semibold">{t("empty")}</h2>
-          <p className="mt-1 text-muted">{t("emptyHelp")}</p>
-        </div>
+        <Empty icon={ScanLine} title={t("empty")}>
+          {t("emptyHelp")}
+        </Empty>
       )}
       {found.data && found.data.length > 0 && (
         <>
           <Summary counts={summarize(found.data.map(checkCentering))} />
-          <ul className="mt-6 grid gap-4 lg:grid-cols-2">
+          <ul className="mt-4 grid gap-4 lg:grid-cols-2">
             {found.data.map((outcome) => (
               <OutcomeItem key={outcome.assessment.id} outcome={outcome} />
             ))}
@@ -48,23 +51,19 @@ export function OutcomesView() {
 function Summary({ counts }: { counts: OutcomeSummary }) {
   const t = useTranslations("scan.outcomes");
   return (
-    <section aria-labelledby="summary-title" className="panel p-4">
-      <h2 id="summary-title" className="font-semibold text-lg">
-        {t("summary")}
-      </h2>
-      <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+    <Panel title={t("summary")} note={t("meaning")}>
+      <dl className="grid grid-cols-3 gap-2">
         {(["agrees", "contradicts", "undecided"] as const).map((name) => (
-          <div key={name} className="rounded-md bg-raised p-4">
-            <dt className="text-sm text-muted">{t(`counts.${name}`)}</dt>
-            <dd className="font-semibold text-lg">{counts[name]}</dd>
+          <div key={name} className="rounded-lg bg-raised px-3 py-2.5">
+            <dt className="caption">{t(`counts.${name}`)}</dt>
+            <dd className="text-2xl font-semibold">{counts[name]}</dd>
           </div>
         ))}
       </dl>
       {counts.agrees + counts.contradicts < ENOUGH_CHECKED && (
-        <p className="mt-4 text-sm font-semibold">{t("tooFew", { count: ENOUGH_CHECKED })}</p>
+        <p className="mt-3 text-sm font-medium">{t("tooFew", { count: ENOUGH_CHECKED })}</p>
       )}
-      <p className="mt-2 max-w-prose text-sm text-muted">{t("meaning")}</p>
-    </section>
+    </Panel>
   );
 }
 
@@ -82,9 +81,7 @@ function OutcomeItem({ outcome }: { outcome: AssessmentOutcome }) {
           <bdi>{copyState(card)}</bdi>
         </span>
       </div>
-      <p className="mt-3 text-sm font-semibold">
-        {t(`outcomes.checks.${checkCentering(outcome)}`)}
-      </p>
+      <p className="mt-3 text-sm font-medium">{t(`outcomes.checks.${checkCentering(outcome)}`)}</p>
       <dl className="mt-2 grid gap-1 text-sm">
         {assessment.sides.map(({ side, borders, evidence }) => {
           const centering =
@@ -98,7 +95,7 @@ function OutcomeItem({ outcome }: { outcome: AssessmentOutcome }) {
                       <span key={axis}>
                         {index > 0 && " · "}
                         {t(axis === "horizontal" ? "leftRight" : "topBottom")}{" "}
-                        <span dir="ltr" className="font-semibold">
+                        <span dir="ltr" className="font-medium">
                           {Math.round(centering[axis].share)}/
                           {100 - Math.round(centering[axis].share)}
                         </span>

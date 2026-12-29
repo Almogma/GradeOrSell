@@ -36,11 +36,11 @@ export function SideReport({
   const uncertain = reading.outlineConfidence !== null && reading.outlineConfidence < 0.7;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-5">
       {(problems.length > 0 || uncertain) && (
-        <div className="rounded-md border border-control bg-raised p-4">
-          <p className="flex items-center gap-2 font-semibold">
-            <TriangleAlert size={18} className="shrink-0" aria-hidden="true" />
+        <div className="rounded-lg bg-warn-soft p-3">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <TriangleAlert size={16} className="shrink-0 text-warn" aria-hidden="true" />
             {t(problems.some((p) => p.level === "bad") ? "photoBad" : "photoWarn")}
           </p>
           <ul className="mt-2 grid list-disc gap-1 ps-6 text-sm">
@@ -75,7 +75,7 @@ export function SideReport({
         {centering ? (
           <CenteringTable side={side} centering={centering} widths={measured.widths} />
         ) : (
-          <p className="text-muted">{t("noBorder")}</p>
+          <p className="text-sm text-muted">{t("noBorder")}</p>
         )}
       </Section>
 
@@ -89,7 +89,7 @@ export function SideReport({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="font-semibold mb-3 text-lg">{title}</h3>
+      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
       {children}
     </section>
   );
@@ -116,7 +116,7 @@ function CenteringTable({
             <li key={standard.key} className="flex flex-wrap items-baseline gap-x-2">
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 font-semibold",
+                  "inline-flex items-center gap-1 font-medium",
                   verdict === "within" && "text-good",
                   verdict === "outside" && "text-danger",
                 )}
@@ -124,14 +124,19 @@ function CenteringTable({
                 {verdict === "within" && <Check size={15} aria-hidden="true" />}
                 {t(`verdict.${verdict}`)}
               </span>
-              <a href={standard.source} target="_blank" rel="noreferrer" className="underline">
+              <a
+                href={standard.source}
+                target="_blank"
+                rel="noreferrer"
+                className="hover:underline"
+              >
                 {t("limit", { company: standard.label, limit: `${limit}/${100 - limit}` })}
               </a>
             </li>
           );
         })}
       </ul>
-      <p className="mt-3 text-sm text-muted">{t("centeringOnly")}</p>
+      <p className="mt-3 text-xs text-muted">{t("centeringOnly")}</p>
     </>
   );
 }
@@ -171,7 +176,7 @@ function CloseUps({ reading }: { reading: Reading }) {
       </div>
       {marks.length > 0 && (
         <div>
-          <p className="mb-2 font-semibold">{t("marksFound", { count: marks.length })}</p>
+          <p className="mb-2 text-sm font-medium">{t("marksFound", { count: marks.length })}</p>
           <ul className="flex flex-wrap gap-2">
             {marks.slice(0, 12).map((mark) => {
               const view = 5 * px;
@@ -190,7 +195,7 @@ function CloseUps({ reading }: { reading: Reading }) {
               );
             })}
           </ul>
-          <p className="mt-2 text-sm text-muted">{t("marksMeaning")}</p>
+          <p className="mt-2 text-xs text-muted">{t("marksMeaning")}</p>
         </div>
       )}
       {marks.length === 0 && allChecked && <p className="text-sm">{t("noMarks")}</p>}

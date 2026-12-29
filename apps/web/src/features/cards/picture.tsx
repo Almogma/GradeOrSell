@@ -64,7 +64,12 @@ function Placeholder({ card, isSmall }: { card: Card["card"]; isSmall: boolean }
 }
 
 const widths = { tiny: "w-full", small: "w-10", tile: "w-full", large: "w-full" };
-const corners = { tiny: "rounded-sm", small: "rounded-md", tile: "rounded-lg", large: "rounded-lg" };
+const corners = {
+  tiny: "rounded-sm",
+  small: "rounded-md",
+  tile: "rounded-lg",
+  large: "rounded-lg",
+};
 
 /** What the item looks like: the owner's own photo, else the product picture. */
 export function CardPicture({

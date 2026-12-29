@@ -185,7 +185,7 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
         >
           {t("grading.save")}
         </Button>
-        <p role="status" className="text-sm font-semibold text-good">
+        <p role="status" className="text-sm font-medium text-good">
           {save.isSuccess ? t("cards.saved") : ""}
         </p>
         <ErrorNotice error={save.error} />
@@ -195,7 +195,7 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
 }
 
 const cell =
-  "min-h-control w-full min-w-0 rounded-md border border-control bg-surface px-2 text-base text-ink";
+  "min-h-control w-full min-w-0 rounded-md border border-control/70 bg-surface px-2 text-sm hover:border-control text-ink";
 
 function Outcomes({
   form,
@@ -256,7 +256,7 @@ function Outcomes({
             const name = item.grade ? `${form.company} ${item.grade}` : t("noGrade");
             return (
               <tr key={item.grade ?? "none"}>
-                <th scope="row" className="py-1 pe-2 text-start font-semibold break-words">
+                <th scope="row" className="py-1 pe-2 text-start font-medium break-words">
                   {item.grade ? <bdi>{name}</bdi> : name}
                 </th>
                 <td className="py-1 pe-2">

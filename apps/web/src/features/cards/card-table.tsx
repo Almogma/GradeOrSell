@@ -172,7 +172,11 @@ function Row({
     <tr
       className={cn(
         "relative border-t border-line transition-colors",
-        isSelected ? "bg-action-soft" : isInside ? "bg-raised/40 hover:bg-raised" : "hover:bg-raised",
+        isSelected
+          ? "bg-action-soft"
+          : isInside
+            ? "bg-raised/40 hover:bg-raised"
+            : "hover:bg-raised",
       )}
     >
       <td className="w-11 p-0">

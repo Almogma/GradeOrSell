@@ -23,14 +23,14 @@ export function MessagesSettings({ email }: { email: string }) {
   const { destinations, email_ready, telegram_ready, push_key } = found.data;
   const has = (channel: string) => destinations.some((item) => item.channel === channel);
   return (
-    <div className="grid gap-6">
-      <p className="text-muted">
+    <div className="grid gap-4">
+      <p className="text-sm text-muted">
         {t("intro")}{" "}
-        <Link href="/alerts" className="font-semibold text-action underline underline-offset-4">
+        <Link href="/alerts" className="font-medium text-action hover:underline">
           {t("what")}
         </Link>
       </p>
-      <ul className="divide-y divide-line panel">
+      <ul className="divide-y divide-line rounded-lg border border-line">
         <DeviceWay serverKey={push_key} known={destinations.map((item) => item.address_hash)} />
         {!has("telegram") && <TelegramWay isReady={telegram_ready} />}
         {!has("email") && <EmailWay isReady={email_ready} email={email} />}

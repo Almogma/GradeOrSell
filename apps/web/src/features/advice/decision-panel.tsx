@@ -43,7 +43,10 @@ export function DecisionPanel({ cardId, className }: { cardId: string; className
   const grading = useQuery(cardGrading(cardId));
   const error = advice.error ?? worth.error ?? grading.error;
   return (
-    <section aria-labelledby="advice-title" className={cn("@container min-w-0 panel p-4", className)}>
+    <section
+      aria-labelledby="advice-title"
+      className={cn("@container min-w-0 panel p-4", className)}
+    >
       <h2 id="advice-title" className="caption">
         {t("panelTitle")}
       </h2>
@@ -86,9 +89,7 @@ function Explained({
     [
       t("advice.gain"),
       benefit === null ? null : (
-        <span className={Number(benefit) > 0 ? "text-good" : "text-danger"}>
-          {signed(benefit)}
-        </span>
+        <span className={Number(benefit) > 0 ? "text-good" : "text-danger"}>{signed(benefit)}</span>
       ),
       benefit !== null && t(`advice.${basis}`),
     ],
@@ -178,14 +179,15 @@ function Costs({ grading: { scenario, fee } }: { grading: GradingAssessment }) {
   const rate = Number(scenario.selling_rate ?? 0);
   const lines: [string, string | undefined][] = [
     [
-      fee && !scenario.grading_fee
-        ? t("feeAtLevel", { level: fee.level })
-        : t("grading_fee"),
+      fee && !scenario.grading_fee ? t("feeAtLevel", { level: fee.level }) : t("grading_fee"),
       money(scenario.grading_fee ?? fee?.amount, currency),
     ],
     [t("sending"), money(scenario.sending, currency)],
     [t("shipping"), money(scenario.shipping, currency)],
-    [t("other_costs"), Number(scenario.other_costs) ? money(scenario.other_costs, currency) : undefined],
+    [
+      t("other_costs"),
+      Number(scenario.other_costs) ? money(scenario.other_costs, currency) : undefined,
+    ],
     [
       t("sellingFees"),
       [

@@ -39,7 +39,9 @@ function Tile({ part, currency }: { part: Portfolio["by_game"][number]; currency
           <bdi className="block text-sm font-medium break-words">{part.name}</bdi>
           <span className="block text-xs text-muted">{t("copies", { count: part.copies })}</span>
         </span>
-        {part.priced > 0 && <bdi className="text-sm font-semibold">{money(part.amount, currency)}</bdi>}
+        {part.priced > 0 && (
+          <bdi className="text-sm font-semibold">{money(part.amount, currency)}</bdi>
+        )}
       </Link>
     </li>
   );

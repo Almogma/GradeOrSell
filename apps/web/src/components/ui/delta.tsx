@@ -43,11 +43,7 @@ export function Delta({
     <span
       className={cn(
         "inline-flex flex-wrap items-center gap-x-1 font-medium",
-        isUnsure || direction === 0
-          ? "text-muted"
-          : direction > 0
-            ? "text-good"
-            : "text-danger",
+        isUnsure || direction === 0 ? "text-muted" : direction > 0 ? "text-good" : "text-danger",
         className,
       )}
     >

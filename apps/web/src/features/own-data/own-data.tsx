@@ -15,20 +15,20 @@ export function OwnData() {
   const t = useTranslations("ownData");
   const [deleting, setDeleting] = useState(false);
   return (
-    <div className="grid gap-8">
-      <div className="grid justify-items-start gap-4">
-        <p className="text-muted">{t("downloadBody")}</p>
+    <div className="grid gap-5">
+      <div className="grid justify-items-start gap-2.5">
+        <p className="text-sm text-muted">{t("downloadBody")}</p>
         <a
           href="/api/v1/me/data"
           download
-          className="inline-flex min-h-control items-center gap-2 rounded-md border border-control bg-surface px-4 text-sm font-semibold hover:bg-raised"
+          className="inline-flex min-h-control items-center gap-2 rounded-md border border-control/70 bg-surface px-3.5 text-sm font-medium hover:border-control hover:bg-raised"
         >
-          <Download size={18} aria-hidden="true" />
+          <Download size={16} aria-hidden="true" />
           {t("download")}
         </a>
       </div>
-      <div className="grid justify-items-start gap-4">
-        <p className="text-muted">{t("deleteBody")}</p>
+      <div className="grid justify-items-start gap-2.5">
+        <p className="text-sm text-muted">{t("deleteBody")}</p>
         <Button variant="danger" onClick={() => setDeleting(true)}>
           {t("delete")}
         </Button>

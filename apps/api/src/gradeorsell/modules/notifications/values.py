@@ -28,6 +28,10 @@ class AlertSettings(BaseModel):
     sources: bool = True
     server: bool = True
     """Only administrators get these."""
+    summary: bool = True
+    """One message each day with what moved and what to sell or to grade."""
+    summary_hour: Annotated[int, Field(ge=0, le=23)] = 8
+    """In the time zone of the user."""
 
 
 class PriceMove(BaseModel):

@@ -1,7 +1,7 @@
 """Where users get their alerts outside the application, and sending them there."""
 
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from contextlib import suppress
 from dataclasses import asdict
 from datetime import datetime, timedelta
@@ -25,6 +25,8 @@ from gradeorsell.core.encryption import decrypt, encrypt, encrypt_again
 from gradeorsell.core.errors import AppError, LinkExpiredError, NotFoundError
 from gradeorsell.core.security import hash_token
 from gradeorsell.modules.audit import service as audit
+from gradeorsell.modules.daily_summary import service as daily_summary
+from gradeorsell.modules.daily_summary.values import Contents
 from gradeorsell.modules.identity.models import User
 from gradeorsell.modules.identity.service import Actor, member_of
 from gradeorsell.modules.inventory import service as inventory
@@ -53,6 +55,7 @@ _TELEGRAM_LINK_SECONDS = 15 * 60
 _TOO_OLD = timedelta(days=3)
 """Alerts from before an outage of a channel that lasted longer are only in the application."""
 _MOST_DESTINATIONS = 20
+type _Deliver = Callable[[Session, Destination], bool]
 
 
 class ChannelOffError(AppError):
@@ -268,31 +271,11 @@ def send_test(session: Session, settings: Settings, actor: Actor, destination_id
 def send_alerts(workspace_id: UUID, settings: Settings, *, now: datetime | None = None) -> int:
     """Send what is new to every destination. Return how many messages went out.
 
-    Each destination remembers the newest alert it got, and is its own transaction. So one
-    that fails is tried again by the next run and holds up no other. A crash between the
-    sending and the saving repeats a message; none is lost.
+    Each destination remembers the newest alert it got.
     """
     now = now or utcnow()
-    with session_scope() as session:
-        bind_workspace(session, workspace_id)
-        if not plans.includes(session, workspace_id, "messages"):
-            return 0
-        waiting = session.scalars(select(Destination.id)).all()
-    return sum(_send_new_alerts(workspace_id, item, settings, now) for item in waiting)
 
-
-def _send_new_alerts(
-    workspace_id: UUID, destination_id: UUID, settings: Settings, now: datetime
-) -> bool:
-    with session_scope() as session:
-        bind_workspace(session, workspace_id)
-        destination = session.scalar(
-            select(Destination)
-            .where(Destination.id == destination_id)
-            .with_for_update(skip_locked=True)
-        )
-        if destination is None:
-            return False
+    def deliver(session: Session, destination: Destination) -> bool:
         since = max(destination.told_until, now - _TOO_OLD)
         alerts = notifications.unread_since(session, workspace_id, since)
         if not alerts:
@@ -303,6 +286,58 @@ def _send_new_alerts(
         if was_sent:
             destination.told_until = alerts[-1].created_at
         return was_sent
+
+    return _send_everywhere(workspace_id, deliver)
+
+
+def send_summary(workspace_id: UUID, settings: Settings, *, now: datetime | None = None) -> int:
+    """Send the summary of today to every destination that does not have it yet."""
+    now = now or utcnow()
+
+    def deliver(session: Session, destination: Destination) -> bool:
+        summary = daily_summary.to_send(session, workspace_id, now)
+        if summary is None or destination.summary_day == summary.day:
+            return False
+        actor = member_of(session, workspace_id, destination.user_id)
+        contents = Contents.model_validate(summary.contents)
+        cards = inventory.get_many(session, actor, contents.card_ids)
+        message = texts.summary(
+            actor.user.preferences.locale,
+            contents,
+            {card.id: _name_of(card) for card in cards},
+            now,
+            f"{settings.public_origin}/daily-summary",
+        )
+        was_sent = _send(session, settings, destination, message, now)
+        if was_sent:
+            destination.summary_day = summary.day
+        return was_sent
+
+    return _send_everywhere(workspace_id, deliver)
+
+
+def _send_everywhere(workspace_id: UUID, deliver: _Deliver) -> int:
+    """Each destination is its own transaction. So one that fails is tried again by the next
+    run and holds up no other. A crash between the sending and the saving repeats a message;
+    none is lost.
+    """
+    with session_scope() as session:
+        bind_workspace(session, workspace_id)
+        if not plans.includes(session, workspace_id, "messages"):
+            return 0
+        waiting = session.scalars(select(Destination.id)).all()
+    return sum(_send_one(workspace_id, item, deliver) for item in waiting)
+
+
+def _send_one(workspace_id: UUID, destination_id: UUID, deliver: _Deliver) -> bool:
+    with session_scope() as session:
+        bind_workspace(session, workspace_id)
+        destination = session.scalar(
+            select(Destination)
+            .where(Destination.id == destination_id)
+            .with_for_update(skip_locked=True)
+        )
+        return destination is not None and deliver(session, destination)
 
 
 def _message_of(

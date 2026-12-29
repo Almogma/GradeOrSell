@@ -180,6 +180,8 @@ printing when the card is removed. See [ADR 0018](adr/0018-grading-submissions.m
 scenario, all facts the rules used, and the method version. `alerts` holds what the hourly
 check found, with details that depend on the kind. `alert_preferences` says what a
 workspace wants to hear about, and `price_targets` the prices that single cards wait for. See [ADR 0019](adr/0019-alerts.md).
+`daily_summaries` keeps what each daily summary said for 30 days, and which printings were on its
+lists. See [ADR 0052](adr/0052-one-summary-each-morning.md).
 `plans` holds limits and feature switches. `users.plan_id` is null for the default plan.
 `price_checks` holds answers from before graded prices were collected. Nothing reads or writes it.
 

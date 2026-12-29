@@ -1580,6 +1580,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/daily-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Daily Summary
+         * @description The newest one, as it was sent. Cards that were deleted since are left out.
+         */
+        get: operations["get_daily_summary_api_v1_daily_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/messages": {
         parameters: {
             query?: never;
@@ -2391,6 +2411,16 @@ export interface components {
              * @default true
              */
             server?: boolean;
+            /**
+             * Summary
+             * @default true
+             */
+            summary?: boolean;
+            /**
+             * Summary Hour
+             * @default 8
+             */
+            summary_hour?: number;
         };
         /** AssessmentOut */
         AssessmentOut: {
@@ -5613,6 +5643,96 @@ export interface components {
             submission: components["schemas"]["SubmissionOut"];
             /** Items */
             items: components["schemas"]["ItemOut"][];
+        };
+        /** SummaryMove */
+        SummaryMove: {
+            card: components["schemas"]["CardOut"];
+            /** Copies */
+            copies: number;
+            /**
+             * Before
+             * @example -12.5
+             */
+            before: string;
+            /**
+             * Amount
+             * @example -12.5
+             */
+            amount: string;
+            /**
+             * Fraction
+             * @example 0.7726
+             */
+            fraction: string;
+        };
+        /** SummaryMoves */
+        SummaryMoves: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /**
+             * Change
+             * @example -12.5
+             */
+            change: string;
+            /** Up */
+            up: components["schemas"]["SummaryMove"][];
+            /** Down */
+            down: components["schemas"]["SummaryMove"][];
+            /** Doubtful */
+            doubtful: components["schemas"]["SummaryMove"][];
+            /** Doubtful Count */
+            doubtful_count: number;
+        };
+        /** SummaryOut */
+        SummaryOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Prices From */
+            prices_from: string | null;
+            moves: components["schemas"]["SummaryMoves"];
+            grading: components["schemas"]["SummaryPicks"];
+            selling: components["schemas"]["SummaryPicks"];
+        };
+        /** SummaryPick */
+        SummaryPick: {
+            card: components["schemas"]["CardOut"];
+            /**
+             * Amount
+             * @example -12.5
+             */
+            amount: string;
+            /** Grade */
+            grade: string | null;
+        };
+        /** SummaryPicks */
+        SummaryPicks: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Count */
+            count: number;
+            /** New */
+            new: number | null;
+            /** Items */
+            items: components["schemas"]["SummaryPick"][];
         };
         /** SystemStatus */
         SystemStatus: {
@@ -9352,6 +9472,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_daily_summary_api_v1_daily_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryOut"] | null;
+                };
             };
             /** @description Client Error */
             "4XX": {

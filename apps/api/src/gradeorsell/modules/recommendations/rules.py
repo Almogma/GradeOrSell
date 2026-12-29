@@ -4,6 +4,7 @@ The rules, the limits and the scores are explained in docs/RECOMMENDATIONS.md. C
 METHOD together with any of them.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
@@ -236,10 +237,18 @@ def market_reasons(facts: Facts) -> list[Reason]:
     reasons = []
     if facts.top_value is not None and not facts.is_top_value_sure:
         reasons.append(Reason("top_value_unsure"))
-    if facts.price_age_days is not None and facts.price_age_days > STALE_DAYS:
-        reasons.append(Reason("price_stale", days=facts.price_age_days))
-    month, quarter = facts.changes.get(30), facts.changes.get(90)
-    if _is_frozen(facts):
+    return reasons + price_reasons(facts.raw_value, facts.price_age_days, facts.changes)
+
+
+def price_reasons(
+    price: Decimal | None, age_days: int | None, changes: Mapping[int, Decimal]
+) -> list[Reason]:
+    """The same for a price alone, also that of a sealed product. Changes over 30 and 90 days."""
+    reasons = []
+    if age_days is not None and age_days > STALE_DAYS:
+        reasons.append(Reason("price_stale", days=age_days))
+    month, quarter = changes.get(30), changes.get(90)
+    if _stands_still(price, changes):
         reasons.append(Reason("price_frozen", days=90))
     if month is not None and abs(month) >= UNSTABLE:
         reasons.append(Reason("price_unstable", fraction=month, days=30))
@@ -250,8 +259,12 @@ def market_reasons(facts: Facts) -> list[Reason]:
 
 
 def _is_frozen(facts: Facts) -> bool:
-    known = [facts.changes[days] for days in (30, 90) if days in facts.changes]
-    return 90 in facts.changes and is_frozen(facts.raw_value, known)
+    return _stands_still(facts.raw_value, facts.changes)
+
+
+def _stands_still(price: Decimal | None, changes: Mapping[int, Decimal]) -> bool:
+    known = [changes[days] for days in (30, 90) if days in changes]
+    return 90 in changes and is_frozen(price, known)
 
 
 def _points(value: Decimal) -> int:

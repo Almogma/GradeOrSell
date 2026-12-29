@@ -6,6 +6,7 @@ from gradeorsell.modules.audit.models import AuditLog
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
 from gradeorsell.modules.collections.models import Collection
 from gradeorsell.modules.currencies.models import ExchangeRate
+from gradeorsell.modules.daily_summary.models import DailySummary
 from gradeorsell.modules.graded_sales.models import PopulationDay, SaleLink, SetList
 from gradeorsell.modules.grading.models import GradingCosts, GradingScenario
 from gradeorsell.modules.identity.models import (
@@ -51,6 +52,7 @@ __all__ = [
     "CardVariant",
     "Collection",
     "ConditionAssessment",
+    "DailySummary",
     "Destination",
     "DismissedSale",
     "ExchangeRate",

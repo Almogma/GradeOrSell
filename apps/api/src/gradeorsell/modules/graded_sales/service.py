@@ -132,13 +132,15 @@ def own_set(variant: CardVariant) -> set_lists.OwnSet:
 
 def _wanted(variant: CardVariant) -> matching.Wanted:
     printing = variant.definition
+    # Some sources say it in the rarity only, others in the name too.
+    is_treasure = variant.rarity == "TR" and "TR" not in variant.detail
     return matching.Wanted(
         name=printing.name,
         number=printing.number,
         set_name=printing.card_set.name,
         language=variant.language,
         artwork=variant.artwork,
-        detail=variant.detail,
+        detail=", ".join(filter(None, [variant.detail, "TR"])) if is_treasure else variant.detail,
         finish=variant.finish,
         edition=variant.edition,
         is_reprint=variant.is_reprint,

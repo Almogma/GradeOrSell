@@ -115,6 +115,8 @@ def _first_heartbeat(**_: Any) -> None:
     sync_exchange_rates.delay()
     # A computer that was off has missed its rounds. This makes up for them.
     update_prices.delay()
+    # An update of the app can know more names than the version before it.
+    match_everything.delay()
 
 
 @app.task(name="system.heartbeat")

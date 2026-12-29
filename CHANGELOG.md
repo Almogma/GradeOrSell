@@ -119,6 +119,8 @@
 - Many items without a price now have one: promos, starter decks, EX Dragon Frontiers cards and
   sealed products that the price source spells in another way.
 - PSA sales that the source took back or leaves out of its own values no longer count.
+- PSA sales are found for more special cards: Haki SPs, SP wanted posters and treasure rares.
+- Cards are matched with prices right after an update of the app.
 - The first page says that graded cards are not in the portfolio value, and what they sell for.
 - Sorting by value compares euros and dollars by their value.
 - The parts of the portfolio, the value over time and the largest changes add up when prices

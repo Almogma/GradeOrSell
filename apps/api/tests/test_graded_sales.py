@@ -195,6 +195,19 @@ NOT_SOLD = registered(url="")
         (replace(SANJI, artwork="Wanted Poster"), [registered("Wanted Alternate Art")], 0, 0),
         (replace(SANJI, detail="TR"), [registered(), registered("Treasure Rare")], 1, 0),
         (replace(SANJI, detail="Galdino"), [registered()], 0, 0),
+        (replace(SANJI, artwork="SP"), [registered("Haki Special Alternate Art")], 0, 0),
+        (
+            replace(SANJI, artwork="SP, Wanted Poster"),
+            [registered("Special Alternate Art"), registered("Wanted Alternate Art")],
+            1,
+            0,
+        ),
+        (replace(ALTERNATE, detail="TR"), [registered("Treasure Rare")], 0, 0),
+        # Other names for one card, and a name that stands for several people.
+        (replace(SANJI, name="Mr.2.Bon.Kurei"), [registered(title="Mr. 2 Bon Clay")], 0, 0),
+        (replace(SANJI, name="Dracule Mihawk"), [registered(title="Dracule")], 0, 0),
+        (replace(SANJI, name="Asura Dead Man's Game"), [registered(title="Dead Man's Game")], 0, 0),
+        (replace(SANJI, name="Monkey.D.Luffy"), [registered(title="Monkey D. Garp")], None, 0),
         (SANJI, [registered("Box Topper"), registered(title="Zeff")], None, 0),
         # The corrected print has the same number, and nobody has told us which one this is.
         (SANJI, [registered(), registered("Errata")], None, 2),

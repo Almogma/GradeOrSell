@@ -29,6 +29,8 @@ from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_provide
 from gradeorsell.modules.messaging import service as messaging
 from gradeorsell.modules.messaging.channels import ChannelError
 from gradeorsell.modules.notifications.service import check
+from gradeorsell.modules.price_updates import rules as price_rounds
+from gradeorsell.modules.price_updates import service as price_updates
 from gradeorsell.modules.pricing.history import fill, has_products
 from gradeorsell.modules.pricing.service import SYNC_JOB
 from gradeorsell.modules.pricing.sync import match_all_workspaces, sync
@@ -64,11 +66,11 @@ app.conf.update(
             "schedule": 60.0,
             "options": {"expires": 55},
         },
-        # The source publishes once a day. Asking every hour costs one small request and
-        # picks up where a failure or an outage stopped.
-        "sync-prices": {
-            "task": "pricing.sync",
-            "schedule": crontab(minute="37"),
+        # Looks each hour whether a round is due. How often it is, is chosen in the application.
+        "update-prices": {
+            "task": price_updates.JOB,
+            "schedule": crontab(minute=str(price_rounds.MINUTE)),
+            "options": {"expires": 1800},
         },
         # A few past days at a time, until all are here. Then this does nothing.
         "fill-price-history": {
@@ -79,18 +81,6 @@ app.conf.update(
         "sync-exchange-rates": {
             "task": "currencies.sync",
             "schedule": crontab(minute="22", hour="*/3"),
-        },
-        # A part of the printings each hour, as much as the source allows.
-        "collect-graded-sales": {
-            "task": graded_sales.JOB,
-            "schedule": crontab(minute="27"),
-            "options": {"expires": 1800},
-        },
-        # Mostly nothing to do: a card is asked about every few days.
-        "collect-graded-medians": {
-            "task": collect_medians.JOB,
-            "schedule": crontab(minute="17"),
-            "options": {"expires": 1800},
         },
         # After the prices. A change that a run missed is found by the next one.
         "check-alerts": {
@@ -123,6 +113,8 @@ def _telemetry(**_: Any) -> None:
 def _first_heartbeat(**_: Any) -> None:
     system.beat(get_redis())
     sync_exchange_rates.delay()
+    # A computer that was off has missed its rounds. This makes up for them.
+    update_prices.delay()
 
 
 @app.task(name="system.heartbeat")
@@ -145,6 +137,23 @@ def purge_sessions(hour: str | None = None) -> None:
         key,
         lambda session: f"removed {purge_expired_sessions(session, get_settings())}",
     )
+
+
+@app.task(name=price_updates.JOB)
+def update_prices(when: str = "") -> None:
+    """Ask every source for what is new. Each has its own limits, and says when it is done."""
+    now, is_wanted_now = utcnow(), when == price_updates.NOW
+    with session_scope() as session:
+        if not is_wanted_now and not price_updates.is_round_due(session, now):
+            return
+
+    def ask(_: Session) -> str:
+        for task in (sync_prices, collect_graded_medians, collect_graded_sales):
+            task.delay()
+        return "asked all sources"
+
+    key = "%Y-%m-%dT%H:%M" if is_wanted_now else "%Y-%m-%dT%H"
+    run_once(price_updates.JOB, now.strftime(key), ask)
 
 
 @app.task(name="pricing.sync")

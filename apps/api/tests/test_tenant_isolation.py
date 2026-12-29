@@ -28,6 +28,7 @@ NOT_ISOLATED = {
     "graded_medians",
     "graded_set_lists",
     "price_products",
+    "price_update_plan",
     "price_snapshots",
     "user_sessions",
     "user_preferences",

@@ -11,7 +11,7 @@ from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient
 from gradeorsell.core.errors import NotFoundError
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.core.rate_limit import Limit, enforce
-from gradeorsell.modules.graded_sales import collect, prices, service, worth_list
+from gradeorsell.modules.graded_sales import collect, population, prices, service, worth_list
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.models import SaleLink
 from gradeorsell.modules.graded_sales.prices import Sort, State, StateGroup, Why
@@ -218,6 +218,25 @@ class WorthGrading(BaseModel):
     currency: Currency
 
 
+class GradeCount(BaseModel):
+    grade: str
+    """As on the label: 10 to 1, and Auth."""
+    count: int
+
+
+class PopulationDayOut(BaseModel):
+    day: date
+    ten: int
+    nine: int
+    total: int
+
+
+class PopulationOut(BaseModel):
+    grades: list[GradeCount]
+    """Of the newest day, the best first. Empty: not known."""
+    days: list[PopulationDayOut]
+
+
 class WorthQuery(BaseModel):
     q: Annotated[str, Field(max_length=100)] = ""
     game: str | None = None
@@ -365,6 +384,28 @@ def _shares(graded: Graded | None) -> SharesOut | None:
         return None
     ten, nine, lower = graded.shares
     return SharesOut.model_construct(ten=ten, nine=nine, lower=lower, graded=graded.total)
+
+
+@router.get("/cards/{card_id}/population")
+def get_population(card_id: UUID, actor: CurrentActor, db: Db) -> PopulationOut:
+    """How many copies PSA has graded, now and since we began to ask."""
+    card = inventory.get(db, actor, card_id)
+    days = population.history(db, actor.workspace_id, card.variant_id)
+    return PopulationOut(
+        grades=[
+            GradeCount(grade=grade, count=count)
+            for grade, count in (population.by_grade(days[-1]) if days else [])
+        ],
+        days=[
+            PopulationDayOut(
+                day=found.day,
+                ten=found.graded["ten"],
+                nine=found.graded["nine"],
+                total=found.graded["total"],
+            )
+            for found in days
+        ],
+    )
 
 
 @router.get("/cards/{card_id}/graded-sales")

@@ -69,6 +69,8 @@ While developing, browse it at `/api/docs`.
 | `GET, POST /cards/{id}/sales`, `DELETE /cards/{id}/sales/{sale}` | Completed sales of the printing, and what they say about its value |
 | `GET, PUT /cards/{id}/graded-sales` | Which entry of the source this printing is; choose the right one, or none |
 | `POST /cards/{id}/graded-sales/check` | Ask the source for its sales now |
+| `GET /cards/{id}/population` | PSA's count of every grade, and the counts of each day on which they were read |
+| `GET, PUT, POST /price-updates` | When prices were last checked and will be again; choose the interval; check now (the last two for an administrator) |
 | `GET /graded-sales` | How far collecting is, and the printings that wait for a choice |
 | `GET /sales/imports/template`, `POST /sales/imports/preview` | A workbook with the owned printings to fill in; what a file with completed sales would add |
 | `GET, POST /sales/imports`, `DELETE /sales/imports/{id}` | Files that were read before; record the sales of a file; take them back |

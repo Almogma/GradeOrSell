@@ -3,7 +3,8 @@
 Pure functions. The rules and their limits are explained in docs/RECOMMENDATIONS.md.
 """
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Literal
 
@@ -36,6 +37,8 @@ class Graded:
     ten: int
     nine: int
     total: int
+    grades: Mapping[str, int] = field(default_factory=dict)
+    """Of every grade, by its name on the label."""
 
     @property
     def is_enough(self) -> bool:

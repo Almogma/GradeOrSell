@@ -7,6 +7,7 @@ import { SelectField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
 import { states } from "@/features/cards/filters";
 import { gameList, portfolio, type Part } from "@/features/cards/queries";
+import { PriceUpdates } from "@/features/price-updates/price-updates";
 import type { Collection } from "@/lib/api/client";
 import { Composition } from "./composition";
 import { PortfolioSummary } from "./summary";
@@ -66,6 +67,9 @@ export function Dashboard({ collections }: { collections: Collection[] }) {
       {/* The figures of everything are already at the top of the page. */}
       {isPart && found.data && <PortfolioSummary portfolio={found.data} />}
       <Trends part={part} />
+      <div className="mt-8">
+        <PriceUpdates />
+      </div>
       {found.data && <Composition portfolio={found.data} />}
     </div>
   );

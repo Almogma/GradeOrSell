@@ -1,10 +1,10 @@
 """What a source of graded sales calls our printings and sets."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, String
+from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -39,9 +39,27 @@ class SaleLink(Base):
     is_manual: Mapped[bool] = mapped_column(default=False, server_default="false")
     # How many copies PSA has graded, and how many of them are a 10 or a 9. Null: not asked yet.
     # Empty: the source does not know.
-    graded: Mapped[dict[str, int] | None] = mapped_column(JSONB(none_as_null=True))
+    graded: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     # Null: the entry is known, and its sales were not asked for yet.
     checked_at: Mapped[datetime | None]
+
+
+class PopulationDay(Base):
+    """What `graded` of a link was on a day. It starts with the first answer about a printing."""
+
+    __tablename__ = "population_days"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "variant_id"],
+            ["sale_links.workspace_id", "sale_links.variant_id"],
+            ondelete="CASCADE",
+        ),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(primary_key=True)
+    variant_id: Mapped[UUID] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(primary_key=True)
+    graded: Mapped[dict[str, Any]] = mapped_column(JSONB)
 
 
 class SetList(Base):

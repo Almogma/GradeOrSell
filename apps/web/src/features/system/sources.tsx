@@ -44,24 +44,31 @@ export function Sources() {
   );
 }
 
+/** Which words belong to which kind of data. */
+const words = {
+  prices: { title: "sourcePrices", turnOn: "turnOnPrices", records: "productCount" },
+  exchange_rates: { title: "sourceRates", turnOn: "turnOnRates", records: "rateCount" },
+  graded_sales: { title: "sourceSales", turnOn: "turnOnSales", records: null },
+} as const;
+
 function SourceCard({ source }: { source: Source }) {
   const t = useTranslations("system");
   const format = useFormatter();
   const { icon: Icon, tone } = looks[source.state];
   const { delivered_at: delivered, past_days: past } = source;
-  const isPrices = source.kind === "prices";
+  const { title, turnOn, records } = words[source.kind];
   return (
     <li className="rounded-xl border border-line bg-surface p-5">
       <h3 className="font-semibold">
         <bdi>{source.name}</bdi>
       </h3>
-      <p className="text-sm text-muted">{t(isPrices ? "sourcePrices" : "sourceRates")}</p>
+      <p className="text-sm text-muted">{t(title)}</p>
       <p className="mt-3 flex items-center gap-2 font-semibold">
         <Icon size={18} className={tone} aria-hidden="true" />
         {t(`source_${source.state}`)}
       </p>
       <ul className="mt-2 grid gap-1 text-sm text-muted">
-        {source.state === "off" && <li>{t(isPrices ? "turnOnPrices" : "turnOnRates")}</li>}
+        {source.state === "off" && <li>{t(turnOn)}</li>}
         {source.errors.length > 0 && (
           <li>{t.rich("sourceErrors", { errors: () => <bdi>{source.errors.join(", ")}</bdi> })}</li>
         )}
@@ -70,13 +77,15 @@ function SourceCard({ source }: { source: Source }) {
             {t("newestData", {
               date: format.dateTime(new Date(delivered), {
                 dateStyle: "medium",
-                ...(isPrices ? { timeStyle: "short" } : { timeZone: "UTC" }),
+                ...(source.kind === "exchange_rates"
+                  ? { timeZone: "UTC" }
+                  : { timeStyle: "short" }),
               }),
             })}
           </li>
         )}
-        {source.records > 0 && (
-          <li>{t(isPrices ? "productCount" : "rateCount", { count: source.records })}</li>
+        {records && source.records !== null && source.records > 0 && (
+          <li>{t(records, { count: source.records ?? 0 })}</li>
         )}
         {past && past.filled > 0 && (
           <li>{t("pastDays", { filled: past.filled, wanted: past.wanted })}</li>

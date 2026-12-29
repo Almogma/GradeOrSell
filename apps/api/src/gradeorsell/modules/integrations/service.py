@@ -9,11 +9,16 @@ from sqlalchemy.orm import Session
 from gradeorsell.core.config import Settings
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies import sync as rates_sync
+from gradeorsell.modules.graded_sales import collect
+from gradeorsell.modules.graded_sales import service as graded_sales
+from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.integrations.rules import State, state_of
 from gradeorsell.modules.marketplaces.provider import HasPastPrices, PriceProvider
 from gradeorsell.modules.marketplaces.registry import PROVIDERS
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.system import service as system
+
+SourceKind = Literal["prices", "graded_sales", "exchange_rates"]
 
 
 @dataclass(frozen=True)
@@ -26,10 +31,11 @@ class PastDays:
 class Source:
     key: str
     name: str
-    kind: Literal["prices", "exchange_rates"]
+    kind: SourceKind
     state: State
     delivered_at: datetime | None
-    records: int
+    records: int | None
+    """None when nobody may count them, because they are private to each user."""
     errors: list[str]
     """Types of the errors in the newest attempts that failed."""
     past_days: PastDays | None
@@ -38,7 +44,11 @@ class Source:
 
 def sources(session: Session, settings: Settings, now: datetime) -> list[Source]:
     prices = [_prices(session, settings, create(), now) for create in PROVIDERS.values()]
-    return [*prices, _exchange_rates(session, settings, now)]
+    return [
+        *prices,
+        _graded_sales(session, settings, now),
+        _exchange_rates(session, settings, now),
+    ]
 
 
 def _prices(session: Session, settings: Settings, provider: PriceProvider, now: datetime) -> Source:
@@ -63,6 +73,27 @@ def _prices(session: Session, settings: Settings, provider: PriceProvider, now: 
         records=pricing.count_products(session, provider.key),
         errors=errors,
         past_days=past,
+    )
+
+
+def _graded_sales(session: Session, settings: Settings, now: datetime) -> Source:
+    errors = system.current_errors(session, collect.JOB)
+    delivered_at = system.last_success(session, collect.JOB)
+    return Source(
+        key=Assetra.key,
+        name=Assetra.name,
+        kind="graded_sales",
+        state=state_of(
+            is_enabled=graded_sales.is_on(settings),
+            has_failed=bool(errors),
+            delivered_at=delivered_at,
+            silent_after=collect.SILENT_AFTER,
+            now=now,
+        ),
+        delivered_at=delivered_at,
+        records=None,
+        errors=errors,
+        past_days=None,
     )
 
 

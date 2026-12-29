@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { api, unwrap, type CardInfo, type Sales, type SaleSummary } from "@/lib/api/client";
+import { CollectedPanel } from "@/features/graded-sales/collected-panel";
 import { ConfidenceNote } from "./confidence";
 import { useMoney } from "./describe";
 import { soldSearchUrl, type SoldGrade } from "./ebay";
@@ -18,7 +19,7 @@ import { bucketKey } from "./sale-points";
 
 type Bucket = Pick<SaleSummary, "grading_company" | "grade" | "condition">;
 
-/** Completed sales of exactly this printing, recorded by the user. */
+/** Completed sales of exactly this printing, recorded by the user or collected. */
 export function SalesPanel({
   cardId,
   card,
@@ -58,6 +59,7 @@ export function SalesPanel({
           setAdding({ currency: "USD", grade, marketplace: "eBay", rows: 3 })
         }
       />
+      {!isSealed && <CollectedPanel cardId={cardId} />}
       {sales.isPending && <Skeleton className="mt-4 h-16" />}
       {sales.isError && <ErrorNotice error={sales.error} />}
       {sales.data && sales.data.items.length > 0 && (
@@ -78,6 +80,9 @@ export function SalesPanel({
     </section>
   );
 }
+
+/** The names of the sources that sales are collected from. */
+const providers: Record<string, string> = { assetra: "Assetra" };
 
 const searches: { label: string; grade: SoldGrade }[] = [
   { label: "PSA 10", grade: { company: "PSA", grade: "10" } },
@@ -250,6 +255,15 @@ function SaleList({
                     </a>
                   ) : (
                     <bdi>{sale.marketplace}</bdi>
+                  )}
+                  {sale.provider && (
+                    <>
+                      {" "}
+                      ·{" "}
+                      {t.rich("through", {
+                        source: () => <bdi>{providers[sale.provider] ?? sale.provider}</bdi>,
+                      })}
+                    </>
                   )}
                 </span>
               </div>

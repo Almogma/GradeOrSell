@@ -15,7 +15,7 @@ from redis import Redis
 from redis.exceptions import RedisError
 
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.config import RegistrationMode, Settings
+from gradeorsell.core.config import Settings
 from gradeorsell.core.errors import AppError, NotFoundError, ServiceUnavailableError
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.lookups import ebay, pricecharting, psa
@@ -56,12 +56,10 @@ class Connection:
 
 
 def available(settings: Settings) -> list[LookupSource]:
-    is_public = settings.registration_mode is RegistrationMode.open
     return [
         source
         for source in SOURCES
-        if source.is_on(settings)
-        and (source.may_show_to_others or not (settings.is_deployed and is_public))
+        if source.is_on(settings) and (source.may_show_to_others or not settings.is_for_strangers)
     ]
 
 

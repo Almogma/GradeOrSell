@@ -90,6 +90,7 @@ Rules. The first four are checked by `tests/test_architecture.py`:
 | `inspection` | Card photos and condition assessments. Measuring runs in the browser, in `features/scan` ([ADR 0011](adr/0011-measure-card-photos-in-the-browser.md)) |
 | `notifications`, `messaging` | Alerts, and their way to a phone, Telegram and email |
 | `saved_filters` | Names for the filters of a list |
+| `graded_sales` | Finds a printing at a source of completed PSA sales, and collects them in the background |
 | `assistant` | Answers from the user's records through read-only lookups |
 | `integrations`, `system` | State of each outside source, coverage, health, jobs, storage |
 

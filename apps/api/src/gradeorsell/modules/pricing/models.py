@@ -97,7 +97,8 @@ class PriceMatch(Base):
 
 
 class Sale(Base):
-    """A completed sale that a user found and checked. Never an asking price or an estimate."""
+    """A completed sale that a user recorded or a source reported. Never an asking price or an
+    estimate."""
 
     __tablename__ = "sales"
     __table_args__ = (
@@ -138,4 +139,20 @@ class Sale(Base):
     url: Mapped[str] = mapped_column(String(1000), default="")
     # The file that it came from. Null: recorded by hand.
     import_id: Mapped[UUID | None]
+    # The source that it was collected from. Empty: a person recorded it, by hand or in a file.
+    provider: Mapped[str] = mapped_column(String(20), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class DismissedSale(Base):
+    """A collected sale that a person removed, so that it is not collected again."""
+
+    __tablename__ = "dismissed_sales"
+
+    workspace_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True
+    )
+    variant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("card_variants.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    url: Mapped[str] = mapped_column(String(1000), primary_key=True)

@@ -52,7 +52,7 @@ def database_url(user: str, password: str) -> str:
 
 def settings() -> dict[str, str]:
     """The GOS_ settings of the .env file, then those of the terminal."""
-    found = {"GOS_PRICE_PROVIDERS": "tcgcsv,cardmarket"}
+    found = {"GOS_PRICE_PROVIDERS": "tcgcsv,cardmarket", "GOS_GRADED_SALES": "assetra"}
     file = ROOT / ".env"
     if file.exists():
         for line in file.read_text(encoding="utf-8").splitlines():

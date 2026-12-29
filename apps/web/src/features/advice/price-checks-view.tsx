@@ -14,6 +14,7 @@ import { useMoney } from "@/features/cards/describe";
 import { soldSearchUrl } from "@/features/cards/ebay";
 import { cardsKey } from "@/features/cards/queries";
 import { SaleForm } from "@/features/cards/sale-form";
+import { ProgressNote } from "@/features/graded-sales/progress-note";
 import { api, unwrap, type PriceTask, type PriceVerdict } from "@/lib/api/client";
 import { CostsForm } from "./costs-form";
 import { priceChecks, usualCosts } from "./queries";
@@ -55,6 +56,7 @@ export function PriceChecksView() {
   return (
     <>
       <Heading />
+      <ProgressNote />
       <div className="mb-5 max-w-xs">
         <SelectField
           label={t("range")}

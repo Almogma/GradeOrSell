@@ -1,4 +1,4 @@
-"""Completed sales that a user recorded."""
+"""Completed sales, recorded by a user or collected from a source."""
 
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
@@ -6,17 +6,19 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.errors import AppError, NotFoundError
+from gradeorsell.core.ids import uuid7
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.models import CardVariant
 from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.pricing import analysis
-from gradeorsell.modules.pricing.models import Sale
+from gradeorsell.modules.pricing.models import DismissedSale, Sale
 from gradeorsell.modules.pricing.sale_values import Bucket, SaleDetails, Summary, summarize
 
 
@@ -120,7 +122,82 @@ def remove(session: Session, actor: Actor, variant_id: UUID, sale_id: UUID) -> N
     if sale is None:
         raise NotFoundError
     _audit(session, actor, "sale.removed", sale)
+    if sale.provider:
+        session.add(
+            DismissedSale(workspace_id=actor.workspace_id, variant_id=variant_id, url=sale.url)
+        )
     session.delete(sale)
+
+
+def add_collected(
+    session: Session,
+    workspace_id: UUID,
+    variant_id: UUID,
+    provider: str,
+    found: Iterable[SaleDetails],
+) -> int:
+    """Add what a source reports, and return how many were new.
+
+    A sale that a person removed or recorded already is left out.
+    """
+    dismissed = set(
+        session.scalars(
+            select(DismissedSale.url).where(
+                DismissedSale.workspace_id == workspace_id, DismissedSale.variant_id == variant_id
+            )
+        )
+    )
+    recorded = {
+        (bucket_of(sale), sale.sold_on, sale.amount)
+        for sale in session.scalars(
+            select(Sale).where(
+                Sale.workspace_id == workspace_id,
+                Sale.variant_id == variant_id,
+                Sale.provider == "",
+            )
+        )
+    }
+    rows = [
+        {
+            "id": uuid7(),
+            "workspace_id": workspace_id,
+            "variant_id": variant_id,
+            "provider": provider,
+            "kind": sale.kind,
+            "sold_on": sale.sold_on,
+            "amount": sale.amount,
+            "currency": sale.bucket.currency,
+            "condition": sale.bucket.condition,
+            "grading_company": sale.bucket.grading_company,
+            "grade": sale.bucket.grade,
+            "marketplace": sale.marketplace,
+            "url": sale.url,
+        }
+        for sale in found
+        if sale.url not in dismissed and (sale.bucket, sale.sold_on, sale.amount) not in recorded
+    ]
+    if not rows:
+        return 0
+    return len(
+        session.execute(insert(Sale).on_conflict_do_nothing().returning(Sale.id), rows).all()
+    )
+
+
+def remove_collected(
+    session: Session, workspace_id: UUID, provider: str, variant_id: UUID | None = None
+) -> int:
+    """Of one printing that turned out to be another one at the source, or of all."""
+    return len(
+        session.execute(
+            delete(Sale)
+            .where(
+                Sale.workspace_id == workspace_id,
+                Sale.provider == provider,
+                *([] if variant_id is None else [Sale.variant_id == variant_id]),
+            )
+            .returning(Sale.id)
+        ).all()
+    )
 
 
 def _audit(session: Session, actor: Actor, action: str, sale: Sale) -> None:

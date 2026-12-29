@@ -21,6 +21,7 @@ from gradeorsell.modules.assistant.api import router as assistant_router
 from gradeorsell.modules.catalog.api import router as catalog_router
 from gradeorsell.modules.checklists.api import router as checklists_router
 from gradeorsell.modules.collections.api import router as collections_router
+from gradeorsell.modules.graded_sales.api import router as graded_sales_router
 from gradeorsell.modules.grading.api import costs_router as grading_costs_router
 from gradeorsell.modules.grading.api import router as grading_router
 from gradeorsell.modules.identity.api import router as identity_router
@@ -165,6 +166,7 @@ def create_app() -> FastAPI:
         grading_costs_router,
         recommendations_router,
         price_checks_router,
+        graded_sales_router,
         selling_router,
         submissions_router,
         alerts_router,

@@ -106,7 +106,9 @@ def test_windows_gets_the_program_and_not_the_script_beside_it(
 def test_the_settings_file_is_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(place, "ROOT", tmp_path)
     monkeypatch.delenv("GOS_PRICE_PROVIDERS", raising=False)
+    monkeypatch.delenv("GOS_GRADED_SALES", raising=False)
     (tmp_path / ".env").write_text("# GOS_A=1\nGOS_B='two'\nPATH=no\nGOS_PRICE_PROVIDERS=\n")
     found = place.settings()
     assert (found["GOS_B"], found["GOS_PRICE_PROVIDERS"]) == ("two", "")
+    assert found["GOS_GRADED_SALES"] == "assetra"
     assert not {"GOS_A", "PATH"} & found.keys()

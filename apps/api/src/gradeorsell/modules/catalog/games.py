@@ -48,6 +48,8 @@ class GameProfile:
     artworks: tuple[str, ...] = ()
     traits: tuple[Trait, ...] = ()
     card_size: CardSize = "standard"
+    shares_numbers: bool = True
+    """Whether cards with another artwork can have the same number in the same set."""
     set_in_number: re.Pattern[str] | None = field(default=None, repr=False)
     """Finds the set's code in a number, for games that print it there."""
 
@@ -139,6 +141,8 @@ _POKEMON = GameProfile(
     finishes=("Normal", "Holofoil", "Reverse Holofoil"),
     artworks=("Full Art", "Alternate Full Art", "Alternate Art", "Alternate Art Secret"),
     traits=("type", "stage"),
+    # Every artwork has a number of its own. Only the foil can differ.
+    shares_numbers=False,
 )
 
 # Kayou's own order changed between its series. This is the common one of the long ladder.

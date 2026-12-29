@@ -1027,6 +1027,31 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 
+  // Three sales are too few to rely on, so this profit only shows when it is asked for.
+  await page.evaluate(async () => {
+    const send = async (path: string, body: object) => {
+      const response = await fetch(`/api/v1${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return response.json();
+    };
+    const [{ id }] = await (await fetch("/api/v1/collections")).json();
+    const printing = { set_code: "T1", set_name: "Test Set", number: "T1-004" };
+    const [owned] = await send("/cards", {
+      card: { game: "one-piece", language: "en", ...printing, name: "Test Gunner" },
+      copy_info: { collection_id: id },
+      quantity: 1,
+    });
+    const sale = { sold_on: new Date().toISOString().slice(0, 10), currency: "USD" };
+    const raw = { ...sale, amount: "100", condition: "near_mint" };
+    const ten = { ...sale, amount: "400", grading_company: "PSA", grade: "10" };
+    await send(`/cards/${owned}/sales/several`, {
+      sales: [raw, raw, raw, raw, raw, ten, ten, ten],
+    });
+  });
+
   // The collection keeps only what reaches the profit that was asked for.
   await page.goto("/cards");
   await openFilters(page);
@@ -1038,6 +1063,15 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expect(page).toHaveURL("/cards?ten=100");
   await expect(page.getByRole("status").filter({ hasText: "1 item" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Test Navigator" })).toBeVisible();
+  await expect(page.getByText("+215%").filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("1 more item reaches this profit")).toBeVisible();
+  await page.getByRole("button", { name: "Show them too" }).click();
+  const doubtful = page.getByRole("row").filter({ hasText: "Test Gunner" });
+  await expect(doubtful.getByText("Unreliable price").filter({ visible: true })).toBeVisible();
+  await expect(page).toHaveURL("/cards?ten=100&unsure=yes");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Hide them" }).click();
+  await expect(doubtful).toBeHidden();
   await page.getByRole("button", { name: "PSA 10 from 100%" }).click();
   await profit.getByLabel("Profit at PSA 9, at least %").fill("0");
   await profit.getByRole("button", { name: "Show cards" }).click();

@@ -41,6 +41,7 @@ import { useLanguageName } from "./describe";
 import {
   costStates,
   countLimits,
+  gradesInUse,
   isFiltered,
   noFilters,
   PAGE_SIZE,
@@ -148,6 +149,20 @@ export function CardsView({ currency }: { currency: string }) {
               <ViewSwitch view={filters.view} onChange={(view) => show({ view })} />
             </div>
           </div>
+          {Boolean(cards.data?.unsure) && (
+            <p className="mb-3 text-sm text-muted">
+              {t(filters.unsure ? "unsureShown" : "unsureHidden", {
+                count: cards.data?.unsure ?? 0,
+              })}{" "}
+              <button
+                type="button"
+                className="inline-flex min-h-6 items-center font-medium text-action hover:underline pointer-coarse:min-h-control"
+                onClick={() => show({ unsure: filters.unsure ? "" : "yes" })}
+              >
+                {t(filters.unsure ? "unsureHide" : "unsureShow")}
+              </button>
+            </p>
+          )}
           {cards.isPending && <Skeleton className="h-[36rem]" />}
           {cards.isError && (
             <ErrorNotice error={cards.error} onRetry={() => void cards.refetch()} />
@@ -409,6 +424,7 @@ function Selection({
       ) : (
         <CardTable
           {...list}
+          grades={gradesInUse(filters)}
           selectAll={
             <label className="grid place-items-center">
               <span className="sr-only">{t("selectAll")}</span>

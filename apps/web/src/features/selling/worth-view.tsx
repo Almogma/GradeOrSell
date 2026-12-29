@@ -23,6 +23,7 @@ import { useMoney } from "@/features/cards/describe";
 import { collectionList, gameList } from "@/features/cards/queries";
 import { currentChoices, replaceAddress } from "@/lib/address";
 import type { components } from "@/lib/api/schema";
+import { ListingButton } from "./listing-dialog";
 import { worthSelling } from "./queries";
 import {
   leasts,
@@ -211,10 +212,10 @@ function Row({ row, currency }: { row: SellRow; currency: string }) {
       <Delta fraction={Number(fraction)} digits={1} isUnsure={isUnsure} />
     );
   return (
-    <li>
+    <li className="transition-colors hover:bg-raised xl:flex xl:items-center">
       <Link
         href={`/cards/${row.card.id}`}
-        className="grid items-center gap-x-6 gap-y-3 px-4 py-3 transition-colors hover:bg-raised lg:grid-cols-[minmax(0,1fr)_22rem_13rem] xl:grid-cols-[minmax(0,1fr)_32rem_18rem] 3xl:grid-cols-[minmax(0,1fr)_50rem_30rem]"
+        className="grid min-w-0 grow items-center gap-x-6 gap-y-3 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_22rem_13rem] xl:grid-cols-[minmax(0,1fr)_27rem_12rem] 3xl:grid-cols-[minmax(0,1fr)_50rem_30rem]"
       >
         <CardLine card={row.card} copies={row.copies} />
         <dl className="grid grid-cols-3 gap-x-4 gap-y-2 text-sm xl:grid-cols-5">
@@ -251,6 +252,9 @@ function Row({ row, currency }: { row: SellRow; currency: string }) {
           </ul>
         </div>
       </Link>
+      <div className="px-4 pb-3 xl:py-3 xl:ps-0">
+        <ListingButton item={row.card} />
+      </div>
     </li>
   );
 }

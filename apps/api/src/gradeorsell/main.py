@@ -48,6 +48,7 @@ from gradeorsell.modules.pricing.sales_api import router as sales_router
 from gradeorsell.modules.recommendations.api import router as recommendations_router
 from gradeorsell.modules.saved_filters.api import router as saved_filters_router
 from gradeorsell.modules.selling.api import router as selling_router
+from gradeorsell.modules.selling.listing_api import router as listing_router
 from gradeorsell.modules.selling.worth_api import router as worth_selling_router
 from gradeorsell.modules.submissions.api import router as submissions_router
 from gradeorsell.modules.system.api import admin_router, health_router
@@ -187,6 +188,7 @@ def create_app() -> FastAPI:
         graded_sales_router,
         selling_router,
         worth_selling_router,
+        listing_router,
         submissions_router,
         alerts_router,
         target_router,

@@ -66,6 +66,9 @@ class PriceProvider(Protocol):
     rights: ProviderRights
     is_near_mint: bool
     """The estimates are for Near Mint copies. False: the source does not say."""
+    is_disputed: bool
+    """Another source says something quite different, and which one is right is open. No price is
+    suggested to a buyer from it."""
 
     def covers(self, game: str, language: str) -> bool:
         """Whether this is where to look for cards of this game in this language."""

@@ -37,6 +37,8 @@ class CardmarketProvider:
     name = "Cardmarket price trend"
     rights = ProviderRights(may_show_to_others=False)
     is_near_mint = False
+    # Often half of what the export of a collection app says, or less (December 2026).
+    is_disputed = True
 
     def __init__(self, client: Callable[[], PoliteClient] = _default_client) -> None:
         self._client = client

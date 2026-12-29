@@ -9,6 +9,7 @@ import { useSignedMoney } from "@/features/grading/result";
 import type { GradePrice, WorthRow } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { gains, isGainShown, toneOf, usePercent } from "./comparison";
+import { Population } from "./population";
 
 /** A card as in a display case: the picture, then what it sells for raw, as a 9 and as a 10. */
 export function VaultTile({ row }: { row: WorthRow }) {
@@ -22,7 +23,7 @@ export function VaultTile({ row }: { row: WorthRow }) {
   const { card } = price.card;
   const [ten, nine] = price.prices;
   const raw = money(price.raw_value, price.currency);
-  const facts = [setLabel(card), language(card.language), printing(card)].filter(Boolean);
+  const facts = [language(card.language), printing(card)].filter(Boolean);
   return (
     <li className="grid min-w-0">
       <Link
@@ -37,10 +38,12 @@ export function VaultTile({ row }: { row: WorthRow }) {
           {card.name}
         </span>
         <bdi className="mt-1 block tracking-widest text-muted">{card.number}</bdi>
-        <span className="mt-1 block text-muted">
+        <bdi className="mt-1 block text-muted">{setLabel(card)}</bdi>
+        <span className="block text-muted">
           {facts.map((fact, index) => (
-            <span key={index}>
-              {index > 0 && " · "}
+            // A fact goes to the next line as a whole. Broken up, two directions mix.
+            <span key={index} className="inline-block">
+              {index > 0 && <span className="px-1">·</span>}
               <bdi>{fact}</bdi>
             </span>
           ))}
@@ -49,7 +52,7 @@ export function VaultTile({ row }: { row: WorthRow }) {
           aria-hidden="true"
           className="my-4 block h-px bg-linear-to-r from-transparent via-(--gold) to-transparent"
         />
-        <dl className="grid grid-cols-[1fr_1.25fr] gap-y-3">
+        <dl className="my-auto grid grid-cols-[1fr_1.25fr] gap-y-3">
           <div className="col-span-2 flex flex-wrap items-baseline justify-center gap-x-3">
             <dt className="text-lg tracking-wider text-muted">{prices("raw")}</dt>
             <dd className="text-2xl">{raw ? <bdi>{raw}</bdi> : prices("none")}</dd>
@@ -60,7 +63,7 @@ export function VaultTile({ row }: { row: WorthRow }) {
           {nine && <Grade grade={nine} row={row} share={shares?.nine} />}
           {ten && <Grade grade={ten} row={row} share={shares?.ten} isLead />}
         </dl>
-        <span className="mt-auto block pt-4 text-muted">
+        <span className="block pt-4 text-muted">
           {average && (
             <span className="mb-1 block text-lg font-semibold text-good">
               {t("average")} <bdi>{signed(average)}</bdi>
@@ -146,8 +149,11 @@ function Grade({
           {t("unsure")}
         </dd>
       )}
+      <dd className="mt-1 tracking-wide">
+        <Population count={grade.population} of="grade" isShort />
+      </dd>
       {share !== undefined && (
-        <dd className="mt-1 text-muted">
+        <dd className="text-muted">
           {t.rich("share", { grade: grade.grade, share: () => <bdi>{percent(share)}</bdi> })}
         </dd>
       )}

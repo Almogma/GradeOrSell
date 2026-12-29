@@ -939,6 +939,8 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expect(tile).toContainText("RAW");
   await expect(tile).toContainText("PSA 10$410.00");
   await expect(tile).toContainText("+215%");
+  // Nobody was asked, and that is not zero.
+  await expect(tile).toContainText("POP not known yet");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
   await page.goto("/graded-prices");

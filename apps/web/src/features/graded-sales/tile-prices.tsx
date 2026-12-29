@@ -7,6 +7,7 @@ import { useMoney } from "@/features/cards/describe";
 import type { CardPrices, GradePrice } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { gains, isGainShown, toneOf, usePercent } from "./comparison";
+import { Population } from "./population";
 
 /** One line for the copy as it is, and one for each top grade that has a price. */
 export function TilePrices({
@@ -49,7 +50,11 @@ function GradeLine({
   const tone = toneOf(grade);
   const { value, rate } = grade;
   return (
-    <Line label={<bdi>{`${company} ${grade.grade}`}</bdi>} isLead={isLead}>
+    <Line
+      label={<bdi>{`${company} ${grade.grade}`}</bdi>}
+      note={<Population count={grade.population} of="grade" isShort />}
+      isLead={isLead}
+    >
       {value ? (
         <bdi className={cn(isLead && tone === "good" && "gilded")}>{money(value, currency)}</bdi>
       ) : (
@@ -78,24 +83,39 @@ function GradeLine({
 
 function Line({
   label,
+  note,
   isLead = false,
   children,
 }: {
   label: ReactNode;
+  note?: ReactNode;
   isLead?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2">
-      <dt className={cn("tracking-wide", isLead ? "text-(--gold)" : "text-muted")}>{label}</dt>
+    <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-1.5">
+      <dt
+        className={cn(
+          "text-sm sm:text-base sm:tracking-wide",
+          isLead ? "text-(--gold)" : "text-muted",
+        )}
+      >
+        {label}
+      </dt>
       <dd
         className={cn(
-          "ms-auto text-end",
-          isLead ? "text-lg font-semibold sm:text-2xl" : "text-lg sm:text-xl",
+          "text-end",
+          note && "row-span-2",
+          isLead ? "font-semibold sm:text-2xl" : "sm:text-xl",
         )}
       >
         {children}
       </dd>
+      {note && (
+        <dd className="col-start-1 row-start-2 text-xs whitespace-nowrap sm:text-sm text-muted">
+          {note}
+        </dd>
+      )}
     </div>
   );
 }

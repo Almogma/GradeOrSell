@@ -151,6 +151,8 @@ class Picture(BaseModel):
     large_url: str
     likeness: Likeness
     """Of this printing, of the same one in another language, or of a similar one."""
+    similar_url: str
+    """Of a similar one, for when the first is missing at the source. Can be empty."""
 
 
 class CardOut(BaseModel):
@@ -365,7 +367,10 @@ def describe(db: Session, actor: Actor, cards: Sequence[OwnedCard]) -> list[Card
     found = pictures(db, list({card.variant_id: card.variant for card in cards}.values()), matches)
     shown = {
         variant_id: Picture.model_construct(
-            small_url=item.small_url, large_url=item.large_url, likeness=item.likeness
+            small_url=item.small_url,
+            large_url=item.large_url,
+            likeness=item.likeness,
+            similar_url=item.similar_url,
         )
         for variant_id, item in found.items()
     }

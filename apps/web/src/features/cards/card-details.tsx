@@ -20,7 +20,7 @@ import { gameAddress } from "@/features/games/addresses";
 import { CardFacts } from "./card-facts";
 import { CardForm } from "./card-form";
 import { useCopyState } from "./describe";
-import { CardPicture, PictureNote } from "./picture";
+import { CardPicture } from "./picture";
 import { PricePanel } from "./price-panel";
 import { SalesPanel } from "./sales-panel";
 import { cardDetails, cardsKey, collectionList, gameList } from "./queries";
@@ -82,7 +82,6 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
             )}
             <bdi>{copyState(card.data)}</bdi>
           </p>
-          <PictureNote picture={card.data.picture} />
         </div>
       </div>
       {isEditing ? (

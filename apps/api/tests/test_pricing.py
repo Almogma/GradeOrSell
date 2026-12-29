@@ -134,6 +134,8 @@ def test_cards_and_sealed_products_come_with_a_picture(ada: TestClient, publish:
             "small_url": picture(1),
             "large_url": f"{PLACE}1_in_1000x1000.jpg",
             "likeness": "same",
+            # The source lists pictures that it does not have.
+            "similar_url": picture(2),
         }
     assert ada.get(f"{URL}/{card}").json()["picture"]["likeness"] == "same"
 

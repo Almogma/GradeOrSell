@@ -120,6 +120,8 @@
 
 ### Fixed
 
+- A PSA price that mixes the first and the corrected print of a card says so and no longer counts as
+  sure.
 - More cards and sealed products find their price by themselves: names and sets in another spelling,
   DON!! cards, promos and stamped cards.
 - Many items without a price now have one: promos, starter decks, EX Dragon Frontiers cards and

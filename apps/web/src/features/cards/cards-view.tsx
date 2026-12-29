@@ -155,6 +155,11 @@ export function CardsView({ currency }: { currency: string }) {
           {cards.data && total === 0 && (
             <Empty icon={SearchX} title={t("noMatch")}>
               {(filters.nine || filters.ten) && <p className="basis-full">{t("profitNoMatch")}</p>}
+              {filters.nine && (
+                <Button onClick={() => show({ nine: "", ten: filters.ten || filters.nine })}>
+                  {t("profitOnlyTen")}
+                </Button>
+              )}
               <Button variant="secondary" onClick={clear}>
                 {t("clear")}
               </Button>

@@ -35,7 +35,7 @@ export function SoldPanel({ cardId, currency }: { cardId: string; currency: stri
     [t("soldTo"), sold_to],
   ] as const;
   return (
-    <section aria-labelledby="sold-title" className="panel p-5 sm:p-6">
+    <section aria-labelledby="sold-title" className="panel p-4">
       <h2 id="sold-title" className="font-semibold text-lg">
         {t("soldTitle", {
           date: format.dateTime(new Date(sold_on), { dateStyle: "medium", timeZone: "UTC" }),

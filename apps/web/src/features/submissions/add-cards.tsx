@@ -39,8 +39,8 @@ export function AddCards({ submission: { id, currency } }: { submission: Submiss
   };
   const items = found.data?.items ?? [];
   return (
-    <section aria-labelledby="add-title" className="mb-8 max-w-3xl panel p-5">
-      <h2 id="add-title" className="font-semibold">
+    <section aria-labelledby="add-title" className="mb-8 max-w-3xl panel p-4">
+      <h2 id="add-title" className="text-lg font-semibold">
         {t("addTitle")}
       </h2>
       <form

@@ -81,7 +81,7 @@ export function SaleImportView() {
             <a
               href="/api/v1/sales/imports/template"
               download
-              className="inline-flex min-h-control items-center gap-2 font-semibold text-action hover:underline"
+              className="inline-flex min-h-control items-center gap-2 font-medium text-action hover:underline"
             >
               <Download size={18} aria-hidden="true" />
               {t("template")}

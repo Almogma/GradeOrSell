@@ -42,20 +42,20 @@ export function UploadView() {
       </div>
       <ErrorNotice error={upload.error} />
       <FilePicker busy={upload.isPending} onFile={(file) => upload.mutate(file)} />
-      <section className="panel p-5">
+      <section className="panel p-4">
         <h2 className="font-semibold text-lg">{t("fillIn")}</h2>
         <p className="mt-1 text-muted">{t("fillInBody")}</p>
         <a
           href="/api/v1/cards/export"
           download
-          className="mt-3 inline-flex min-h-control items-center gap-2 font-semibold text-action hover:underline"
+          className="mt-3 inline-flex min-h-control items-center gap-2 font-medium text-action hover:underline"
         >
           <Download size={18} aria-hidden="true" />
           {t("fillInDownload")}
         </a>
       </section>
       <p>
-        <Link href="/import/sales" className="font-semibold text-action hover:underline">
+        <Link href="/import/sales" className="font-medium text-action hover:underline">
           {t("salesInstead")}
         </Link>
       </p>

@@ -26,23 +26,23 @@ export function FirstSteps({ portfolio }: { portfolio: Portfolio }) {
   const current = steps.find((step) => !step.done);
   if (!current) return null;
   return (
-    <section aria-labelledby="steps-title" className="mb-8 max-w-3xl panel p-5">
+    <section aria-labelledby="steps-title" className="panel p-4">
       <h2 id="steps-title" className="font-semibold text-lg">
         {t("title")}
       </h2>
-      <ol className="mt-4 grid gap-4">
+      <ol className="mt-3 grid gap-3">
         {steps.map((step, index) => (
           <li key={step.name} className="flex gap-3">
             <span
               className={cn(
-                "grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold",
+                "grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold",
                 step.done ? "bg-raised text-good" : "border border-control",
               )}
             >
-              {step.done ? <Check size={16} aria-hidden="true" /> : index + 1}
+              {step.done ? <Check size={14} aria-hidden="true" /> : index + 1}
             </span>
             <div className="min-w-0 flex-1">
-              <h3 className={cn("font-semibold", step.done && "text-muted")}>
+              <h3 className={cn("font-medium", step.done && "text-muted")}>
                 {t(step.name)}
                 {step.done && <span className="sr-only"> ({t("done")})</span>}
               </h3>

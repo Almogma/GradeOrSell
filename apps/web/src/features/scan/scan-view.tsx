@@ -39,7 +39,7 @@ export function ScanView({ initialCard }: { initialCard: string | null }) {
       <p className="mt-2 max-w-prose text-muted">{t("intro")}</p>
       <Link
         href="/scan/grades"
-        className="mt-2 inline-block text-sm font-semibold text-action hover:underline"
+        className="mt-2 inline-block text-sm font-medium text-action hover:underline"
       >
         {t("outcomes.title")}
       </Link>
@@ -61,7 +61,7 @@ export function ScanView({ initialCard }: { initialCard: string | null }) {
         {cardSides.map((side) => {
           const state = scan.state[side];
           return (
-            <section key={side} aria-labelledby={`${side}-title`} className="panel p-5">
+            <section key={side} aria-labelledby={`${side}-title`} className="panel p-4">
               <h2 id={`${side}-title`} className="font-semibold mb-3 text-lg">
                 {t(side)}
               </h2>

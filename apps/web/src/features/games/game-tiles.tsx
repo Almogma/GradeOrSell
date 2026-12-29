@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMoney } from "@/features/cards/describe";
+import { Panel } from "@/components/ui/panel";
 import type { Portfolio } from "@/lib/api/client";
 import { gameAddress } from "./addresses";
 import { GameMark, useGame } from "./game";
@@ -13,16 +14,13 @@ export function GameTiles({ portfolio }: { portfolio: Portfolio }) {
   const games = portfolio.by_game.filter(({ key }) => key !== null);
   if (games.length === 0) return null;
   return (
-    <section aria-labelledby="games-title" className="mb-10">
-      <h2 id="games-title" className="font-semibold mb-3 text-lg">
-        {t("yours")}
-      </h2>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <Panel title={t("yours")} flush>
+      <ul className="divide-y divide-line border-t border-line">
         {games.map((part) => (
           <Tile key={part.key} part={part} currency={portfolio.currency} />
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }
 
@@ -34,14 +32,14 @@ function Tile({ part, currency }: { part: Portfolio["by_game"][number]; currency
     <li>
       <Link
         href={gameAddress(part.key ?? "")}
-        className="flex h-full items-center gap-4 panel p-4 hover:border-control"
+        className="flex items-center gap-3 px-4 py-2 hover:bg-raised"
       >
         <GameMark game={game} />
         <span className="min-w-0 flex-1">
-          <bdi className="block font-semibold break-words">{part.name}</bdi>
-          <span className="text-sm text-muted">{t("copies", { count: part.copies })}</span>
+          <bdi className="block text-sm font-medium break-words">{part.name}</bdi>
+          <span className="block text-xs text-muted">{t("copies", { count: part.copies })}</span>
         </span>
-        {part.priced > 0 && <bdi className="font-semibold">{money(part.amount, currency)}</bdi>}
+        {part.priced > 0 && <bdi className="text-sm font-semibold">{money(part.amount, currency)}</bdi>}
       </Link>
     </li>
   );

@@ -46,7 +46,7 @@ export function ChecklistView(which: { game: string; language: string; name: str
     <GameColor game={game}>
       <Link
         href={gameAddress(which.game)}
-        className="text-sm font-semibold text-action hover:underline"
+        className="text-sm font-medium text-action hover:underline"
       >
         {t("back", { game: game?.name ?? "" })}
       </Link>
@@ -236,7 +236,7 @@ function Row({
           {card.card_id ? (
             <Link
               href={`/cards/${card.card_id}`}
-              className="font-semibold text-action hover:underline"
+              className="font-medium text-action hover:underline"
             >
               <bdi>{card.name}</bdi>
             </Link>
@@ -251,7 +251,7 @@ function Row({
         </p>
         {card.printings.length > 1 && (
           <details className="text-sm">
-            <summary className="min-h-control cursor-pointer content-center font-semibold">
+            <summary className="min-h-8 content-center font-medium pointer-coarse:min-h-control">
               {t("printings", { count: card.printings.length })}
             </summary>
             <ul className="grid gap-2 pb-2">
@@ -297,7 +297,7 @@ function Row({
               name: card.name,
               rarity: card.rarity,
             })}
-            className="inline-flex min-h-control items-center gap-1 text-sm font-semibold text-action hover:underline"
+            className="inline-flex min-h-control items-center gap-1 text-sm font-medium text-action hover:underline"
           >
             <Plus size={15} aria-hidden="true" />
             {t("addThis")}

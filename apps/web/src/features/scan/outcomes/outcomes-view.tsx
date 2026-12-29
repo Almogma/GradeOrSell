@@ -18,7 +18,7 @@ export function OutcomesView() {
   const found = useQuery(gradedAssessments);
   return (
     <>
-      <Link href="/scan" className="text-sm font-semibold text-action hover:underline">
+      <Link href="/scan" className="text-sm font-medium text-action hover:underline">
         {t("back")}
       </Link>
       <h1 className="font-semibold mt-2 text-3xl">{t("title")}</h1>
@@ -26,8 +26,8 @@ export function OutcomesView() {
       {found.isPending && <Skeleton className="h-60" />}
       <ErrorNotice error={found.error} onRetry={() => void found.refetch()} />
       {found.data?.length === 0 && (
-        <div className="max-w-prose panel p-5">
-          <h2 className="font-semibold">{t("empty")}</h2>
+        <div className="max-w-prose panel p-4">
+          <h2 className="text-lg font-semibold">{t("empty")}</h2>
           <p className="mt-1 text-muted">{t("emptyHelp")}</p>
         </div>
       )}
@@ -48,7 +48,7 @@ export function OutcomesView() {
 function Summary({ counts }: { counts: OutcomeSummary }) {
   const t = useTranslations("scan.outcomes");
   return (
-    <section aria-labelledby="summary-title" className="panel p-5">
+    <section aria-labelledby="summary-title" className="panel p-4">
       <h2 id="summary-title" className="font-semibold text-lg">
         {t("summary")}
       </h2>
@@ -73,7 +73,7 @@ function OutcomeItem({ outcome }: { outcome: AssessmentOutcome }) {
   const copyState = useCopyState();
   const { card, assessment } = outcome;
   return (
-    <li className="panel p-5">
+    <li className="panel p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Link href={`/cards/${card.id}`} className="min-w-0 hover:underline">
           <CardLine card={card} />

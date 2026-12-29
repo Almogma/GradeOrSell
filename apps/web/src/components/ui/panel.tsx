@@ -19,7 +19,7 @@ export function Panel({
 }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className={cn("min-w-0 panel", className)}>
+    <section aria-labelledby={id} className={cn("flex min-w-0 flex-col panel", className)}>
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2">
         <div className="min-w-0">
           <h2 id={id} className="text-lg font-semibold">
@@ -29,7 +29,7 @@ export function Panel({
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      <div className={cn(!flush && "px-4 pt-1 pb-4")}>{children}</div>
+      <div className={cn("min-w-0 grow", !flush && "px-4 pt-1 pb-4")}>{children}</div>
     </section>
   );
 }

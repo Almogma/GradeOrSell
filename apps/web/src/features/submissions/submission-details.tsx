@@ -52,7 +52,7 @@ export function SubmissionDetails({ id }: { id: string }) {
   const isPlanning = submission.status === "under_review" || submission.status === "ready";
   return (
     <>
-      <Link href="/submissions" className="text-sm font-semibold text-action hover:underline">
+      <Link href="/submissions" className="text-sm font-medium text-action hover:underline">
         {t("back")}
       </Link>
       <div className="mt-2 mb-6">
@@ -65,7 +65,7 @@ export function SubmissionDetails({ id }: { id: string }) {
         </p>
       </div>
       {items.length > 0 && (
-        <div className="mb-8 max-w-3xl panel p-5">
+        <div className="mb-8 max-w-3xl panel p-4">
           <Totals submission={submission} />
           <p className="mt-4 text-sm text-muted">{t(isPlanning ? "liveNote" : "frozenNote")}</p>
         </div>
@@ -73,7 +73,7 @@ export function SubmissionDetails({ id }: { id: string }) {
       {/* A new key after each save, so that the fields show what is stored. */}
       {items.length > 0 && <Items key={JSON.stringify(items.map(toRow))} page={page.data} />}
       {isPlanning && <AddCards submission={submission} />}
-      <section aria-labelledby="details-title" className="max-w-3xl panel p-5">
+      <section aria-labelledby="details-title" className="max-w-3xl panel p-4">
         <h2 id="details-title" className="mb-4 font-semibold">
           {t("details")}
         </h2>
@@ -133,8 +133,8 @@ function Items({ page: { submission, items } }: { page: SubmissionPage }) {
     });
   const field = "min-h-control w-full min-w-0 rounded-md border border-control bg-surface px-2 text-ink";
   return (
-    <section aria-labelledby="items-title" className="mb-8 max-w-3xl panel p-5">
-      <h2 id="items-title" className="font-semibold">
+    <section aria-labelledby="items-title" className="mb-8 max-w-3xl panel p-4">
+      <h2 id="items-title" className="text-lg font-semibold">
         {t("itemsTitle")}
       </h2>
       {!isPlanning && <p className="mt-1 text-sm text-muted">{t("resultsHint")}</p>}

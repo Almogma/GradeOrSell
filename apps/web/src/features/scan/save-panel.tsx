@@ -116,7 +116,7 @@ export function SavePanel({
 function Panel({ children }: { children: React.ReactNode }) {
   const t = useTranslations("scan");
   return (
-    <section aria-labelledby="save-title" className="mt-6 panel p-5">
+    <section aria-labelledby="save-title" className="mt-6 panel p-4">
       <h2 id="save-title" className="font-semibold mb-3 text-lg">
         {t("saveTitle")}
       </h2>

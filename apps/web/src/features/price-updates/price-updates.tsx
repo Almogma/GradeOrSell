@@ -42,14 +42,14 @@ export function PriceUpdates() {
   return (
     <section
       aria-labelledby="price-updates-title"
-      className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 panel p-5"
+      className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 panel px-4 py-3"
     >
       <div className="min-w-0 flex-1 basis-72">
-        <h2 id="price-updates-title" className="flex items-center gap-2 font-semibold">
-          <RefreshCw size={18} aria-hidden="true" className="shrink-0 text-good" />
+        <h2 id="price-updates-title" className="flex items-center gap-2 text-base font-medium">
+          <RefreshCw size={16} aria-hidden="true" className="shrink-0 text-muted" />
           {t("title")}
         </h2>
-        <p className="mt-1 text-sm text-muted">
+        <p className="text-sm text-muted">
           {last ? t("last", { when: format.relativeTime(new Date(last), now) }) : t("never")}{" "}
           {nextAt &&
             t("next", {
@@ -69,7 +69,7 @@ export function PriceUpdates() {
         <ErrorNotice error={change.error ?? start.error} />
       </div>
       {canChange && (
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end gap-2">
           <SelectField
             label={t("every")}
             value={change.isPending ? change.variables : every}

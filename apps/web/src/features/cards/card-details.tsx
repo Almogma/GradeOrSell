@@ -1,190 +1,274 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Copy, EllipsisVertical, ScanLine, SquarePen, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
+import { Menu, MenuItem, MenuLine } from "@/components/ui/menu";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
-import { AdvicePanel } from "@/features/advice/advice-panel";
+import { Crumbs } from "@/components/ui/page-header";
+import { useToast } from "@/components/ui/toast";
+import { DecisionPanel } from "@/features/advice/decision-panel";
+import { PriceTarget } from "@/features/alerts/price-target";
+import { gameAddress } from "@/features/games/addresses";
 import { GradingPanel } from "@/features/grading/grading-panel";
 import { CertificateCheck } from "@/features/lookups/certificate-check";
 import { LookupPanel } from "@/features/lookups/lookup-panel";
+import { Market } from "@/features/market/market";
 import { CardAssessments } from "@/features/scan/card-assessments";
 import { SellButton } from "@/features/selling/sell-dialog";
 import { SoldPanel } from "@/features/selling/sold-panel";
-import { api, unwrap } from "@/lib/api/client";
-import { gameAddress } from "@/features/games/addresses";
-import { GameColor } from "@/features/games/game";
-import { WorthPanel } from "@/features/graded-sales/worth-panel";
-import { Market } from "@/features/market/market";
-import { CardFacts } from "./card-facts";
+import { HoldingPanel } from "@/features/valuation/holding-panel";
+import { ValuationPanel } from "@/features/valuation/valuation-panel";
+import { api, unwrap, type Card } from "@/lib/api/client";
+import { cn } from "@/lib/cn";
 import { CardForm } from "./card-form";
-import { printing, setLabel, useCopyState } from "./describe";
-import { CardPicture } from "./picture";
+import { CopyFacts, KeyFacts } from "./card-facts";
+import { useCopyState } from "./describe";
 import { PricePanel } from "./price-panel";
-import { SalesPanel } from "./sales-panel";
 import { cardDetails, cardsKey, collectionList, gameList } from "./queries";
+import { SalesPanel } from "./sales-panel";
+import { ZoomPicture } from "./zoom";
 
-const column = "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6";
+const column = "grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4";
 
 /** The button that opened the form is gone, so the keyboard continues at its heading. */
 const focus = (heading: HTMLElement | null) => heading?.focus();
 
+/**
+ * Everything about one card, in the order of the questions: what it is and what to do with it,
+ * what it is worth each way, what the market did, and only then the details.
+ */
 export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurrency: string }) {
   const t = useTranslations("cards");
   const common = useTranslations("common");
-  const router = useRouter();
-  const client = useQueryClient();
-  const copyState = useCopyState();
-  const [confirming, setConfirming] = useState(false);
-  const [mode, setMode] = useState<"reading" | "editing" | "saved" | "closed">("reading");
-  const isEditing = mode === "editing";
+  const toast = useToast();
+  const [mode, setMode] = useState<"reading" | "editing" | "closed">("reading");
   const card = useQuery(cardDetails(id));
   const games = useQuery(gameList);
   const collections = useQuery(collectionList);
+
+  const error = card.error ?? games.error ?? collections.error;
+  if (error) return <ErrorNotice error={error} />;
+  if (!card.data || !games.data || !collections.data) return <Loading />;
+  const item = card.data;
+  const { game: slug, kind } = item.card;
+  const game = games.data.find((one) => one.slug === slug);
+  const isGraded = item.copy_info.grading_company !== null;
+  const isRaw = kind === "card" && !isGraded;
+  const isSold = Boolean(item.sold_on);
+  const crumbs = (
+    <Crumbs
+      items={[
+        { href: "/cards", label: t("title") },
+        { href: gameAddress(slug), label: <bdi>{game?.name}</bdi> },
+      ]}
+    />
+  );
+  if (mode === "editing") {
+    return (
+      <>
+        {crumbs}
+        <section aria-labelledby="edit-card" className="max-w-3xl">
+          <h1
+            id="edit-card"
+            ref={focus}
+            tabIndex={-1}
+            className="mb-4 text-3xl font-semibold break-words outline-none"
+          >
+            {t("editNamed", { name: item.card.name })}
+          </h1>
+          <CardForm
+            card={item.card}
+            copy={item.copy_info}
+            games={games.data}
+            collections={collections.data}
+            defaultCurrency={defaultCurrency}
+            submitLabel={t("saveCard")}
+            save={({ card, copy_info }) =>
+              unwrap(
+                api.PUT("/api/v1/cards/{card_id}", {
+                  params: { path: { card_id: id } },
+                  body: { card, copy_info },
+                }),
+              )
+            }
+            onSaved={() => {
+              setMode("closed");
+              toast(t("saved"));
+            }}
+          >
+            <Button variant="secondary" onClick={() => setMode("closed")}>
+              {common("cancel")}
+            </Button>
+          </CardForm>
+        </section>
+      </>
+    );
+  }
+  return (
+    <>
+      {crumbs}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_23rem] xl:grid-rows-[auto_1fr] xl:gap-x-4">
+          <header className="grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] content-start items-start gap-x-4 gap-y-4 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-x-5 3xl:grid-cols-[15rem_minmax(0,1fr)]">
+            <ZoomPicture item={item} />
+            <div className="contents sm:grid sm:min-w-0 sm:content-start sm:gap-4">
+              <div className="min-w-0">
+                <Name item={item} />
+                <div className="mt-3 max-sm:hidden">
+                  <Actions
+                    item={item}
+                    currency={defaultCurrency}
+                    hasFocus={mode === "closed"}
+                    onEdit={() => setMode("editing")}
+                  />
+                </div>
+              </div>
+              <div className="col-span-full sm:hidden">
+                <Actions
+                  item={item}
+                  currency={defaultCurrency}
+                  hasFocus={false}
+                  onEdit={() => setMode("editing")}
+                />
+              </div>
+              <KeyFacts item={item} className="col-span-full" />
+            </div>
+          </header>
+          <div className={cn(column, "xl:col-start-2 xl:row-span-2 xl:row-start-1")}>
+            {isSold ? (
+              <SoldPanel cardId={id} currency={defaultCurrency} />
+            ) : isRaw ? (
+              <DecisionPanel cardId={id} />
+            ) : (
+              <>
+                <HoldingPanel item={item} />
+                <CertificateCheck cardId={id} copy={item.copy_info} />
+              </>
+            )}
+            {!isSold && !isGraded && <PriceTarget cardId={id} />}
+          </div>
+          {!isSold && isRaw && <ValuationPanel cardId={id} />}
+        </div>
+        {!isSold && <Market item={item} />}
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_23rem]">
+          <div className={column}>
+            <SalesPanel
+              cardId={id}
+              card={item.card}
+              currency={defaultCurrency}
+              hasMarket={!isSold}
+            />
+            {!isSold && isRaw && <GradingPanel cardId={id} />}
+          </div>
+          <div className={cn(column, "md:max-xl:grid-cols-2")}>
+            {!isSold && <PricePanel cardId={id} isGraded={isGraded} />}
+            <CopyFacts item={item} />
+            <CardAssessments cardId={id} canAdd={!isSold && isRaw} />
+            {!isSold && <LookupPanel cardId={id} isSealed={kind === "sealed"} />}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Name({ item }: { item: Card }) {
+  const t = useTranslations("cards");
+  const copyState = useCopyState();
+  const { card } = item;
+  return (
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight break-words sm:text-4xl">
+        <bdi>{card.name}</bdi>
+      </h1>
+      <p className="mt-1 text-sm break-words text-muted sm:text-base">
+        <bdi>{[card.number, card.set_name || card.set_code].filter(Boolean).join(" · ")}</bdi>
+      </p>
+      <p className="mt-2 flex flex-wrap gap-1.5">
+        <Badge tone={item.copy_info.grading_company ? "accent" : "neutral"}>
+          <bdi>{copyState(item)}</bdi>
+        </Badge>
+        {card.artwork !== "Standard" && (
+          <Badge>
+            <bdi>{card.artwork}</bdi>
+          </Badge>
+        )}
+        {card.is_promo && <Badge>{t("promo")}</Badge>}
+        {item.sold_on && <Badge tone="warn">{t("isSold")}</Badge>}
+      </p>
+    </>
+  );
+}
+
+function Actions({
+  item,
+  currency,
+  hasFocus,
+  onEdit,
+}: {
+  item: Card;
+  currency: string;
+  hasFocus: boolean;
+  onEdit: () => void;
+}) {
+  const t = useTranslations("cards");
+  const toast = useToast();
+  const router = useRouter();
+  const client = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const { id } = item;
+  const isRaw = item.card.kind === "card" && item.copy_info.grading_company === null;
   const remove = useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/cards/remove", { body: { ids: [id] } })),
     onSuccess: async () => {
+      toast(t("removed", { count: 1 }));
       router.push("/cards");
       client.removeQueries({ queryKey: cardDetails(id).queryKey });
       await client.invalidateQueries({ queryKey: cardsKey });
     },
   });
-
-  const error = card.error ?? games.error ?? collections.error;
-  if (error) return <ErrorNotice error={error} />;
-  if (!card.data || !games.data || !collections.data) {
-    return <Skeleton className="h-96" />;
-  }
-  const { game: slug, name, number, kind } = card.data.card;
-  const game = games.data.find((item) => item.slug === slug);
-  const isGraded = card.data.copy_info.grading_company !== null;
-  const isRaw = kind === "card" && !isGraded;
-  const isSold = Boolean(card.data.sold_on);
   return (
-    <>
-      <Link href="/cards" className="text-sm font-semibold text-action hover:underline">
-        {t("back")}
-      </Link>
-      <GameColor game={game} className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-6">
-        <header className="vault grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-5 gap-y-6 p-4 sm:gap-x-8 sm:p-8">
-          <div className="relative isolate lg:row-span-2">
-            <span
-              aria-hidden="true"
-              className="spotlight pointer-events-none absolute -inset-8 -z-10 sm:-inset-16"
-            />
-            <CardPicture item={card.data} size="large" />
-          </div>
-          <div className="grid min-w-0 gap-3 self-center lg:self-start">
-            <h1 className="text-4xl leading-tight font-medium break-words sm:text-6xl">
-              <bdi>{name}</bdi>
-            </h1>
-            <p className="text-lg text-muted sm:text-xl">
-              <bdi>{setLabel(card.data.card)}</bdi>
-            </p>
-            <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold sm:gap-2 sm:text-base">
-              <Link
-                href={gameAddress(slug)}
-                className="game group inline-flex min-h-control items-center"
-              >
-                {/* As tall as its neighbours, in a link that is easy to hit. */}
-                <bdi className="rounded-full border border-game/30 bg-game-soft px-2.5 py-1 text-game group-hover:border-game sm:px-3">
-                  {game?.name}
-                </bdi>
-              </Link>
-              {[number, printing(card.data.card), copyState(card.data)]
-                .filter(Boolean)
-                .map((fact) => (
-                  <bdi
-                    key={fact}
-                    className="rounded-full border border-line bg-surface px-2.5 py-1 sm:px-3"
-                  >
-                    {fact}
-                  </bdi>
-                ))}
-            </p>
-          </div>
-          {!isEditing && (
-            <div className="col-span-full grid min-w-0 gap-6 lg:col-span-1 lg:col-start-2">
-              {!isSold && isRaw && <WorthPanel cardId={id} />}
-              <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
-                <Button
-                  variant="secondary"
-                  autoFocus={mode !== "reading"}
-                  onClick={() => setMode("editing")}
-                >
-                  {t("edit")}
-                </Button>
-                {!isSold && <SellButton ids={[id]} currency={defaultCurrency} />}
-                <ButtonLink href={`/cards/new?like=${id}`} variant="secondary">
-                  {t("addSimilar")}
-                </ButtonLink>
-                <Button variant="quiet" className="text-danger" onClick={() => setConfirming(true)}>
-                  {t("remove")}
-                </Button>
-                <p role="status" className="text-sm font-semibold text-good">
-                  {mode === "saved" ? t("saved") : ""}
-                </p>
-              </div>
-            </div>
-          )}
-        </header>
-        {isEditing ? (
-          <section aria-labelledby="edit-card">
-            <h2
-              id="edit-card"
-              ref={focus}
-              tabIndex={-1}
-              className="font-semibold mb-3 text-lg outline-none"
-            >
-              {t("edit")}
-            </h2>
-            <CardForm
-              card={card.data.card}
-              copy={card.data.copy_info}
-              games={games.data}
-              collections={collections.data}
-              defaultCurrency={defaultCurrency}
-              submitLabel={t("saveCard")}
-              save={({ card, copy_info }) =>
-                unwrap(
-                  api.PUT("/api/v1/cards/{card_id}", {
-                    params: { path: { card_id: id } },
-                    body: { card, copy_info },
-                  }),
-                )
-              }
-              onSaved={() => setMode("saved")}
-            >
-              <Button variant="secondary" onClick={() => setMode("closed")}>
-                {common("cancel")}
-              </Button>
-            </CardForm>
-          </section>
-        ) : (
-          <>
-            {!isSold && <Market item={card.data} />}
-            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-              <div className={column}>
-                {isSold && <SoldPanel cardId={id} currency={defaultCurrency} />}
-                <CertificateCheck cardId={id} copy={card.data.copy_info} />
-                {!isSold && <PricePanel cardId={id} isGraded={isGraded} />}
-                <SalesPanel cardId={id} card={card.data.card} currency={defaultCurrency} />
-                {!isSold && isRaw && <GradingPanel cardId={id} />}
-              </div>
-              <div className={column}>
-                {!isSold && isRaw && <AdvicePanel cardId={id} />}
-                <CardFacts item={card.data} />
-                <CardAssessments cardId={id} canAdd={!isSold && isRaw} />
-                {!isSold && <LookupPanel cardId={id} isSealed={kind === "sealed"} />}
-              </div>
-            </div>
-          </>
+    <div className="flex flex-wrap items-center gap-2">
+      {!item.sold_on && <SellButton ids={[id]} currency={currency} />}
+      <Button variant="secondary" autoFocus={hasFocus} onClick={onEdit}>
+        <SquarePen size={15} aria-hidden="true" />
+        {t("edit")}
+      </Button>
+      <Menu
+        align="start"
+        trigger={
+          <Button variant="secondary" size="icon" aria-label={t("moreActions")}>
+            <EllipsisVertical size={16} aria-hidden="true" />
+          </Button>
+        }
+      >
+        {isRaw && !item.sold_on && (
+          <MenuItem asChild>
+            <Link href={`/scan?card=${id}`}>
+              <ScanLine size={16} aria-hidden="true" />
+              {t("scan")}
+            </Link>
+          </MenuItem>
         )}
-      </GameColor>
+        <MenuItem asChild>
+          <Link href={`/cards/new?like=${id}`}>
+            <Copy size={16} aria-hidden="true" />
+            {t("addSimilar")}
+          </Link>
+        </MenuItem>
+        <MenuLine />
+        <MenuItem className="text-danger" onSelect={() => setConfirming(true)}>
+          <Trash2 size={16} aria-hidden="true" />
+          {t("remove")}
+        </MenuItem>
+      </Menu>
       <Confirm
         open={confirming}
         onClose={() => setConfirming(false)}
@@ -195,6 +279,23 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
         busy={remove.isPending}
         error={remove.error}
       />
-    </>
+    </div>
+  );
+}
+
+/** The shape of the page while it loads, so that nothing jumps. */
+function Loading() {
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-5 sm:grid-cols-[12rem_minmax(0,1fr)]">
+          <Skeleton className="aspect-[63/88]" />
+          <Skeleton className="h-40" />
+        </div>
+        <Skeleton className="h-96" />
+      </div>
+      <Skeleton className="h-80" />
+      <Skeleton className="h-96" />
+    </div>
   );
 }

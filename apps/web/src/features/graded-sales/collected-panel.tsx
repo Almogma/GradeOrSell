@@ -18,10 +18,10 @@ export function CollectedPanel({ cardId }: { cardId: string }) {
   if (!result) return null;
   const needsChoice = result.status === "review";
   return (
-    <div className="mt-4 rounded-lg border border-line p-4 text-sm">
+    <div className="text-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold">
+          <h3 className="font-medium">
             {t.rich("from", { source: () => <bdi>{result.source}</bdi> })}
           </h3>
           <State result={result} />
@@ -29,21 +29,21 @@ export function CollectedPanel({ cardId }: { cardId: string }) {
         {!needsChoice && <CheckButton cardId={cardId} />}
       </div>
       {result.entry && (
-        <p className="mt-2">
+        <p className="mt-1">
           <a
             href={result.entry.url}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 font-semibold text-action hover:underline"
+            className="inline-flex items-center gap-1.5 font-medium text-action hover:underline"
           >
             <bdi>{describeEntry(result.entry)}</bdi>
-            <ExternalLink size={15} className="shrink-0" aria-hidden="true" />
+            <ExternalLink size={14} className="shrink-0" aria-hidden="true" />
           </a>
         </p>
       )}
       {(result.candidates.length > 0 || result.entry) && (
         <details className="mt-1" open={needsChoice || undefined}>
-          <summary className="min-h-control cursor-pointer content-center font-semibold">
+          <summary className="min-h-8 content-center font-medium pointer-coarse:min-h-control">
             {t(needsChoice ? "choose" : "change")}
           </summary>
           <EntryChooser cardId={cardId} result={result} />
@@ -58,7 +58,7 @@ function State({ result: { status, doubt, checked_at } }: { result: CollectedSal
   const format = useFormatter();
   const text = status === "review" && doubt ? "state_doubt" : (`state_${status}` as const);
   return (
-    <p className="mt-1 text-muted">
+    <p className="text-xs text-muted">
       {t(text)}
       {checked_at && (
         <>

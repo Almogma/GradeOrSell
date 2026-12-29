@@ -82,13 +82,13 @@ export function GradingResult({
           <caption className="mb-2 text-start font-semibold">{t("sensitivity")}</caption>
           <thead className="text-muted">
             <tr>
-              <th scope="col" className="pb-1 text-start font-semibold">
+              <th scope="col" className="pb-1 text-start text-xs font-medium">
                 {t("ifThisChanges")}
               </th>
-              <th scope="col" className="pb-1 text-end font-semibold">
+              <th scope="col" className="pb-1 text-end text-xs font-medium">
                 <bdi>−20%</bdi>
               </th>
-              <th scope="col" className="pb-1 text-end font-semibold">
+              <th scope="col" className="pb-1 text-end text-xs font-medium">
                 <bdi>+20%</bdi>
               </th>
             </tr>

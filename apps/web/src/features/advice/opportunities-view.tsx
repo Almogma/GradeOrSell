@@ -213,7 +213,7 @@ function Filters({
           open={limits.some((name) => filters[name])}
           className="col-span-2 text-sm lg:col-span-4"
         >
-          <summary className="min-h-control cursor-pointer content-center font-semibold">
+          <summary className="min-h-8 content-center font-medium pointer-coarse:min-h-control">
             {t("advice.limits")}
           </summary>
           <form

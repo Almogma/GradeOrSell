@@ -28,7 +28,7 @@ export function AssistantView() {
             <Examples />
           </>
         ) : (
-          <section className="panel p-5">
+          <section className="panel p-4">
             <h2 className="font-semibold text-lg">{t("off")}</h2>
             <p className="mt-2">{t("offNote")}</p>
           </section>

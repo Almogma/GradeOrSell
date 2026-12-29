@@ -51,7 +51,7 @@ export function GameView({ slug }: { slug: string }) {
       </div>
       {hasCards ? (
         <>
-          <PortfolioSummary portfolio={found.data} game={slug} />
+          <PortfolioSummary portfolio={found.data} part={{ game: slug }} className="mb-6" />
           {sets.data ? <Sets game={slug} sets={sets.data} /> : <Skeleton className="h-64" />}
           <Composition portfolio={found.data} dimensions={["by_rarity", "by_set", "by_kind"]} />
         </>

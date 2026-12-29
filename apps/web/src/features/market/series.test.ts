@@ -6,15 +6,14 @@ import {
   gradePlates,
   inPeriod,
   populationSeries,
-  readings,
-  type Series,
 } from "./series";
+import { readings, type Series } from "@/components/chart/points";
 
 const day = (text: string) => Date.parse(text);
 const now = day("2026-12-29");
 const raw: Series = {
   name: "RAW",
-  tone: "gold",
+  tone: "raw",
   look: "steps",
   parts: [
     [

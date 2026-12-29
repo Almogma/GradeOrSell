@@ -87,7 +87,7 @@ function AssessmentItem({
   const t = useTranslations("scan");
   const format = useFormatter();
   return (
-    <li className="panel p-5">
+    <li className="panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">
           {format.dateTime(new Date(assessment.created_at), {

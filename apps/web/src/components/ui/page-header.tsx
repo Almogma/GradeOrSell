@@ -11,12 +11,14 @@ export function Crumbs({ items }: { items: Crumb[] }) {
   return (
     <nav aria-label={t("breadcrumbs")} className="mb-1.5">
       <ol className="flex flex-wrap items-center gap-1 text-sm text-muted">
-        {items.map(({ href, label }) => (
+        {items.map(({ href, label }, index) => (
           <li key={href} className="flex min-w-0 items-center gap-1">
+            {index > 0 && (
+              <ChevronRight size={14} aria-hidden="true" className="shrink-0 rtl:-scale-x-100" />
+            )}
             <Link href={href} className="truncate rounded-sm py-0.5 hover:text-ink hover:underline">
               {label}
             </Link>
-            <ChevronRight size={14} aria-hidden="true" className="shrink-0 rtl:-scale-x-100" />
           </li>
         ))}
       </ol>

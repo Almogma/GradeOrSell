@@ -24,7 +24,7 @@ export function ConversationView({ id }: { id: string }) {
     <div className="grid max-w-3xl gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link href="/assistant" className="font-semibold text-action hover:underline">
+          <Link href="/assistant" className="font-medium text-action hover:underline">
             {t("back")}
           </Link>
           <h1 className="font-semibold text-3xl">{t("title")}</h1>
@@ -75,7 +75,7 @@ function Outcome({ item }: { item: AssistantQuestion }) {
   if (item.failure) return <p className="text-danger">{t(`failure.${item.failure}`)}</p>;
   const names = [...new Set(item.lookups.map(({ name }) => name))];
   return (
-    <div className="grid gap-4 panel p-5">
+    <div className="grid gap-4 panel p-4">
       <Answer text={item.answer} />
       {item.unsupported.length > 0 && (
         <p className="flex gap-2 text-sm">

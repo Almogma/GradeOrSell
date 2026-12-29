@@ -16,7 +16,7 @@ export function BulkField(props: ComponentProps<"input">) {
   const bulk = prices.data?.levels.find((level) => level.is_for_members);
   return (
     <label className="flex cursor-pointer items-start gap-3 text-sm">
-      <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-action" {...props} />
+      <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-action" {...props} />
       <span>
         <span className="font-semibold">{t("bulk")}</span>
         {bulk && (
@@ -44,7 +44,7 @@ export function PriceListTable() {
   const isOld = now.getTime() - read.getTime() > FRESH_DAYS * 24 * 60 * 60 * 1000;
   return (
     <details className="text-sm">
-      <summary className="min-h-control cursor-pointer content-center font-semibold">
+      <summary className="min-h-8 content-center font-medium pointer-coarse:min-h-control">
         {t.rich("title", { company: () => <bdi>{company}</bdi> })}
       </summary>
       <p className="mb-3 text-muted">
@@ -61,16 +61,16 @@ export function PriceListTable() {
       <table className="w-full">
         <thead className="text-muted">
           <tr>
-            <th scope="col" className="pe-2 pb-2 text-start font-semibold">
+            <th scope="col" className="pe-2 pb-2 text-start text-xs font-medium">
               {t("column")}
             </th>
-            <th scope="col" className="pe-2 pb-2 text-end font-semibold">
+            <th scope="col" className="pe-2 pb-2 text-end text-xs font-medium">
               {t("fee")}
             </th>
-            <th scope="col" className="pe-2 pb-2 text-end font-semibold">
+            <th scope="col" className="pe-2 pb-2 text-end text-xs font-medium">
               {t("limit")}
             </th>
-            <th scope="col" className="pb-2 text-end font-semibold">
+            <th scope="col" className="pb-2 text-end text-xs font-medium">
               {t("days")}
             </th>
           </tr>

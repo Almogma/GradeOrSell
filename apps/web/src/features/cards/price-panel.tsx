@@ -7,7 +7,6 @@ import { useState } from "react";
 import { ConvertedNote } from "@/components/converted-note";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
-import { PriceTarget } from "@/features/alerts/price-target";
 import { api, unwrap, type CardPrice, type PriceProduct } from "@/lib/api/client";
 import { ConfidenceNote } from "./confidence";
 import { useMoney } from "./describe";
@@ -21,20 +20,14 @@ export function PricePanel({ cardId, isGraded }: { cardId: string; isGraded: boo
   if (price.isPending) return <Skeleton className="h-32" />;
   if (price.isError) return <ErrorNotice error={price.error} />;
   if (!price.data.source) return null;
-  const { product, converted } = price.data;
-  const amount = converted?.amount ?? product?.amount;
-  const currency = converted?.currency ?? product?.currency;
   return (
-    <section aria-labelledby="price-title" className="panel p-5 sm:p-6">
-      <h2 id="price-title" className="font-semibold">
+    <section aria-labelledby="price-title" className="panel p-4">
+      <h2 id="price-title" className="text-lg font-semibold">
         {t("title")}
       </h2>
       <CurrentPrice price={price.data} />
       {isGraded && <p className="mt-2 text-sm font-semibold">{t("notForGraded")}</p>}
       <History price={price.data} />
-      {!isGraded && amount && currency && (
-        <PriceTarget cardId={cardId} today={{ amount, currency }} />
-      )}
       <Chooser cardId={cardId} price={price.data} />
     </section>
   );
@@ -50,7 +43,7 @@ function CurrentPrice({ price }: { price: CardPrice }) {
   }
   return (
     <>
-      <p className="font-semibold mt-1 text-lg">
+      <p className="mt-1 text-2xl font-semibold">
         <bdi>
           {money(converted?.amount, converted?.currency) ??
             money(product.amount, product.currency) ??
@@ -63,26 +56,26 @@ function CurrentPrice({ price }: { price: CardPrice }) {
           <ConvertedNote day={converted.rate_day} />
         </p>
       )}
-      <p className="mt-1 text-sm text-muted">
+      <p className="mt-1 text-xs text-muted">
         {t(price.is_near_mint ? "explanation" : "explanationAnyCondition", {
           source: source ?? "",
           date: format.dateTime(new Date(product.seen_at), { dateStyle: "medium" }),
         })}
       </p>
       {analysis && (
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-xs text-muted">
           <ConfidenceNote confidence={analysis.confidence} />
         </p>
       )}
-      <p className="mt-3 text-sm">
+      <p className="mt-2 text-sm">
         <a
           href={product.url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 font-semibold text-action hover:underline"
+          className="inline-flex max-w-full items-center gap-1.5 font-medium text-action hover:underline"
         >
-          <bdi>{describe(product)}</bdi>
-          <ExternalLink size={15} aria-label={t("opensSource")} />
+          <bdi className="min-w-0 break-words">{describe(product)}</bdi>
+          <ExternalLink size={14} className="shrink-0" aria-label={t("opensSource")} />
         </a>
       </p>
     </>
@@ -100,8 +93,8 @@ function History({ price: { history, product, analysis } }: { price: CardPrice }
   // One entry is only today's price again.
   if (!product || history.length < 2) return null;
   return (
-    <details className="mt-3 text-sm">
-      <summary className="min-h-control cursor-pointer content-center font-semibold">
+    <details className="mt-1 text-sm">
+      <summary className="min-h-8 content-center font-medium pointer-coarse:min-h-control">
         {t("history")}
       </summary>
       {analysis && <Movement analysis={analysis} currency={product.currency} />}
@@ -218,8 +211,8 @@ function Chooser({ cardId, price }: { cardId: string; price: CardPrice }) {
   const current = price.product?.id ?? (price.status === "none" ? NONE : undefined);
   const selected = choice ?? current;
   return (
-    <details className="mt-3 text-sm" open={price.status === "review" || undefined}>
-      <summary className="min-h-control cursor-pointer content-center font-semibold">
+    <details className="mt-1 text-sm" open={price.status === "review" || undefined}>
+      <summary className="min-h-8 content-center font-medium pointer-coarse:min-h-control">
         {t(price.status === "review" ? "choose" : "change")}
       </summary>
       <fieldset>
@@ -233,11 +226,11 @@ function Chooser({ cardId, price }: { cardId: string; price: CardPrice }) {
               <input
                 type="radio"
                 name="product"
-                className="size-5 shrink-0 accent-action"
+                className="size-4 shrink-0 accent-action"
                 checked={selected === product.id}
                 onChange={() => setChoice(product.id)}
               />
-              <span className="aspect-[63/88] w-14 shrink-0 overflow-hidden rounded bg-raised">
+              <span className="aspect-[63/88] w-9 shrink-0 overflow-hidden rounded bg-raised">
                 <Picture addresses={[product.picture_url].filter(Boolean)} />
               </span>
               <bdi className="min-w-0 flex-1 break-words">{describe(product)}</bdi>
@@ -251,7 +244,7 @@ function Chooser({ cardId, price }: { cardId: string; price: CardPrice }) {
           <input
             type="radio"
             name="product"
-            className="size-5 shrink-0 accent-action"
+            className="size-4 shrink-0 accent-action"
             checked={selected === NONE}
             onChange={() => setChoice(NONE)}
           />

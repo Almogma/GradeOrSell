@@ -40,7 +40,7 @@ export function CompareView() {
   });
   return (
     <>
-      <Link href="/opportunities" className="text-sm font-semibold text-action hover:underline">
+      <Link href="/opportunities" className="text-sm font-medium text-action hover:underline">
         {t("back")}
       </Link>
       <h1 className="font-semibold mt-2 text-3xl">{t("title")}</h1>
@@ -70,7 +70,7 @@ function Comparison({ columns }: { columns: Column[] }) {
                 </span>
                 <Link
                   href={`/cards/${owned.id}`}
-                  className="font-semibold text-action hover:underline"
+                  className="font-medium text-action hover:underline"
                 >
                   <bdi>{owned.card.name}</bdi>
                 </Link>

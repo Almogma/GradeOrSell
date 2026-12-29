@@ -1,106 +1,150 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useQuery } from "@tanstack/react-query";
+import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { ConvertedNote } from "@/components/converted-note";
+import { Delta } from "@/components/ui/delta";
+import { Hint } from "@/components/ui/hint";
+import { Stat, StatStrip } from "@/components/ui/stat";
 import { useMoney } from "@/features/cards/describe";
 import { noFilters, toAddress } from "@/features/cards/filters";
-import { useSignedMoney } from "@/features/grading/result";
+import type { Part } from "@/features/cards/queries";
+import { soldPage } from "@/features/selling/queries";
 import type { Portfolio } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 
-/** The value of everything, with what is missing from it next to it. */
+const link = "font-medium text-action hover:underline";
+
+/** The value of everything, or of a part, with what is missing from each number under it. */
 export function PortfolioSummary({
   portfolio,
-  game = "",
+  part = {},
+  className,
 }: {
   portfolio: Portfolio;
-  /** Set when the figures are only of this game. */
-  game?: string;
+  part?: Part;
+  className?: string;
 }) {
   const t = useTranslations("portfolio");
+  const format = useFormatter();
   const money = useMoney();
-  const signed = useSignedMoney(portfolio.currency);
-  const { source, copies, graded, priced, review, without_cost } = portfolio;
+  const sold = useQuery(soldPage(1));
+  const { source, copies, raw, graded, sealed, priced, without_cost, gain, currency } = portfolio;
   const priceable = copies - graded;
+  const list = { ...noFilters, game: part.game ?? "", collection: part.collection ?? "" };
   // Without a rate for every part, the amounts stay in their own currencies.
   const total = (amounts: Portfolio["estimates"], converted: string | null) =>
-    (amounts.length > 0 && money(converted, portfolio.currency)) ||
-    amounts.map(({ amount, currency }) => money(amount, currency)).join(" + ") ||
+    (amounts.length > 0 && money(converted, currency)) ||
+    amounts.map((one) => money(one.amount, one.currency)).join(" + ") ||
     t("unknown");
+  const kinds = [
+    { name: t("rawCount", { count: raw }), count: raw, color: "bg-grade-raw" },
+    { name: t("gradedCount", { count: graded }), count: graded, color: "bg-grade-ten" },
+    { name: t("sealedCount", { count: sealed }), count: sealed, color: "bg-grade-nine" },
+  ].filter(({ count }) => count > 0);
+  // Sales are of the whole collection, so they are not beside the numbers of a part.
+  const isPart = Object.values(part).some(Boolean);
+  const hasSold = !isPart && (sold.data?.copies ?? 0) > 0;
   return (
-    <dl
+    <StatStrip
       className={cn(
-        "mb-8 grid gap-px overflow-hidden rounded-xl border border-line bg-line",
-        source ? "sm:grid-cols-3" : "sm:grid-cols-2",
+        "grid-cols-2",
+        hasSold ? "lg:grid-cols-5" : source ? "lg:grid-cols-4" : "lg:grid-cols-2",
+        className,
       )}
     >
       {source && (
-        <Figure
-          name={t("estimate")}
-          value={total(portfolio.estimates, portfolio.estimate_total)}
-          note={t("estimateNote", { priced, total: priceable, source })}
-        >
-          {portfolio.rate_day && <ConvertedNote day={portfolio.rate_day} />}
-        </Figure>
+        <Stat
+          className={hasSold ? "max-lg:col-span-2" : undefined}
+          label={
+            <>
+              {t("estimate")}{" "}
+              <Hint label={t("aboutEstimate")}>
+                {t("estimateNote", { source })}{" "}
+                {portfolio.rate_day && <ConvertedNote day={portfolio.rate_day} />}
+              </Hint>
+            </>
+          }
+          value={<bdi>{total(portfolio.estimates, portfolio.estimate_total)}</bdi>}
+          note={t("pricedOf", { priced, total: priceable })}
+        />
       )}
-      <Figure name={t("invested")} value={total(portfolio.invested, portfolio.invested_total)}>
-        {without_cost > 0 && (
-          <Link
-            href={toAddress({ ...noFilters, game, cost: "missing" })}
-            className="block font-semibold text-action hover:underline"
-          >
-            {t("withoutCost", { count: without_cost })}
-          </Link>
-        )}
-        {portfolio.gain && (
-          <span className="block">
-            {t.rich("gain", {
-              amount: () => <bdi>{signed(portfolio.gain?.amount ?? null)}</bdi>,
-              count: portfolio.gain.copies,
-            })}
-          </span>
-        )}
-      </Figure>
-      <Figure
-        name={t("items")}
-        value={t("number", { count: copies })}
-        note={t("kinds", { raw: portfolio.raw, graded, sealed: portfolio.sealed })}
-      >
-        {review > 0 && (
-          <Link
-            href={toAddress({ ...noFilters, game, price: "review" })}
-            className="block font-semibold text-action hover:underline"
-          >
-            {t("review", { count: review })}
-          </Link>
-        )}
-      </Figure>
-    </dl>
-  );
-}
-
-function Figure({
-  name,
-  value,
-  note,
-  children,
-}: {
-  name: string;
-  value: string;
-  note?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="bg-surface px-5 py-4">
-      <dt className="text-sm text-muted">{name}</dt>
-      <dd className="mt-1 text-2xl font-semibold break-words">
-        <bdi>{value}</bdi>
-      </dd>
-      <dd className="mt-1 text-sm text-muted">
-        {note} {children}
-      </dd>
-    </div>
+      <Stat
+        label={t("invested")}
+        value={<bdi>{total(portfolio.invested, portfolio.invested_total)}</bdi>}
+        note={
+          without_cost > 0 && (
+            <Link href={toAddress({ ...list, cost: "missing" })} className={link}>
+              {t("withoutCost", { count: without_cost })}
+            </Link>
+          )
+        }
+      />
+      {source && (
+        <Stat
+          label={t("unrealized")}
+          value={
+            gain ? <Delta amount={Number(gain.amount)} currency={currency} /> : t("unknown")
+          }
+          note={
+            gain && (
+              <>
+                {Number(gain.cost) > 0 && (
+                  <bdi>
+                    {format.number(Number(gain.amount) / Number(gain.cost), {
+                      style: "percent",
+                      maximumFractionDigits: 1,
+                      signDisplay: "exceptZero",
+                    })}
+                  </bdi>
+                )}{" "}
+                {t("gainOf", { count: gain.copies })}
+              </>
+            )
+          }
+        />
+      )}
+      {hasSold && sold.data && (
+        <Stat
+          label={t("realized")}
+          value={
+            sold.data.profit === null ? (
+              t("unknown")
+            ) : (
+              <Delta amount={Number(sold.data.profit)} currency={sold.data.currency} />
+            )
+          }
+          note={
+            <Link href="/sold" className={link}>
+              {t("soldCount", { count: sold.data.copies })}
+            </Link>
+          }
+        />
+      )}
+      <Stat
+        label={t("items")}
+        value={format.number(copies)}
+        note={
+          <>
+            <span aria-hidden="true" className="my-1 flex h-1.5 gap-0.5" dir="ltr">
+              {kinds.map(({ name, count, color }) => (
+                <span
+                  key={name}
+                  className={cn("min-w-1 rounded-xs", color)}
+                  style={{ flexGrow: count }}
+                />
+              ))}
+            </span>
+            {kinds.map(({ name, color }) => (
+              <span key={name} className="me-2.5 inline-flex items-center gap-1">
+                <span aria-hidden="true" className={cn("size-1.5 rounded-xs", color)} />
+                {name}
+              </span>
+            ))}
+          </>
+        }
+      />
+    </StatStrip>
   );
 }

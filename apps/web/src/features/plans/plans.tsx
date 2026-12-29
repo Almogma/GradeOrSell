@@ -80,7 +80,7 @@ function PlanCard({ plan, onEdit }: { plan: Plan; onEdit: () => void }) {
     typeof value === "number" ? format.number(value) : t("noLimit");
   const without = plan.without ?? [];
   return (
-    <li className="panel p-5">
+    <li className="panel p-4">
       <div className="flex items-start justify-between gap-4">
         <h3 className="min-w-0 font-semibold break-words">
           <bdi>{plan.name}</bdi>

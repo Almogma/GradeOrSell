@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Sales } from "@/lib/api/client";
-import { chartGroups, nearest } from "./sale-points";
+import { chartGroups } from "./sale-points";
 
 const psa10 = { grading_company: "PSA", grade: "10", condition: null, currency: "USD" } as const;
 const raw = {
@@ -24,9 +24,4 @@ test("only groups with enough sales, each from the oldest", () => {
     summaries: [raw, psa10] as unknown as Sales["summaries"],
   });
   expect(found.map(({ points }) => points.map(({ id }) => id))).toEqual([["a", "b", "c"]]);
-});
-
-test("the nearest point", () => {
-  expect(nearest([1, 5, 9], (value) => Math.abs(value - 6))).toBe(5);
-  expect(nearest([], () => 0)).toBeUndefined();
 });

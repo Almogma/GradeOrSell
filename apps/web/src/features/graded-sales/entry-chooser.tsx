@@ -49,7 +49,7 @@ export function EntryChooser({ cardId, result }: { cardId: string; result: Colle
                 <input
                   type="radio"
                   name={group}
-                  className="size-5 shrink-0 accent-action"
+                  className="size-4 shrink-0 accent-action"
                   checked={selected === entry.external_id}
                   onChange={() => setChoice(entry.external_id)}
                 />
@@ -74,7 +74,7 @@ export function EntryChooser({ cardId, result }: { cardId: string; result: Colle
           <input
             type="radio"
             name={group}
-            className="size-5 shrink-0 accent-action"
+            className="size-4 shrink-0 accent-action"
             checked={selected === NONE}
             onChange={() => setChoice(NONE)}
           />

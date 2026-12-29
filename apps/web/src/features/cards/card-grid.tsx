@@ -34,7 +34,7 @@ export function CardGrid({
         <p className="mb-4 text-muted">
           {t.rich("noPictures", {
             scan: (text) => (
-              <Link href="/scan" className="font-semibold text-action hover:underline">
+              <Link href="/scan" className="font-medium text-action hover:underline">
                 {text}
               </Link>
             ),

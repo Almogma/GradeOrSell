@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { after, lines, valueAt } from "./price-history";
+import { after, lines, nearest, valueAt } from "./points";
 
 const day = (number: number) => Date.UTC(2026, 0, number);
 const point = (number: number, amount: string | null) => ({
@@ -41,4 +41,9 @@ describe("price history", () => {
     expect(valueAt(parts, day(6))).toBeUndefined();
     expect(valueAt(parts, day(9))).toBe(6);
   });
+});
+
+it("the nearest point", () => {
+  expect(nearest([1, 5, 9], (value) => Math.abs(value - 6))).toBe(5);
+  expect(nearest([], () => 0)).toBeUndefined();
 });

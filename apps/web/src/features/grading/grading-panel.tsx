@@ -29,8 +29,8 @@ export function GradingPanel({ cardId }: { cardId: string }) {
   const t = useTranslations("grading");
   const saved = useQuery(cardGrading(cardId));
   return (
-    <section aria-labelledby="grading-title" className="panel p-5 sm:p-6">
-      <h2 id="grading-title" className="font-semibold">
+    <section aria-labelledby="grading-title" className="panel p-4">
+      <h2 id="grading-title" className="text-lg font-semibold">
         {t("title")}
       </h2>
       <p className="mt-1 mb-5 text-sm text-muted">{t("intro")}</p>
@@ -237,16 +237,16 @@ function Outcomes({
       <table className="w-full table-fixed text-sm">
         <thead className="text-start text-muted">
           <tr>
-            <th scope="col" className="pe-2 pb-2 text-start font-semibold">
+            <th scope="col" className="pe-2 pb-2 text-start text-xs font-medium">
               {t("grade")}
             </th>
-            <th scope="col" className="pe-2 pb-2 text-start font-semibold">
+            <th scope="col" className="pe-2 pb-2 text-start text-xs font-medium">
               {t("value")}
             </th>
-            <th scope="col" className="pe-2 pb-2 text-start font-semibold">
+            <th scope="col" className="pe-2 pb-2 text-start text-xs font-medium">
               {t("probability")}
             </th>
-            <th scope="col" className="pb-2 text-end font-semibold">
+            <th scope="col" className="pb-2 text-end text-xs font-medium">
               {t("versusRaw")}
             </th>
           </tr>
@@ -290,7 +290,7 @@ function Outcomes({
       </table>
       <Attribution keys={assessment.graded.map((item) => item.source)} />
       <details className="mt-2 text-sm">
-        <summary className="min-h-control cursor-pointer content-center font-semibold">
+        <summary className="min-h-8 content-center font-medium pointer-coarse:min-h-control">
           {t("upcharges")}
         </summary>
         <p className="mb-3 text-muted">{t("upchargesHint")}</p>

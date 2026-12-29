@@ -1,3 +1,4 @@
+import type { PricePoint } from "@/components/chart/points";
 import type { Sales, SaleSummary } from "@/lib/api/client";
 
 type Compared = Pick<SaleSummary, "grading_company" | "grade" | "condition" | "currency">;
@@ -9,7 +10,7 @@ export const ENOUGH_FOR_CHART = 3;
 export const bucketKey = (item: Compared): string =>
   [item.grading_company, item.grade, item.condition, item.currency].join();
 
-export type SalePoint = { id: string; at: number; amount: number; isUnusual: boolean };
+export type SalePoint = PricePoint & { id: string };
 
 /** The sales of each group that has enough of them, oldest first. The largest group leads. */
 export function chartGroups({ items, summaries }: Sales) {
@@ -28,15 +29,4 @@ export function chartGroups({ items, summaries }: Sales) {
     }))
     .filter(({ points }) => points.length >= ENOUGH_FOR_CHART)
     .toSorted((one, other) => other.points.length - one.points.length);
-}
-
-/** The point next to a place on the chart. */
-export function nearest<Point>(
-  points: Point[],
-  distance: (point: Point) => number,
-): Point | undefined {
-  return points.reduce<Point | undefined>(
-    (best, point) => (best === undefined || distance(point) < distance(best) ? point : best),
-    undefined,
-  );
 }

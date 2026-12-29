@@ -23,7 +23,7 @@ export function Connections() {
         {found.data.map((item) => {
           const Icon = item.is_on ? CircleCheck : CircleDashed;
           return (
-            <li key={item.key} className="panel p-5">
+            <li key={item.key} className="panel p-4">
               <h3 className="font-semibold">
                 <bdi>{item.name}</bdi>
               </h3>

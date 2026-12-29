@@ -21,7 +21,7 @@ export function SoldView({ currency }: { currency: string }) {
   const sold = useQuery(soldPage(page));
   return (
     <>
-      <Link href="/cards" className="text-sm font-semibold text-action hover:underline">
+      <Link href="/cards" className="text-sm font-medium text-action hover:underline">
         {t("back")}
       </Link>
       <h1 className="font-semibold mt-2 mb-4 text-3xl">{t("title")}</h1>

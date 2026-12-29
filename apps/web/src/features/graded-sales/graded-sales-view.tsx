@@ -38,11 +38,11 @@ export function GradedSalesView() {
       {found.data && (
         <div className="max-w-3xl">
           {found.data.waiting.length === 0 && (
-            <p className="panel p-5">{t(found.data.is_on ? "nothingWaits" : "off")}</p>
+            <p className="panel p-4">{t(found.data.is_on ? "nothingWaits" : "off")}</p>
           )}
           <ul className="grid gap-4">
             {found.data.waiting.map(({ card, result }) => (
-              <li key={card.id} className="panel p-5 text-sm">
+              <li key={card.id} className="panel p-4 text-sm">
                 <Link href={`/cards/${card.id}`} className="mb-3 block text-base hover:underline">
                   <CardLine card={card} />
                 </Link>

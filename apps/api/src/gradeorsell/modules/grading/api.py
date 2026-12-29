@@ -9,8 +9,9 @@ from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.modules.grading import service
 from gradeorsell.modules.grading.economics import BreakEven, Factor, Status
+from gradeorsell.modules.grading.fees import PSA
 from gradeorsell.modules.grading.scenario import Scenario, UsualCosts
-from gradeorsell.modules.inventory.values import Grade
+from gradeorsell.modules.inventory.values import Grade, GradingCompany
 from gradeorsell.modules.pricing.sales_api import SaleSummary
 
 router = APIRouter(prefix="/cards/{card_id}/grading", tags=["grading"])
@@ -73,6 +74,42 @@ class RawEstimate(BaseModel):
     seen_at: datetime
 
 
+class ChargeOut(_FromResult):
+    """The level of the price list that is used, in the scenario's currency."""
+
+    level: str
+    amount: Amount
+
+
+class LevelOut(_FromResult):
+    name: str
+    fee: Amount
+    limit: Amount | None
+    """The highest value of a card. Null: any value."""
+    days: tuple[int, int]
+    """Business days, as the company estimates them."""
+    is_for_members: bool
+    min_cards: int | None
+    most_per_month: int | None
+
+
+class GrowthOut(_FromResult):
+    """What the last level adds for each `step`, or part of it, of a value over `above`."""
+
+    above: Amount
+    step: Amount
+    fee: Amount
+
+
+class PriceListOut(_FromResult):
+    company: GradingCompany
+    currency: Currency
+    url: str
+    read_on: date
+    levels: list[LevelOut]
+    growth: GrowthOut
+
+
 class GradingAssessment(BaseModel):
     is_saved: bool
     scenario: Scenario
@@ -84,6 +121,10 @@ class GradingAssessment(BaseModel):
     sales: list[SaleSummary]
     """Recorded sales that stand in for values that are not filled in."""
     acquisition_cost: Amount | None
+    fee: ChargeOut | None
+    """For the raw value. Null when the user's own amount counts."""
+    upcharges: list[Amount]
+    """What was added for each of the scenario's outcomes, in their order."""
     result: EvaluationResult | None
     """Null until the grading fee is filled in."""
     sensitivity: list[SensitivityResult]
@@ -101,6 +142,8 @@ class GradingAssessment(BaseModel):
             raw_value=found.raw_value,
             sales=[SaleSummary.of(item) for item in found.sales],
             acquisition_cost=found.acquisition_cost,
+            fee=ChargeOut.model_validate(found.fee) if found.fee else None,
+            upcharges=[item.upcharge for item in found.outcomes],
             result=EvaluationResult.model_validate(found.result) if found.result else None,
             sensitivity=[SensitivityResult.model_validate(item) for item in found.sensitivity],
         )
@@ -135,6 +178,12 @@ def forget_grading(card_id: UUID, actor: CurrentActor, db: Db) -> None:
 def get_usual_costs(actor: CurrentActor, db: Db) -> UsualCosts:
     """What the user usually pays, for cards without a scenario of their own."""
     return service.usual_costs(db, actor, cast(Currency, actor.user.preferences.currency))
+
+
+@costs_router.get("/price-list")
+def get_price_list(actor: CurrentActor) -> PriceListOut:
+    """What the grading company charges, as it was read on its page on that day."""
+    return PriceListOut.model_validate(PSA)
 
 
 @costs_router.put("")

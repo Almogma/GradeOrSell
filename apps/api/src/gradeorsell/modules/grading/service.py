@@ -18,14 +18,23 @@ from gradeorsell.core.money import Currency
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies.service import NO_RATES, Rates
 from gradeorsell.modules.grading.economics import (
+    ONE,
+    ZERO,
+    Costs,
     Evaluation,
     Outcome,
     Sensitivity,
     evaluate,
     sensitivity,
 )
+from gradeorsell.modules.grading.fees import PSA, Charge, charge_for, charge_that_pays
 from gradeorsell.modules.grading.models import GradingCosts, GradingScenario
-from gradeorsell.modules.grading.scenario import Scenario, UsualCosts, new_scenario
+from gradeorsell.modules.grading.scenario import (
+    Scenario,
+    UsualCosts,
+    new_scenario,
+    starting_costs,
+)
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.models import OwnedCard
@@ -36,6 +45,8 @@ from gradeorsell.modules.pricing.sale_values import Summary
 
 # Estimates and grading both assume a card in this condition.
 RAW = "near_mint"
+
+CENT = Decimal("0.01")
 
 RawSource = Literal["user", "estimate", "sales"]
 
@@ -59,7 +70,13 @@ class Assessment:
     """The one that was used: the user's, else the estimate, else recorded sales."""
     raw_source: RawSource | None
     outcomes: list[Outcome]
-    """The possible grades, with the values that were used."""
+    """The possible grades, with the values and extra charges that were used."""
+    costs: Costs | None
+    """None until the grading fee is known."""
+    fee: Charge | None
+    """From the price list, for the raw value and in the scenario's currency."""
+    top_fee: Charge | None
+    """The same for the value of the top grade, or for the one it needs while that is unknown."""
     sales: list[Summary]
     """Recorded sales that are enough for a value, in the scenario's currency."""
     acquisition_cost: Decimal | None
@@ -69,14 +86,19 @@ class Assessment:
     @property
     def sensitivity(self) -> list[Sensitivity]:
         """Calculated only when it is read, because lists of cards do not show it."""
-        costs = self.scenario.costs()
-        if costs is None or self.raw_value is None:
+        if self.costs is None or self.raw_value is None:
             return []
-        return sensitivity(self.raw_value, self.outcomes, costs)
+        return sensitivity(self.raw_value, self.outcomes, self.costs)
+
+    @property
+    def top_upcharge(self) -> Decimal:
+        """Also while the value of the top grade, and so its charge in `outcomes`, is unknown."""
+        listed = self.top_fee.amount - self.fee.amount if self.fee and self.top_fee else ZERO
+        return max(_top(self.outcomes).upcharge, listed)
 
 
 def usual_costs(session: Session, actor: Actor, currency: Currency) -> UsualCosts:
-    """What the user filled in, else the costs of the last scenario, else nothing yet."""
+    """What the user filled in, else the costs of the last scenario, else what can be known."""
     usual = session.get(GradingCosts, actor.workspace_id)
     if usual is not None:
         return UsualCosts.model_validate(usual.inputs)
@@ -86,7 +108,13 @@ def usual_costs(session: Session, actor: Actor, currency: Currency) -> UsualCost
         .order_by(GradingScenario.updated_at.desc())
         .limit(1)
     )
-    return UsualCosts.model_validate(previous.inputs) if previous else UsualCosts(currency=currency)
+    if previous:
+        return UsualCosts.model_validate(previous.inputs)
+    rates = currencies.latest(session)
+    return starting_costs(
+        currency,
+        lambda dollars: (rates.convert(dollars, PSA.currency, currency) or ZERO).quantize(CENT),
+    )
 
 
 def save_usual_costs(session: Session, actor: Actor, costs: UsualCosts) -> None:
@@ -238,13 +266,19 @@ def assess(
         for item in known
         if item.bucket.grading_company == scenario.company
     }
-    costs = scenario.costs()
     outcomes = [
         replace(item, value=by_grade.get(item.grade))
         if item.value is None and item.grade is not None
         else item
         for item in scenario.possible()
     ]
+    fee, top_fee = _listed_fees(scenario, raw_value, _top(outcomes), rates)
+    if fee is not None:
+        outcomes = [
+            replace(item, upcharge=item.upcharge or _extra(item, scenario, fee, rates))
+            for item in outcomes
+        ]
+    costs = scenario.costs(fee.amount if fee else None)
     return Assessment(
         is_saved=is_saved,
         scenario=scenario,
@@ -254,6 +288,9 @@ def assess(
         raw_value=raw_value,
         raw_source=source,
         outcomes=outcomes,
+        costs=costs,
+        fee=fee,
+        top_fee=top_fee,
         sales=known,
         acquisition_cost=acquisition_cost,
         result=evaluate(raw_value, outcomes, costs, acquisition_cost=acquisition_cost)
@@ -262,19 +299,79 @@ def assess(
     )
 
 
+def _top(outcomes: Iterable[Outcome]) -> Outcome:
+    return max(
+        (item for item in outcomes if item.grade is not None), key=lambda item: item.grade or ZERO
+    )
+
+
+def _charge(value: Decimal | None, scenario: Scenario, rates: Rates) -> Charge | None:
+    """In the scenario's currency. None when that cannot be converted."""
+    dollars = None if value is None else rates.convert(value, scenario.currency, PSA.currency)
+    charge = charge_for(dollars, has_bulk=scenario.has_bulk)
+    return _in_currency(charge, scenario, rates)
+
+
+def _in_currency(charge: Charge, scenario: Scenario, rates: Rates) -> Charge | None:
+    amount = rates.convert(charge.amount, PSA.currency, scenario.currency)
+    return None if amount is None else Charge(charge.level, amount)
+
+
+def _extra(item: Outcome, scenario: Scenario, fee: Charge, rates: Rates) -> Decimal:
+    """What the company adds when the card is worth more at this grade. It gives nothing back."""
+    charge = None if item.value is None else _charge(item.value, scenario, rates)
+    return max(ZERO, charge.amount - fee.amount) if charge else ZERO
+
+
+def _listed_fees(
+    scenario: Scenario, raw_value: Decimal | None, top: Outcome, rates: Rates
+) -> tuple[Charge | None, Charge | None]:
+    """For the raw value and for the top grade. None when the user's own amount counts."""
+    if scenario.fees != "price_list":
+        return None, None
+    fee = _charge(raw_value, scenario, rates)
+    others = scenario.costs(ZERO)
+    # An extra charge that the user filled in counts instead of the one from the list.
+    if fee is None or others is None or raw_value is None or top.upcharge:
+        return fee, fee
+    if scenario.selling_rate >= ONE:
+        return fee, fee
+    if top.value is not None:
+        charge = _charge(top.value, scenario, rates)
+    else:
+
+        def needed(dollars: Decimal) -> Decimal:
+            """The value at which the top grade pays for this fee, in dollars."""
+            amount = rates.convert(dollars, PSA.currency, scenario.currency) or ZERO
+            value = raw_value + (others.grading + amount) / (ONE - scenario.selling_rate)
+            return rates.convert(value, scenario.currency, PSA.currency) or ZERO
+
+        charge = _in_currency(charge_that_pays(needed, has_bulk=scenario.has_bulk), scenario, rates)
+    return fee, charge if charge and charge.amount > fee.amount else fee
+
+
 def filled(assessment: Assessment) -> Scenario:
-    """The scenario with every value that was used written into it."""
+    """The scenario with every value that was used written into it, and the fees of that day."""
 
     def stored(value: Decimal | None) -> Decimal | None:
         return None if value is None else value.quantize(Decimal("0.0001"))
 
-    values = {item.grade: stored(item.value) for item in assessment.outcomes}
+    used = {item.grade: item for item in assessment.outcomes}
     scenario = assessment.scenario
+    fee = scenario.grading_fee if assessment.fee is None else stored(assessment.fee.amount)
     return scenario.model_copy(
         update={
             "raw_value": stored(assessment.raw_value),
+            "fees": "own",
+            "grading_fee": fee,
             "outcomes": [
-                item.model_copy(update={"value": values[item.grade]}) for item in scenario.outcomes
+                item.model_copy(
+                    update={
+                        "value": stored(used[item.grade].value),
+                        "upcharge": stored(used[item.grade].upcharge),
+                    }
+                )
+                for item in scenario.outcomes
             ],
         }
     )

@@ -632,6 +632,27 @@
     "upcharges": "Extra charges by grade",
     "upchargesHint": "Some companies charge more when a card turns out to be worth more."
   },
+  "fees": {
+    "title": "<company></company> price list",
+    "source": "Read on {day} on <link>the company's page</link>. The prices do not update by themselves.",
+    "old": "This list is more than half a year old, so check it on the company's page.",
+    "level": "PSA level: {level}. Type an amount to use your own.",
+    "empty": "Empty: PSA's price for the value of each card.",
+    "bulk": "I am a Collectors Club member and send Bulk",
+    "bulkHint": "PSA asks for at least {cards} cards at a time and takes up to {month} a month. The yearly membership fee is not counted.",
+    "fee": "Price",
+    "limit": "Value up to",
+    "days": "Working days",
+    "anyValue": "Any",
+    "noteValue": "The app takes the cheapest level that fits the value of the card. A grade that makes it worth more than the limit moves it to a dearer level, and the difference is counted.",
+    "noteGrowth": "Above {above}, each further {step} or part of it adds {fee}.",
+    "noteDays": "The times are PSA's estimates, not a promise.",
+    "noteMissing": "Not included: sending the cards to PSA, and import tax on the way back.",
+    "shippingHint": "Start: an estimate of $5.70 for the way back outside the US and Canada, with 20 cards at a time",
+    "otherHint": "Such as import tax, and sending to the company",
+    "sellingHint": "Start: an estimate for eBay in the US, 13.25% and $0.40 per sale",
+    "column": "Level"
+  },
   "sales": {
     "title": "Completed sales",
     "intro": "Sales of exactly this printing. Three from the last year make a value.",
@@ -698,8 +719,6 @@
     "panelTitle": "Grade, hold or sell?",
     "intro": "What fixed rules say about your ungraded cards, from your costs, your odds and the prices on record. Not a prediction.",
     "empty": "Add ungraded cards to see what the rules say about them.",
-    "needsCosts": "Enter once what grading and selling cost you. Then every card shows what a top grade has to sell for.",
-    "enterCosts": "Enter costs",
     "costs": "Usual costs",
     "costsIntro": "Used for every card that has no numbers of its own.",
     "noMatch": "No cards match these filters.",
@@ -1301,7 +1320,8 @@
     "done_recorded": "<name></name>: the sales were saved. Three sales of the last year make a value.",
     "empty": "There is nothing to look up in this range.",
     "onlySkipped": "Only the cards you left for later remain.",
-    "again": "Show them"
+    "again": "Show them",
+    "level": "This includes PSA's {level} level."
   },
   "firstSteps": {
     "title": "The way to your first advice",
@@ -1310,9 +1330,6 @@
     "cardsWhy": "Import a list from Excel or another app, or add one card to try it.",
     "cardsGo": "Import a spreadsheet",
     "cardsByHand": "Add a card",
-    "costs": "Enter what grading costs you",
-    "costsWhy": "Once, for all cards. Then each card shows what a top grade has to sell for.",
-    "costsGo": "Enter costs",
     "price": "Look up the first price",
     "priceWhy": "No free source has prices of graded cards. The list starts with the cards that grading could pay for most easily.",
     "priceGo": "Start looking up"

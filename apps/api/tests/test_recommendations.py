@@ -142,7 +142,7 @@ def test_the_list_ranks_and_filters(
 
     body = listing(ada)
     assert (body["total"], body["counts"]) == (2, {"insufficient_data": 2})
-    assert "costs_missing" in {
+    assert "costs_missing" not in {
         reason["code"] for item in body["items"] for reason in item["result"]["advice"]["reasons"]
     }
 

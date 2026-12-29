@@ -1,7 +1,7 @@
 """Which graded prices to look up next, and what the user found when there was nothing to record.
 
-No permitted source has them, so somebody has to look. This orders the work: first the cards
-for which the top grade has to add the least.
+Not every card is in a source that we may use, so somebody has to look. This orders the work:
+first the cards for which the top grade has to add the least.
 """
 
 from collections.abc import Mapping, Sequence
@@ -19,6 +19,7 @@ from gradeorsell.core.clock import utcnow
 from gradeorsell.core.errors import NotFoundError
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.grading import service as grading
+from gradeorsell.modules.grading.scenario import UsualCosts
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.recommendations import service
@@ -105,8 +106,12 @@ def list_open(
     return Tasks(
         open=sorted(tasks, key=lambda task: task.times),
         answered=answered,
-        needs_costs=grading.usual_costs(session, actor, currency).grading_fee is None,
+        needs_costs=_needs_costs(grading.usual_costs(session, actor, currency)),
     )
+
+
+def _needs_costs(costs: UsualCosts) -> bool:
+    return costs.fees == "own" and costs.grading_fee is None
 
 
 def answer(

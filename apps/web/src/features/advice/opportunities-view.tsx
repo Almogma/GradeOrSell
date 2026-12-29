@@ -1,13 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { FilterPanel } from "@/components/ui/filter-panel";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
@@ -20,7 +18,6 @@ import { queryOf, SavedFilters } from "@/features/saved-filters/saved-filters";
 import type { Opportunity } from "@/lib/api/client";
 import { currentChoices, replaceAddress } from "@/lib/address";
 import { compareAddress, MOST_COMPARED } from "./comparison";
-import { CostsForm } from "./costs-form";
 import { useReasons, Verdict } from "./describe";
 import {
   amount,
@@ -34,15 +31,14 @@ import {
   toAddress,
   type AdviceFilters,
 } from "./filters";
-import { opportunities, usualCosts } from "./queries";
+import { opportunities } from "./queries";
+import { UsualCostsButton } from "./usual-costs-button";
 
 /** Every ungraded card with what the rules say about it, the most promising first. */
 export function OpportunitiesView() {
   const t = useTranslations("advice");
   const filters = parseFilters(useSearchParams());
   const found = useQuery(opportunities(filters));
-  const costs = useQuery(usualCosts);
-  const [editing, setEditing] = useState(false);
   // Kept while the filters and the page change.
   const [compared, setCompared] = useState<string[]>([]);
   const show = (change: Partial<AdviceFilters>) => {
@@ -51,7 +47,6 @@ export function OpportunitiesView() {
   };
   const isFiltered = toAddress({ ...filters, sort: "score", page: 1 }) !== "/opportunities";
   const total = found.data?.total ?? 0;
-  const needsCosts = costs.data?.grading_fee === null;
 
   return (
     <>
@@ -60,32 +55,16 @@ export function OpportunitiesView() {
           <h1 className="label-type text-3xl">{t("title")}</h1>
           <p className="mt-2 text-muted">{t("intro")}</p>
         </div>
-        {costs.data && !needsCosts && (
-          <div className="flex flex-wrap gap-3">
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              <SlidersHorizontal size={18} aria-hidden="true" />
-              {t("costs")}
-            </Button>
-            <ButtonLink href="/price-checks">{t("lookUp")}</ButtonLink>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-3">
+          <UsualCostsButton />
+          <ButtonLink href="/price-checks">{t("lookUp")}</ButtonLink>
+        </div>
       </div>
-      {costs.data && (
-        <Dialog open={editing} onOpenChange={setEditing} title={t("costs")}>
-          <CostsForm costs={costs.data} onDone={() => setEditing(false)} />
-        </Dialog>
-      )}
 
       {found.data && total === 0 && !isFiltered ? (
         <p className="text-muted">{t("empty")}</p>
       ) : (
         <>
-          {needsCosts && (
-            <div className="mb-6 flex max-w-2xl flex-wrap items-center gap-4 rounded-xl border border-line bg-surface p-5">
-              <p className="min-w-0 flex-1 basis-64">{t("needsCosts")}</p>
-              <Button onClick={() => setEditing(true)}>{t("enterCosts")}</Button>
-            </div>
-          )}
           <SavedFilters
             list="opportunities"
             current={queryOf(toAddress({ ...filters, page: 1 }))}

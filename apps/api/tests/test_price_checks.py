@@ -63,10 +63,17 @@ def test_the_queue_starts_where_a_grade_has_to_add_the_least(register: Register)
     binder = make_collection(ada)
     cheap = with_raw_value(ada, binder, "OP01-001", "10")
     dear = with_raw_value(ada, binder, "OP01-002", "400")
+    # Before anything is filled in, the price list counts.
+    body = tasks(ada)
+    assert (body["total"], body["needs_costs"]) == (2, False)
+    assert {item["level"] for item in body["items"]} == {"Value"}
+    without_a_fee = USUAL | {"company": "BGS", "grading_fee": None}
+    ada.put("/api/v1/grading-costs", json=without_a_fee)
     assert tasks(ada) == {"items": [], "total": 0, "answered": 0, "needs_costs": True}
 
     ada.put("/api/v1/grading-costs", json=USUAL)
     body = tasks(ada)
+    assert body["items"][0]["level"] is None
     assert [item["opportunity"]["card"]["id"] for item in body["items"]] == [dear, cheap]
     assert (body["items"][0]["grade"], body["items"][0]["company"]) == ("10", "PSA")
     assert Decimal(body["items"][0]["times"]) < 2 < Decimal(body["items"][1]["times"])

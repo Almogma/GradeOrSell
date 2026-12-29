@@ -187,6 +187,10 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    ([ADR 0037](adr/0037-collected-graded-sales.md)).
    *Accept:* a card is never matched by a guess; what does not surely fit waits for a person; the
    source's limits hold over restarts; everything from it can be deleted.
+13. [x] **Grading costs without typing.** Nothing was calculated until a fee was filled in, and one fee
+   does not fit every card ([ADR 0038](adr/0038-the-price-list-of-the-grading-company.md)).
+   *Accept:* a new account gets advice with PSA's level for each card; source and date are shown;
+   estimates are named so; every number can be replaced; a sent submission does not change.
 
 Security and the separation of accounts are reviewed on their own.
 

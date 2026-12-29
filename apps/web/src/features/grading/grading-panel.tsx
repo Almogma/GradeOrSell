@@ -11,6 +11,7 @@ import { currencies, gradingCompanies } from "@/features/cards/options";
 import { cardsKey } from "@/features/cards/queries";
 import { api, unwrap, type GradingAssessment } from "@/lib/api/client";
 import {
+  hasPriceList,
   isComplete,
   toForm,
   toPlaceholder,
@@ -18,6 +19,7 @@ import {
   withLowerGrade,
   type ScenarioForm,
 } from "./form";
+import { BulkField, PriceListTable } from "./price-list";
 import { cardGrading, gradingPreview } from "./queries";
 import { GradingResult, useSignedMoney } from "./result";
 
@@ -89,6 +91,9 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
         assessment.sales.find(({ condition }) => condition === "near_mint")?.value)
       : undefined;
 
+  const isListed = hasPriceList(form.company) && form.grading_fee.trim() === "";
+  const listed = assessment.scenario.currency === form.currency ? assessment.fee : null;
+
   const amount = (
     name: "raw_value" | "grading_fee" | "shipping" | "other_costs" | "selling_fixed",
     options: { hint?: string; placeholder?: string | undefined } = {},
@@ -140,7 +145,12 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
           placeholder: toPlaceholder(estimate),
           hint: t(estimate ? "grading.rawFromEstimate" : "grading.rawByHand"),
         })}
-        {amount("grading_fee")}
+        {amount("grading_fee", {
+          placeholder: isListed ? toPlaceholder(listed?.amount) : undefined,
+          ...(isListed && {
+            hint: listed ? t("fees.level", { level: listed.level }) : t("fees.empty"),
+          }),
+        })}
         {amount("shipping", { hint: t("grading.shippingHint") })}
         {amount("other_costs", { hint: t("grading.otherHint") })}
         <TextField
@@ -153,6 +163,15 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
         />
         {amount("selling_fixed", { hint: t("grading.sellingFixedHint") })}
       </fieldset>
+      {isListed && (
+        <div className="mt-4 grid gap-2">
+          <BulkField
+            checked={form.has_bulk}
+            onChange={(event) => change({ has_bulk: event.target.checked })}
+          />
+          <PriceListTable />
+        </div>
+      )}
 
       <Outcomes form={form} assessment={assessment} onChange={change} />
       <ErrorNotice error={preview.error} />
@@ -206,6 +225,10 @@ function Outcomes({
       : assessment.sales.find(
           (item) => item.grading_company === form.company && item.grade === grade,
         )?.value;
+  const extra = (index: number) =>
+    results && Number(assessment.upcharges[index]) > 0
+      ? toPlaceholder(assessment.upcharges[index])
+      : undefined;
   const total = assessment.result && Number(assessment.result.odds_total) * 100;
   const lowest = form.outcomes.findLast(({ grade }) => grade !== null)?.grade;
   return (
@@ -279,6 +302,7 @@ function Outcomes({
                   key={item.grade}
                   label={<bdi>{`${form.company} ${item.grade}`}</bdi>}
                   value={item.upcharge}
+                  placeholder={extra(index)}
                   onChange={(event) => set(index, { upcharge: event.target.value })}
                   inputMode="decimal"
                   dir="ltr"

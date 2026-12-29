@@ -7,6 +7,8 @@ const scenario: Scenario = {
   currency: "USD",
   raw_value: null,
   grading_fee: "24.99",
+  fees: "own",
+  has_bulk: false,
   shipping: "0",
   other_costs: "0",
   selling_rate: "0.1325",
@@ -34,6 +36,17 @@ describe("grading form", () => {
 
   it("reads a comma as a decimal point", () => {
     expect(toScenario({ ...toForm(scenario), grading_fee: " 12,5 " }).grading_fee).toBe("12.5");
+  });
+
+  it("takes an empty fee for the price list, where there is one", () => {
+    const empty = { ...toForm(scenario), grading_fee: " " };
+    expect(toScenario(empty)).toMatchObject({ fees: "price_list", grading_fee: null });
+    expect(toScenario({ ...empty, company: "BGS" })).toMatchObject({
+      fees: "own",
+      grading_fee: null,
+    });
+    const listed = { ...scenario, fees: "price_list", grading_fee: "24.99" } as const;
+    expect(toForm(listed).grading_fee).toBe("");
   });
 
   it("waits while a number is half typed", () => {

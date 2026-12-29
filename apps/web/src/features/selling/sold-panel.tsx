@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { Panel } from "@/components/ui/panel";
+import { Stat } from "@/components/ui/stat";
 import { useMoney } from "@/features/cards/describe";
 import { cardsKey } from "@/features/cards/queries";
 import { api, unwrap } from "@/lib/api/client";
@@ -35,34 +37,25 @@ export function SoldPanel({ cardId, currency }: { cardId: string; currency: stri
     [t("soldTo"), sold_to],
   ] as const;
   return (
-    <section aria-labelledby="sold-title" className="panel p-5 sm:p-6">
-      <h2 id="sold-title" className="label-type text-lg">
-        {t("soldTitle", {
-          date: format.dateTime(new Date(sold_on), { dateStyle: "medium", timeZone: "UTC" }),
-        })}
-      </h2>
-      <p className="mt-3 text-sm text-muted">{t("profit")}</p>
-      <p className="text-2xl">
-        <SoldResult result={result} currency={currency} />
-      </p>
-      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-        {figures
-          .filter(([, value]) => Boolean(value))
-          .map(([name, value]) => (
-            <div key={name} className="min-w-0">
-              <dt className="text-sm text-muted">{name}</dt>
-              <dd className="font-semibold break-words">
-                <bdi>{value}</bdi>
-              </dd>
-            </div>
-          ))}
-      </dl>
-      <div className="mt-5">
+    <Panel
+      title={t("soldTitle", {
+        date: format.dateTime(new Date(sold_on), { dateStyle: "medium", timeZone: "UTC" }),
+      })}
+      actions={
         <Button variant="secondary" busy={takeBack.isPending} onClick={() => takeBack.mutate()}>
           {t("takeBack")}
         </Button>
-        <ErrorNotice error={takeBack.error} />
-      </div>
-    </section>
+      }
+    >
+      <ErrorNotice error={takeBack.error} />
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
+        <Stat label={t("profit")} value={<SoldResult result={result} currency={currency} />} />
+        {figures
+          .filter(([, value]) => Boolean(value))
+          .map(([name, value]) => (
+            <Stat key={name} label={name} value={<bdi>{value}</bdi>} />
+          ))}
+      </dl>
+    </Panel>
   );
 }

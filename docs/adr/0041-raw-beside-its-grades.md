@@ -1,6 +1,7 @@
 # 0041. Raw beside its grades
 
-Status: accepted, 2026-12-29. Builds on [0040](0040-which-cards-are-worth-sending.md)
+Status: accepted, 2026-12-29. Builds on [0040](0040-which-cards-are-worth-sending.md).
+Its look was replaced by [0045](0045-one-design-system.md)
 
 ## Context
 

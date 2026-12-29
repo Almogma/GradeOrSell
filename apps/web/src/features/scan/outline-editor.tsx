@@ -76,7 +76,7 @@ export function OutlineEditor({
           <polygon
             points={quad.map((p) => `${p.x},${p.y}`).join(" ")}
             fill="none"
-            stroke={valid ? "#2340d9" : "#ad2318"}
+            stroke={valid ? "#4f46e5" : "#dc2626"}
             strokeWidth={2}
             vectorEffect="non-scaling-stroke"
           />
@@ -99,9 +99,9 @@ export function OutlineEditor({
               left: `${(p.x / image.width) * 100}%`,
               top: `${(p.y / image.height) * 100}%`,
             }}
-            className="absolute grid size-11 -translate-1/2 place-items-center rounded-full"
+            className="absolute grid size-control -translate-1/2 place-items-center rounded-full"
           >
-            <span className="size-5 rounded-full border-2 border-white bg-[#2340d9]/40 shadow" />
+            <span className="size-5 rounded-full border-2 border-white bg-[#4f46e5]/40 shadow" />
           </button>
         ))}
         {point && (
@@ -116,8 +116,8 @@ export function OutlineEditor({
               label=""
               className="size-full bg-[#0c0f15]"
             />
-            <span className="absolute inset-x-0 top-1/2 h-px bg-[#2340d9]" />
-            <span className="absolute inset-y-0 left-1/2 w-px bg-[#2340d9]" />
+            <span className="absolute inset-x-0 top-1/2 h-px bg-[#4f46e5]" />
+            <span className="absolute inset-y-0 left-1/2 w-px bg-[#4f46e5]" />
           </div>
         )}
       </div>

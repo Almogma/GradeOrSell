@@ -31,17 +31,13 @@ describe("messages", () => {
 });
 
 describe("chooseLocale", () => {
-  it("prefers the saved choice", () => {
-    expect(chooseLocale("en", "he-IL")).toBe("en");
+  it("uses the saved choice", () => {
+    expect(chooseLocale("he")).toBe("he");
+    expect(chooseLocale("en")).toBe("en");
   });
 
-  it("follows the browser's order", () => {
-    expect(chooseLocale(undefined, "fr-FR,he-IL;q=0.9,en;q=0.8")).toBe("he");
-    expect(chooseLocale("xx", "iw")).toBe("he");
-  });
-
-  it("falls back to English", () => {
-    expect(chooseLocale(undefined, null)).toBe("en");
-    expect(chooseLocale(undefined, "fr,de")).toBe("en");
+  it("is English without one", () => {
+    expect(chooseLocale(undefined)).toBe("en");
+    expect(chooseLocale("xx")).toBe("en");
   });
 });

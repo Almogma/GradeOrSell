@@ -10,7 +10,7 @@ export default async function ForgotPasswordPage() {
   const t = await getTranslations("links");
   return (
     <>
-      <h1 className="label-type mb-8 text-3xl">{t("forgotTitle")}</h1>
+      <h1 className="mb-5 text-3xl font-semibold">{t("forgotTitle")}</h1>
       <ForgotForm />
     </>
   );

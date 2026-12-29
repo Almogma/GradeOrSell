@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { Panel } from "@/components/ui/panel";
 import { api, unwrap, type Plan } from "@/lib/api/client";
 import { PlanForm } from "./plan-form";
 
@@ -42,23 +43,24 @@ export function Plans() {
     setEdited(undefined);
   };
   return (
-    <section aria-labelledby="plans-title" className="mt-12">
-      <h2 id="plans-title" className="label-type mb-1 text-xl">
-        {t("title")}
-      </h2>
-      <p className="mb-4 max-w-2xl text-muted">{t("intro")}</p>
+    <Panel
+      title={t("title")}
+      note={t("intro")}
+      actions={
+        <Button variant="secondary" onClick={() => setEdited(null)}>
+          {t("add")}
+        </Button>
+      }
+    >
       {found.isPending && <Skeleton className="h-32" />}
       {found.isError && <ErrorNotice error={found.error} onRetry={() => void found.refetch()} />}
       {found.data && (
         <>
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {found.data.map((plan) => (
               <PlanCard key={plan.id} plan={plan} onEdit={() => setEdited(plan)} />
             ))}
           </ul>
-          <Button variant="secondary" className="mt-4" onClick={() => setEdited(null)}>
-            {t("add")}
-          </Button>
           <Accounts plans={found.data} />
         </>
       )}
@@ -69,7 +71,7 @@ export function Plans() {
       >
         <PlanForm plan={edited ?? null} onDone={onDone} />
       </Dialog>
-    </section>
+    </Panel>
   );
 }
 
@@ -80,12 +82,12 @@ function PlanCard({ plan, onEdit }: { plan: Plan; onEdit: () => void }) {
     typeof value === "number" ? format.number(value) : t("noLimit");
   const without = plan.without ?? [];
   return (
-    <li className="panel p-5">
+    <li className="rounded-lg border border-line p-3">
       <div className="flex items-start justify-between gap-4">
-        <h3 className="min-w-0 font-semibold break-words">
+        <h3 className="min-w-0 text-sm font-medium break-words">
           <bdi>{plan.name}</bdi>
           {plan.is_default && (
-            <span className="block text-sm font-normal text-muted">{t("default")}</span>
+            <span className="block text-xs font-normal text-muted">{t("default")}</span>
           )}
         </h3>
         <Button variant="quiet" onClick={onEdit}>
@@ -135,8 +137,8 @@ function Accounts({ plans }: { plans: Plan[] }) {
   const shown = found.data?.items ?? [];
   const total = found.data?.total ?? 0;
   return (
-    <div className="mt-8">
-      <h3 className="mb-3 font-semibold">{t("accounts")}</h3>
+    <div className="mt-5">
+      <h3 className="mb-2 text-sm font-medium">{t("accounts")}</h3>
       <div className="mb-3 max-w-sm">
         <TextField
           label={t("find")}
@@ -149,14 +151,17 @@ function Accounts({ plans }: { plans: Plan[] }) {
       <ErrorNotice error={found.error ?? assign.error} />
       {found.data && total === 0 && <p className="text-muted">{t("nobody")}</p>}
       {shown.length > 0 && (
-        <ul className="divide-y divide-line panel">
+        <ul className="divide-y divide-line rounded-lg border border-line">
           {shown.map((account) => (
-            <li key={account.id} className="grid gap-3 px-4 py-3 sm:grid-cols-2 sm:items-center">
+            <li
+              key={account.id}
+              className="grid gap-3 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-center"
+            >
               <span className="min-w-0">
-                <span className="block truncate font-semibold">
+                <span className="block truncate text-sm font-medium">
                   <bdi>{account.display_name}</bdi>
                 </span>
-                <span className="block truncate text-sm text-muted">
+                <span className="block truncate text-xs text-muted">
                   <bdi>{account.email}</bdi>
                 </span>
               </span>

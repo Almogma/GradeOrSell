@@ -18,14 +18,14 @@ export function ConfirmForm() {
   if (token === "") return <p role="alert">{t("incomplete")}</p>;
   if (confirm.isSuccess) {
     return (
-      <div className="grid gap-5">
+      <div className="grid gap-4">
         <p role="status">{t("confirmed")}</p>
         <ButtonLink href="/">{t("toApp")}</ButtonLink>
       </div>
     );
   }
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-4">
       <p>{t("confirmBody")}</p>
       <ErrorNotice error={confirm.error} />
       <Button

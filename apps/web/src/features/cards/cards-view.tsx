@@ -1,33 +1,50 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, FileUp, HandCoins, Plus } from "lucide-react";
+import {
+  Download,
+  FileUp,
+  FolderInput,
+  LayoutGrid,
+  Plus,
+  SearchX,
+  SquarePen,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
-import { SelectField, TextField } from "@/components/ui/field";
-import { FilterPanel } from "@/components/ui/filter-panel";
+import { Empty } from "@/components/ui/empty";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Menu, MenuItem } from "@/components/ui/menu";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
 import { Pager } from "@/components/ui/pager";
+import { Select } from "@/components/ui/select";
+import { useToast } from "@/components/ui/toast";
+import { byRarity, rarityLabel } from "@/features/games/checklist-rules";
+import { useGame } from "@/features/games/game";
+import { pricesOfCards } from "@/features/graded-sales/queries";
+import { Attribution } from "@/features/graded-sales/sources";
 import { queryOf, SavedFilters } from "@/features/saved-filters/saved-filters";
 import { SellButton } from "@/features/selling/sell-dialog";
-import { api, unwrap, type Card } from "@/lib/api/client";
 import { currentChoices, replaceAddress } from "@/lib/address";
+import { api, unwrap, type Card } from "@/lib/api/client";
 import { BulkForm } from "./bulk-form";
 import { CardGrid } from "./card-grid";
-import { ViewSwitch } from "./view-switch";
-import { CardList } from "./card-list";
+import { CardTable } from "./card-table";
 import { useLanguageName } from "./describe";
 import {
+  costStates,
   countLimits,
   isFiltered,
   noFilters,
   PAGE_SIZE,
   parseFilters,
-  costStates,
   priceStates,
   sorts,
   states,
@@ -36,97 +53,113 @@ import {
   type CardFilters,
 } from "./filters";
 import { languages } from "./options";
-import { byRarity, rarityLabel } from "@/features/games/checklist-rules";
-import { useGame } from "@/features/games/game";
+import { ViewSwitch } from "./view-switch";
 import { cardPage, cardsKey, cardValues, collectionList, gameList } from "./queries";
 
+type Change = (change: Partial<CardFilters>) => void;
+
+/** Every item that is owned: found, narrowed down, and changed many at a time. */
 export function CardsView({ currency }: { currency: string }) {
   const t = useTranslations("cards");
   const filters = parseFilters(useSearchParams());
   const cards = useQuery(cardPage(filters));
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 
-  const show = (change: Partial<CardFilters>) => {
+  const show: Change = (change) => {
     // A hidden selection could be removed by accident.
     setSelected(new Set());
     const now = parseFilters(currentChoices());
     replaceAddress(toAddress({ ...now, page: 1, ...change }), { toTop: "page" in change });
   };
+  // The view and the order are how somebody works, not what they look for.
+  const clear = () => show({ ...noFilters, view: filters.view, sort: filters.sort });
   const total = cards.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isEmpty = cards.data !== undefined && total === 0 && !isFiltered(filters);
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
-        <h1 className="label-type text-3xl">{t("title")}</h1>
-        <div className="flex flex-wrap gap-2 sm:gap-3">
-          {total > 0 && (
-            <a
-              href="/api/v1/cards/export"
-              download
-              className="hidden min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink sm:inline-flex"
-            >
-              <Download size={18} aria-hidden="true" />
-              {t("export")}
-            </a>
-          )}
-          <ButtonLink href="/sold" variant="quiet">
-            <HandCoins size={18} aria-hidden="true" />
-            <span className="sr-only sm:not-sr-only">{t("soldCards")}</span>
-          </ButtonLink>
-          <ButtonLink href="/import" variant="secondary">
-            <FileUp size={18} aria-hidden="true" />
-            <span className="sr-only sm:not-sr-only">{t("import")}</span>
-          </ButtonLink>
-          <ButtonLink href="/cards/new">
-            <Plus size={18} aria-hidden="true" />
+      <PageHeader
+        title={t("title")}
+        actions={
+          <>
+            {total > 0 && (
+              <a
+                href="/api/v1/cards/export"
+                download
+                className="hidden min-h-control items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted hover:bg-raised hover:text-ink sm:inline-flex"
+              >
+                <Download size={16} aria-hidden="true" />
+                {t("export")}
+              </a>
+            )}
+            <ButtonLink href="/import" variant="secondary">
+              <FileUp size={16} aria-hidden="true" />
+              {t("import")}
+            </ButtonLink>
+            <ButtonLink href="/cards/new" variant="secondary">
+              <Plus size={16} aria-hidden="true" />
+              {t("add")}
+            </ButtonLink>
+          </>
+        }
+      />
+      {isEmpty ? (
+        <Empty icon={LayoutGrid} title={t("emptyTitle")}>
+          <p className="basis-full">{t("emptyBody")}</p>
+          <ButtonLink href="/import">{t("import")}</ButtonLink>
+          <ButtonLink href="/cards/new" variant="secondary">
             {t("add")}
           </ButtonLink>
-        </div>
-      </div>
-
-      {isEmpty ? (
-        <section className="max-w-lg panel p-8">
-          <h2 className="label-type text-xl">{t("emptyTitle")}</h2>
-          <p className="mt-2 text-muted">{t("emptyBody")}</p>
-        </section>
+        </Empty>
       ) : (
         <>
-          <SavedFilters
-            list="cards"
-            current={queryOf(toAddress({ ...filters, page: 1 }))}
-            onOpen={(query) => show(parseFilters(new URLSearchParams(query)))}
-          />
-          <Filters key={filters.q} filters={filters} onChange={show} />
-          {cards.isPending && <Skeleton className="h-96" />}
+          <FilterBar
+            q={filters.q}
+            placeholder={t("searchHint")}
+            onSearch={(q) => show({ q })}
+            active={countLimits(filters)}
+            onClear={clear}
+          >
+            <Filters filters={filters} onChange={show} />
+          </FilterBar>
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="text-sm text-muted" role="status">
+              {cards.data && t("count", { count: total })}
+            </p>
+            <SavedFilters
+              list="cards"
+              current={queryOf(toAddress({ ...filters, page: 1 }))}
+              onOpen={(query) => show(parseFilters(new URLSearchParams(query)))}
+            />
+            <div className="ms-auto flex items-center gap-2 max-sm:w-full max-sm:justify-between">
+              <Select
+                label={t("sort")}
+                value={filters.sort}
+                onChange={(event) => show({ sort: event.target.value as CardFilters["sort"] })}
+              >
+                {sorts.map((sort) => (
+                  <option key={sort} value={sort}>
+                    {t(`sort_${sort}`)}
+                  </option>
+                ))}
+              </Select>
+              <ViewSwitch view={filters.view} onChange={(view) => show({ view })} />
+            </div>
+          </div>
+          {cards.isPending && <Skeleton className="h-[36rem]" />}
           {cards.isError && (
             <ErrorNotice error={cards.error} onRetry={() => void cards.refetch()} />
           )}
           {cards.data && total === 0 && (
-            <div className="flex flex-wrap items-center gap-4 py-8">
-              <p className="text-muted">{t("noMatch")}</p>
-              <Button variant="secondary" onClick={() => show(noFilters)}>
+            <Empty icon={SearchX} title={t("noMatch")}>
+              <Button variant="secondary" onClick={clear}>
                 {t("clear")}
               </Button>
-            </div>
+            </Empty>
           )}
           {cards.data && total > 0 && (
             <>
-              {selected.size > 0 ? (
-                <BulkActions
-                  selected={selected}
-                  currency={currency}
-                  onDone={() => setSelected(new Set())}
-                />
-              ) : (
-                <div className="mb-3 flex min-h-11 items-center justify-between gap-4">
-                  <p className="text-sm text-muted" role="status">
-                    {t("count", { count: total })}
-                  </p>
-                  <ViewSwitch view={filters.view} onChange={(view) => show({ view })} />
-                </div>
-              )}
               <Selection
                 key={toAddress(filters)}
                 filters={filters}
@@ -136,6 +169,13 @@ export function CardsView({ currency }: { currency: string }) {
                 onSelect={setSelected}
               />
               <Pager page={filters.page} pages={pages} onChange={(page) => show({ page })} />
+              {selected.size > 0 && (
+                <BulkActions
+                  selected={selected}
+                  currency={currency}
+                  onDone={() => setSelected(new Set())}
+                />
+              )}
             </>
           )}
         </>
@@ -144,127 +184,86 @@ export function CardsView({ currency }: { currency: string }) {
   );
 }
 
-function Filters({
-  filters,
-  onChange,
-}: {
-  filters: CardFilters;
-  onChange: (change: Partial<CardFilters>) => void;
-}) {
+function Filters({ filters, onChange }: { filters: CardFilters; onChange: Change }) {
   const t = useTranslations("cards");
   const collections = useQuery(collectionList);
   const games = useQuery(gameList);
   const languageName = useLanguageName();
-  const search = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    onChange({ q: String(new FormData(event.currentTarget).get("q")).trim() });
-  };
+  /** What every list here has in common. The first option leaves nothing out. */
+  const list = <Name extends keyof CardFilters>(name: Name, label: string, all: string) => ({
+    label,
+    value: filters[name] as string,
+    isActive: filters[name] !== "",
+    all: <option value="">{all}</option>,
+  });
+  const field = (
+    { all, ...props }: ReturnType<typeof list>,
+    change: (value: string) => Partial<CardFilters>,
+    options: ReactNode,
+  ) => (
+    <Select {...props} onChange={(event) => onChange(change(event.target.value))}>
+      {all}
+      {options}
+    </Select>
+  );
   return (
-    <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-6">
-      <form onSubmit={search} role="search" className="col-span-2">
-        <TextField
-          label={t("search")}
-          name="q"
-          type="search"
-          defaultValue={filters.q}
-          placeholder={t("searchHint")}
-          maxLength={100}
-          enterKeyHint="search"
-        />
-      </form>
-      <SelectField
-        label={t("sort")}
-        value={filters.sort}
-        onChange={(event) => onChange({ sort: event.target.value as CardFilters["sort"] })}
-      >
-        {sorts.map((sort) => (
-          <option key={sort} value={sort}>
-            {t(`sort_${sort}`)}
+    <>
+      {field(
+        list("state", t("state"), t("allStates")),
+        (value) => ({ state: value as CardFilters["state"] }),
+        states.map((state) => (
+          <option key={state} value={state}>
+            {t(state)}
           </option>
-        ))}
-      </SelectField>
-      <FilterPanel active={countLimits(filters)}>
-        <SelectField
-          label={t("state")}
-          value={filters.state}
-          onChange={(event) => onChange({ state: event.target.value as CardFilters["state"] })}
-        >
-          <option value="">{t("allStates")}</option>
-          {states.map((state) => (
-            <option key={state} value={state}>
-              {t(state)}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label={t("collection")}
-          value={filters.collection}
-          onChange={(event) => onChange({ collection: event.target.value })}
-        >
-          <option value="">{t("allCollections")}</option>
-          {collections.data?.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label={t("game")}
-          value={filters.game}
-          onChange={(event) =>
-            onChange({ game: event.target.value, set: "", rarity: "", artwork: "" })
-          }
-        >
-          <option value="">{t("allGames")}</option>
-          {games.data?.map(({ slug, name }) => (
-            <option key={slug} value={slug}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
-        {filters.game && <GameFilters filters={filters} onChange={onChange} />}
-        <SelectField
-          label={t("language")}
-          value={filters.language}
-          onChange={(event) =>
-            onChange({ language: event.target.value as CardFilters["language"] })
-          }
-        >
-          <option value="">{t("allLanguages")}</option>
-          {languages.map((code) => (
-            <option key={code} value={code}>
-              {languageName(code)}
-            </option>
-          ))}
-        </SelectField>
-        <>
-          <SelectField
-            label={t("estimate")}
-            value={filters.price}
-            onChange={(event) => onChange({ price: event.target.value as CardFilters["price"] })}
-          >
-            <option value="">{t("allStates")}</option>
-            {priceStates.map((state) => (
-              <option key={state} value={state}>
-                {t(`price_${state}`)}
-              </option>
-            ))}
-          </SelectField>
-          <SelectField
-            label={t("costState")}
-            value={filters.cost}
-            onChange={(event) => onChange({ cost: event.target.value as CardFilters["cost"] })}
-          >
-            <option value="">{t("allStates")}</option>
-            {costStates.map((state) => (
-              <option key={state} value={state}>
-                {t(`cost_${state}`)}
-              </option>
-            ))}
-          </SelectField>
-        </>
-      </FilterPanel>
-    </div>
+        )),
+      )}
+      {field(
+        list("collection", t("collection"), t("allCollections")),
+        (collection) => ({ collection }),
+        collections.data?.map(({ id, name }) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        )),
+      )}
+      {field(
+        list("game", t("game"), t("allGames")),
+        (game) => ({ game, set: "", rarity: "", artwork: "" }),
+        games.data?.map(({ slug, name }) => (
+          <option key={slug} value={slug}>
+            {name}
+          </option>
+        )),
+      )}
+      {filters.game && <GameFilters filters={filters} onChange={onChange} />}
+      {field(
+        list("language", t("language"), t("allLanguages")),
+        (value) => ({ language: value as CardFilters["language"] }),
+        languages.map((code) => (
+          <option key={code} value={code}>
+            {languageName(code)}
+          </option>
+        )),
+      )}
+      {field(
+        list("price", t("estimate"), t("anyPrice")),
+        (value) => ({ price: value as CardFilters["price"] }),
+        priceStates.map((state) => (
+          <option key={state} value={state}>
+            {t(`price_${state}`)}
+          </option>
+        )),
+      )}
+      {field(
+        list("cost", t("costState"), t("anyCost")),
+        (value) => ({ cost: value as CardFilters["cost"] }),
+        costStates.map((state) => (
+          <option key={state} value={state}>
+            {t(`cost_${state}`)}
+          </option>
+        )),
+      )}
+    </>
   );
 }
 
@@ -294,13 +293,14 @@ function GameFilters({
       {lists
         .filter(({ name, values }) => values.length > 1 || filters[name])
         .map(({ name, label, values }) => (
-          <SelectField
+          <Select
             key={name}
             label={label}
+            isActive={filters[name] !== ""}
             value={filters[name]}
             onChange={(event) => onChange({ [name]: event.target.value })}
           >
-            <option value="">{t("anyValue")}</option>
+            <option value="">{t(`any_${name}`)}</option>
             {filters[name] && !values.includes(filters[name]) && (
               <option value={filters[name]}>{filters[name]}</option>
             )}
@@ -313,7 +313,7 @@ function GameFilters({
                     : value}
               </option>
             ))}
-          </SelectField>
+          </Select>
         ))}
     </>
   );
@@ -337,13 +337,17 @@ function Selection({
   onSelect: (ids: ReadonlySet<string>) => void;
 }) {
   const t = useTranslations("cards");
+  const gradable = cards.filter(
+    ({ card, copy_info: copy }) => card.kind !== "sealed" && !copy.grading_company,
+  );
+  const prices = useQuery(pricesOfCards(gradable.map(({ id }) => id))).data;
   const everything = useMutation({
     mutationFn: () =>
       unwrap(api.GET("/api/v1/cards/ids", { params: { query: toConditions(filters) } })),
     onSuccess: (ids) => onSelect(new Set(ids)),
   });
   /** All of them, or none when all were chosen. */
-  const toggle = (...ids: string[]) => {
+  const onToggle = (...ids: string[]) => {
     const isAdding = ids.some((id) => !selected.has(id));
     const next = new Set(selected);
     for (const id of ids) {
@@ -352,39 +356,69 @@ function Selection({
     }
     onSelect(next);
   };
-  const allSelected = cards.every((card) => selected.has(card.id));
+  const chosen = cards.filter(({ id }) => selected.has(id)).length;
+  const allSelected = chosen === cards.length;
   const canSelectMore =
     allSelected && total > cards.length && selected.size < Math.min(total, MOST_AT_ONCE);
+  const box = (
+    <input
+      type="checkbox"
+      className="size-4 accent-action"
+      checked={allSelected}
+      ref={(element) => {
+        if (element) element.indeterminate = chosen > 0 && !allSelected;
+      }}
+      onChange={() => onSelect(new Set(allSelected ? [] : cards.map((card) => card.id)))}
+    />
+  );
+  const list = { cards, prices, selected, onToggle };
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-x-4 rounded-xl border border-line bg-raised px-4 text-sm text-muted">
-        <label className="flex min-h-11 items-center gap-3">
-          <input
-            type="checkbox"
-            className="size-5 accent-action"
-            checked={allSelected}
-            onChange={() => onSelect(new Set(allSelected ? [] : cards.map((card) => card.id)))}
-          />
-          {t("selectAll")}
-        </label>
-        {canSelectMore && (
-          <Button variant="quiet" busy={everything.isPending} onClick={() => everything.mutate()}>
+      {canSelectMore && (
+        <p className="mb-3 flex items-center justify-center gap-1 rounded-lg bg-raised px-3 py-1 text-sm">
+          {t("pageSelected", { count: cards.length })}
+          <Button
+            variant="quiet"
+            className="text-action"
+            busy={everything.isPending}
+            onClick={() => everything.mutate()}
+          >
             {total > MOST_AT_ONCE
               ? t("selectMost", { count: MOST_AT_ONCE })
               : t("selectEvery", { count: total })}
           </Button>
-        )}
-        <ErrorNotice error={everything.error} />
-      </div>
-      {filters.view === "grid" ? (
-        <CardGrid cards={cards} selected={selected} onToggle={toggle} />
-      ) : (
-        <CardList cards={cards} selected={selected} onToggle={toggle} />
+        </p>
       )}
+      <ErrorNotice error={everything.error} />
+      {filters.view === "grid" ? (
+        <>
+          <label className="mb-2 inline-flex min-h-8 items-center gap-2 text-sm text-muted">
+            {box}
+            {t("selectAll")}
+          </label>
+          <CardGrid {...list} />
+        </>
+      ) : (
+        <CardTable
+          {...list}
+          selectAll={
+            <label className="grid place-items-center">
+              <span className="sr-only">{t("selectAll")}</span>
+              {box}
+            </label>
+          }
+        />
+      )}
+      <Attribution
+        keys={[...(prices?.values() ?? [])].flatMap((item) =>
+          item.prices.map(({ source }) => source),
+        )}
+      />
     </>
   );
 }
 
+/** What can be done with everything that is chosen. It stays in sight while the list scrolls. */
 function BulkActions({
   selected,
   currency,
@@ -395,76 +429,77 @@ function BulkActions({
   onDone: () => void;
 }) {
   const t = useTranslations("cards");
+  const toast = useToast();
   const client = useQueryClient();
   const collections = useQuery(collectionList);
-  const [target, setTarget] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [editing, setEditing] = useState(false);
   const ids = [...selected];
-  const onSuccess = async () => {
+  const count = ids.length;
+  const finish = async (message: string) => {
     await client.invalidateQueries({ queryKey: cardsKey });
+    toast(message);
     onDone();
   };
   const move = useMutation({
-    mutationFn: (collection_id: string) =>
-      unwrap(api.POST("/api/v1/cards/move", { body: { ids, collection_id } })),
-    onSuccess,
+    mutationFn: ({ id }: { id: string; name: string }) =>
+      unwrap(api.POST("/api/v1/cards/move", { body: { ids, collection_id: id } })),
+    onSuccess: (_, { name }) => finish(t("moved", { count, name })),
   });
   const remove = useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/cards/remove", { body: { ids } })),
-    onSuccess,
+    onSuccess: () => finish(t("removed", { count })),
   });
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-3">
-      <p role="status" className="text-sm font-semibold">
-        {t("selected", { count: selected.size })}
+    <section
+      aria-label={t("bulk")}
+      className="sticky bottom-3 z-20 mx-auto mt-4 flex w-fit max-w-full animate-enter flex-wrap items-center gap-2 overlay p-2 max-lg:bottom-20"
+    >
+      <p role="status" className="px-2 text-sm font-semibold">
+        {t("selected", { count })}
       </p>
-      <select
-        aria-label={t("moveTo")}
-        value={target}
-        onChange={(event) => setTarget(event.target.value)}
-        className="min-h-11 max-w-56 rounded-md border border-control bg-surface px-3 text-ink"
+      <Menu
+        side="top"
+        align="start"
+        trigger={
+          <Button variant="secondary" busy={move.isPending}>
+            <FolderInput size={16} aria-hidden="true" />
+            {t("moveTo")}
+          </Button>
+        }
       >
-        <option value="">{t("moveTo")}</option>
         {collections.data?.map(({ id, name }) => (
-          <option key={id} value={id}>
-            {name}
-          </option>
+          <MenuItem key={id} onSelect={() => move.mutate({ id, name })}>
+            <bdi>{name}</bdi>
+          </MenuItem>
         ))}
-      </select>
-      <Button
-        variant="secondary"
-        disabled={!target}
-        busy={move.isPending}
-        onClick={() => move.mutate(target)}
-      >
-        {t("move")}
-      </Button>
+      </Menu>
       <Button variant="secondary" onClick={() => setEditing(true)}>
+        <SquarePen size={15} aria-hidden="true" />
         {t("bulkEdit")}
       </Button>
-      <Dialog
-        open={editing}
-        onOpenChange={setEditing}
-        title={t("bulkTitle", { count: selected.size })}
-      >
-        <BulkForm ids={ids} onDone={onSuccess} />
-      </Dialog>
       <SellButton ids={ids} currency={currency} onSold={onDone} />
       <Button variant="danger" onClick={() => setConfirming(true)}>
+        <Trash2 size={15} aria-hidden="true" />
         {t("remove")}
       </Button>
+      <Button variant="quiet" size="icon" aria-label={t("clearSelection")} onClick={onDone}>
+        <X size={16} aria-hidden="true" />
+      </Button>
       <ErrorNotice error={move.error} />
+      <Dialog open={editing} onOpenChange={setEditing} title={t("bulkTitle", { count })}>
+        <BulkForm ids={ids} onDone={() => finish(t("changed", { count }))} />
+      </Dialog>
       <Confirm
         open={confirming}
         onClose={() => setConfirming(false)}
-        title={t("removeQuestion", { count: selected.size })}
+        title={t("removeQuestion", { count })}
         body={t("removeBody")}
         action={t("remove")}
         onConfirm={() => remove.mutate()}
         busy={remove.isPending}
         error={remove.error}
       />
-    </div>
+    </section>
   );
 }

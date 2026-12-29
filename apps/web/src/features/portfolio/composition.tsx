@@ -2,20 +2,23 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
-import { SelectField } from "@/components/ui/field";
+import { Panel } from "@/components/ui/panel";
+import { Segmented } from "@/components/ui/segmented";
 import { useMoney } from "@/features/cards/describe";
 import type { Portfolio } from "@/lib/api/client";
 
-const all = ["by_kind", "by_game", "by_set", "by_rarity"] as const;
+const all = ["by_set", "by_rarity", "by_game", "by_kind"] as const;
 type Dimension = (typeof all)[number];
 
 /** Where the estimated value is. One bar for each part, from the same start. */
 export function Composition({
   portfolio,
   dimensions = all,
+  className,
 }: {
   portfolio: Portfolio;
   dimensions?: readonly [Dimension, ...Dimension[]];
+  className?: string;
 }) {
   const t = useTranslations("portfolio");
   const format = useFormatter();
@@ -32,51 +35,53 @@ export function Composition({
     return name || t("noRarity");
   };
   return (
-    <section aria-labelledby="composition-title" className="mb-8 panel p-5">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <h2 id="composition-title" className="label-type text-xl">
-          {t("composition")}
-        </h2>
-        <SelectField
+    <Panel
+      title={t("composition")}
+      note={t("compositionNote")}
+      {...(className && { className })}
+      actions={
+        <Segmented
           label={t("divideBy")}
           value={dimension}
-          onChange={(event) => setDimension(event.target.value as Dimension)}
-        >
-          {dimensions.map((name) => (
-            <option key={name} value={name}>
-              {t(name)}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <ul className="grid gap-4">
-        {parts.map((part) => {
-          const amount = Number(part.amount);
-          return (
-            <li key={part.key ?? "others"}>
-              <span className="flex flex-wrap justify-between gap-x-4 text-sm">
-                <span className="min-w-0 break-words">
-                  <bdi className="font-semibold">{nameOf(part)}</bdi>{" "}
-                  <span className="text-muted">{t("copies", { count: part.priced })}</span>
-                </span>
-                <span>
-                  <bdi className="font-semibold">{money(part.amount, portfolio.currency)}</bdi>{" "}
-                  <bdi className="text-muted">
-                    {format.number(amount / total, { style: "percent" })}
+          onChange={setDimension}
+          options={dimensions.map((name) => ({ value: name, label: t(name) }))}
+        />
+      }
+    >
+      {/* A hidden caption would take the place of the first row, which sets the widths. */}
+      <table aria-label={t("composition")} className="w-full table-fixed text-sm">
+        <tbody>
+          {parts.map((part) => {
+            const amount = Number(part.amount);
+            return (
+              <tr key={part.key ?? "others"}>
+                <th scope="row" className="w-1/2 py-1 pe-3 text-start font-normal sm:w-1/3">
+                  <bdi className="line-clamp-1 break-words" title={nameOf(part)}>
+                    {nameOf(part)}
                   </bdi>
-                </span>
-              </span>
-              <span aria-hidden="true" className="mt-1.5 block">
-                <span
-                  className="block h-2 min-w-0.5 rounded-e-sm bg-control"
-                  style={{ width: `${(amount / largest) * 100}%` }}
-                />
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-4 text-sm text-muted">{t("compositionNote")}</p>
-    </section>
+                </th>
+                <td className="py-1 max-sm:hidden" aria-hidden="true">
+                  <span className="block h-3 rounded-e-sm bg-raised">
+                    <span
+                      className="block h-full min-w-0.5 rounded-e-sm bg-grade-ten"
+                      style={{ width: `${(amount / largest) * 100}%` }}
+                    />
+                  </span>
+                </td>
+                <td className="w-28 py-1 ps-3 text-end text-muted max-sm:hidden">
+                  {t("copies", { count: part.priced })}
+                </td>
+                <td className="w-28 py-1 ps-3 text-end font-medium">
+                  <bdi>{money(part.amount, portfolio.currency)}</bdi>
+                </td>
+                <td className="w-12 py-1 ps-2 text-end text-muted">
+                  <bdi>{format.number(amount / total, { style: "percent" })}</bdi>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Panel>
   );
 }

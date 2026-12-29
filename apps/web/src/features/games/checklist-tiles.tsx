@@ -18,7 +18,7 @@ export function ChecklistTiles({
   which: { game: string; language: string; name: string };
 }) {
   return (
-    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 xl:grid-cols-8">
+    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 xl:grid-cols-8 3xl:grid-cols-12">
       {cards.map((card) => (
         <Tile key={`${card.number} ${card.name}`} card={card} which={which} />
       ))}
@@ -48,14 +48,11 @@ function Tile({
       });
   return (
     <li className="min-w-0">
-      <Link
-        href={href}
-        className="group grid gap-1 rounded-lg p-1 text-xs hover:bg-surface sm:text-sm"
-      >
+      <Link href={href} className="group grid gap-1 rounded-lg p-1 text-xs hover:bg-surface">
         <span className="relative block aspect-[63/88]">
           <span
             className={cn(
-              "label-type absolute inset-0 grid place-items-center overflow-hidden rounded-md bg-game-soft text-game",
+              "font-semibold absolute inset-0 grid place-items-center overflow-hidden rounded-md bg-game-soft text-game",
               !isHere &&
                 "opacity-45 grayscale transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100",
             )}
@@ -88,7 +85,7 @@ function Tile({
           </span>
         </span>
         <span className="min-w-0">
-          <bdi className="block truncate font-semibold">{card.name}</bdi>
+          <bdi className="block truncate font-medium">{card.name}</bdi>
           <span className="flex flex-wrap justify-between gap-x-2 text-muted">
             <bdi>{card.number}</bdi>
             {price && <bdi className="text-ink">{price}</bdi>}

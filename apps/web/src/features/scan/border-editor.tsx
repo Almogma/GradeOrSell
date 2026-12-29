@@ -81,7 +81,7 @@ export function BorderEditor({
               className={cn(
                 "shadow-[0_0_0_1px_#ffffffb3]",
                 upright ? "h-full w-px" : "h-px w-full",
-                known[side] ? "bg-[#2340d9]" : "bg-[#ad2318] opacity-60",
+                known[side] ? "bg-[#4f46e5]" : "bg-[#dc2626] opacity-60",
               )}
             />
           </div>

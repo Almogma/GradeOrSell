@@ -1,5 +1,4 @@
-import { after, valueAt, type PricePoint } from "@/features/cards/price-history";
-import { nearest } from "@/features/cards/sale-points";
+import { after, type Series } from "@/components/chart/points";
 import type { CardPopulation, Sales, SaleSummary } from "@/lib/api/client";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -8,16 +7,6 @@ const DAY = 24 * 60 * 60 * 1000;
 export const periods = { "1M": 30, "3M": 91, "6M": 182, "12M": 365, MAX: undefined } as const;
 export type Period = keyof typeof periods;
 export const periodNames = Object.keys(periods) as Period[];
-
-export type Series = {
-  name: string;
-  /** The leading series is gold. */
-  tone: "gold" | "blue";
-  /** A price or a count is valid until the next one. A sale stands alone. */
-  look: "steps" | "dots";
-  /** A step line is interrupted where nothing was known. */
-  parts: PricePoint[][];
-};
 
 /** What happened since the start of a period, and that start. */
 export function inPeriod(series: Series[], period: Period, now: number) {
@@ -48,22 +37,9 @@ export function changeOf({ parts }: Series): { amount: number; rate: number } | 
   return { amount, rate: amount / first.amount };
 }
 
-/** What each series says at a moment: the value that was valid, or the sale next to it. */
-export function readings(series: Series[], moment: number) {
-  const dots = series.flatMap((one) =>
-    one.look === "dots" ? one.parts.flat().map((point) => ({ series: one, point })) : [],
-  );
-  const sale = nearest(dots, ({ point }) => Math.abs(point.at - moment));
-  if (sale) return [sale];
-  return series.flatMap((one) => {
-    const amount = valueAt(one.parts, moment);
-    return amount === undefined ? [] : [{ series: one, point: { at: moment, amount } }];
-  });
-}
-
 const TOP = [
-  { grade: "10", tone: "gold" },
-  { grade: "9", tone: "blue" },
+  { grade: "10", tone: "ten" },
+  { grade: "9", tone: "nine" },
 ] as const;
 
 const COMPANY = "PSA";
@@ -84,7 +60,11 @@ export function gradedSeries({ items }: Pick<Sales, "items">) {
     parts: [
       graded
         .filter((sale) => sale.grade === grade && sale.currency === currency)
-        .map(({ sold_on, amount }) => ({ at: Date.parse(sold_on), amount: Number(amount) }))
+        .map(({ sold_on, amount, is_unusual }) => ({
+          at: Date.parse(sold_on),
+          amount: Number(amount),
+          isUnusual: is_unusual,
+        }))
         .toSorted((one, other) => one.at - other.at),
     ],
   })).filter(({ parts }) => parts.flat().length > 0);

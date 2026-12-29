@@ -15,7 +15,7 @@ const currencies = ["USD", "EUR", "GBP", "ILS", "JPY", "AUD", "CAD", "CHF"] as c
 
 function Done({ show, children }: { show: boolean; children: string }) {
   return (
-    <p role="status" className="text-sm font-semibold text-good">
+    <p role="status" className="text-sm font-medium text-good">
       {show ? children : ""}
     </p>
   );
@@ -51,7 +51,7 @@ export function DisplayForm({
   const zones = [...new Set([preferences.time_zone, "UTC", ...timeZones])].sort();
 
   return (
-    <form onSubmit={onSubmit} onChange={() => save.reset()} className="grid gap-5">
+    <form onSubmit={onSubmit} onChange={() => save.reset()} className="grid gap-4 sm:grid-cols-2">
       <SelectField
         label={t("settings.language")}
         name="locale"
@@ -90,7 +90,7 @@ export function DisplayForm({
         ))}
       </SelectField>
       <ErrorNotice error={save.error} />
-      <div className="flex items-center gap-4">
+      <div className="col-span-full flex items-center gap-4">
         <Button type="submit" busy={save.isPending}>
           {t("common.save")}
         </Button>
@@ -123,7 +123,7 @@ export function PasswordForm({ email }: { email: string }) {
     change.error instanceof ApiError && change.error.fields.includes("new_password");
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-5">
+    <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
       {/* Lets password managers update the right entry. */}
       <input type="hidden" name="username" autoComplete="username" value={email} readOnly />
       <TextField
@@ -148,7 +148,7 @@ export function PasswordForm({ email }: { email: string }) {
         error={newIsInvalid ? t("fields.password") : undefined}
       />
       <ErrorNotice error={change.error} />
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="col-span-full flex flex-wrap items-center gap-4">
         <Button type="submit" variant="secondary" busy={change.isPending}>
           {t("settings.changePassword")}
         </Button>

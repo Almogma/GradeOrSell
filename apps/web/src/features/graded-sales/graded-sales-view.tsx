@@ -1,10 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { CheckCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
+import { Empty } from "@/components/ui/empty";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
 import { Pager } from "@/components/ui/pager";
 import { CardLine } from "@/features/cards/card-line";
 import { EntryChooser } from "./entry-chooser";
@@ -28,21 +31,26 @@ export function GradedSalesView() {
   const error = all.error ?? found.error;
   return (
     <>
-      <div className="mb-6 max-w-2xl">
-        <h1 className="label-type text-3xl">{t("title")}</h1>
-        <p className="mt-2 text-muted">{t("intro")}</p>
-        {all.data?.is_on && <Progress progress={all.data.progress} />}
-      </div>
+      <PageHeader
+        title={t("title")}
+        intro={t("intro")}
+        crumbs={[{ href: "/graded-prices", label: t("back") }]}
+      />
+      {all.data?.is_on && (
+        <div className="mb-4 text-sm">
+          <Progress progress={all.data.progress} />
+        </div>
+      )}
       {error && <ErrorNotice error={error} />}
       {found.isPending && !error && <Skeleton className="h-80 max-w-3xl" />}
       {found.data && (
         <div className="max-w-3xl">
           {found.data.waiting.length === 0 && (
-            <p className="panel p-5">{t(found.data.is_on ? "nothingWaits" : "off")}</p>
+            <Empty icon={CheckCheck} title={t(found.data.is_on ? "nothingWaits" : "off")} />
           )}
           <ul className="grid gap-4">
             {found.data.waiting.map(({ card, result }) => (
-              <li key={card.id} className="panel p-5 text-sm">
+              <li key={card.id} className="panel p-4 text-sm">
                 <Link href={`/cards/${card.id}`} className="mb-3 block text-base hover:underline">
                   <CardLine card={card} />
                 </Link>

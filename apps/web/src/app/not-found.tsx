@@ -1,17 +1,15 @@
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Logo } from "@/components/logo";
+import { ButtonLink } from "@/components/ui/button";
 
 export default function NotFound() {
   const t = useTranslations("common");
   return (
-    <main className="mx-auto grid min-h-dvh max-w-md content-center gap-4 p-6">
+    <main className="mx-auto grid min-h-dvh max-w-md content-center justify-items-start gap-3 p-6">
       <Logo />
-      <h1 className="label-type mt-6 text-3xl">{t("notFoundTitle")}</h1>
+      <h1 className="mt-4 text-3xl font-semibold">{t("notFoundTitle")}</h1>
       <p className="text-muted">{t("notFoundBody")}</p>
-      <Link href="/" className="font-semibold text-action underline underline-offset-4">
-        {t("home")}
-      </Link>
+      <ButtonLink href="/">{t("home")}</ButtonLink>
     </main>
   );
 }

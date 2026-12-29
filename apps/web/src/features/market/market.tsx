@@ -1,25 +1,30 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownRight, ArrowUpRight, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
+import { lines, type Series } from "@/components/chart/points";
+import {
+  Legend,
+  NoChart,
+  TimeChart,
+  type ChartEvent,
+  type ChartLevel,
+} from "@/components/chart/time-chart";
+import { Delta } from "@/components/ui/delta";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { Segmented } from "@/components/ui/segmented";
 import { useMoney } from "@/features/cards/describe";
 import { soldSearchUrl, type SoldGrade } from "@/features/cards/ebay";
-import { lines } from "@/features/cards/price-history";
-import { cardPrice, cardSales } from "@/features/cards/queries";
-import { usePercent } from "@/features/graded-sales/comparison";
-import { useSignedMoney } from "@/features/grading/result";
+import { cardPrice, cardSales, cardTarget } from "@/features/cards/queries";
 import { cardPopulation, cardWorth } from "@/features/graded-sales/queries";
 import { Attribution } from "@/features/graded-sales/sources";
 import type { Card } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
-import { Legend, MarketChart } from "./chart";
-import { GemRate, GradeRail } from "./grade-rail";
+import { GradeRail } from "./grade-rail";
 import {
   changeOf,
-  gemRate,
   gradedSeries,
   gradePlates,
   inPeriod,
@@ -27,8 +32,8 @@ import {
   populationSeries,
   pricesFromSales,
   type Period,
-  type Series,
 } from "./series";
+import { MarketFacts } from "./market-facts";
 
 const views = ["raw", "graded", "pop"] as const;
 type View = (typeof views)[number];
@@ -43,40 +48,28 @@ export function Market({ item }: { item: Card }) {
   const isGraded = item.copy_info.grading_company !== null;
   const [view, setView] = useState<View>(isGraded ? "graded" : "raw");
   return (
-    <section
-      aria-labelledby="market-title"
-      className="vault grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 p-5 sm:p-8"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-        <h2 id="market-title" className="text-3xl font-medium">
+    <section aria-labelledby="market-title" className="min-w-0 panel">
+      <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2">
+        <h2 id="market-title" className="text-lg font-semibold">
           {t("title")}
         </h2>
         {!isSealed && (
-          <div
-            role="group"
-            aria-label={t("show")}
-            className="grid w-full grid-cols-3 rounded-full border border-line bg-surface p-1 sm:w-auto"
-          >
-            {views.map((name) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={view === name}
-                onClick={() => setView(name)}
-                className={cn(
-                  "min-h-11 rounded-full px-4 text-lg tracking-wider transition-colors sm:min-w-28",
-                  view === name
-                    ? "bg-(--gold) font-semibold text-[#14110e]"
-                    : "text-muted hover:text-ink",
-                )}
-              >
-                {t(`view_${name}`)}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label={t("show")}
+            value={view}
+            onChange={setView}
+            options={views.map((name) => ({ value: name, label: t(`view_${name}`) }))}
+          />
         )}
       </div>
-      {view === "raw" ? <Raw item={item} /> : <Graded item={item} view={view} />}
+      <div className={cn("grid", !isSealed && "xl:grid-cols-[minmax(0,1fr)_17rem]")}>
+        <div className="min-w-0 p-4">
+          {view === "raw" ? <Raw item={item} /> : <Graded item={item} view={view} />}
+        </div>
+        {!isSealed && (
+          <MarketFacts cardId={item.id} className="border-line p-4 max-xl:border-t xl:border-s" />
+        )}
+      </div>
     </section>
   );
 }
@@ -85,26 +78,39 @@ function Raw({ item }: { item: Card }) {
   const t = useTranslations("market");
   const money = useMoney();
   const price = useQuery(cardPrice(item.id));
+  const target = useQuery(cardTarget(item.id));
   const currency = price.data?.product?.currency ?? "USD";
-  const signed = useSignedMoney(currency);
   const [now] = useState(() => Date.now());
-  if (price.isPending) return <Skeleton className="h-72" />;
+  if (price.isPending) return <Skeleton className="h-80" />;
   if (price.isError) return <ErrorNotice error={price.error} />;
   const { product, history, source } = price.data;
   // Without a product the history would be of another one.
   const parts = product ? lines(history, now) : [];
-  const isSealed = item.card.kind === "sealed";
+  const { price: paid, currency: paidIn, acquired_on: acquired } = item.copy_info;
+  const levels: ChartLevel[] = [];
+  if (paid && paidIn === currency) levels.push({ amount: Number(paid), label: t("paid") });
+  if (target.data && target.data.currency === currency && !target.data.reached_at) {
+    levels.push({ amount: Number(target.data.amount), label: t("target") });
+  }
   return (
     <Timeline
-      series={parts.length > 0 ? [{ name: "RAW", tone: "gold", look: "steps", parts }] : []}
+      series={parts.length > 0 ? [{ name: "RAW", tone: "raw", look: "steps", parts }] : []}
       now={now}
       start="3M"
       text={(amount) => money(String(amount), currency) ?? ""}
+      currency={currency}
       label={(range) => t("rawLabel", range)}
       empty={t("noRaw")}
-      signed={(amount) => signed(String(amount)) ?? ""}
+      hasHeadline
+      levels={levels}
+      events={acquired ? [{ at: Date.parse(acquired), label: t("bought") }] : []}
       note={product && source ? t("rawNote", { source }) : undefined}
-      links={<SoldLinks card={item.card} grades={[{ name: isSealed ? "" : "RAW", grade: null }]} />}
+      links={
+        <SoldLinks
+          card={item.card}
+          grades={[{ name: item.card.kind === "sealed" ? "" : "RAW", grade: null }]}
+        />
+      }
     />
   );
 }
@@ -121,7 +127,7 @@ function Graded({ item, view }: { item: Card; view: "graded" | "pop" }) {
   const error = sales.error ?? population.error ?? worth.error;
   if (error) return <ErrorNotice error={error} />;
   if (!sales.data || !population.data || (isRaw && !worth.data)) {
-    return <Skeleton className="h-72" />;
+    return <Skeleton className="h-80" />;
   }
   const { series, currency } = gradedSeries(sales.data);
   const compared = worth.data?.price;
@@ -132,10 +138,10 @@ function Graded({ item, view }: { item: Card; view: "graded" | "pop" }) {
         ),
       )
     : pricesFromSales(sales.data.summaries, currency);
-  const gems = gemRate(population.data);
   const day = (value: string) =>
     format.dateTime(new Date(value), { dateStyle: "medium", timeZone: "UTC" });
   const { days, grades } = population.data;
+  const last = days.at(-1);
   const isShortHistory = days.length === 1;
   const links = (
     <SoldLinks
@@ -155,6 +161,7 @@ function Graded({ item, view }: { item: Card; view: "graded" | "pop" }) {
           now={now}
           start="12M"
           text={(amount) => money(String(amount), currency) ?? ""}
+          currency={currency}
           label={(range) => t("gradedLabel", range)}
           empty={t("noGraded")}
           note={series.length > 0 ? t("gradedNote") : undefined}
@@ -174,21 +181,13 @@ function Graded({ item, view }: { item: Card; view: "graded" | "pop" }) {
           links={links}
         />
       )}
-      <div
-        className={cn(
-          "grid min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-5 border-t border-line pt-5",
-          gems && "lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-8",
-        )}
-      >
-        <div className="min-w-0">
-          <GradeRail plates={gradePlates(grades, prices)} />
-          <p className="mt-2 text-muted">
-            {t("onlyTop")} {gems && t("popSource", { date: day(gems.day) })}
-          </p>
-        </div>
-        {gems && <GemRate rate={gems.rate} total={gems.total} />}
+      <div className="mt-4 border-t border-line pt-4">
+        <GradeRail plates={gradePlates(grades, prices)} />
+        <p className="mt-2 text-xs text-muted">
+          {t("onlyTop")} {last && t("popSource", { date: day(last.day) })}
+        </p>
+        {compared && <Attribution keys={compared.prices.map(({ source }) => source)} />}
       </div>
-      {compared && <Attribution keys={compared.prices.map(({ source }) => source)} />}
     </>
   );
 }
@@ -199,9 +198,12 @@ function Timeline({
   now,
   start,
   text,
+  currency,
   label,
   empty,
-  signed,
+  hasHeadline = false,
+  events,
+  levels,
   note,
   links,
 }: {
@@ -210,52 +212,81 @@ function Timeline({
   /** The period to begin with. */
   start: Period;
   text: (amount: number) => string;
+  /** Of the amounts, when they are money. */
+  currency?: string | undefined;
   label: (range: { low: string; high: string }) => string;
   empty: string;
-  /** How to write a change. With it, the last value and its change stand in large letters. */
-  signed?: (amount: number) => string;
+  /** The last value and its change, in large letters. */
+  hasHeadline?: boolean;
+  events?: ChartEvent[];
+  levels?: ChartLevel[];
   note: string | undefined;
   links: ReactNode;
 }) {
   const t = useTranslations("market");
+  const format = useFormatter();
   const [period, setPeriod] = useState(start);
   const shown = inPeriod(series, period, now);
   const amounts = shown.series.flatMap(({ parts }) => parts.flat().map(({ amount }) => amount));
   const [lead] = shown.series;
+  const [low, high] = [Math.min(...amounts), Math.max(...amounts)];
+  const axisText = (amount: number) =>
+    currency
+      ? format.number(amount, {
+          style: "currency",
+          currency,
+          maximumFractionDigits: high < 10 ? 2 : 0,
+        })
+      : format.number(amount, { maximumFractionDigits: 0 });
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        {signed && lead && <Headline series={lead} text={text} signed={signed} />}
-        <Legend series={series} />
+      <div className="mb-3 flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        {hasHeadline && lead ? (
+          <Headline series={lead} text={text} currency={currency} />
+        ) : (
+          <Legend series={series} />
+        )}
+        {series.length > 0 && (
+          <div dir="ltr">
+            <Segmented
+              label={t("period")}
+              value={period}
+              onChange={setPeriod}
+              options={periodNames.map((name) => ({
+                value: name,
+                label: name,
+                title: `${name}: ${t(`period_${name}`)}`,
+              }))}
+            />
+          </div>
+        )}
       </div>
       {series.length === 0 ? (
-        <p className="grid min-h-32 place-content-center rounded-xl border border-dashed border-control px-6 py-8 text-center text-lg text-balance text-muted">
-          {empty}
-        </p>
+        <NoChart>{empty}</NoChart>
+      ) : amounts.length === 0 ? (
+        <NoChart>{t("nothingThen")}</NoChart>
       ) : (
         <>
-          {amounts.length === 0 ? (
-            <p className="grid min-h-60 place-content-center text-center text-lg text-muted">
-              {t("nothingThen")}
-            </p>
-          ) : (
-            <MarketChart
-              {...shown}
-              now={now}
-              text={text}
-              label={label({
-                low: text(Math.min(...amounts)),
-                high: text(Math.max(...amounts)),
-              })}
-            />
-          )}
-          <Periods chosen={period} onChoose={setPeriod} />
+          <TimeChart
+            series={shown.series}
+            start={shown.start}
+            end={now}
+            text={text}
+            axisText={axisText}
+            label={label({ low: text(low), high: text(high) })}
+            className="h-64"
+            {...(events && { events })}
+            {...(levels && { levels })}
+          />
+          <p className="mt-1 text-xs text-muted">
+            {low === high
+              ? t("flat", { amount: text(low) })
+              : t("range", { low: text(low), high: text(high) })}
+            {note && ` · ${note}`}
+          </p>
         </>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        {series.length > 0 && note && <p className="text-muted">{note}</p>}
-        {links}
-      </div>
+      <div className="mt-3">{links}</div>
     </>
   );
 }
@@ -263,62 +294,26 @@ function Timeline({
 function Headline({
   series,
   text,
-  signed,
+  currency,
 }: {
   series: Series;
   text: (amount: number) => string;
-  signed: (amount: number) => string;
+  currency: string | undefined;
 }) {
   const t = useTranslations("market");
-  const percent = usePercent({ isSigned: true });
   const last = series.parts.flat().at(-1);
   const change = changeOf(series);
   if (!last) return null;
-  const isDown = change !== undefined && change.amount < 0;
-  const Arrow = isDown ? ArrowDownRight : ArrowUpRight;
   return (
-    <p className="flex flex-wrap items-baseline gap-x-4">
-      <bdi className="text-5xl font-semibold">{text(last.amount)}</bdi>
-      {change && change.amount !== 0 && (
-        <span className={cn("text-xl font-semibold", isDown ? "text-danger" : "text-good")}>
+    <p className="flex flex-wrap items-baseline gap-x-3">
+      <bdi className="text-4xl font-semibold tracking-tight">{text(last.amount)}</bdi>
+      {change && change.amount !== 0 && currency && (
+        <span>
           <span className="sr-only">{t("change")}: </span>
-          <Arrow size={20} aria-hidden="true" className="inline" />{" "}
-          <bdi>{percent(String(change.rate))}</bdi>
-          {" · "}
-          <bdi>{signed(change.amount)}</bdi>
+          <Delta amount={change.amount} fraction={change.rate} currency={currency} />
         </span>
       )}
     </p>
-  );
-}
-
-function Periods({ chosen, onChoose }: { chosen: Period; onChoose: (period: Period) => void }) {
-  const t = useTranslations("market");
-  return (
-    <div
-      role="group"
-      aria-label={t("period")}
-      dir="ltr"
-      className="flex justify-center gap-1 sm:gap-3"
-    >
-      {periodNames.map((name) => (
-        <button
-          key={name}
-          type="button"
-          aria-pressed={chosen === name}
-          aria-label={`${name}: ${t(`period_${name}`)}`}
-          onClick={() => onChoose(name)}
-          className={cn(
-            "min-h-11 min-w-14 border-b-2 px-2 text-lg tracking-wide transition-colors",
-            chosen === name
-              ? "border-(--gold) font-semibold text-(--gold)"
-              : "border-transparent text-muted hover:text-ink",
-          )}
-        >
-          {name}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -332,17 +327,17 @@ function SoldLinks({
 }) {
   const t = useTranslations("market");
   return (
-    <p className="ms-auto flex flex-wrap items-center gap-2">
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
       {grades.map(({ name, grade }) => (
         <a
           key={name}
           href={soldSearchUrl(card, grade)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-(--gold) px-4 text-(--gold) transition-colors hover:bg-raised"
+          className="inline-flex items-center gap-1.5 rounded-sm font-medium text-action hover:underline pointer-coarse:min-h-control"
         >
           {t.rich("sold", { name: () => <bdi>{name}</bdi> })}
-          <ExternalLink size={15} aria-hidden="true" />
+          <ExternalLink size={14} aria-hidden="true" />
         </a>
       ))}
     </p>

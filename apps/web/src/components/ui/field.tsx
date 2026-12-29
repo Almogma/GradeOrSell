@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 // "plaintext" gives each text its own direction, so "500 Years" stays in order in Hebrew.
 const control =
-  "[unicode-bidi:plaintext] min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base text-ink aria-invalid:border-danger aria-invalid:outline-danger";
+  "[unicode-bidi:plaintext] min-h-control w-full min-w-0 rounded-md border border-control bg-surface px-2.5 text-sm text-ink transition-colors placeholder:text-muted hover:border-ink/50 aria-invalid:border-danger aria-invalid:outline-danger";
 
 type FieldProps = { label: ReactNode; hint?: string; error?: string };
 
@@ -15,17 +15,17 @@ function Field({
   children,
 }: FieldProps & { id: string; children: ReactNode }) {
   return (
-    <div className="grid min-w-0 content-start gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold">
+    <div className="grid min-w-0 content-start gap-1">
+      <label htmlFor={id} className="text-xs font-medium">
         {label}
       </label>
       {children}
       {error ? (
-        <p id={`${id}-note`} className="text-sm text-danger">
+        <p id={`${id}-note`} className="text-xs text-danger">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-note`} className="text-sm text-muted">
+        <p id={`${id}-note`} className="text-xs text-muted">
           {hint}
         </p>
       ) : null}
@@ -85,7 +85,11 @@ export function SelectField({
   const id = useId();
   return (
     <Field id={id} label={label} hint={hint} error={error}>
-      <select {...describe(id, { hint, error })} className={cn(control, className)} {...props} />
+      <select
+        {...describe(id, { hint, error })}
+        className={cn(control, "select-arrow", className)}
+        {...props}
+      />
     </Field>
   );
 }
@@ -99,17 +103,17 @@ export function CheckField({
   const id = useId();
   return (
     <div className="grid gap-0.5">
-      <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+      <label className="flex min-h-control items-center gap-2.5 text-sm font-medium">
         <input
           type="checkbox"
           aria-describedby={hint ? `${id}-note` : undefined}
-          className={cn("size-5 shrink-0 accent-action", className)}
+          className={cn("size-4 shrink-0 accent-action", className)}
           {...props}
         />
         {label}
       </label>
       {hint && (
-        <p id={`${id}-note`} className="ps-8 text-sm text-muted">
+        <p id={`${id}-note`} className="ps-6.5 text-xs text-muted">
           {hint}
         </p>
       )}

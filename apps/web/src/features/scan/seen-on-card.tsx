@@ -11,7 +11,7 @@ export function SeenOnCard({ assessment }: { assessment: Assessment }) {
       {(["corners", "edges", "surface"] as const).map((name) => (
         <div key={name} className="flex gap-1.5">
           <dt className="text-muted">{t(`attributes.${name}`)}:</dt>
-          <dd className="font-semibold">{t(`observations.${assessment[name] ?? "none"}`)}</dd>
+          <dd className="font-medium">{t(`observations.${assessment[name] ?? "none"}`)}</dd>
         </div>
       ))}
     </dl>

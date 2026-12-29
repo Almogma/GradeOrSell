@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/notice";
+import { Panel } from "@/components/ui/panel";
 import { api, unwrap } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 
@@ -40,12 +41,8 @@ export function RunButtons() {
   const t = useTranslations("system");
   const run = useRun();
   return (
-    <section aria-labelledby="run-title" className="mt-12">
-      <h2 id="run-title" className="label-type mb-1 text-xl">
-        {t("runNow")}
-      </h2>
-      <p className="mb-4 text-muted">{t("runNowNote")}</p>
-      <div className="flex flex-wrap gap-3">
+    <Panel title={t("runNow")} note={t("runNowNote")}>
+      <div className="flex flex-wrap gap-2">
         {offered.map(([job, label]) => (
           <Button
             key={job}
@@ -57,10 +54,10 @@ export function RunButtons() {
           </Button>
         ))}
       </div>
-      <p role="status" className="mt-3 text-sm">
+      <p role="status" className="mt-2 text-sm empty:hidden">
         {run.isSuccess && t("runStarted")}
       </p>
       <ErrorNotice error={run.error} />
-    </section>
+    </Panel>
   );
 }

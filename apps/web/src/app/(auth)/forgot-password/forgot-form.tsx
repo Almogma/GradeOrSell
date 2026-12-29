@@ -24,7 +24,7 @@ export function ForgotForm() {
       {ask.isSuccess ? (
         <p role="status">{t("links.sent")}</p>
       ) : (
-        <form onSubmit={onSubmit} className="grid gap-5">
+        <form onSubmit={onSubmit} className="grid gap-4">
           <p className="text-muted">{t("links.forgotBody")}</p>
           <ErrorNotice error={ask.error} />
           <TextField
@@ -40,10 +40,7 @@ export function ForgotForm() {
           </Button>
         </form>
       )}
-      <Link
-        href="/login"
-        className="text-sm font-semibold text-action underline underline-offset-4"
-      >
+      <Link href="/login" className="text-sm font-medium text-action hover:underline">
         {t("links.back")}
       </Link>
     </div>

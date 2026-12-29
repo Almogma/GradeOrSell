@@ -6,6 +6,8 @@ import { Download } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ErrorNotice } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
 import { api, unwrap } from "@/lib/api/client";
 import { FilePicker } from "./file-picker";
 import { importList, importReview, importsKey } from "./queries";
@@ -35,32 +37,38 @@ export function UploadView() {
   });
 
   return (
-    <div className="grid max-w-2xl gap-8">
-      <div>
-        <h1 className="label-type text-3xl">{t("title")}</h1>
-        <p className="mt-2 text-muted">{t("intro")}</p>
+    <>
+      <PageHeader title={t("title")} intro={t("intro")} />
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+          <ErrorNotice error={upload.error} />
+          <FilePicker busy={upload.isPending} onFile={(file) => upload.mutate(file)} />
+          <History />
+        </div>
+        <div className="grid gap-4">
+          <Panel title={t("fillIn")}>
+            <p className="text-sm text-muted">{t("fillInBody")}</p>
+            <a
+              href="/api/v1/cards/export"
+              download
+              className="mt-3 inline-flex min-h-control items-center gap-2 text-sm font-medium text-action hover:underline"
+            >
+              <Download size={16} aria-hidden="true" />
+              {t("fillInDownload")}
+            </a>
+          </Panel>
+          <Panel title={t("salesTitle")}>
+            <p className="text-sm text-muted">{t("salesBody")}</p>
+            <Link
+              href="/import/sales"
+              className="mt-3 inline-flex min-h-control items-center text-sm font-medium text-action hover:underline"
+            >
+              {t("salesInstead")}
+            </Link>
+          </Panel>
+        </div>
       </div>
-      <ErrorNotice error={upload.error} />
-      <FilePicker busy={upload.isPending} onFile={(file) => upload.mutate(file)} />
-      <section className="panel p-5">
-        <h2 className="label-type text-xl">{t("fillIn")}</h2>
-        <p className="mt-1 text-muted">{t("fillInBody")}</p>
-        <a
-          href="/api/v1/cards/export"
-          download
-          className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-action hover:underline"
-        >
-          <Download size={18} aria-hidden="true" />
-          {t("fillInDownload")}
-        </a>
-      </section>
-      <p>
-        <Link href="/import/sales" className="font-semibold text-action hover:underline">
-          {t("salesInstead")}
-        </Link>
-      </p>
-      <History />
-    </div>
+    </>
   );
 }
 
@@ -70,17 +78,16 @@ function History() {
   const imports = useQuery(importList);
   if (!imports.data?.length) return <ErrorNotice error={imports.error} />;
   return (
-    <section>
-      <h2 className="label-type mb-3 text-xl">{t("history")}</h2>
-      <ul className="divide-y divide-line panel">
+    <Panel title={t("history")} flush>
+      <ul className="divide-y divide-line border-t border-line">
         {imports.data.map((job) => (
           <li key={job.id}>
             <Link
               href={`/import/${job.id}`}
-              className="flex flex-wrap justify-between gap-x-4 px-4 py-3 hover:bg-raised"
+              className="flex flex-wrap justify-between gap-x-4 px-4 py-2.5 hover:bg-raised"
             >
-              <bdi className="font-semibold break-all">{job.filename}</bdi>
-              <span className="text-sm text-muted">
+              <bdi className="text-sm font-medium break-all">{job.filename}</bdi>
+              <span className="text-xs text-muted">
                 {job.status === "committed" && Boolean(job.report?.rows.problem) && (
                   <span className="text-danger">
                     {t("notImportedCount", { count: job.report?.rows.problem ?? 0 })} ·{" "}
@@ -96,6 +103,6 @@ function History() {
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }

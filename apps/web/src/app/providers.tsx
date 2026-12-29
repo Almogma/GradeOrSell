@@ -3,6 +3,7 @@
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Direction } from "radix-ui";
 import { useState, type ReactNode } from "react";
+import { Toaster } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api/error";
 
 function createQueryClient() {
@@ -28,7 +29,9 @@ export function Providers({ dir, children }: { dir: "ltr" | "rtl"; children: Rea
   const [client] = useState(createQueryClient);
   return (
     <QueryClientProvider client={client}>
-      <Direction.Provider dir={dir}>{children}</Direction.Provider>
+      <Direction.Provider dir={dir}>
+        <Toaster dir={dir}>{children}</Toaster>
+      </Direction.Provider>
     </QueryClientProvider>
   );
 }

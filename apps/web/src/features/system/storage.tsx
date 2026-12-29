@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { Panel } from "@/components/ui/panel";
 import { api, unwrap } from "@/lib/api/client";
 import { useSize } from "./size";
 
@@ -15,32 +16,29 @@ export function Storage() {
     queryFn: () => unwrap(api.GET("/api/v1/admin/storage")),
   });
   return (
-    <section aria-labelledby="storage-title" className="mt-12">
-      <h2 id="storage-title" className="label-type mb-4 text-xl">
-        {t("storage")}
-      </h2>
+    <Panel title={t("storage")}>
       {use.isPending && <Skeleton className="h-40" />}
       {use.isError && <ErrorNotice error={use.error} onRetry={() => void use.refetch()} />}
       {use.data && (
-        <dl className="grid gap-5 panel p-5 sm:grid-cols-2">
+        <dl className="grid gap-4 sm:grid-cols-2">
           <div>
-            <dt className="text-sm text-muted">{t("photos")}</dt>
-            <dd className="mt-1 font-semibold">
+            <dt className="caption">{t("photos")}</dt>
+            <dd className="mt-0.5 text-sm font-medium">
               {t("photoUse", { count: use.data.photos, size: size(use.data.photo_bytes) })}
             </dd>
           </div>
           <div>
-            <dt className="text-sm text-muted">{t("freeSpace")}</dt>
-            <dd className="mt-1 font-semibold">
+            <dt className="caption">{t("freeSpace")}</dt>
+            <dd className="mt-0.5 text-sm font-medium">
               {use.data.free_bytes === null ? t("freeBucket") : size(use.data.free_bytes)}
             </dd>
           </div>
           <div className="sm:col-span-2">
-            <dt className="text-sm text-muted">{t("largestTables")}</dt>
+            <dt className="caption">{t("largestTables")}</dt>
             <dd className="mt-1">
               <ul className="grid gap-x-8 text-sm sm:grid-cols-2">
                 {use.data.tables.map((table) => (
-                  <li key={table.name} className="flex justify-between gap-4 py-1">
+                  <li key={table.name} className="flex justify-between gap-4 py-0.5">
                     <bdi>{table.name}</bdi>
                     <span className="text-muted">{size(table.bytes)}</span>
                   </li>
@@ -50,6 +48,6 @@ export function Storage() {
           </div>
         </dl>
       )}
-    </section>
+    </Panel>
   );
 }

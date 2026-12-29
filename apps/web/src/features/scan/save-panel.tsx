@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
+import { Panel } from "@/components/ui/panel";
 import { CardLine } from "@/features/cards/card-line";
 import { cardDetails } from "@/features/cards/queries";
 import { cardsKey } from "@/features/cards/queries";
@@ -48,9 +49,9 @@ export function SavePanel({
 
   if (save.isSuccess) {
     return (
-      <Panel>
-        <p role="status" className="flex items-center gap-2 font-semibold">
-          <Check size={18} className="text-good" aria-hidden="true" />
+      <Panel title={t("saveTitle")} className="mt-4">
+        <p role="status" className="flex items-center gap-2 font-medium">
+          <Check size={16} className="text-good" aria-hidden="true" />
           {t("saved")}
         </p>
         <div className="mt-4">
@@ -62,7 +63,7 @@ export function SavePanel({
 
   if (cardId === null) {
     return (
-      <Panel>
+      <Panel title={t("saveTitle")} className="mt-4">
         <CardPicker
           front={sides.find(({ side }) => side === "front")?.reading}
           onChoose={onChooseCard}
@@ -76,17 +77,17 @@ export function SavePanel({
     if (!save.isPending) save.mutate(new FormData(event.currentTarget));
   };
   return (
-    <Panel>
+    <Panel title={t("saveTitle")} className="mt-4">
       <ErrorNotice error={card.error} />
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md bg-raised p-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-raised p-3">
         {card.data ? <CardLine card={card.data} /> : <span aria-busy="true">…</span>}
         <Button variant="secondary" onClick={() => onChooseCard(null)}>
           {t("otherCard")}
         </Button>
       </div>
-      <form onSubmit={onSubmit} className="grid gap-5">
+      <form onSubmit={onSubmit} className="grid gap-4">
         <fieldset>
-          <legend className="font-semibold">{t("whatYouSee")}</legend>
+          <legend className="font-medium">{t("whatYouSee")}</legend>
           <p className="mb-3 text-sm text-muted">{t("whatYouSeeHint")}</p>
           <div className="grid gap-4 sm:grid-cols-3">
             {attributes.map((name) => (
@@ -110,18 +111,6 @@ export function SavePanel({
         </div>
       </form>
     </Panel>
-  );
-}
-
-function Panel({ children }: { children: React.ReactNode }) {
-  const t = useTranslations("scan");
-  return (
-    <section aria-labelledby="save-title" className="mt-6 panel p-5">
-      <h2 id="save-title" className="label-type mb-4 text-xl">
-        {t("saveTitle")}
-      </h2>
-      {children}
-    </section>
   );
 }
 
@@ -159,13 +148,13 @@ function CardPicker({
       <ErrorNotice error={found.error} />
       {words.length > 1 && found.data && (
         <>
-          <ul className="grid gap-2">
+          <ul className="grid gap-2 lg:grid-cols-2">
             {found.data.items.map((card) => (
               <li key={card.id}>
                 <button
                   type="button"
                   onClick={() => onChoose(card.id)}
-                  className="min-h-14 w-full rounded-md border border-line px-3 py-2 text-start hover:bg-raised"
+                  className="w-full rounded-lg border border-line px-3 py-2 text-start hover:bg-raised"
                 >
                   <CardLine card={card} />
                 </button>

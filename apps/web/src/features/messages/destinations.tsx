@@ -11,10 +11,10 @@ export function Destinations({ items }: { items: Destination[] }) {
   const t = useTranslations("messages");
   return (
     <section aria-labelledby="destinations">
-      <h3 id="destinations" className="mb-3 font-semibold">
+      <h3 id="destinations" className="mb-2 text-sm font-medium">
         {t("active")}
       </h3>
-      <ul className="divide-y divide-line border-y border-line">
+      <ul className="divide-y divide-line rounded-lg border border-line">
         {items.map((item) => (
           <Row key={item.id} item={item} />
         ))}
@@ -42,7 +42,7 @@ function Row({ item }: { item: Destination }) {
   const moment = (value: string) =>
     format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" });
   return (
-    <li className="grid gap-3 py-4 sm:grid-cols-[1fr_auto] sm:items-center">
+    <li className="grid gap-3 px-3 py-2.5 sm:grid-cols-[1fr_auto] sm:items-center">
       <div className="min-w-0">
         <p className="break-words">
           <bdi>{name}</bdi>

@@ -6,11 +6,12 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { Panel } from "@/components/ui/panel";
+import { Delta } from "@/components/ui/delta";
 import { amount } from "@/features/advice/filters";
 import { Verdict } from "@/features/advice/describe";
 import { printing, setLabel, useMoney } from "@/features/cards/describe";
 import { CardPicture } from "@/features/cards/picture";
-import { useSignedMoney } from "@/features/grading/result";
 import { api, unwrap, type Submission } from "@/lib/api/client";
 import { candidates, useSubmissionChange } from "./queries";
 
@@ -18,7 +19,6 @@ import { candidates, useSubmissionChange } from "./queries";
 export function AddCards({ submission: { id, currency } }: { submission: Submission }) {
   const t = useTranslations("submissions");
   const money = useMoney();
-  const signed = useSignedMoney(currency);
   const [asked, setAsked] = useState({ q: "", budget: "" });
   const found = useQuery(candidates(id, asked.q, asked.budget));
   const add = useSubmissionChange(id, (ids: string[]) =>
@@ -39,15 +39,12 @@ export function AddCards({ submission: { id, currency } }: { submission: Submiss
   };
   const items = found.data?.items ?? [];
   return (
-    <section aria-labelledby="add-title" className="mb-8 max-w-3xl panel p-5">
-      <h2 id="add-title" className="font-semibold">
-        {t("addTitle")}
-      </h2>
+    <Panel title={t("addTitle")}>
       <form
         onSubmit={ask}
         role="search"
         autoComplete="off"
-        className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto]"
+        className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto]"
       >
         <TextField label={t("find")} name="q" type="search" maxLength={100} />
         <TextField
@@ -58,7 +55,7 @@ export function AddCards({ submission: { id, currency } }: { submission: Submiss
           dir="ltr"
           hint={t("budgetHint")}
         />
-        <Button type="submit" variant="secondary" className="sm:mt-6.5 sm:self-start">
+        <Button type="submit" variant="secondary" className="sm:mt-5 sm:self-start">
           {t("show")}
         </Button>
       </form>
@@ -88,17 +85,17 @@ export function AddCards({ submission: { id, currency } }: { submission: Submiss
             <li key={owned.id} className="flex items-center gap-3 py-2">
               <CardPicture item={owned} />
               <div className="min-w-0 flex-1 text-sm">
-                <bdi className="text-base font-semibold break-words">{card.name}</bdi>{" "}
+                <bdi className="text-base font-medium break-words">{card.name}</bdi>{" "}
                 <bdi className="text-muted">{card.number}</bdi>
-                <span className="block break-words text-muted">
+                <span className="mb-0.5 block text-xs break-words text-muted">
                   <bdi>{[setLabel(card), printing(card)].filter(Boolean).join(" · ")}</bdi>
                   {copies > 1 && ` · ${t("copies", { count: copies })}`}
                 </span>
                 <Verdict category={result.advice.category} />
                 {gain && result.currency === currency && (
                   <>
-                    {" · "}
-                    <bdi>{signed(gain)}</bdi>
+                    {" "}
+                    <Delta amount={Number(gain)} currency={currency} className="text-xs" />
                   </>
                 )}
               </div>
@@ -119,6 +116,6 @@ export function AddCards({ submission: { id, currency } }: { submission: Submiss
           {t("more", { shown: items.length, total: found.data.total })}
         </p>
       )}
-    </section>
+    </Panel>
   );
 }

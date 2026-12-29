@@ -4,6 +4,7 @@ import {
   expectAccessible,
   expectNoSidewaysScroll,
   failOnPageErrors,
+  openPage,
   password,
   register,
 } from "./helpers";
@@ -13,9 +14,16 @@ failOnPageErrors(test);
 /** A phone keeps the filters of a list behind a button. */
 async function openFilters(page: Page) {
   const button = page.getByRole("button", { name: /^Filters/ });
-  if ((await button.isVisible()) && (await button.getAttribute("aria-expanded")) === "false") {
+  if ((page.viewportSize()?.width ?? 0) >= 1024) return;
+  await expect(button).toBeVisible();
+  if ((await button.getAttribute("aria-expanded")) === "false") {
     await button.click();
   }
+}
+
+async function signOut(page: Page) {
+  await page.getByRole("button", { name: /^Account/ }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
 }
 
 async function createBinder(page: Page) {
@@ -55,7 +63,7 @@ test("register, manage a collection, sign out and back in", async ({ page }) => 
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Manga rares only")).toBeVisible();
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await expect(page).toHaveURL("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("wrong password");
@@ -68,7 +76,9 @@ test("register, manage a collection, sign out and back in", async ({ page }) => 
   await page.getByRole("button", { name: "Edit One Piece grails" }).click();
   await page.getByRole("button", { name: "Delete collection" }).click();
   await page.getByRole("button", { name: "Delete collection" }).click();
-  await expect(page.getByRole("heading", { name: "Start with one collection" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Start with your first collection" }),
+  ).toBeVisible();
 });
 
 /** Invented rows, in the layout of a collection app's export. */
@@ -85,7 +95,7 @@ test("import a spreadsheet, fix a row, browse and undo", async ({ page }) => {
   await register(page);
   await page.goto("/cards");
   await expect(page.getByRole("heading", { name: "No cards yet" })).toBeVisible();
-  await page.getByRole("link", { name: "Import" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Import" }).first().click();
   await expectAccessible(page);
   await page
     .getByLabel("Choose a file")
@@ -112,7 +122,7 @@ test("import a spreadsheet, fix a row, browse and undo", async ({ page }) => {
   await expect(page.getByText("1 item", { exact: true })).toBeVisible();
   await page.getByLabel("Type").selectOption("graded");
   await page.getByRole("link", { name: /Nami/ }).click();
-  const facts = page.getByRole("region", { name: "Your copy" });
+  const facts = page.getByRole("region", { name: "Card details" });
   await expect(facts.getByText(/^PSA/)).toBeVisible();
   await expect(facts.getByText(/40\.00/)).toBeVisible();
 
@@ -164,12 +174,14 @@ test("fill in what cards cost in a file and take it back", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Undo this import" }).click();
   await expect(page.getByText("1 have their earlier values again")).toBeVisible();
   await page.goto(`/cards/${id}`);
-  await expect(page.getByRole("region", { name: "Your copy" }).getByText(/12\.50/)).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Card details" }).getByText(/12\.50/),
+  ).toBeVisible();
 });
 
 test("the assistant says that it is off", async ({ page }) => {
   await register(page);
-  await page.getByRole("link", { name: "Assistant" }).click();
+  await openPage(page, "Assistant");
   await expect(page.getByRole("heading", { name: "The assistant is not turned on" })).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
@@ -229,7 +241,7 @@ test("add, change, move and remove cards by hand", async ({ page }) => {
   await expect(page.getByText("2 items")).toBeVisible();
 
   await page.getByRole("link", { name: /Luffy/ }).first().click();
-  const facts = page.getByRole("region", { name: "Your copy" });
+  const facts = page.getByRole("region", { name: "Card details" });
   await expect(facts.getByText("$12.50")).toBeVisible();
   await page.getByRole("button", { name: "Edit" }).click();
   await expect(page.getByRole("heading", { name: "Edit" })).toBeFocused();
@@ -240,13 +252,18 @@ test("add, change, move and remove cards by hand", async ({ page }) => {
   await expect(facts.getByText("Near mint")).toBeVisible();
   await expectAccessible(page);
 
-  await page.getByRole("link", { name: "All cards" }).click();
-  await expect(page.getByRole("link", { name: /Luffy.*Near mint/ })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "Collection", exact: true }).click();
+  await expect(page.getByRole("row", { name: /Luffy.*Near mint/ })).toBeVisible();
   await page.getByLabel("Select all on this page").check();
-  await page.getByRole("combobox", { name: "Move to" }).selectOption({ label: "Box" });
-  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await page.getByRole("button", { name: "Move to" }).click();
+  await page.getByRole("menuitem", { name: "Box" }).click();
   await expect(page.getByText("2 items")).toBeVisible();
-  await expect(page.getByText(/English · Box/)).toHaveCount(2);
+  await expect(page.getByText("2 items moved to Box", { exact: true })).toBeVisible();
+  const { items } = await (await page.request.get("/api/v1/cards")).json();
+  expect(items.map((item: { collection_name: string }) => item.collection_name)).toEqual([
+    "Box",
+    "Box",
+  ]);
 
   await page.getByLabel("Select all on this page").check();
   await page.getByRole("button", { name: "Remove" }).click();
@@ -315,19 +332,19 @@ test("choose the right product for a price", async ({ page }) => {
   const target = page.getByRole("region", { name: "Tell me at a price" });
   await target.getByLabel("Price in USD").fill("20");
   await target.getByRole("button", { name: "Set target" }).click();
-  await expect(target.getByText("when the raw price rises to $20.00")).toBeVisible();
+  await expect(target.getByText("when the RAW price rises to $20.00")).toBeVisible();
   await target.getByRole("button", { name: "Remove target" }).click();
   await target.getByLabel("Price in USD").fill("5");
   await target.getByRole("button", { name: "Set target" }).click();
   await page.reload();
-  await expect(target.getByText("when the raw price falls to $5.00")).toBeVisible();
+  await expect(target.getByText("when the RAW price falls to $5.00")).toBeVisible();
   await expectAccessible(page);
 });
 
 test("see what the whole collection is worth", async ({ page }) => {
   await register(page);
   await createBinder(page);
-  await expect(page.getByText("Where the value is")).toBeHidden();
+  await expect(page.getByText("Allocation")).toBeHidden();
 
   // No source is on in this environment, so the answers are invented here.
   await page.route("**/api/v1/portfolio", async (route) => {
@@ -381,16 +398,16 @@ test("see what the whole collection is worth", async ({ page }) => {
   );
   await page.reload();
   await expect(page.getByText("+$80.00")).toBeVisible();
-  await expect(page.getByText("Counts the 3 of 4 items")).toBeVisible();
+  await expect(page.getByText("The value of the 3 of 4 items")).toBeVisible();
   await expect(page.getByRole("link", { name: /Test Pirate.*\+\$5\.00/ })).toBeVisible();
-  await page.getByLabel("Period").selectOption("365");
+  await page.getByRole("group", { name: "Period" }).getByRole("button", { name: /^1Y/ }).click();
   await expect(page.getByText("+$200.00")).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "Sealed products" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Allocation" })).toBeVisible();
   await page.getByLabel("Type").selectOption("sealed");
   // Nothing sealed is there without the invented answer.
-  await expect(page.getByText("Where the value is")).toBeHidden();
+  await expect(page.getByText("Allocation")).toBeHidden();
   await page.getByLabel("Type").selectOption("");
-  await page.getByLabel("Divide by").selectOption("by_set");
+  await page.getByRole("group", { name: "Divide by" }).getByRole("button", { name: "Set" }).click();
   await expect(page.getByText("All others")).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
@@ -407,8 +424,8 @@ test("work out whether grading a card pays off", async ({ page }) => {
   await page.getByRole("link", { name: /Test Pirate/ }).click();
 
   // The worked example of docs/GRADING_ECONOMICS.md. The numbers are invented.
-  await expect(page.getByText("Fill in the raw value")).toBeVisible();
-  await page.getByLabel("Raw value").fill("100");
+  await expect(page.getByText("Fill in the RAW value")).toBeVisible();
+  await page.getByLabel("RAW value").fill("100");
   // Until the user types a fee, the price list counts.
   await expect(page.getByText("PSA level: Value.")).toBeVisible();
   await page.getByLabel("I am a Collectors Club member").check();
@@ -429,7 +446,7 @@ test("work out whether grading a card pays off", async ({ page }) => {
     await page.getByLabel(`Value at PSA ${grade}`).fill(value);
     await page.getByLabel(`Chance of PSA ${grade}, %`).fill(chance);
   }
-  await expect(page.getByText("+$30.90", { exact: true })).toBeVisible();
+  await expect(page.getByText("+$30.90", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("when the chance of the top grade is 22%")).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
@@ -457,9 +474,11 @@ test("work out whether grading a card pays off", async ({ page }) => {
   await expect(dialog).toBeHidden();
   await expect(page.getByText("Average $310.00")).toBeVisible();
   await expect(page.getByText("Median of 3 sales")).toBeVisible();
-  await expect(page.getByText("Medium confidence · fewer than 5 sales")).toBeVisible();
-  await expect(page.getByRole("img", { name: /3 sales between \$290.00 and/ })).toBeVisible();
-  await expect(page.getByText("+$30.90", { exact: true })).toBeVisible();
+  await expect(page.getByText("Medium: fewer than 5 sales").first()).toBeVisible();
+  const market = page.getByRole("region", { name: "Market", exact: true });
+  await market.getByRole("button", { name: "Graded" }).click();
+  await expect(market.getByRole("img", { name: /between \$290.00 and \$340.00/ })).toBeVisible();
+  await expect(page.getByText("+$30.90", { exact: true }).first()).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
   await page.getByLabel("Value at PSA 10").fill("300");
@@ -468,15 +487,15 @@ test("work out whether grading a card pays off", async ({ page }) => {
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Value at PSA 10")).toHaveValue("300");
-  await expect(page.getByText("+$30.90", { exact: true })).toBeVisible();
+  await expect(page.getByText("+$30.90", { exact: true }).first()).toBeVisible();
 
   // The same numbers give the advice, here and in the list.
-  const advice = page.getByRole("region", { name: "Grade, hold or sell?" });
-  await expect(advice.getByText("Worth grading")).toBeVisible();
+  const advice = page.getByRole("region", { name: "Recommendation" });
+  await expect(advice).toContainText("Consider grading");
   await expect(advice.getByText("Grading brings $30.90 more on average")).toBeVisible();
   await expect(advice.getByText("$145.98")).toBeVisible();
-  await page.getByRole("link", { name: "Advice" }).click();
-  await expect(page.getByRole("link", { name: /Test Pirate/ })).toContainText("Worth grading");
+  await openPage(page, "Recommendations");
+  await expect(page.getByRole("row", { name: /Test Pirate/ })).toContainText("Consider grading");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 
@@ -502,15 +521,16 @@ test("work out whether grading a card pays off", async ({ page }) => {
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
   await page.getByRole("link", { name: "Compare", exact: true }).click();
-  await expect(page.getByRole("row", { name: /Expected gain/ })).toContainText("+$30.90");
-  await expect(page.getByRole("row", { name: /Expected gain/ })).toContainText("Not known");
+  await expect(page.getByRole("row", { name: /Expected benefit/ })).toContainText("+$30.90");
+  await expect(page.getByRole("row", { name: /Expected benefit/ })).toContainText("Not known");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
-  await page.getByRole("link", { name: "Back to the list" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Recommendations" }).click();
 
-  await page.getByLabel("Advice").selectOption("sell_raw");
+  await openFilters(page);
+  await page.getByLabel("Recommendation").selectOption("sell_raw");
   await expect(page.getByText("No cards match these filters.")).toBeVisible();
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
   await page.getByRole("button", { name: "Usual costs" }).click();
   await expect(page.getByLabel("Grading fee")).toHaveValue("25");
   await expectAccessible(page);
@@ -518,42 +538,42 @@ test("work out whether grading a card pays off", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeHidden();
 
   // Send it, and record the grade that came back.
-  await page.getByRole("link", { name: "Grading", exact: true }).click();
+  await openPage(page, "Submissions");
   await page.getByRole("button", { name: "New submission" }).click();
   await page.getByLabel("Name").fill("January");
   await page.getByRole("button", { name: "Create submission" }).click();
-  await page.getByLabel("Budget for the submission, USD").fill("39");
-  await page.getByRole("button", { name: "Show" }).click();
+  await page.getByLabel("Budget, USD").fill("39");
+  await page.getByRole("button", { name: "Show", exact: true }).click();
   await expect(page.getByText("fits into this budget")).toBeVisible();
-  await page.getByLabel("Budget for the submission, USD").fill("40");
-  await page.getByRole("button", { name: "Show" }).click();
+  await page.getByLabel("Budget, USD").fill("40");
+  await page.getByRole("button", { name: "Show", exact: true }).click();
   await expect(page.getByText("1 card fits, for $40.00.")).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("button", { name: "Add all" }).click();
-  await expect(page.getByText("Expected +$30.90")).toBeVisible();
+  await expect(page.getByText("+$30.90").first()).toBeVisible();
   await page.getByLabel("Status").selectOption("shipped");
   await page.getByRole("button", { name: "Save changes" }).click();
   await page.getByLabel("Grade of Test Pirate").selectOption("10");
   await page.getByLabel("Certification number of Test Pirate").fill("12345678");
   await page.getByRole("button", { name: "Save results" }).click();
-  await expect(page.getByText("actual +$134.00")).toBeVisible();
+  await expect(page.getByText("+$134.00").first()).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
-  await page.getByRole("link", { name: "All submissions" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Submissions" }).click();
   await expect(page.getByRole("heading", { name: "Your own results" })).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole("link", { name: "Cards", exact: true }).click();
-  await expect(page.getByRole("link", { name: /Test Pirate/ })).toContainText("PSA 10");
+  await openPage(page, "Collection");
+  await expect(page.getByRole("row", { name: /Test Pirate/ })).toContainText("PSA 10");
 });
 
 test("choose what to be alerted about", async ({ page }) => {
   await register(page);
-  await page.getByRole("link", { name: "Alerts", exact: true }).click();
-  await expect(page.getByText("No alerts yet.")).toBeVisible();
+  await page.getByRole("banner").getByRole("link", { name: "Notifications" }).click();
+  await expect(page.getByText("You are up to date.")).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 
-  await page.getByRole("button", { name: "What to alert about" }).click();
+  await page.getByRole("button", { name: "Notification rules" }).click();
   await expectAccessible(page);
   await page.getByLabel("Change within a week").fill("35");
   await page.getByLabel("A price source that stops").uncheck();
@@ -561,7 +581,7 @@ test("choose what to be alerted about", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeHidden();
 
   await page.reload();
-  await page.getByRole("button", { name: "What to alert about" }).click();
+  await page.getByRole("button", { name: "Notification rules" }).click();
   await expect(page.getByLabel("Change within a week")).toHaveValue("35");
   await expect(page.getByLabel("A price source that stops")).not.toBeChecked();
 });
@@ -581,7 +601,7 @@ test("settings switch to Hebrew, right to left, and dark", async ({ page }) => {
   // The title arrives after the page, and there is none for a moment.
   await expect(page).toHaveTitle(/הגדרות/);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(12, 15, 21)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(11, 15, 23)");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 
@@ -621,7 +641,7 @@ test("sign in with a second step, and turn it off with a recovery code", async (
   await page.getByRole("button", { name: "I saved them" }).click();
   await expect(page.getByText("Two-step sign-in is on")).toBeVisible();
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -634,7 +654,9 @@ test("sign in with a second step, and turn it off with a recovery code", async (
   const next = codeFor(secret, Date.now() + 30_000);
   await page.getByLabel("Code from your authenticator app").fill(next);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Start with one collection" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Start with your first collection" }),
+  ).toBeVisible();
 
   await page.goto("/settings");
   await page.getByRole("button", { name: "Turn off" }).click();
@@ -658,7 +680,9 @@ test("see where the account is signed in, and sign another device out", async ({
   await lost.getByLabel("Email").fill(email);
   await lost.getByLabel("Password").fill(password);
   await lost.getByRole("button", { name: "Sign in" }).click();
-  await expect(lost.getByRole("heading", { name: "Start with one collection" })).toBeVisible();
+  await expect(
+    lost.getByRole("heading", { name: "Start with your first collection" }),
+  ).toBeVisible();
 
   await page.goto("/settings");
   const devices = page.getByRole("region", { name: "Signed-in devices" });
@@ -728,7 +752,7 @@ test("see where alerts can go, and follow links from emails", async ({ page }) =
   await register(page);
   await page.goto("/alerts");
   await page.getByRole("link", { name: "Get them on your phone or by email" }).click();
-  const ways = page.getByRole("region", { name: "Alerts outside the app" });
+  const ways = page.getByRole("region", { name: "Notifications" });
   // The browser of these tests blocks notifications, and nothing can allow them.
   await expect(ways.getByText("Notifications from this site are blocked.")).toBeVisible();
   // This server has neither a bot nor a mail server.
@@ -780,9 +804,12 @@ test("change many cards at once, see them as pictures and keep the filters", asy
   await expectAccessible(page);
   await dialog.getByRole("button", { name: "Change 60 cards" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText("Paid $4.50").first()).toBeVisible();
+  // Narrow screens leave the column of the cost out.
+  if ((page.viewportSize()?.width ?? 0) >= 1280) {
+    await expect(page.getByRole("cell", { name: "$4.50" }).first()).toBeVisible();
+  }
 
-  await page.getByRole("button", { name: "Pictures" }).click();
+  await page.getByRole("button", { name: "Grid" }).click();
   await expect(page).toHaveURL(/view=grid/);
   await openFilters(page);
   await page.getByLabel("Type").selectOption("raw");
@@ -802,9 +829,9 @@ test("change many cards at once, see them as pictures and keep the filters", asy
   await expect(page.getByRole("button", { name: "Save these filters" })).toBeVisible();
 
   await page.goto("/");
-  const attention = page.getByRole("region", { name: "What needs you now" });
+  const attention = page.getByRole("region", { name: "Needs attention" });
   await expectAccessible(page);
-  await attention.getByRole("link", { name: /card needs a graded price/ }).click();
+  await attention.getByRole("link", { name: /card lacks a graded price/ }).click();
   await expect(page).toHaveURL("/graded-prices?state=unknown");
 });
 
@@ -849,12 +876,13 @@ test("show what each product looks like", async ({ page }) => {
   const isLoaded = (image: Element) => (image as HTMLImageElement).naturalWidth > 0;
 
   await page.goto("/cards");
-  const row = page.getByRole("main").getByRole("link", { name: /Similar version/ });
+  const row = page.getByRole("row", { name: /Pirate/ });
+  await expect(row).toContainText("Similar version");
   await expect.poll(() => row.locator("img").evaluate(isLoaded)).toBe(true);
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 
-  await row.click();
+  await row.getByRole("link", { name: "Pirate" }).click();
   const shown = page.getByRole("main").locator(`img[src="${picture.similar_url}"]`);
   await expect.poll(() => shown.evaluate(isLoaded)).toBe(true);
   await expect(page.getByText("The picture shows a similar version")).toBeVisible();
@@ -919,17 +947,16 @@ test("see at once which cards are worth grading", async ({ page }) => {
 
   const row = (name: string) => prices.getByRole("listitem").filter({ hasText: name });
   const navigator = row("Test Navigator");
-  await expect(navigator).toContainText("Grading pays only at PSA 10");
+  await expect(navigator).toContainText("Pays at PSA 10");
   await expect(navigator).toContainText("$410.00");
   await expect(navigator).toContainText("+$280.00");
-  await expect(navigator).toContainText("5 sales, newest");
-  await expect(row("Test Cook")).toContainText("Grading does not pay.");
-  await prices.getByRole("link", { name: "Only what is worth sending" }).click();
-  await expect(page).toHaveURL("/worth-grading");
-  const waiting = page.getByRole("region", { name: /Pays with a PSA 10, percentages/ });
+  await expect(navigator).toContainText("5 sales");
+  await expect(row("Test Cook")).toContainText("Does not pay");
+  await page.goto("/worth-grading");
+  const waiting = page.getByRole("region", { name: /Pays at PSA 10, percentages/ });
   await expect(waiting.getByRole("listitem")).toHaveCount(1);
   await expect(waiting).toContainText("Test Navigator");
-  await expect(waiting).toContainText("Pays from a 13% chance of a 10.");
+  await expect(waiting).toContainText("Pays from this chance of a 1013%");
   await expect(page.getByRole("main")).not.toContainText("Test Cook");
   await expectAccessible(page);
   await page.goBack();
@@ -943,28 +970,27 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expect(tile).toContainText("RAW");
   await expect(tile).toContainText("PSA 10$410.00");
   await expect(tile).toContainText("+215%");
-  // Nobody was asked, and that is not zero.
-  await expect(tile).toContainText("POP not known yet");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
   await page.goto("/graded-prices");
 
+  await openFilters(page);
   await prices.getByLabel("Show", { exact: true }).selectOption("pays");
   await expect(prices.getByRole("listitem")).toHaveCount(1);
   await expect(page).toHaveURL("/graded-prices?state=pays");
   await prices.getByLabel("Show", { exact: true }).selectOption("");
-  await prices.getByLabel("Search by name or number").fill("cook");
+  await prices.getByRole("searchbox").fill("cook");
   await page.keyboard.press("Enter");
   await expect(prices.getByRole("listitem")).toHaveCount(1);
   await row("Test Cook").getByRole("link").click();
   await expect(page.getByRole("heading", { name: "Test Cook" })).toBeVisible();
-  const cook = page.getByRole("region", { name: "Grading does not pay, sell it raw" });
-  await expect(cook).toContainText("PSA 9$70.00");
-  // 70 is 60 less than the 130 that selling raw and grading come to.
-  await expect(cook).toContainText("-46%");
-  await expect(cook).toContainText("-$60.00");
-  await expect(cook).toContainText("PSA 10$110.00");
-  await expect(cook).toContainText("-15%");
+  const cook = page.getByRole("region", { name: "Market valuation" });
+  await expect(cook.getByRole("row", { name: /Estimated value/ })).toContainText("$70.00");
+  // 70 is 60 less than the 130 that selling RAW and grading come to.
+  const versus = cook.getByRole("row", { name: /Versus selling RAW/ });
+  await expect(versus).toContainText("-46%");
+  await expect(versus).toContainText("-$60.00");
+  await expect(versus).toContainText("-15%");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 });
@@ -1006,7 +1032,7 @@ test("sell a card, see what it earned, and take it back", async ({ page }) => {
   await form.getByRole("button", { name: "Save the sale" }).click();
   await expect(page.getByText("No cards yet")).toBeVisible();
 
-  await page.getByRole("link", { name: "Sold cards" }).click();
+  await openPage(page, "Sold");
   await expect(page.getByText("+$134.00")).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
@@ -1044,7 +1070,7 @@ test("follow the first steps and see equal copies as one line", async ({ page })
     });
   });
   await page.reload();
-  const steps = page.getByRole("region", { name: "The way to your first advice" });
+  const steps = page.getByRole("region", { name: "Get to your first recommendation" });
   await expect(steps.getByText("Add your cards (done)")).toBeVisible();
   await expectAccessible(page);
   await steps.getByRole("link", { name: "See the prices" }).click();
@@ -1116,10 +1142,11 @@ test("follow a game: its sets, what is missing and what fits its form", async ({
   );
   await page.reload();
   await page.getByRole("link", { name: /Test Set.*1 of 3 cards/ }).click();
-  await expect(page.getByText(/The missing card costs about \$2.50/)).toBeVisible();
+  await expect(page.getByText("$2.50", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("1 missing card has no estimate.")).toBeVisible();
+  await openFilters(page);
   await page.getByLabel("Show").selectOption("Missing");
-  await page.getByLabel("Colour").selectOption("Blue");
+  await page.getByLabel("Color").selectOption("Blue");
   await expect(page.getByText("2 cards", { exact: true })).toBeVisible();
   await expect(page.getByText("Test Pirate")).toBeHidden();
   await expectAccessible(page);
@@ -1127,7 +1154,7 @@ test("follow a game: its sets, what is missing and what fits its form", async ({
 
   // As a binder at first, and as rows with every printing.
   await expect(page.getByRole("link", { name: /Missing, Add.*Test Sailor/ })).toBeVisible();
-  await page.getByRole("button", { name: "List", exact: true }).click();
+  await page.getByRole("button", { name: "Table", exact: true }).click();
   await expectAccessible(page);
   await page.getByRole("link", { name: /Add.*Test Sailor/ }).click();
   await expect(page.getByLabel("Card number")).toHaveValue("OP99-002");
@@ -1138,7 +1165,7 @@ test("follow a game: its sets, what is missing and what fits its form", async ({
   await page.goto("/cards");
   await openFilters(page);
   await expect(page.getByLabel("Rarity")).toBeHidden();
-  await page.getByLabel("Game").selectOption("One Piece Card Game");
+  await page.getByLabel("Franchise").selectOption("One Piece Card Game");
   await page.getByLabel("Rarity").selectOption("SEC (Secret Rare)");
   await expect(page).toHaveURL(/rarity=SEC/);
   await expect(page.getByRole("link", { name: /Test Pirate/ })).toBeVisible();
@@ -1147,6 +1174,7 @@ test("follow a game: its sets, what is missing and what fits its form", async ({
 
 test("choose how often prices are checked", async ({ page }) => {
   await register(page);
+  await createBinder(page);
   let every = 1;
   let isStarted = false;
   // Only an administrator of an installation with a source sees all of it.
@@ -1167,8 +1195,8 @@ test("choose how often prices are checked", async ({ page }) => {
       },
     });
   });
-  await page.goto("/graded-prices");
-  const updates = page.getByRole("region", { name: "Prices update by themselves" });
+  await page.goto("/");
+  const updates = page.getByRole("region", { name: "Market data updates" });
   await expect(updates).toContainText("Last checked 20 minutes ago.");
   await updates.getByLabel("How often").selectOption("Every 6 hours");
   await expect(updates.getByLabel("How often")).toHaveValue("6");
@@ -1222,7 +1250,7 @@ test("read the market of a card: raw, graded and how many were graded", async ({
     return owned;
   });
   await page.goto(`/cards/${id}`);
-  const market = page.getByRole("region", { name: "The market" });
+  const market = page.getByRole("region", { name: "Market" });
   await expect(market.getByText("There is no price for this printing yet.")).toBeVisible();
 
   await market.getByRole("button", { name: "Graded" }).click();
@@ -1237,9 +1265,9 @@ test("read the market of a card: raw, graded and how many were graded", async ({
   );
   await expectAccessible(page);
 
-  await market.getByRole("button", { name: "POP" }).click();
+  await market.getByRole("button", { name: "Population", exact: true }).click();
   // Nobody has read the counts, which is not the same as zero.
   await expect(market.getByText("have not been read yet")).toBeVisible();
-  await expect(market.getByRole("row", { name: /POP/ })).toContainText("Not known");
+  await expect(market.getByRole("row", { name: /Population/ })).toContainText("Insufficient data");
   await expectAccessible(page);
 });

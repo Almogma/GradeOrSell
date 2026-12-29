@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { CheckField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
 import { useMoney } from "@/features/cards/describe";
 import { FilePicker } from "@/features/imports/file-picker";
 import { Numbers } from "@/features/imports/numbers";
@@ -42,14 +44,18 @@ export function SaleImportView() {
   };
 
   return (
-    <div className="grid max-w-3xl gap-8">
-      <div>
-        <h1 className="label-type text-3xl">{t("title")}</h1>
-        <p className="mt-2 text-muted">{t("intro")}</p>
-        <p className="mt-2 font-semibold">{t("onlyReal")}</p>
-      </div>
+    <div className="grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-4">
+      <PageHeader
+        crumbs={[{ href: "/import", label: t("back") }]}
+        title={t("title")}
+        intro={
+          <>
+            {t("intro")} <strong className="font-medium text-ink">{t("onlyReal")}</strong>
+          </>
+        }
+      />
       {save.data && (
-        <p role="status" className="label-type text-xl">
+        <p role="status" className="font-semibold text-lg">
           {t("done", { count: save.data.added })}
         </p>
       )}
@@ -81,12 +87,12 @@ export function SaleImportView() {
             <a
               href="/api/v1/sales/imports/template"
               download
-              className="inline-flex min-h-11 items-center gap-2 font-semibold text-action hover:underline"
+              className="inline-flex min-h-control items-center gap-2 text-sm font-medium text-action hover:underline"
             >
-              <Download size={18} aria-hidden="true" />
+              <Download size={16} aria-hidden="true" />
               {t("template")}
             </a>
-            <span className="block text-sm text-muted">{t("templateNote")}</span>
+            <span className="block text-xs text-muted">{t("templateNote")}</span>
           </p>
           <FilePicker
             busy={read.isPending}
@@ -116,7 +122,7 @@ function Review({
   return (
     <>
       <div aria-live="polite">
-        <p className="mb-3 font-semibold break-all">
+        <p className="mb-3 text-sm font-medium break-all">
           <bdi>{filename}</bdi>
         </p>
         <Numbers
@@ -137,13 +143,11 @@ function Review({
         />
       )}
       {preview.problem_rows.length > 0 && (
-        <section>
-          <h2 className="label-type text-xl">{t("saleImports.refused")}</h2>
-          <p className="mt-1 mb-3 text-muted">{t("saleImports.refusedNote")}</p>
-          <ul className="divide-y divide-line panel">
+        <Panel title={t("saleImports.refused")} note={t("saleImports.refusedNote")} flush>
+          <ul className="divide-y divide-line border-t border-line">
             {preview.problem_rows.map(({ line, issues, description }) => (
-              <li key={line} className="px-4 py-3">
-                <p className="font-semibold">
+              <li key={line} className="px-4 py-2">
+                <p className="text-sm font-medium">
                   {t("imports.line", { line })}:{" "}
                   {issues.map((issue) => t(`saleIssues.${issue}`)).join(" ")}
                 </p>
@@ -153,18 +157,17 @@ function Review({
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       )}
       {preview.samples.length > 0 && (
-        <section>
-          <h2 className="label-type mb-3 text-xl">{t("imports.sample")}</h2>
-          <ul className="divide-y divide-line panel">
+        <Panel title={t("imports.sample")} flush>
+          <ul className="divide-y divide-line border-t border-line">
             {preview.samples.slice(0, 8).map((sale) => (
-              <li key={sale.line} className="flex justify-between gap-4 px-4 py-3">
+              <li key={sale.line} className="flex justify-between gap-4 px-4 py-2 text-sm">
                 <span className="min-w-0 break-words">
-                  <bdi className="font-semibold">{sale.name}</bdi>{" "}
+                  <bdi className="font-medium">{sale.name}</bdi>{" "}
                   <bdi className="text-sm">{sale.number}</bdi>
-                  <span className="block text-sm text-muted">
+                  <span className="block text-xs text-muted">
                     <bdi>
                       {[sale.set_name, sale.artwork !== "Standard" && sale.artwork, sale.detail]
                         .filter(Boolean)
@@ -173,8 +176,8 @@ function Review({
                   </span>
                 </span>
                 <span className="shrink-0 text-end">
-                  <bdi className="font-semibold">{money(sale.amount, sale.currency)}</bdi>
-                  <span className="block text-sm text-muted">
+                  <bdi className="font-medium">{money(sale.amount, sale.currency)}</bdi>
+                  <span className="block text-xs text-muted">
                     {!sale.is_sealed && (
                       <>
                         <bdi>
@@ -192,7 +195,7 @@ function Review({
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       )}
     </>
   );
@@ -216,14 +219,13 @@ function History() {
   });
   if (!past.data?.length) return <ErrorNotice error={past.error} />;
   return (
-    <section>
-      <h2 className="label-type mb-3 text-xl">{t("history")}</h2>
-      <ul className="divide-y divide-line panel">
+    <Panel title={t("history")} flush>
+      <ul className="divide-y divide-line border-t border-line">
         {past.data.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
             <span className="min-w-0">
-              <bdi className="font-semibold break-all">{item.filename}</bdi>
-              <span className="block text-sm text-muted">
+              <bdi className="text-sm font-medium break-all">{item.filename}</bdi>
+              <span className="block text-xs text-muted">
                 {t("recorded", { count: item.remaining })} ·{" "}
                 {format.dateTime(new Date(item.created_at), {
                   dateStyle: "medium",
@@ -247,6 +249,6 @@ function History() {
         busy={undo.isPending}
         error={undo.error}
       />
-    </section>
+    </Panel>
   );
 }

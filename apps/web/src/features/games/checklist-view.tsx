@@ -5,8 +5,11 @@ import { Check, ExternalLink, Plus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
-import { SelectField, TextField } from "@/components/ui/field";
+import { FilterBar } from "@/components/ui/filter-bar";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Select } from "@/components/ui/select";
+import { Stat, StatStrip } from "@/components/ui/stat";
 import { useLanguageName } from "@/features/cards/describe";
 import type { View } from "@/features/cards/filters";
 import { ViewSwitch } from "@/features/cards/view-switch";
@@ -44,13 +47,7 @@ export function ChecklistView(which: { game: string; language: string; name: str
   const shown = choose(found.data.cards, choice);
   return (
     <GameColor game={game}>
-      <Link
-        href={gameAddress(which.game)}
-        className="text-sm font-semibold text-action hover:underline"
-      >
-        {t("back", { game: game?.name ?? "" })}
-      </Link>
-      <Header set={found.data} game={game} />
+      <Header set={found.data} game={game} slug={which.game} />
       <Choices
         cards={found.data.cards}
         game={game}
@@ -71,53 +68,65 @@ export function ChecklistView(which: { game: string; language: string; name: str
           ))}
         </ul>
       )}
-      <p className="mt-4 text-sm text-muted">{t("source")}</p>
+      <p className="mt-4 text-xs text-muted">{t("source")}</p>
     </GameColor>
   );
 }
 
-function Header({ set, game }: { set: Checklist; game: Game | undefined }) {
+function Header({ set, game, slug }: { set: Checklist; game: Game | undefined; slug: string }) {
   const t = useTranslations("games");
   const format = useFormatter();
   const language = useLanguageName();
   const { missing, unpriced, currency, amount } = costToComplete(set.cards);
+  const have = set.cards.length - missing;
   return (
-    <div className="mt-2 mb-6 grid gap-5 border-s-4 border-game ps-4">
-      <div className="flex items-center gap-4">
-        <GameMark game={game} />
-        <div className="min-w-0">
-          <h1 className="label-type text-3xl break-words">
-            <bdi>{set.name}</bdi>
-          </h1>
-          <p className="text-muted">
-            {[
-              language(set.language),
-              set.released_on &&
-                format.dateTime(new Date(set.released_on), { dateStyle: "long", timeZone: "UTC" }),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        </div>
-      </div>
-      <div className="max-w-md">
-        <Progress have={set.cards.length - missing} cards={set.cards.length} />
-      </div>
-      <p>
-        {missing === 0
-          ? t("complete")
-          : currency &&
-            t.rich("cost", {
-              amount: () => (
-                <bdi className="font-semibold">
-                  {format.number(amount, { style: "currency", currency })}
-                </bdi>
-              ),
-              count: missing - unpriced,
-            })}{" "}
-        {unpriced > 0 && <span className="text-muted">{t("unpriced", { count: unpriced })}</span>}
-      </p>
-    </div>
+    <>
+      <PageHeader
+        crumbs={[
+          { href: "/cards", label: t("collection") },
+          { href: gameAddress(slug), label: game?.name ?? "" },
+        ]}
+        title={
+          <span className="flex items-center gap-3">
+            <GameMark game={game} />
+            <bdi className="min-w-0 break-words">{set.name}</bdi>
+          </span>
+        }
+        intro={[
+          language(set.language),
+          set.released_on &&
+            format.dateTime(new Date(set.released_on), { dateStyle: "long", timeZone: "UTC" }),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      />
+      <StatStrip className="mb-4 sm:grid-cols-2">
+        <Stat
+          label={t("completion")}
+          value={
+            <span className="block max-w-md text-sm">
+              <Progress have={have} cards={set.cards.length} />
+            </span>
+          }
+        />
+        <Stat
+          label={t("costTitle")}
+          value={
+            missing === 0
+              ? t("complete")
+              : currency
+                ? format.number(amount, { style: "currency", currency })
+                : t("costUnknown")
+          }
+          note={[
+            missing > unpriced && t("costNote", { count: missing - unpriced }),
+            unpriced > 0 && t("unpriced", { count: unpriced }),
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        />
+      </StatStrip>
+    </>
   );
 }
 
@@ -137,22 +146,24 @@ function Choices({
     game,
     cards.map(({ rarity }) => rarity),
   );
+  const active =
+    Number(choice.show !== everything.show) +
+    Number(choice.rarity !== "") +
+    Object.values(choice.traits).filter(Boolean).length;
   const valuesOf = (trait: string) =>
     [...new Set(cards.flatMap(({ traits }) => traits[trait] ?? []))].sort();
   return (
-    <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-7">
-      <div className="col-span-2">
-        <TextField
-          label={t("cards.search")}
-          type="search"
-          value={choice.text}
-          maxLength={100}
-          onChange={(event) => onChange({ text: event.target.value })}
-        />
-      </div>
-      <SelectField
+    <FilterBar
+      q={choice.text}
+      placeholder={t("games.search")}
+      onSearch={(text) => onChange({ text })}
+      active={active}
+      onClear={() => onChange(everything)}
+    >
+      <Select
         label={t("games.show")}
         value={choice.show}
+        isActive={choice.show !== everything.show}
         onChange={(event) => onChange({ show: event.target.value as Show })}
       >
         {shows.map((show) => (
@@ -160,42 +171,44 @@ function Choices({
             {t(`games.show_${show}`)}
           </option>
         ))}
-      </SelectField>
+      </Select>
       {rarities.length > 1 && (
-        <SelectField
+        <Select
           label={t("cards.rarity")}
           value={choice.rarity}
+          isActive={choice.rarity !== ""}
           onChange={(event) => onChange({ rarity: event.target.value })}
         >
-          <option value="">{t("games.any")}</option>
+          <option value="">{t("games.anyOf", { name: t("cards.rarity") })}</option>
           {rarities.map((rarity) => (
             <option key={rarity} value={rarity}>
               {rarityLabel(game, rarity)}
             </option>
           ))}
-        </SelectField>
+        </Select>
       )}
       {game?.traits
         .map((trait) => ({ trait, values: valuesOf(trait) }))
         .filter(({ values }) => values.length > 1)
         .map(({ trait, values }) => (
-          <SelectField
+          <Select
             key={trait}
             label={t(`traits.${trait}`)}
             value={choice.traits[trait] ?? ""}
+            isActive={Boolean(choice.traits[trait])}
             onChange={(event) =>
               onChange({ traits: { ...choice.traits, [trait]: event.target.value } })
             }
           >
-            <option value="">{t("games.any")}</option>
+            <option value="">{t("games.anyOf", { name: t(`traits.${trait}`) })}</option>
             {values.map((value) => (
               <option key={value} value={value}>
                 {value}
               </option>
             ))}
-          </SelectField>
+          </Select>
         ))}
-    </div>
+    </FilterBar>
   );
 }
 
@@ -218,7 +231,7 @@ function Row({
   const money = (amount: number, currency: string) =>
     format.number(amount, { style: "currency", currency });
   return (
-    <li className="flex items-start gap-3 px-4 py-3">
+    <li className="flex items-start gap-3 px-4 py-2">
       <span
         className={cn(
           "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border",
@@ -232,26 +245,26 @@ function Row({
         <Picture addresses={pictures(card)} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="break-words">
+        <p className="text-sm break-words">
           {card.card_id ? (
             <Link
               href={`/cards/${card.card_id}`}
-              className="font-semibold text-action hover:underline"
+              className="font-medium text-action hover:underline"
             >
               <bdi>{card.name}</bdi>
             </Link>
           ) : (
-            <bdi className="font-semibold">{card.name}</bdi>
+            <bdi className="font-medium">{card.name}</bdi>
           )}{" "}
           <bdi>{card.number}</bdi>
           {card.copies > 1 && <span className="text-muted"> × {card.copies}</span>}
         </p>
-        <p className="text-sm text-muted">
+        <p className="text-xs text-muted">
           <bdi>{[card.rarity, ...(traits ?? [])].filter(Boolean).join(" · ")}</bdi>
         </p>
         {card.printings.length > 1 && (
           <details className="text-sm">
-            <summary className="min-h-11 cursor-pointer content-center font-semibold">
+            <summary className="min-h-8 content-center font-medium pointer-coarse:min-h-control">
               {t("printings", { count: card.printings.length })}
             </summary>
             <ul className="grid gap-2 pb-2">
@@ -286,7 +299,7 @@ function Row({
         )}
       </div>
       <span className="shrink-0 text-end">
-        {price && <bdi className="block font-semibold">{price}</bdi>}
+        {price && <bdi className="block text-sm font-medium">{price}</bdi>}
         {!isHere && (
           <Link
             href={newCardAddress({
@@ -297,7 +310,7 @@ function Row({
               name: card.name,
               rarity: card.rarity,
             })}
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-action hover:underline"
+            className="inline-flex min-h-control items-center gap-1 text-sm font-medium text-action hover:underline"
           >
             <Plus size={15} aria-hidden="true" />
             {t("addThis")}

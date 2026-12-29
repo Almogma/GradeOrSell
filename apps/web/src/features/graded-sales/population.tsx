@@ -6,26 +6,19 @@ import { useFormatter, useTranslations } from "next-intl";
 export function Population({
   count,
   of,
-  isShort = false,
+  isPlain = false,
 }: {
   count: number | null | undefined;
   of: "grade" | "total";
-  isShort?: boolean;
+  /** Without words, where a heading says what it is of. */
+  isPlain?: boolean;
 }) {
   const t = useTranslations("gradedPrices");
   const format = useFormatter();
-  if (count === null || count === undefined) {
-    if (!isShort) return <span>{t("populationUnknown")}</span>;
-    return (
-      <span title={t("populationUnknown")}>
-        <span className="sr-only">{t("populationUnknown")}</span>
-        <bdi aria-hidden="true">POP –</bdi>
-      </span>
-    );
-  }
+  if (count === null || count === undefined) return <span>{t("populationUnknown")}</span>;
   return (
-    <span title={of === "grade" ? t("populationHint") : undefined}>
-      {t.rich(of === "grade" ? "population" : "populationTotal", {
+    <span title={t(of === "grade" ? "populationHint" : "populationHintTotal")}>
+      {t.rich(of === "grade" || isPlain ? "population" : "populationTotal", {
         // The word and its number read from the left, also in a Hebrew line.
         count: () => (
           <bdi dir="ltr" className="whitespace-nowrap">

@@ -35,7 +35,7 @@ export function CertificateCheck({ cardId, copy }: { cardId: string; copy: CopyI
     found.data;
   const Icon = found.data.is_same_grade ? BadgeCheck : TriangleAlert;
   return (
-    <section aria-label={t("certificate")} className="panel p-5 sm:p-6">
+    <section aria-label={t("certificate")} className="panel p-4">
       <p className="font-semibold">{t("certificateGrade", { grade: found.data.grade_text })}</p>
       <p className="text-sm text-muted">
         <bdi>{[year, set_name, card_number, subject, variety].filter(Boolean).join(" · ")}</bdi>

@@ -1,6 +1,23 @@
 import type { CardPrice } from "@/lib/api/client";
 
-export type PricePoint = { at: number; amount: number };
+export type PricePoint = {
+  at: number;
+  amount: number;
+  /** A sale far from the others. */
+  isUnusual?: boolean;
+};
+
+export type SeriesTone = "raw" | "nine" | "ten" | "value";
+
+export type Series = {
+  name: string;
+  /** A grade has the same colour in every chart. `value` is for anything else. */
+  tone: SeriesTone;
+  /** A price or a count is valid until the next one. A sale stands alone. */
+  look: "steps" | "dots";
+  /** A step line is interrupted where nothing was known. */
+  parts: PricePoint[][];
+};
 
 /**
  * The points of the line, with the current price as its end. A day without a price breaks
@@ -42,4 +59,30 @@ export function valueAt(parts: PricePoint[][], moment: number): number | undefin
     return first && last && first.at <= moment && moment <= last.at;
   });
   return part?.findLast(({ at }) => at <= moment)?.amount;
+}
+
+/** The point next to a place on the chart. */
+export function nearest<Point>(
+  points: Point[],
+  distance: (point: Point) => number,
+): Point | undefined {
+  return points.reduce<Point | undefined>(
+    (best, point) => (best === undefined || distance(point) < distance(best) ? point : best),
+    undefined,
+  );
+}
+
+type Reading = { series: Series; point: PricePoint };
+
+/** What each series says at a moment: the value that was valid, or the sale next to it. */
+export function readings(series: readonly Series[], moment: number): Reading[] {
+  const dots = series.flatMap((one) =>
+    one.look === "dots" ? one.parts.flat().map((point) => ({ series: one, point })) : [],
+  );
+  const sale = nearest(dots, ({ point }) => Math.abs(point.at - moment));
+  if (sale) return [sale];
+  return series.flatMap((one) => {
+    const amount = valueAt(one.parts, moment);
+    return amount === undefined ? [] : [{ series: one, point: { at: moment, amount } }];
+  });
 }

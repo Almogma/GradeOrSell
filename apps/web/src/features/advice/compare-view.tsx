@@ -1,12 +1,14 @@
 "use client";
 
 import { useQueries } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { Check, Columns3 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
+import { Empty } from "@/components/ui/empty";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
 import { ConfidenceNote } from "@/features/cards/confidence";
 import { printing, setLabel, useMoney } from "@/features/cards/describe";
 import { CardPicture } from "@/features/cards/picture";
@@ -40,12 +42,12 @@ export function CompareView() {
   });
   return (
     <>
-      <Link href="/opportunities" className="text-sm font-semibold text-action hover:underline">
-        {t("back")}
-      </Link>
-      <h1 className="label-type mt-2 text-3xl">{t("title")}</h1>
-      <p className="mt-2 mb-6 max-w-2xl text-muted">{t("intro")}</p>
-      {ids.length < 2 && <p className="text-muted">{t("tooFew")}</p>}
+      <PageHeader
+        title={t("title")}
+        intro={t("intro")}
+        crumbs={[{ href: "/opportunities", label: t("back") }]}
+      />
+      {ids.length < 2 && <Empty icon={Columns3} title={t("tooFew")} />}
       {ids.length >= 2 && error && <ErrorNotice error={error} />}
       {ids.length >= 2 && !error && columns.length < ids.length && <Skeleton className="h-96" />}
       {ids.length >= 2 && columns.length === ids.length && <Comparison columns={columns} />}
@@ -64,17 +66,21 @@ function Comparison({ columns }: { columns: Column[] }) {
           <tr className="align-bottom">
             <td className="sticky start-0 bg-surface p-3" />
             {columns.map(({ owned }) => (
-              <th key={owned.id} scope="col" className="min-w-31 p-3 text-start font-normal">
+              <th
+                key={owned.id}
+                scope="col"
+                className="min-w-31 px-3 pt-3 pb-3 text-start font-normal"
+              >
                 <span className="mb-2 block w-20">
                   <CardPicture item={owned} size="tile" />
                 </span>
                 <Link
                   href={`/cards/${owned.id}`}
-                  className="font-semibold text-action hover:underline"
+                  className="font-medium hover:text-action hover:underline"
                 >
                   <bdi>{owned.card.name}</bdi>
                 </Link>
-                <span className="block text-muted">
+                <span className="block text-xs text-muted">
                   <bdi>
                     {[owned.card.number, setLabel(owned.card), printing(owned.card)]
                       .filter(Boolean)
@@ -110,12 +116,15 @@ function Row({ figure, columns }: { figure: Figure; columns: Column[] }) {
     <tr className="border-t border-line align-top">
       <th
         scope="row"
-        className="sticky start-0 w-28 min-w-24 bg-surface p-3 text-start font-normal text-muted"
+        className="sticky start-0 w-44 min-w-24 bg-surface px-3 py-2 text-start font-normal text-muted"
       >
         {figure.label}
       </th>
       {columns.map((column, index) => (
-        <td key={column.owned.id} className={winners.has(index) ? "p-3 font-semibold" : "p-3"}>
+        <td
+          key={column.owned.id}
+          className={winners.has(index) ? "px-3 py-2 font-semibold" : "px-3 py-2"}
+        >
           {figure.show(column) ?? <span className="text-muted">{t("unknown")}</span>}
           {winners.has(index) && (
             <Check size={16} className="ms-1 inline text-good" role="img" aria-label={t("best")} />
@@ -160,7 +169,7 @@ function useFigures(): Figure[] {
       show: (column) => (
         <>
           <Verdict category={column.result.advice.category} />
-          <span className="block font-normal text-muted">
+          <span className="mt-1 block text-xs font-normal text-muted">
             <FirstReason {...column.result} />
           </span>
         </>

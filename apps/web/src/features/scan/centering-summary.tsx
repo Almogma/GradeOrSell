@@ -6,7 +6,7 @@ import type { AxisCentering, Borders, Centering, Side } from "./vision/centering
 export function CenteringSummary({ centering, widths }: { centering: Centering; widths: Borders }) {
   const t = useTranslations("scan");
   return (
-    <dl className="grid gap-3 sm:grid-cols-2">
+    <dl className="grid gap-2 sm:grid-cols-2">
       <Axis
         title={t("leftRight")}
         axis={centering.horizontal}
@@ -43,16 +43,16 @@ function Axis({
       value: format.number(widths[side], { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
     });
   return (
-    <div className="rounded-md bg-raised p-4">
-      <dt className="text-sm text-muted">{title}</dt>
+    <div className="rounded-lg bg-raised px-3 py-2.5">
+      <dt className="caption">{title}</dt>
       <dd>
-        <span className="label-type text-2xl" dir="ltr">
+        <span className="font-semibold text-lg" dir="ltr">
           {share}/{100 - share}
         </span>{" "}
         <span className="text-sm text-muted" dir="ltr">
           ±{format.number(axis.margin, { maximumFractionDigits: 1 })}
         </span>
-        <span className="mt-1 block text-sm">
+        <span className="block text-xs text-muted">
           {millimetres(first)} · {millimetres(second)}
         </span>
       </dd>

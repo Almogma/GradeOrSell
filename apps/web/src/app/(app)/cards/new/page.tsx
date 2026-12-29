@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/ui/page-header";
 import { NewCard } from "@/features/cards/new-card";
 import { requireUser } from "@/lib/api/server";
 
@@ -12,7 +13,7 @@ export default async function NewCardPage() {
   const t = await getTranslations("cards");
   return (
     <>
-      <h1 className="label-type mb-8 text-3xl">{t("add")}</h1>
+      <PageHeader crumbs={[{ href: "/cards", label: t("title") }]} title={t("add")} />
       <NewCard defaultCurrency={user.preferences.currency} />
     </>
   );

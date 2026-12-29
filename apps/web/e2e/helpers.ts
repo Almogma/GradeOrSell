@@ -10,14 +10,31 @@ export async function register(page: Page) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: "Start with one collection" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Start with your first collection" }),
+  ).toBeVisible();
   return email;
+}
+
+/** From the sidebar, or on a phone from its menu of all pages. */
+export async function openPage(page: Page, name: string) {
+  const more = page.getByRole("button", { name: "More", exact: true });
+  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name });
+  if (await more.isVisible()) {
+    await more.click();
+    await page.getByRole("dialog").getByRole("link", { name, exact: true }).click();
+  } else {
+    await link.click();
+  }
 }
 
 export async function expectAccessible(page: Page) {
   // The title arrives a moment after a page that was opened by a link.
   await expect(page).toHaveTitle(/\S/);
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  // The size of targets is the one automatic rule of WCAG 2.2, and axe leaves it off by itself.
+  const { violations } = await new AxeBuilder({ page })
+    .options({ rules: { "target-size": { enabled: true } } })
+    .analyze();
   expect(violations.map((item) => `${item.id}: ${item.nodes[0]?.html}`)).toEqual([]);
 }
 

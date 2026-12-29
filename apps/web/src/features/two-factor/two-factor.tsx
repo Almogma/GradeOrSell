@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { Status } from "@/components/ui/status";
 import { api, unwrap } from "@/lib/api/client";
 import { CodeField, PasswordField, read } from "./fields";
 import { twoFactorKey, useTwoFactor } from "./queries";
@@ -24,9 +25,11 @@ export function TwoFactor() {
   if (state.isError)
     return <ErrorNotice error={state.error} onRetry={() => void state.refetch()} />;
   return (
-    <div className="grid gap-4">
-      <p className="font-semibold">{t(state.data.is_on ? "on" : "off")}</p>
-      <p className="text-muted">
+    <div className="grid gap-3">
+      <Status state={state.data.is_on ? "good" : "off"}>
+        {t(state.data.is_on ? "on" : "off")}
+      </Status>
+      <p className="text-sm text-muted">
         {state.data.is_on ? t("codesLeft", { count: state.data.recovery_codes_left }) : t("why")}
       </p>
       <div className="flex flex-wrap gap-3">

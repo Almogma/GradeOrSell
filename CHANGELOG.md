@@ -94,6 +94,10 @@
 - Recording that cards were sold, what they earned after fees and grading, and taking it back.
 - The first page is an overview, and a card page shows what is recorded, with the form one tap
   away.
+- One design for the whole application, light and dark: a sidebar in groups that folds, search
+  with Ctrl K, a menu for the account, breadcrumbs, and short messages that confirm an action.
+- The card page compares RAW, PSA 9 and PSA 10 in one table, gross and net, beside one decision
+  with its reasons. The collection has a dense table and pictures, both with the movement of 30 days.
 
 ### Security
 

@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
+import { Meter } from "@/components/ui/meter";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { useSize } from "@/features/system/size";
 import { api, unwrap } from "@/lib/api/client";
@@ -22,9 +23,9 @@ export function Usage() {
   const { plan, copies, photo_bytes, questions_today, without } = usage.data;
   const count = (value: number) => format.number(value);
   return (
-    <dl className="grid gap-4">
+    <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
       <div>
-        <dt className="text-sm text-muted">{t("plan")}</dt>
+        <dt className="caption">{t("plan")}</dt>
         <dd className="font-semibold">
           <bdi>{plan}</bdi>
         </dd>
@@ -33,7 +34,7 @@ export function Usage() {
       <Row label={t("photos")} value={photo_bytes} show={size} />
       {questions_today && <Row label={t("questions")} value={questions_today} show={count} />}
       {without.length > 0 && (
-        <p className="text-sm text-muted">
+        <p className="col-span-full text-sm text-muted">
           {t("notIncluded", {
             features: format.list(without.map((feature) => t(`feature_${feature}`))),
           })}
@@ -55,19 +56,12 @@ function Row({
   const t = useTranslations("plans");
   return (
     <div>
-      <dt className="text-sm text-muted">{label}</dt>
+      <dt className="caption">{label}</dt>
       <dd className="font-semibold">
         {limit === null
           ? t("used", { used: show(used) })
           : t("usedOf", { used: show(used), limit: show(limit) })}
-        {limit !== null && (
-          <span aria-hidden="true" className="mt-1.5 block rounded-sm bg-raised">
-            <span
-              className="block h-2 rounded-e-sm bg-control"
-              style={{ width: `${Math.min(1, limit ? used / limit : 1) * 100}%` }}
-            />
-          </span>
-        )}
+        {limit !== null && <Meter share={limit ? used / limit : 1} className="mt-1.5" />}
       </dd>
     </div>
   );

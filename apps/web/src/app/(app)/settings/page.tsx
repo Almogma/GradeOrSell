@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
+import { PageHeader } from "@/components/ui/page-header";
 import { Devices } from "@/features/devices/devices";
 import { MessagesSettings } from "@/features/messages/messages-settings";
 import { OwnData } from "@/features/own-data/own-data";
-import { TwoFactor } from "@/features/two-factor/two-factor";
 import { Usage } from "@/features/plans/usage";
+import { TwoFactor } from "@/features/two-factor/two-factor";
 import { requireUser } from "@/lib/api/server";
 import { DisplayForm, PasswordForm } from "./forms";
 
@@ -14,54 +16,76 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SettingsPage() {
   const [user, t] = await Promise.all([requireUser(), getTranslations("settings")]);
-  return (
-    <div className="max-w-xl">
-      <h1 className="label-type mb-8 text-3xl">{t("title")}</h1>
-      <section aria-labelledby="display" className="border-t border-line py-8">
-        <h2 id="display" className="label-type mb-6 text-xl">
-          {t("display")}
-        </h2>
+  const sections: { id: string; name: string; note: string; content: ReactNode }[] = [
+    {
+      id: "display",
+      name: t("display"),
+      note: t("displayNote"),
+      content: (
         <DisplayForm
           preferences={user.preferences}
           timeZones={Intl.supportedValuesOf("timeZone")}
         />
-      </section>
-      <section aria-labelledby="messages" className="border-t border-line py-8">
-        <h2 id="messages" className="label-type mb-6 text-xl">
-          {t("messages")}
-        </h2>
-        <MessagesSettings email={user.email} />
-      </section>
-      <section aria-labelledby="security" className="border-t border-line py-8">
-        <h2 id="security" className="label-type mb-6 text-xl">
-          {t("security")}
-        </h2>
-        <PasswordForm email={user.email} />
-      </section>
-      <section aria-labelledby="two-factor" className="border-t border-line py-8">
-        <h2 id="two-factor" className="label-type mb-6 text-xl">
-          {t("twoFactor")}
-        </h2>
-        <TwoFactor />
-      </section>
-      <section aria-labelledby="devices" className="border-t border-line py-8">
-        <h2 id="devices" className="label-type mb-6 text-xl">
-          {t("devices")}
-        </h2>
-        <Devices />
-      </section>
-      <section aria-labelledby="usage" className="border-t border-line py-8">
-        <h2 id="usage" className="label-type mb-6 text-xl">
-          {t("usage")}
-        </h2>
-        <Usage />
-      </section>
-      <section aria-labelledby="own-data" className="border-t border-line py-8">
-        <h2 id="own-data" className="label-type mb-6 text-xl">
-          {t("ownData")}
-        </h2>
-        <OwnData />
-      </section>
-    </div>
+      ),
+    },
+    {
+      id: "messages",
+      name: t("messages"),
+      note: t("messagesNote"),
+      content: <MessagesSettings email={user.email} />,
+    },
+    {
+      id: "security",
+      name: t("security"),
+      note: t("securityNote"),
+      content: <PasswordForm email={user.email} />,
+    },
+    {
+      id: "two-factor",
+      name: t("twoFactor"),
+      note: t("twoFactorNote"),
+      content: <TwoFactor />,
+    },
+    { id: "devices", name: t("devices"), note: t("devicesNote"), content: <Devices /> },
+    { id: "usage", name: t("usage"), note: t("usageNote"), content: <Usage /> },
+    { id: "own-data", name: t("ownData"), note: t("ownDataNote"), content: <OwnData /> },
+  ];
+  return (
+    <>
+      <PageHeader title={t("title")} />
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[11rem_minmax(0,58rem)]">
+        <nav aria-label={t("sections")} className="sticky top-18 max-xl:hidden">
+          <ul className="grid gap-0.5 text-sm">
+            {sections.map(({ id, name }) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  className="block rounded-md px-2.5 py-1.5 text-muted hover:bg-raised hover:text-ink"
+                >
+                  {name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="grid gap-4">
+          {sections.map(({ id, name, note, content }) => (
+            <section
+              key={id}
+              aria-labelledby={id}
+              className="grid gap-x-8 gap-y-4 panel p-4 md:grid-cols-[14rem_minmax(0,1fr)] md:p-5"
+            >
+              <div>
+                <h2 id={id} className="scroll-mt-20 text-lg font-semibold">
+                  {name}
+                </h2>
+                <p className="mt-0.5 text-sm text-muted">{note}</p>
+              </div>
+              <div className="min-w-0">{content}</div>
+            </section>
+          ))}
+        </div>
+      </div>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 # 0044: The market of a card
 
-Status: accepted, 2026-12-29. Builds on [0042](0042-tiles-in-a-gold-frame.md) and [0043](0043-rounds-of-prices.md)
+Status: accepted, 2026-12-29. Builds on [0042](0042-tiles-in-a-gold-frame.md) and [0043](0043-rounds-of-prices.md).
+Its look was replaced by [0045](0045-one-design-system.md)
 
 ## Context
 

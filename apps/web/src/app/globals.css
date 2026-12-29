@@ -1,29 +1,56 @@
 @import "tailwindcss";
 
 /*
- * Colours pair a light and a dark value; `color-scheme` picks one. The blue is used
- * only for actions and focus, because green and red belong to gains and losses.
+ * The design system. Every colour, size and radius of the application is named here, and the
+ * reasons are in docs/DESIGN_SYSTEM.md. Colours pair a light and a dark value, and
+ * `color-scheme` picks one, so a page can never mix the two themes.
  */
 :root {
   color-scheme: light dark;
 
-  --page: light-dark(#eef1f5, #0c0f15);
-  --surface: light-dark(#ffffff, #141923);
-  --raised: light-dark(#f6f8fb, #1b2230);
-  --ink: light-dark(#121722, #e8ecf4);
-  --muted: light-dark(#535e72, #9aa6bb);
-  --line: light-dark(#d5dbe5, #283145);
-  --control: light-dark(#7d889c, #64718a);
-  --action: light-dark(#2340d9, #93a6ff);
-  --action-hover: light-dark(#1a31ab, #b0beff);
-  --on-action: light-dark(#ffffff, #0c0f15);
-  --danger: light-dark(#ad2318, #ff9d92);
-  --good: light-dark(#0f6b46, #6bd3a2);
-  --good-soft: light-dark(#e3f5ec, #12302a);
-  --danger-soft: light-dark(#fdecea, #35201f);
+  /* Surfaces, from the back to the front. */
+  --page: light-dark(#f5f6f9, #0b0f17);
+  --surface: light-dark(#ffffff, #111722);
+  --raised: light-dark(#eff2f6, #19212f);
+  --line: light-dark(#dfe4ec, #232d3d);
+  --control: light-dark(#7c889b, #5d6b82);
+
+  /* Text. */
+  --ink: light-dark(#0f172a, #f1f5f9);
+  --muted: light-dark(#526075, #97a4b8);
+
+  /* Indigo is only for what can be pressed or is chosen. Green and red belong to money. */
+  --action: light-dark(#4640d9, #9aa0ff);
+  --action-soft: light-dark(#ececfd, #1c2040);
+  --fill: light-dark(#4f46e5, #5558e3);
+  --fill-hover: light-dark(#4037c8, #6468ee);
+
+  --good: light-dark(#147a3d, #4ade80);
+  --good-soft: light-dark(#e6f6ec, #10291f);
+  --danger: light-dark(#c02626, #f98080);
+  --danger-soft: light-dark(#fdecec, #31191d);
+  --warn: light-dark(#8f5a06, #f5b544);
+  --warn-soft: light-dark(#fdf3dc, #2d2412);
+
+  /*
+   * The grade ladder. RAW, 9 and 10 have the same colour in every chart, table and tile.
+   * Checked for contrast and for colour blindness in both themes.
+   */
+  --grade-raw: light-dark(#64748b, #8b98ad);
+  --grade-nine: light-dark(#0891a5, #0e9aa7);
+  --grade-ten: light-dark(#4f46e5, #6d72f6);
+
   /* Where no game gives its own colour. */
   --game: var(--action);
   --game-soft: var(--raised);
+
+  /* Everything that is pressed: compact for a mouse, 44 pixels for a finger. */
+  --control-size: 2.25rem;
+}
+@media (pointer: coarse) {
+  :root {
+    --control-size: 2.75rem;
+  }
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -43,17 +70,61 @@
   --color-line: var(--line);
   --color-control: var(--control);
   --color-action: var(--action);
-  --color-action-hover: var(--action-hover);
-  --color-on-action: var(--on-action);
-  --color-danger: var(--danger);
+  --color-action-soft: var(--action-soft);
+  --color-fill: var(--fill);
+  --color-fill-hover: var(--fill-hover);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
+  --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-grade-raw: var(--grade-raw);
+  --color-grade-nine: var(--grade-nine);
+  --color-grade-ten: var(--grade-ten);
   --color-game: var(--game);
   --color-game-soft: var(--game-soft);
 
-  --font-sans: "Archivo Variable", "Heebo Variable", system-ui, sans-serif;
-  --font-plate: "Cormorant Garamond Variable", "Frank Ruhl Libre Variable", Georgia, serif;
+  --font-sans: "Inter Variable", "Heebo Variable", system-ui, sans-serif;
+
+  --spacing-control: var(--control-size);
+}
+
+@theme {
+  /* The type scale. `base` is the text of the application, `3xl` the title of a page. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 0.9375rem;
+  --text-lg--line-height: 1.375rem;
+  --text-xl: 1.0625rem;
+  --text-xl--line-height: 1.5rem;
+  --text-2xl: 1.25rem;
+  --text-2xl--line-height: 1.625rem;
+  --text-3xl: 1.375rem;
+  --text-3xl--line-height: 1.75rem;
+  --text-4xl: 1.75rem;
+  --text-4xl--line-height: 2.125rem;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+
+  --breakpoint-3xl: 112rem;
+
+  --animate-enter: enter 120ms ease-out;
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
 }
 
 @layer base {
@@ -61,12 +132,15 @@
     background: var(--page);
     color: var(--ink);
     font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
   h1,
   h2,
   h3 {
+    letter-spacing: -0.012em;
     text-wrap: balance;
   }
   :focus-visible {
@@ -74,47 +148,111 @@
     outline-offset: 2px;
   }
   button:not(:disabled),
-  select:not(:disabled) {
+  select:not(:disabled),
+  summary {
     cursor: pointer;
   }
-}
-
-/* The expanded cut of Archivo echoes the lettering on a grading label. */
-@utility label-type {
-  font-stretch: 118%;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  /* One look in both themes, instead of the browser's own. High contrast mode keeps its own. */
+  @media not (forced-colors: active) {
+    input[type="checkbox"] {
+      flex: none;
+      appearance: none;
+      border: 1px solid var(--control);
+      border-radius: 4px;
+      background: var(--surface) center / 80% no-repeat;
+      cursor: pointer;
+    }
+    input[type="checkbox"]:hover {
+      border-color: var(--ink);
+    }
+    input[type="checkbox"]:is(:checked, :indeterminate) {
+      border-color: var(--fill);
+      background-color: var(--fill);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.5 3.2 3.2L13 5'/%3E%3C/svg%3E");
+    }
+    input[type="checkbox"]:indeterminate {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='white' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M4 8h8'/%3E%3C/svg%3E");
+    }
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    list-style: none;
+    border-radius: var(--radius-md);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::before {
+    content: "";
+    flex: none;
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-inline: 0.15rem 0.2rem;
+    border-block-end: 1.5px solid var(--muted);
+    border-inline-end: 1.5px solid var(--muted);
+    transform: rotate(-45deg);
+    transition: transform 120ms;
+  }
+  :dir(rtl) > summary::before {
+    transform: rotate(45deg);
+  }
+  [open] > summary::before {
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+  :dir(rtl)[open] > summary::before {
+    transform: rotate(-45deg) translate(1px, -1px);
+  }
+  /* A field with smaller text makes a phone zoom in when it is touched. */
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: 1rem !important;
+    }
   }
 }
 
-/* Every box on the page. The light mode has shadows, and the dark one lighter surfaces. */
+/* Every box on the page. Depth comes from the surface and one line, not from a shadow. */
 @utility panel {
   border: 1px solid var(--line);
-  border-radius: 1rem;
+  border-radius: var(--radius-xl);
   background-color: var(--surface);
-  box-shadow:
-    0 1px 2px light-dark(rgb(18 23 34 / 0.05), transparent),
-    0 8px 24px -12px light-dark(rgb(18 23 34 / 0.12), transparent);
 }
 
-/* Light in the game's colour, from the corner where reading starts. */
-@utility glow {
-  --corner: 0%;
-  background-image: radial-gradient(
-    ellipse 75% 100% at var(--corner) 0%,
-    var(--game-soft),
-    transparent 75%
-  );
+/* What lies over the page: a menu, a tooltip, a dialog. */
+@utility overlay {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  box-shadow: 0 12px 32px -8px light-dark(rgb(15 23 42 / 0.22), rgb(0 0 0 / 0.6));
+}
+
+/* The small word above a number. */
+@utility caption {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* The arrow of the closed list, drawn in the colour of the text beside it. */
+@utility select-arrow {
+  appearance: none;
+  padding-inline-end: 1.75rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--muted) 50%);
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+  background-position:
+    right 14px center,
+    right 9.5px center;
   &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
-    --corner: 100%;
+    background-position:
+      left 9.5px center,
+      left 14px center;
   }
 }
 
@@ -124,53 +262,11 @@
   --game-soft: light-dark(oklch(0.95 0.035 var(--hue)), oklch(0.28 0.045 var(--hue)));
 }
 
-/*
- * A card on velvet in a gold frame. It is dark in both themes, so it brings its own values
- * for the colours that are used inside.
- */
-@utility vault {
-  color-scheme: dark;
-  --surface: #14110e;
-  --raised: #221c14;
-  --ink: #efe6d3;
-  --muted: #b9a581;
-  --line: #3a2f1d;
-  --control: #8d7447;
-  --action: #e6c27a;
-  --good: #a9d6a5;
-  --good-soft: #1e2a1b;
-  --danger-soft: #33201a;
-  --danger: #e8a08c;
-  --gold: #e6c27a;
-  --mat: radial-gradient(circle at 50% 40%, #fbf3df, #cdb98c);
-  color: var(--ink);
-  border: 1px solid #57462a;
-  background-image: linear-gradient(180deg, #1c1813, #100e0c);
-  box-shadow:
-    inset 0 0 0 5px #100e0c,
-    inset 0 0 0 6px var(--line),
-    0 20px 40px -16px rgb(0 0 0 / 0.55);
-  font-family: var(--font-plate);
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
-/* What is photographed on white stands on this. The white takes its colour. */
-@utility mat {
-  background: var(--mat, white);
-}
-
-/* The light of a display case, behind the picture. */
-@utility spotlight {
-  background-image: radial-gradient(closest-side, rgb(226 185 104 / 0.3), transparent);
-}
-
-/* Reserved for the one price that makes a card worth sending. */
-@utility gilded {
-  color: var(--gold);
-  @supports (background-clip: text) {
-    background: linear-gradient(170deg, #fff0c4, #d9ae5d 60%, #c0954a) text;
-    @media not (forced-colors: active) {
-      color: transparent;
-    }
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

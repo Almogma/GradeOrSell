@@ -43,13 +43,13 @@ export function EntryChooser({ cardId, result }: { cardId: string; result: Colle
           {entries.map((entry) => (
             <div
               key={entry.external_id}
-              className="flex min-h-11 items-center gap-3 border-t border-line"
+              className="flex min-h-control items-center gap-3 border-t border-line"
             >
               <label className="flex min-w-0 flex-1 items-center gap-3 py-2">
                 <input
                   type="radio"
                   name={group}
-                  className="size-5 shrink-0 accent-action"
+                  className="size-4 shrink-0 accent-action"
                   checked={selected === entry.external_id}
                   onChange={() => setChoice(entry.external_id)}
                 />
@@ -63,18 +63,18 @@ export function EntryChooser({ cardId, result }: { cardId: string; result: Colle
                 target="_blank"
                 rel="noreferrer"
                 aria-label={t("look", { name: describeEntry(entry) })}
-                className="grid size-11 shrink-0 place-items-center text-action"
+                className="grid size-control shrink-0 place-items-center text-action"
               >
                 <ExternalLink size={17} aria-hidden="true" />
               </a>
             </div>
           ))}
         </div>
-        <label className="flex min-h-11 items-center gap-3 border-t border-line py-2">
+        <label className="flex min-h-control items-center gap-3 border-t border-line py-2">
           <input
             type="radio"
             name={group}
-            className="size-5 shrink-0 accent-action"
+            className="size-4 shrink-0 accent-action"
             checked={selected === NONE}
             onChange={() => setChoice(NONE)}
           />

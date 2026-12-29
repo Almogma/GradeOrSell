@@ -10,7 +10,7 @@ export function FilePicker({ busy, onFile }: { busy: boolean; onFile: (file: Fil
   return (
     <label
       className={cn(
-        "grid cursor-pointer place-items-center gap-3 rounded-xl border-2 border-dashed border-control bg-surface px-6 py-12 text-center focus-within:border-action hover:border-action",
+        "grid cursor-pointer place-items-center gap-2 rounded-xl border border-dashed border-control bg-surface px-6 py-10 text-center focus-within:border-action transition-colors hover:border-action hover:bg-raised/50",
         busy && "pointer-events-none opacity-60",
       )}
       onDragOver={(event) => event.preventDefault()}
@@ -20,8 +20,10 @@ export function FilePicker({ busy, onFile }: { busy: boolean; onFile: (file: Fil
         if (file) onFile(file);
       }}
     >
-      <FileUp size={32} className="text-action" aria-hidden="true" />
-      <span className="label-type text-lg" role="status">
+      <span className="grid size-10 place-items-center rounded-lg bg-action-soft text-action">
+        <FileUp size={20} aria-hidden="true" />
+      </span>
+      <span className="text-base font-medium" role="status">
         {busy ? t("reading") : t("choose")}
       </span>
       <span className="text-sm text-muted">{t("limits")}</span>

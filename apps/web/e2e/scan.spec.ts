@@ -3,7 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { paintCard, toBmp, toY4m } from "./card-photo";
-import { expectAccessible, expectNoSidewaysScroll, failOnPageErrors, register } from "./helpers";
+import {
+  expectAccessible,
+  expectNoSidewaysScroll,
+  failOnPageErrors,
+  openPage,
+  register,
+} from "./helpers";
 
 const photo = paintCard();
 const cameraFile = join(tmpdir(), `gradeorsell-camera-${process.pid}.y4m`);
@@ -25,7 +31,7 @@ const front = (page: Page) => page.getByRole("region", { name: "Front" });
 
 async function openScanner(page: Page) {
   await register(page);
-  await page.getByRole("link", { name: "Scan" }).click();
+  await openPage(page, "Scan");
   await expect(page.getByRole("heading", { name: "Scan a card" })).toBeVisible();
 }
 
@@ -108,7 +114,7 @@ test("a scan is saved to a card and shown on its page", async ({ page }) => {
   await openScanner(page);
   await page.getByRole("link", { name: "Scans and official grades" }).click();
   await expect(page.getByText("No scanned card has a grade yet.")).toBeVisible();
-  await page.getByRole("link", { name: "Back to scanning" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Scan" }).click();
   const collection = await page.request.post("/api/v1/collections", { data: { name: "Raw" } });
   const card = { game: "one-piece", set_code: "OP99", language: "ja" };
   for (const [number, name] of [

@@ -7,6 +7,8 @@ import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckField, SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
 import { useLanguageName } from "@/features/cards/describe";
 import { currencies, languages } from "@/features/cards/options";
 import { api, unwrap, type ImportPlan, type ImportReview } from "@/lib/api/client";
@@ -63,19 +65,17 @@ export function ReviewView({ review }: { review: ImportReview }) {
   const isBusy = change.isPending || commit.isPending;
 
   return (
-    <div className="grid gap-8">
-      <div>
-        <h1 className="label-type text-3xl break-words">
-          <bdi>{job.filename}</bdi>
-        </h1>
-        {review.imported_before_at && (
-          <p className="mt-2 text-muted">
-            {t("before", {
-              date: format.dateTime(new Date(review.imported_before_at), { dateStyle: "long" }),
-            })}
-          </p>
-        )}
-      </div>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <PageHeader
+        crumbs={[{ href: "/import", label: t("title") }]}
+        title={<bdi>{job.filename}</bdi>}
+        intro={
+          review.imported_before_at &&
+          t("before", {
+            date: format.dateTime(new Date(review.imported_before_at), { dateStyle: "long" }),
+          })
+        }
+      />
 
       <div aria-live="polite" aria-busy={isBusy}>
         <Numbers
@@ -110,7 +110,7 @@ export function ReviewView({ review }: { review: ImportReview }) {
       <Settings review={review} busy={isBusy} onChange={(next) => change.mutate(next)} />
       <Columns review={review} busy={isBusy} onChange={(mapping) => change.mutate({ mapping })} />
 
-      <div className="sticky bottom-20 flex flex-wrap gap-3 panel p-3 shadow-lg md:bottom-4">
+      <div className="sticky bottom-20 flex flex-wrap gap-2 overlay p-3 md:bottom-4">
         <Button
           disabled={report.added + report.changed === 0}
           busy={isBusy}
@@ -142,10 +142,8 @@ function Problems({
   const t = useTranslations();
   if (problems.length === 0) return null;
   return (
-    <section>
-      <h2 className="label-type text-xl">{t("imports.problems")}</h2>
-      <p className="mt-1 mb-4 text-muted">{t("imports.skipNote")}</p>
-      <ul className="grid gap-3">
+    <Panel title={t("imports.problems")} note={t("imports.skipNote")} flush>
+      <ul className="divide-y divide-line border-t border-line">
         {problems.map(({ line, issues, values, conflicting_name }) => {
           const field = fieldOf[issues[0]!];
           const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -153,20 +151,20 @@ function Problems({
             onCorrect(line, field, String(new FormData(event.currentTarget).get("value")));
           };
           return (
-            <li key={line} className="panel p-4">
-              <p className="text-sm text-muted">
+            <li key={line} className="px-4 py-3">
+              <p className="text-xs text-muted">
                 {t("imports.line", { line })} ·{" "}
                 <bdi>
                   {[values.set_name, values.number, values.name].filter(Boolean).join(" · ")}
                 </bdi>
               </p>
-              <p className="mt-1 font-semibold">
+              <p className="mt-0.5 text-sm font-medium">
                 {issues.map((issue) => t(`issues.${issue}`)).join(". ")}
               </p>
               {conflicting_name && (
                 <p className="text-sm">{t("imports.conflict", { name: conflicting_name })}</p>
               )}
-              <form onSubmit={onSubmit} className="mt-3 flex flex-wrap items-end gap-3">
+              <form onSubmit={onSubmit} className="mt-2 flex flex-wrap items-end gap-2">
                 <div className="min-w-0 flex-1 sm:max-w-sm">
                   <TextField
                     label={t(`importFields.${field}`)}
@@ -184,7 +182,7 @@ function Problems({
           );
         })}
       </ul>
-    </section>
+    </Panel>
   );
 }
 
@@ -193,14 +191,13 @@ function Samples({ samples }: { samples: ImportReview["samples"] }) {
   const languageName = useLanguageName();
   if (samples.length === 0) return null;
   return (
-    <section>
-      <h2 className="label-type mb-3 text-xl">{t("imports.sample")}</h2>
-      <ul className="divide-y divide-line panel">
+    <Panel title={t("imports.sample")} flush>
+      <ul className="divide-y divide-line border-t border-line">
         {samples.slice(0, 8).map((row) => (
-          <li key={row.line} className="grid gap-x-4 px-4 py-3 sm:grid-cols-2">
+          <li key={row.line} className="grid gap-x-4 px-4 py-2 text-sm sm:grid-cols-2">
             <span className="min-w-0 break-words">
-              <span className="font-semibold">{row.quantity} × </span>
-              <bdi className="font-semibold">{row.name}</bdi>{" "}
+              <span className="font-medium">{row.quantity} × </span>
+              <bdi className="font-medium">{row.name}</bdi>{" "}
               <bdi className="text-sm text-muted">{row.number}</bdi>
             </span>
             <span className="text-sm text-muted sm:text-end">
@@ -220,7 +217,7 @@ function Samples({ samples }: { samples: ImportReview["samples"] }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }
 
@@ -238,74 +235,76 @@ function Settings({
   const currencyNames = new Intl.DisplayNames(useLocale(), { type: "currency" });
   const mapping = plan.mapping ?? {};
   return (
-    <fieldset disabled={busy} className="grid gap-5 sm:grid-cols-2">
-      <legend className="label-type mb-4 text-xl">{t("settings")}</legend>
-      {collections.length > 1 && (
+    <Panel title={t("settings")}>
+      <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <legend className="sr-only">{t("settings")}</legend>
+        {collections.length > 1 && (
+          <SelectField
+            label={t("overview")}
+            hint={t("overviewHint")}
+            value={plan.overview ?? ""}
+            onChange={(event) => onChange({ overview: event.target.value || null })}
+          >
+            <option value="">{t("noOverview")}</option>
+            {collections.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </SelectField>
+        )}
+        {!("collection" in mapping) && (
+          <TextField
+            key={plan.default_collection}
+            label={t("defaultCollection")}
+            defaultValue={plan.default_collection}
+            maxLength={120}
+            required
+            onBlur={(event) => {
+              const name = event.target.value.trim();
+              if (name && name !== plan.default_collection) onChange({ default_collection: name });
+            }}
+          />
+        )}
         <SelectField
-          label={t("overview")}
-          hint={t("overviewHint")}
-          value={plan.overview ?? ""}
-          onChange={(event) => onChange({ overview: event.target.value || null })}
+          label={t("defaultLanguage")}
+          value={plan.default_language}
+          onChange={(event) =>
+            onChange({ default_language: event.target.value as ImportPlan["default_language"] })
+          }
         >
-          <option value="">{t("noOverview")}</option>
-          {collections.map((name) => (
-            <option key={name} value={name}>
-              {name}
+          {languages.map((code) => (
+            <option key={code} value={code}>
+              {languageName(code)}
             </option>
           ))}
         </SelectField>
-      )}
-      {!("collection" in mapping) && (
-        <TextField
-          key={plan.default_collection}
-          label={t("defaultCollection")}
-          defaultValue={plan.default_collection}
-          maxLength={120}
-          required
-          onBlur={(event) => {
-            const name = event.target.value.trim();
-            if (name && name !== plan.default_collection) onChange({ default_collection: name });
-          }}
-        />
-      )}
-      <SelectField
-        label={t("defaultLanguage")}
-        value={plan.default_language}
-        onChange={(event) =>
-          onChange({ default_language: event.target.value as ImportPlan["default_language"] })
-        }
-      >
-        {languages.map((code) => (
-          <option key={code} value={code}>
-            {languageName(code)}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
-        label={t("fileCurrency")}
-        value={plan.currency}
-        onChange={(event) => onChange({ currency: event.target.value as ImportPlan["currency"] })}
-      >
-        {currencies.map((code) => (
-          <option key={code} value={code}>
-            {code} · {currencyNames.of(code)}
-          </option>
-        ))}
-      </SelectField>
-      <CheckField
-        label={t("zeroCost")}
-        checked={plan.zero_cost_is_unknown}
-        onChange={(event) => onChange({ zero_cost_is_unknown: event.target.checked })}
-      />
-      {"condition" in mapping && (
+        <SelectField
+          label={t("fileCurrency")}
+          value={plan.currency}
+          onChange={(event) => onChange({ currency: event.target.value as ImportPlan["currency"] })}
+        >
+          {currencies.map((code) => (
+            <option key={code} value={code}>
+              {code} · {currencyNames.of(code)}
+            </option>
+          ))}
+        </SelectField>
         <CheckField
-          label={t("ignoreCondition")}
-          hint={t("ignoreConditionHint")}
-          checked={plan.ignore_condition}
-          onChange={(event) => onChange({ ignore_condition: event.target.checked })}
+          label={t("zeroCost")}
+          checked={plan.zero_cost_is_unknown}
+          onChange={(event) => onChange({ zero_cost_is_unknown: event.target.checked })}
         />
-      )}
-    </fieldset>
+        {"condition" in mapping && (
+          <CheckField
+            label={t("ignoreCondition")}
+            hint={t("ignoreConditionHint")}
+            checked={plan.ignore_condition}
+            onChange={(event) => onChange({ ignore_condition: event.target.checked })}
+          />
+        )}
+      </fieldset>
+    </Panel>
   );
 }
 
@@ -323,13 +322,11 @@ function Columns({
   const fieldAt = (index: number) => fieldNames.find((name) => mapping[name] === index) ?? "";
   return (
     <details className="panel">
-      <summary className="label-type cursor-pointer px-5 py-4 text-lg">
-        {t("imports.columns")}
-      </summary>
-      <div className="px-5 pb-5">
-        <p className="mb-2 text-muted">{t("imports.columnsHint")}</p>
-        <p className="mb-5 text-muted">{t("imports.marketNote")}</p>
-        <ul className="grid gap-5 sm:grid-cols-2">
+      <summary className="px-4 py-3 text-lg font-semibold">{t("imports.columns")}</summary>
+      <div className="px-4 pb-4">
+        <p className="mb-1 text-sm text-muted">{t("imports.columnsHint")}</p>
+        <p className="mb-4 text-sm text-muted">{t("imports.marketNote")}</p>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {job.columns.map((column, index) => (
             <li key={index}>
               <SelectField

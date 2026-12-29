@@ -1,15 +1,18 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCheck, SlidersHorizontal } from "lucide-react";
+import { BellOff, CheckCheck, SlidersHorizontal } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { CheckField, SelectField } from "@/components/ui/field";
+import { Empty } from "@/components/ui/empty";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
 import { Pager } from "@/components/ui/pager";
+import { Segmented } from "@/components/ui/segmented";
+import { Select } from "@/components/ui/select";
 import { CardLine } from "@/features/cards/card-line";
 import { api, unwrap, type Alert } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
@@ -45,34 +48,33 @@ export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-2xl min-w-0">
-          <h1 className="label-type text-3xl">{t("alerts.title")}</h1>
-          <p className="mt-2 text-muted">
+      <PageHeader
+        title={t("alerts.title")}
+        intro={
+          <>
             {t("alerts.intro")}{" "}
-            <Link
-              href="/settings#messages"
-              className="font-semibold text-action underline underline-offset-4"
-            >
+            <Link href="/settings#messages" className="font-medium text-action hover:underline">
               {t("alerts.outside")}
             </Link>
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          {Boolean(unread.data?.count) && (
-            <Button variant="secondary" busy={read.isPending} onClick={() => read.mutate(null)}>
-              <CheckCheck size={18} aria-hidden="true" />
-              {t("alerts.readAll")}
-            </Button>
-          )}
-          {settings.data && (
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              <SlidersHorizontal size={18} aria-hidden="true" />
-              {t("alerts.settings")}
-            </Button>
-          )}
-        </div>
-      </div>
+          </>
+        }
+        actions={
+          <>
+            {Boolean(unread.data?.count) && (
+              <Button variant="secondary" busy={read.isPending} onClick={() => read.mutate(null)}>
+                <CheckCheck size={16} aria-hidden="true" />
+                {t("alerts.readAll")}
+              </Button>
+            )}
+            {settings.data && (
+              <Button variant="secondary" onClick={() => setEditing(true)}>
+                <SlidersHorizontal size={16} aria-hidden="true" />
+                {t("alerts.settings")}
+              </Button>
+            )}
+          </>
+        }
+      />
       {settings.data && (
         <Dialog open={editing} onOpenChange={setEditing} title={t("alerts.settings")}>
           <SettingsForm
@@ -83,32 +85,43 @@ export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
         </Dialog>
       )}
 
-      <div className="mb-5 grid max-w-xl gap-3 sm:grid-cols-2 sm:items-end">
-        <SelectField
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Segmented
+          label={t("alerts.onlyUnread")}
+          value={filters.unread ? "unread" : "all"}
+          onChange={(value) => show({ unread: value === "unread" })}
+          options={[
+            { value: "all", label: t("alerts.all") },
+            {
+              value: "unread",
+              label: unread.data?.count
+                ? t("alerts.unreadCount", { count: unread.data.count })
+                : t("alerts.unread"),
+            },
+          ]}
+        />
+        <Select
           label={t("alerts.kind")}
           value={filters.kind}
+          isActive={filters.kind !== ""}
           onChange={(event) => show({ kind: event.target.value as AlertFilters["kind"] })}
         >
-          <option value="">{t("cards.allStates")}</option>
+          <option value="">{t("alerts.allKinds")}</option>
           {shownKinds.map((kind) => (
             <option key={kind} value={kind}>
               {t(`alerts.kind_${kind}`)}
             </option>
           ))}
-        </SelectField>
-        <CheckField
-          label={t("alerts.onlyUnread")}
-          checked={filters.unread}
-          onChange={(event) => show({ unread: event.target.checked })}
-        />
+        </Select>
       </div>
       <ErrorNotice error={read.error} />
       {found.isPending && <Skeleton className="h-72" />}
       {found.isError && <ErrorNotice error={found.error} onRetry={() => void found.refetch()} />}
       {found.data && total === 0 && (
-        <p className="py-6 text-muted">
-          {filters.kind || filters.unread ? t("alerts.noMatch") : t("alerts.empty")}
-        </p>
+        <Empty
+          icon={BellOff}
+          title={filters.kind || filters.unread ? t("alerts.noMatch") : t("alerts.empty")}
+        />
       )}
       {found.data && total > 0 && (
         <>
@@ -141,24 +154,26 @@ function Row({ alert, onOpen }: { alert: Alert; onOpen: () => void }) {
     <>
       <span
         aria-hidden="true"
-        className={cn("mt-2 size-2 rounded-full", alert.is_read ? "bg-transparent" : "bg-action")}
+        className={cn("mt-1.5 size-2 rounded-full", alert.is_read ? "bg-transparent" : "bg-action")}
       />
       <span className="min-w-0">
         {!alert.is_read && <span className="sr-only">{t("new")}: </span>}
-        <span className={cn("block", !alert.is_read && "font-semibold")}>{sentence(alert)}</span>
+        <span className={cn("block text-sm", !alert.is_read && "font-medium")}>
+          {sentence(alert)}
+        </span>
         {card && (
           <span className="mt-1 block text-sm">
             <CardLine card={card} />
           </span>
         )}
       </span>
-      <time dateTime={alert.created_at} className="text-sm text-muted max-sm:col-start-2">
+      <time dateTime={alert.created_at} className="text-xs text-muted max-sm:col-start-2">
         {format.dateTime(new Date(alert.created_at), { dateStyle: "medium", timeStyle: "short" })}
       </time>
     </>
   );
   const layout =
-    "grid w-full grid-cols-[0.5rem_1fr] gap-x-4 gap-y-1 px-4 py-3 text-start sm:grid-cols-[0.5rem_1fr_auto]";
+    "grid w-full grid-cols-[0.5rem_1fr] gap-x-3 gap-y-1 px-4 py-2.5 text-start sm:grid-cols-[0.5rem_1fr_auto]";
   return (
     <li>
       {card ? (

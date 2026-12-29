@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { Panel } from "@/components/ui/panel";
 import { cardsKey } from "@/features/cards/queries";
 import { api, unwrap, type Assessment } from "@/lib/api/client";
 import { CenteringSummary } from "./centering-summary";
@@ -35,26 +36,25 @@ export function CardAssessments({ cardId, canAdd }: { cardId: string; canAdd: bo
   if (!canAdd && !found.data?.length) return null;
 
   return (
-    <section aria-labelledby="assessments-title">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="assessments-title" className="label-type text-xl">
-          {t("history")}
-        </h2>
-        {canAdd ? (
+    <Panel
+      title={t("history")}
+      actions={
+        canAdd ? (
           <ButtonLink href={`/scan?card=${cardId}`} variant="secondary">
-            <ScanLine size={18} aria-hidden="true" />
+            <ScanLine size={16} aria-hidden="true" />
             {t("scanThis")}
           </ButtonLink>
         ) : (
           <ButtonLink href="/scan/grades" variant="secondary">
             {t("outcomes.title")}
           </ButtonLink>
-        )}
-      </div>
+        )
+      }
+    >
       {found.isPending && <Skeleton className="h-40" />}
       <ErrorNotice error={found.error} />
-      {found.data?.length === 0 && <p className="text-muted">{t("noHistory")}</p>}
-      <ul className="grid gap-4">
+      {found.data?.length === 0 && <p className="text-sm text-muted">{t("noHistory")}</p>}
+      <ul className="divide-y divide-line">
         {found.data?.map((assessment) => (
           <AssessmentItem
             key={assessment.id}
@@ -73,7 +73,7 @@ export function CardAssessments({ cardId, canAdd }: { cardId: string; canAdd: bo
         busy={remove.isPending}
         error={remove.error}
       />
-    </section>
+    </Panel>
   );
 }
 
@@ -87,9 +87,9 @@ function AssessmentItem({
   const t = useTranslations("scan");
   const format = useFormatter();
   return (
-    <li className="panel p-5">
+    <li className="py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">
+        <h3 className="text-sm font-medium">
           {format.dateTime(new Date(assessment.created_at), {
             dateStyle: "medium",
             timeStyle: "short",
@@ -101,7 +101,7 @@ function AssessmentItem({
       </div>
       <SeenOnCard assessment={assessment} />
       {assessment.notes && (
-        <p className="mt-3 break-words whitespace-pre-line">
+        <p className="mt-2 text-sm break-words whitespace-pre-line">
           <bdi>{assessment.notes}</bdi>
         </p>
       )}
@@ -124,7 +124,7 @@ function AssessmentItem({
                 </a>
               )}
               <div className="min-w-0 flex-1">
-                <h4 className="mb-2 font-semibold">{t(side.side)}</h4>
+                <h4 className="mb-2 text-sm font-medium">{t(side.side)}</h4>
                 {borders && errors ? (
                   <CenteringSummary centering={centeringFrom(borders, errors)} widths={borders} />
                 ) : (

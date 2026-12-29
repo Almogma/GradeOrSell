@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import Engine, text
 
 from conftest import PASSWORD, Register
@@ -212,3 +213,22 @@ def test_turning_it_off_is_told_by_email(turn_on: TurnOn, phone: Phone, settings
     assert browser.post(f"{BASE}/turn-off", json=body).is_success
     [(task, _, change)] = sent
     assert (task, change) == (notices.SEND_TASK, "two_factor_off")
+
+
+def test_the_app_still_works_after_moving_to_a_server_with_its_own_key(
+    turn_on: Callable[[], tuple[TestClient, list[str]]],
+    phone: Phone,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    browser, _ = turn_on()
+    settings.secrets_key = SecretStr("the key of the server, which is long")
+    monkeypatch.setattr("sys.argv", ["gradeorsell", "settle-in"])
+    cli.main()
+    assert browser.get("/api/v1/me").status_code == 401
+    login = {"email": EMAIL, "password": PASSWORD, "code": phone.next_code()}
+    assert browser.post(LOGIN, json=login).status_code == 200
+    # It is for once. A second time changes nothing.
+    with pytest.raises(SystemExit, match="another key"):
+        cli.main()
+    assert browser.get("/api/v1/me").status_code == 200

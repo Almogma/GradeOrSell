@@ -8,7 +8,7 @@ from typing import Self
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_DEVELOPMENT_KEY = "development-only"
+DEVELOPMENT_KEY = "development-only"
 _SHORTEST_KEY = 32
 GRADED_SOURCES = {"assetra", "oneprice"}
 
@@ -67,7 +67,7 @@ class Settings(BaseSettings):
     """For each network address."""
     session_absolute_days: int = Field(default=30, ge=1)
     session_idle_days: int = Field(default=7, ge=1)
-    secrets_key: SecretStr = SecretStr(_DEVELOPMENT_KEY)
+    secrets_key: SecretStr = SecretStr(DEVELOPMENT_KEY)
     """Encrypts what must be readable again, such as the secrets of two-step sign-in. Users
     who have it on cannot sign in with a code from their app after this is lost or changed."""
     price_providers: str = ""

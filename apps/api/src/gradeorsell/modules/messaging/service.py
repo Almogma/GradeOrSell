@@ -10,6 +10,7 @@ from uuid import UUID
 
 import structlog
 from cryptography.fernet import InvalidToken
+from pydantic import SecretStr
 from redis import Redis
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -20,7 +21,7 @@ from gradeorsell.core import links, web_push
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
 from gradeorsell.core.db import bind_workspace, session_scope
-from gradeorsell.core.encryption import decrypt, encrypt
+from gradeorsell.core.encryption import decrypt, encrypt, encrypt_again
 from gradeorsell.core.errors import AppError, LinkExpiredError, NotFoundError
 from gradeorsell.core.security import hash_token
 from gradeorsell.modules.audit import service as audit
@@ -231,6 +232,20 @@ def collect_telegram_chats(settings: Settings, redis: Redis) -> int:
     finally:
         redis.delete("gos:telegram:collecting")
     return found
+
+
+# --- Another server key
+
+
+def change_key(session: Session, workspace_id: UUID, old: SecretStr, new: SecretStr) -> None:
+    """Email and Telegram continue. Browsers signed up with the old key, so they do it again."""
+    bind_workspace(session, workspace_id)
+    for found in session.scalars(select(Destination)):
+        if found.channel == "push":
+            session.delete(found)
+        else:
+            found.encrypted_address = encrypt_again(old, new, found.encrypted_address)
+    session.flush()
 
 
 # --- Sending

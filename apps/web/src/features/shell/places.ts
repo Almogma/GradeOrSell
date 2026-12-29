@@ -10,6 +10,7 @@ import {
   PackageCheck,
   ScanLine,
   Settings,
+  Tag,
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
@@ -22,6 +23,7 @@ export type Place = {
     | "cards"
     | "sold"
     | "worthGrading"
+    | "worthSelling"
     | "advice"
     | "gradedPrices"
     | "submissions"
@@ -48,6 +50,7 @@ export const groups = [
     label: "groupIntelligence",
     places: [
       { href: "/worth-grading", label: "worthGrading", icon: TrendingUp },
+      { href: "/worth-selling", label: "worthSelling", icon: Tag },
       { href: "/opportunities", label: "advice", icon: ListChecks },
       {
         href: "/graded-prices",

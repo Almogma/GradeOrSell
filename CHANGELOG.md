@@ -24,6 +24,7 @@
 - The System page shows storage, starts background work on request, and administrators get an
   alert when backups stop.
 - A button at the top of every page that changes between light and dark.
+- A page “What to sell”: the RAW cards to think of selling, what one sale leaves after the fees, and why.
 - A page for each game with its value and how much of every set is here, and a checklist for each
   set with what is missing and what it costs to complete, as a binder of
   pictures or as a list.

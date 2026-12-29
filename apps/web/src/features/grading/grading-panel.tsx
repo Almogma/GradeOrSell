@@ -74,7 +74,7 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
     onSuccess: async (result) => {
       client.setQueryData(cardGrading(cardId).queryKey, result);
       await Promise.all(
-        ["advice", "opportunities", "usual-costs"].map((part) =>
+        ["advice", "opportunities", "graded-prices", "usual-costs"].map((part) =>
           client.invalidateQueries({ queryKey: [...cardsKey, part] }),
         ),
       );

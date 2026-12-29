@@ -57,6 +57,28 @@ when the volume is first created; changing them later also needs `ALTER ROLE`.
 Browsers open the live camera of the card scanner only over HTTPS or on `localhost`.
 Over plain HTTP, scanning still works by choosing a photo.
 
+## Moving from your own computer
+
+A collection that is in the [local installation](LOCAL.md) moves with its account, cards, sales,
+prices and photos. Answer yes when the install script asks whether the account comes from your
+computer. Then, on that computer, stop GradeOrSell, get the newest version with "GradeOrSell: update",
+and run "GradeOrSell: move to a server", or:
+
+```sh
+apps\api\.venv\Scripts\python scripts\local\move.py 203.0.113.7
+```
+
+It makes a backup and sends it over SSH to [`gos receive`](../scripts/receive.sh). The server fills
+a new database, and exchanges the two only when all of it worked. What was on the server stays there
+under the name that it shows. Everybody signs in again, two-step sign-in continues, and
+notifications in browsers have to be turned on again. Keys of outside services do not move: see below.
+
+From then on use the server only. Changes on the computer do not get there, and moving again
+replaces what is on the server.
+
+If it says that it cannot locate a revision, the computer has the newer version: run `gos update`
+on the server first.
+
 ## Connecting services
 
 `gos connect` lists what can be connected, and what already is. `gos connect telegram` asks for

@@ -5,8 +5,11 @@ import getpass
 import json
 import sys
 
+from cryptography.fernet import InvalidToken
+from pydantic import SecretStr
+
 from gradeorsell import models  # noqa: F401
-from gradeorsell.core.config import get_settings
+from gradeorsell.core.config import DEVELOPMENT_KEY, get_settings
 from gradeorsell.core.db import session_scope
 from gradeorsell.core.errors import AppError
 from gradeorsell.core.storage import BucketStorage, FileStorage, copy_missing
@@ -14,6 +17,7 @@ from gradeorsell.main import create_app
 from gradeorsell.modules.graded_sales import collect as graded_sales
 from gradeorsell.modules.identity import service, two_factor
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
+from gradeorsell.modules.messaging import service as messaging
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.history import fill
 from gradeorsell.modules.pricing.sync import match_all_workspaces, sync
@@ -27,6 +31,19 @@ def _read_password() -> str:
     if not 12 <= len(password) <= 128:
         raise SystemExit("The password must have 12 to 128 characters.")
     return password
+
+
+def _settle_in() -> None:
+    """Make a database that came from a local installation belong to this server."""
+    old, new = SecretStr(DEVELOPMENT_KEY), get_settings().secrets_key
+    try:
+        with session_scope() as session:
+            two_factor.change_key(session, old, new)
+            for workspace_id in service.workspace_ids(session):
+                messaging.change_key(session, workspace_id, old, new)
+            service.end_all_sessions(session)
+    except InvalidToken as error:
+        raise SystemExit("Its secrets were encrypted with another key.") from error
 
 
 def main() -> None:
@@ -55,10 +72,16 @@ def main() -> None:
     commands.add_parser(
         "copy-photos", help="copy the photos of this server into the bucket, which stays in use"
     )
+    commands.add_parser(
+        "settle-in", help="after a local installation moved here: see scripts/receive.sh"
+    )
     args = parser.parse_args()
 
     if args.command == "export-openapi":
         print(json.dumps(create_app().openapi(), indent=2, ensure_ascii=False))
+        return
+    if args.command == "settle-in":
+        _settle_in()
         return
     if args.command == "sync-prices":
         for provider in enabled_providers(get_settings()):

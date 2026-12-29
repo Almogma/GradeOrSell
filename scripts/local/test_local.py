@@ -2,12 +2,15 @@
 
 import json
 import subprocess
+import sys
+import tarfile
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import backup
 import install
+import move
 import phone
 import place
 import pytest
@@ -232,3 +235,35 @@ def test_the_other_settings_stay() -> None:
     after = phone.with_address(before, PHONE)
     assert after == f"# mine\nGOS_A=1\n{place.PHONE_SETTING}={PHONE}\n"
     assert phone.with_address(after, "") == "# mine\nGOS_A=1\n"
+
+
+@pytest.mark.parametrize("address", ["", "-oProxyCommand=x", "a b", "root@", "root@-x", "x;y"])
+def test_only_an_address_goes_to_ssh(address: str) -> None:
+    with pytest.raises(place.ProblemError):
+        move.login(address)
+
+
+def test_a_server_is_entered_as_root_unless_told_otherwise() -> None:
+    assert move.login(" 203.0.113.7 ") == "root@203.0.113.7"
+    assert move.login("ada@cards.example.com") == "ada@cards.example.com"
+
+
+def test_the_collection_and_its_photos_are_sent(
+    folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    chosen = make_backup(folder, NOW, "a/1.jpg", "a/deleted.jpg")
+    (folder / "photos" / "a").mkdir(parents=True)
+    (folder / "photos" / "a" / "1.jpg").write_bytes(b"photo")
+    received = tmp_path / "received.tar"
+    keep = f"import sys; open({str(received)!r}, 'wb').write(sys.stdin.buffer.read())"
+    monkeypatch.setattr(move, "ssh", lambda: [sys.executable, "-c", keep])
+    move.send(chosen, "root@server")
+    with tarfile.open(received) as stream:
+        assert stream.getnames() == ["photos/a/1.jpg", "collection.dump"]
+
+
+def test_a_server_that_refuses_is_a_problem(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    refuse = [sys.executable, "-c", "raise SystemExit(1)"]
+    monkeypatch.setattr(move, "ssh", lambda: refuse)
+    with pytest.raises(place.ProblemError, match="did not work"):
+        move.send(make_backup(folder, NOW), "root@server")

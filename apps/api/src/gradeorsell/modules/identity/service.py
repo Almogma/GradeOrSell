@@ -298,6 +298,10 @@ def set_password(session: Session, user: User, new: str) -> None:
     audit.record(session, "user.password_reset", subject_type="user", subject_id=user.id)
 
 
+def end_all_sessions(session: Session) -> None:
+    session.execute(delete(UserSession))
+
+
 def user_with_email(session: Session, email: str) -> User:
     user = _find_by_email(session, email)
     if user is None:

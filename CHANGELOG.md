@@ -16,6 +16,7 @@
 - Trying the application in GitHub Codespaces, without a server or an installation.
 - Running on one Windows or Linux computer without Docker, with a backup every day, restore
   and update.
+- Moving the collection from one's own computer to a server, with its account and photos.
 - Card catalog for One Piece, Pokémon, Naruto and other games, with every printing apart.
 - A product picture for every card and sealed product that a price source knows, in all lists,
   on its page and in the checklists. Your own photo comes first.

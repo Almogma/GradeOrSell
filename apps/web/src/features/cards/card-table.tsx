@@ -211,12 +211,10 @@ function Row({
               {copies}
             </span>
             <span className="cut-end line-clamp-1 text-xs wrap-anywhere text-muted">
-              <bdi>{setLabel(card)}</bdi>
-              {[printing(card), card.rarity, languageName(card.language)]
+              {/* One text, so that the dots keep their places when the last word is Hebrew. */}
+              {[setLabel(card), printing(card), card.rarity, languageName(card.language)]
                 .filter(Boolean)
-                .map((fact) => (
-                  <bdi key={fact}> · {fact}</bdi>
-                ))}
+                .join(" · ")}
             </span>
             {isAssessed && (
               <span className="block text-xs text-muted lg:hidden">

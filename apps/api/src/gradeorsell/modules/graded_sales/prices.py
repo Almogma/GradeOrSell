@@ -11,7 +11,6 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.currencies import service as currencies
@@ -21,7 +20,6 @@ from gradeorsell.modules.graded_sales.service import is_on
 from gradeorsell.modules.grading.worth import Graded, tied_up
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.service import CardFilter
-from gradeorsell.modules.pricing import sales
 from gradeorsell.modules.pricing.analysis import Confidence
 from gradeorsell.modules.pricing.sale_values import Summary
 from gradeorsell.modules.recommendations import service as recommendations
@@ -114,12 +112,11 @@ def rows_of(
             select(SaleLink).where(SaleLink.workspace_id == actor.workspace_id)
         )
     }
-    summaries = sales.all_summaries(session, actor, utcnow().date())
     rates = currencies.latest(session)
     return [
         _row(
             item,
-            summaries.get(item.variant_id, ()),
+            item.summaries,
             links.get(item.variant_id),
             rates,
             is_collected=is_on(settings) and item.company == "PSA",

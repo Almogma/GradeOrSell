@@ -88,14 +88,17 @@ def wait_for(address: str, seconds: int, children: Children) -> None:
 
 
 def run(children: Children) -> NoReturn:
-    kept = DATA / "quotas.json"
-    redis = (in_environment(TOOLS, "python"), HERE / "redis_server.py", REDIS_PORT, kept)
+    quotas = DATA / "quotas.json"
+    redis = (in_environment(TOOLS, "python"), HERE / "redis_server.py", REDIS_PORT, quotas)
     children.start("redis", DATA, *redis)
     while not is_open(REDIS_PORT):
         children.must_run()
         time.sleep(0.2)
     serve = ("uvicorn", "gradeorsell.main:create_app", "--factory", "--host", "127.0.0.1")
-    children.start("api", API, PYTHON, "-m", *serve, "--port", API_PORT)
+    # Next keeps its connections to the API. The API has to keep them longer than Next does, or
+    # a request can meet one that is just being closed.
+    keep = ("--timeout-keep-alive", "130")
+    children.start("api", API, PYTHON, "-m", *serve, "--port", API_PORT, *keep)
     next_js = Path("node_modules/next/dist/bin/next")
     children.start("web", WEB, program("node"), next_js, "dev", "-H", "127.0.0.1", "-p", WEB_PORT)
     celery = (PYTHON, "-m", "celery", "-A", "gradeorsell.worker.app")

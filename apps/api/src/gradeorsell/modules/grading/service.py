@@ -79,6 +79,8 @@ class Assessment:
     """From the price list, for the raw value and in the scenario's currency."""
     top_fee: Charge | None
     """The same for the value of the top grade, or for the one it needs while that is unknown."""
+    summaries: Sequence[Summary]
+    """Of all recorded sales, in their own currencies and also where they are too few."""
     sales: list[Summary]
     """Recorded sales that are enough for a value, in the scenario's currency."""
     graded: dict[Decimal, GradedValue]
@@ -311,6 +313,7 @@ def assess(
         costs=costs,
         fee=fee,
         top_fee=top_fee,
+        summaries=summaries,
         sales=known,
         graded=graded,
         acquisition_cost=acquisition_cost,

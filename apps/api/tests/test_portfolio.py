@@ -1,15 +1,21 @@
 """The dashboard. All prices and rates are invented."""
 
 from dataclasses import replace
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete, select
 
 from conftest import Register
+from gradeorsell.core.db import bind_workspace, session_scope
+from gradeorsell.modules.identity.service import owner_of, workspace_ids
+from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.marketplaces.provider import Quote
+from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
+from gradeorsell.modules.pricing.trends import value_over_time
 from test_cards import URL, add, make_collection
 from test_currencies import forget_rates, set_rates  # noqa: F401
 from test_notifications import Later, later  # noqa: F401
@@ -64,6 +70,51 @@ def test_a_day_without_a_price_is_not_a_loss(
     later(5)
     publish(replace(PLAIN, quote=usd("10")))
     assert {point["amount"] for point in get(ada, "/history", days=7)["points"]} == {"10"}
+
+
+def test_each_new_price_counts_from_its_moment_on(ada: TestClient, publish: Sync) -> None:  # noqa: F811
+    publish(replace(PLAIN, quote=usd("10")), replace(ZORO, quote=usd("1")))
+    binder = make_collection(ada)
+    add(ada, binder, quantity=2)
+    add(ada, binder, {"number": "OP01-001", "name": "Zoro"})
+    now = datetime(2026, 3, 31, tzinfo=UTC)
+    # A point is one day in thirty days, so the first change is exactly at the sixth point.
+    prices: dict[str, dict[float, str | None]] = {
+        PLAIN.external_id: {-40: "10", -25: "12", -24.5: "11", -10: None, -9: "20", 0: "21"},
+        ZORO.external_id: {-30: "1", -20.5: "5", -20.4: "4"},
+    }
+    with session_scope() as session:
+        products = {item.external_id: item for item in session.scalars(select(PriceProduct))}
+        session.execute(delete(PriceSnapshot))
+        for external_id, found in prices.items():
+            for day, amount in found.items():
+                session.add(
+                    PriceSnapshot(
+                        product_id=products[external_id].id,
+                        observed_at=now + timedelta(days=day),
+                        amount=amount and Decimal(amount),
+                        currency="USD",
+                    )
+                )
+    with session_scope() as session:
+        [workspace_id] = workspace_ids(session)
+        bind_workspace(session, workspace_id)
+        actor = owner_of(session, workspace_id)
+        trend = value_over_time(session, actor, CardFilter(), 30, "USD", now)
+
+    def expected(day: int) -> Decimal:
+        last = [
+            next(
+                Decimal(amount)
+                for at, amount in reversed(found.items())
+                if at <= day and amount is not None
+            )
+            for found in prices.values()
+        ]
+        return 2 * last[0] + last[1]
+
+    assert [point.amount for point in trend.points] == [expected(day) for day in range(-30, 1)]
+    assert trend.copies == 3
 
 
 def test_movers_are_ranked_by_money(

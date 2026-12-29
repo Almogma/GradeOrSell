@@ -11,11 +11,11 @@ import time
 import urllib.request
 import webbrowser
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import NoReturn
 
 import backup
 import database
+import web
 from children import Children
 from place import (
     API,
@@ -72,6 +72,7 @@ def prepare(env: dict[str, str]) -> None:
         env={**env, "GOS_MIGRATION_DATABASE_URL": owner},
     )
     subprocess.run([program("node"), "scripts/copy-ocr-assets.mjs"], cwd=WEB, check=True)
+    web.build_if_changed(env)
 
 
 def wait_for(address: str, seconds: int, children: Children) -> None:
@@ -99,8 +100,8 @@ def run(children: Children) -> NoReturn:
     # a request can meet one that is just being closed.
     keep = ("--timeout-keep-alive", "130")
     children.start("api", API, PYTHON, "-m", *serve, "--port", API_PORT, *keep)
-    next_js = Path("node_modules/next/dist/bin/next")
-    children.start("web", WEB, program("node"), next_js, "dev", "-H", "127.0.0.1", "-p", WEB_PORT)
+    here = ("-H", "127.0.0.1", "-p", WEB_PORT)
+    children.start("web", WEB, program("node"), web.NEXT, "start", *here)
     celery = (PYTHON, "-m", "celery", "-A", "gradeorsell.worker.app")
     # Celery's usual pool of processes does not work on Windows.
     children.start("worker", API, *celery, "worker", "--pool", "threads", "--concurrency", "2")

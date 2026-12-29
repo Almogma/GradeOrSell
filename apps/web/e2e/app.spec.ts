@@ -612,6 +612,23 @@ test("choose what to be alerted about", async ({ page }) => {
   await expect(page.getByLabel("A price source that stops")).not.toBeChecked();
 });
 
+test("one tap at the top of a page changes between light and dark", async ({ page }) => {
+  await register(page);
+  const body = page.locator("body");
+  await page.getByRole("button", { name: "Switch to dark" }).click();
+  await expect(body).toHaveCSS("background-color", "rgb(11, 15, 23)");
+  await page.goto("/settings");
+  await expect(body).toHaveCSS("background-color", "rgb(11, 15, 23)");
+  await expect(page.getByLabel("Appearance")).toHaveValue("dark");
+  await page.getByRole("button", { name: "Switch to light" }).click();
+  await expect(body).toHaveCSS("background-color", "rgb(245, 246, 249)");
+  await expect(page.getByLabel("Appearance")).toHaveValue("light");
+  await page.getByLabel("Appearance").selectOption("dark");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("button", { name: "Switch to light" })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});
+
 test("settings switch to Hebrew, right to left, and dark", async ({ page }) => {
   await register(page);
   await page.goto("/settings");

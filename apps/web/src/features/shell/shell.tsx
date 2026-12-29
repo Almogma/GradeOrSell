@@ -13,6 +13,8 @@ import type { Preferences } from "@/lib/api/client";
 import { rememberDisplay } from "@/lib/display-cookies";
 import { BottomBar } from "./bottom-bar";
 import { Search } from "./search";
+import { ErrorNotice } from "@/components/ui/notice";
+import { ThemeButton, useTheme } from "./theme";
 import { Sidebar } from "./sidebar";
 import { UserMenu } from "./user-menu";
 
@@ -31,6 +33,7 @@ export function Shell({
   children: ReactNode;
 }) {
   const [width, setWidth] = useState(sidebar);
+  const { theme, choose, error } = useTheme(preferences);
   const toggle = () => {
     const next = width === "open" ? "narrow" : "open";
     setWidth(next);
@@ -43,7 +46,7 @@ export function Shell({
     >
       <Sidebar isAdmin={isAdmin} onToggle={toggle} />
       <div className="min-w-0">
-        <header className="sticky top-0 z-10 flex h-13 items-center gap-2 border-b border-line bg-page px-4 sm:px-5 xl:px-6">
+        <header className="sticky top-0 z-10 flex h-13 items-center border-b sm:gap-2 border-line bg-page px-4 sm:px-5 xl:px-6">
           <Link href="/" className="flex rounded-md md:hidden">
             <Logo />
           </Link>
@@ -52,12 +55,16 @@ export function Shell({
           </div>
           <AddMenu />
           <AlertsLink />
-          <UserMenu name={name} preferences={preferences} />
+          <ThemeButton theme={theme} onChange={choose} />
+          <UserMenu name={name} theme={theme} onTheme={choose} />
+          <div className="fixed end-4 top-16 z-30 max-w-xs empty:hidden">
+            <ErrorNotice error={error} />
+          </div>
         </header>
         <main
           id="content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-[96rem] px-4 pt-5 pb-10 outline-none sm:px-5 xl:px-6"
+          className="mx-auto w-full max-w-[150rem] px-4 pt-5 pb-10 outline-none sm:px-5 xl:px-6"
         >
           {children}
         </main>

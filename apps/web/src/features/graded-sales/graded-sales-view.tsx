@@ -42,13 +42,13 @@ export function GradedSalesView() {
         </div>
       )}
       {error && <ErrorNotice error={error} />}
-      {found.isPending && !error && <Skeleton className="h-80 max-w-3xl" />}
+      {found.isPending && !error && <Skeleton className="h-80" />}
       {found.data && (
-        <div className="max-w-3xl">
+        <div>
           {found.data.waiting.length === 0 && (
             <Empty icon={CheckCheck} title={t(found.data.is_on ? "nothingWaits" : "off")} />
           )}
-          <ul className="grid gap-4">
+          <ul className="grid items-start gap-4 xl:grid-cols-2 3xl:grid-cols-3">
             {found.data.waiting.map(({ card, result }) => (
               <li key={card.id} className="panel p-4 text-sm">
                 <Link href={`/cards/${card.id}`} className="mb-3 block text-base hover:underline">

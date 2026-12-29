@@ -10,7 +10,7 @@ export function PriceRow({ price, children }: { price: GradedPriceRow; children:
     <li>
       <Link
         href={`/cards/${price.card.id}`}
-        className="grid items-center gap-x-6 gap-y-3 px-4 py-3 transition-colors hover:bg-raised lg:grid-cols-[minmax(0,1fr)_20rem_11rem] xl:grid-cols-[minmax(0,1fr)_29rem_12rem] 2xl:grid-cols-[minmax(0,1fr)_32rem_16rem]"
+        className="grid items-center gap-x-6 gap-y-3 px-4 py-3 transition-colors hover:bg-raised lg:grid-cols-[minmax(0,1fr)_20rem_11rem] xl:grid-cols-[minmax(0,1fr)_29rem_12rem] 2xl:grid-cols-[minmax(0,1fr)_32rem_16rem] 3xl:grid-cols-[minmax(0,1fr)_54rem_20rem]"
       >
         <CardLine card={price.card} copies={price.copies} />
         <PriceTrio prices={price} population={price.population} hasDetails />

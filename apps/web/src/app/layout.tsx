@@ -38,7 +38,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   preload(letters, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   const theme = themes.find((item) => item === saved) ?? "system";
   return (
-    <html lang={locale} dir={direction(locale)} data-theme={theme}>
+    // Extensions of a browser add marks of their own to this one element.
+    <html lang={locale} dir={direction(locale)} data-theme={theme} suppressHydrationWarning>
       <body className="min-h-dvh">
         <NextIntlClientProvider>
           <Providers dir={direction(locale)}>{children}</Providers>

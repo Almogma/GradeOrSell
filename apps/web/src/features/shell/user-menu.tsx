@@ -4,28 +4,23 @@ import { useMutation } from "@tanstack/react-query";
 import { LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
 import { Menu, MenuChoice, MenuItem, MenuLine } from "@/components/ui/menu";
 import { ErrorNotice } from "@/components/ui/notice";
 import { forgetThisBrowser } from "@/features/messages/browser-push";
 import type { Theme } from "@/i18n/config";
-import { api, unwrap, type Preferences } from "@/lib/api/client";
-import { rememberDisplay } from "@/lib/display-cookies";
+import { api, unwrap } from "@/lib/api/client";
 
 /** Who is signed in, how the application looks, and the way out. */
-export function UserMenu({ name, preferences }: { name: string; preferences: Preferences }) {
+export function UserMenu({
+  name,
+  theme,
+  onTheme,
+}: {
+  name: string;
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
+}) {
   const t = useTranslations();
-  const [theme, setTheme] = useState<Theme>(preferences.theme);
-  const save = useMutation({
-    mutationFn: (next: Theme) =>
-      unwrap(api.PATCH("/api/v1/me/preferences", { body: { ...preferences, theme: next } })),
-  });
-  const choose = (next: Theme) => {
-    setTheme(next);
-    rememberDisplay({ theme: next });
-    document.documentElement.dataset.theme = next;
-    save.mutate(next);
-  };
   const signOut = useMutation({
     mutationFn: async () => {
       await forgetThisBrowser();
@@ -60,7 +55,7 @@ export function UserMenu({ name, preferences }: { name: string; preferences: Pre
         <MenuChoice
           label={t("settings.theme")}
           value={theme}
-          onChange={choose}
+          onChange={onTheme}
           options={[
             { value: "system", label: t("settings.themeSystem"), icon: <Monitor size={16} /> },
             { value: "light", label: t("settings.themeLight"), icon: <Sun size={16} /> },
@@ -80,7 +75,7 @@ export function UserMenu({ name, preferences }: { name: string; preferences: Pre
         </MenuItem>
       </Menu>
       <div className="fixed end-4 top-16 z-30 max-w-xs empty:hidden">
-        <ErrorNotice error={signOut.error ?? save.error} />
+        <ErrorNotice error={signOut.error} />
       </div>
     </>
   );

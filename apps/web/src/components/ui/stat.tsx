@@ -36,7 +36,8 @@ export function StatStrip({ className, children }: { className?: string; childre
   return (
     <dl
       className={cn(
-        "grid gap-px overflow-hidden rounded-xl border border-line bg-line *:bg-surface *:px-4 *:py-3",
+        // Borders and not gaps, because a gap of one pixel can vanish when the browser is zoomed.
+        "grid overflow-hidden rounded-xl border border-line bg-surface *:-ms-px *:-mt-px *:border-s *:border-t *:border-line *:px-4 *:py-3",
         className,
       )}
     >

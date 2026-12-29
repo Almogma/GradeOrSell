@@ -39,7 +39,9 @@
     "add": "הוספה",
     "addByHand": "הזנת קלף",
     "addByScan": "סריקה במצלמה",
-    "addByFile": "ייבוא קובץ"
+    "addByFile": "ייבוא קובץ",
+    "toDark": "מעבר למצב כהה",
+    "toLight": "מעבר למצב בהיר"
   },
   "auth": {
     "signIn": "כניסה",
@@ -617,7 +619,7 @@
     "days": "{days, plural, =365 {שנה} other {# ימים}}",
     "value": "ביצועים",
     "noHistory": "אין מחירים מלפני זמן כזה, ולכן אין למה להשוות.",
-    "valueNote": "שווי {copies, number} מתוך {priced, number} הפריטים שהיה להם מחיר גם בהתחלה. קנייה ומכירה לא מזיזות את הקו.",
+    "valueNote": "שינוי המחיר של {copies, number} מתוך {priced, number} הפריטים שהיה להם מחיר גם בהתחלה. קנייה ומכירה לא מזיזות את הקו.",
     "up": "העליות הגדולות",
     "down": "הירידות הגדולות",
     "noMovers": "אף מחיר לא זז בתקופה הזו.",
@@ -637,7 +639,7 @@
     "aboutEstimate": "על שווי התיק",
     "pricedOf": "מחיר ל־{priced, number} מתוך {total, number} פריטים",
     "unrealized": "רווח או הפסד לא ממומש",
-    "gainOf": "על {count, plural, one {פריט אחד} other {# פריטים}}",
+    "gainOf": "על {count, plural, one {הפריט היחיד} other {# הפריטים}} שיש להם עלות ומחיר",
     "realized": "רווח ממומש",
     "soldCount": "{count, plural, one {קלף אחד נמכר} other {# קלפים נמכרו}}",
     "rawCount": "{count, number} RAW",
@@ -650,7 +652,8 @@
     "best": "הזדמנויות הדירוג הטובות",
     "bestNote": "רווח צפוי מעל מכירה כ־RAW, אחרי כל העלויות",
     "chanceOfTen": "{share} קיבלו PSA 10",
-    "chanceUnknown": "האחוזים של PSA עוד לא ידועים"
+    "atNine": "ב־{company} 9, הסיכוי עוד לא ידוע",
+    "atTen": "ב־{company} 10, הסיכוי עוד לא ידוע"
   },
   "grading": {
     "title": "מחשבון דירוג",

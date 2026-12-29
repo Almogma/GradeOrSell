@@ -250,7 +250,7 @@ function SaleList({
     <div className="border-t border-line">
       <h3 className="px-4 pt-3 pb-1.5 text-sm font-medium">{t("recent")}</h3>
       <ErrorNotice error={remove.error} />
-      <table className="w-full text-sm">
+      <table className="w-full text-sm max-[22rem]:text-xs">
         <thead className="bg-raised/50">
           <tr>
             <th scope="col" className={cn(head, "text-start")}>

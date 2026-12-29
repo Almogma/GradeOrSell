@@ -45,7 +45,7 @@ function Overall({ status }: { status: SystemStatus }) {
   const time = useTime();
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line *:bg-surface sm:grid-cols-3 xl:grid-cols-6">
+      <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-surface *:-ms-px *:-mt-px *:border-s *:border-t *:border-line sm:grid-cols-3 xl:grid-cols-6">
         <Row label={t("database")}>
           <Health ok={status.database_ready} />
         </Row>

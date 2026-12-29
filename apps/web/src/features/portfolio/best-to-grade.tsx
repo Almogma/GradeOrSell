@@ -11,8 +11,9 @@ import { Verdict } from "@/features/advice/describe";
 import { noFilters } from "@/features/advice/filters";
 import { opportunities } from "@/features/advice/queries";
 import { CardPicture } from "@/features/cards/picture";
+import { isGainShown } from "@/features/graded-sales/gain";
 import { worthGrading } from "@/features/graded-sales/queries";
-import type { Card } from "@/lib/api/client";
+import type { Card, GradePrice } from "@/lib/api/client";
 import { promising } from "./attention-rules";
 
 const MOST = 5;
@@ -28,7 +29,7 @@ export function BestToGrade() {
   }
   const rows = worth.data.items
     .slice(0, MOST)
-    .map(({ price, average, average_return, shares }) => ({
+    .map(({ price, verdict, average, average_return, shares }) => ({
       card: price.card,
       note: shares
         ? t("chanceOfTen", {
@@ -37,14 +38,17 @@ export function BestToGrade() {
               maximumFractionDigits: 0,
             }),
           })
-        : t("chanceUnknown"),
-      value: average && shares && (
-        <Delta
-          amount={Number(average)}
-          fraction={average_return === null ? undefined : Number(average_return)}
-          currency={price.currency}
-        />
-      ),
+        : t(verdict === "safe" ? "atNine" : "atTen", { company: price.company }),
+      value:
+        average && shares ? (
+          <Delta
+            amount={Number(average)}
+            fraction={average_return === null ? undefined : Number(average_return)}
+            currency={price.currency}
+          />
+        ) : (
+          <AtGrade grade={price.prices[verdict === "safe" ? 1 : 0]} currency={price.currency} />
+        ),
     }));
   // Before any percentage is known, the rules can already know something from the user's odds.
   const others = promising(advice.data.items)
@@ -79,6 +83,12 @@ export function BestToGrade() {
       </ul>
     </Panel>
   );
+}
+
+/** What one grade would bring. Grey, because the chance of getting it is not known. */
+function AtGrade({ grade, currency }: { grade: GradePrice | undefined; currency: string }) {
+  if (!grade?.versus_raw || !isGainShown(grade)) return null;
+  return <Delta amount={Number(grade.versus_raw)} currency={currency} isUnsure />;
 }
 
 function Row({ card: item, note, value }: { card: Card; note: ReactNode; value: ReactNode }) {

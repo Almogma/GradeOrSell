@@ -64,7 +64,7 @@ export function BottomBar({ isAdmin }: { isAdmin: boolean }) {
                         href={place.href}
                         onClick={() => setOpen(false)}
                         aria-current={isCurrent(place, path) ? "page" : undefined}
-                        className="flex min-h-11 items-center gap-2 rounded-md border border-line px-2.5 text-sm font-medium aria-[current]:border-action aria-[current]:text-action"
+                        className="flex min-h-11 items-center gap-1.5 rounded-md border border-line px-2 text-sm font-medium aria-[current]:border-action aria-[current]:text-action"
                       >
                         <place.icon
                           size={18}
@@ -72,7 +72,7 @@ export function BottomBar({ isAdmin }: { isAdmin: boolean }) {
                           aria-hidden="true"
                           className="shrink-0"
                         />
-                        <span className="min-w-0 wrap-anywhere">{t(place.label)}</span>
+                        <span className="min-w-0 text-sm">{t(place.label)}</span>
                       </Link>
                     </li>
                   ))}

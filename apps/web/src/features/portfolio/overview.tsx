@@ -64,7 +64,7 @@ export function Overview() {
               !found.error && <Skeleton className="h-72 lg:h-28" />
             ))}
           {!isEmpty && (
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3 3xl:grid-cols-4">
               {hasPrices && (
                 <Performance
                   part={part}

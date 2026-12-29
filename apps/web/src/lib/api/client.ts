@@ -9,6 +9,7 @@ export type Collection = components["schemas"]["CollectionOut"];
 export type Card = components["schemas"]["CardOut"];
 export type CardInfo = components["schemas"]["CardInfo"];
 export type CardPrice = components["schemas"]["CardPrice"];
+export type CardPopulation = components["schemas"]["PopulationOut"];
 export type CopyInfo = components["schemas"]["CopyInfo"];
 export type Game = components["schemas"]["GameOut"];
 export type NewTarget = components["schemas"]["NewTarget"];

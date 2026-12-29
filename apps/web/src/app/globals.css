@@ -138,6 +138,8 @@
   --control: #8d7447;
   --action: #e6c27a;
   --good: #a9d6a5;
+  --good-soft: #1e2a1b;
+  --danger-soft: #33201a;
   --danger: #e8a08c;
   --gold: #e6c27a;
   --mat: radial-gradient(circle at 50% 40%, #fbf3df, #cdb98c);

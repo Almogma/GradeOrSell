@@ -59,7 +59,7 @@ function Needed({ row: { price, needed_share, verdict } }: { row: WorthRow }) {
   const needed = money(price.needed, price.currency);
   const isShort = verdict === "unknown" || verdict === "does_not_pay";
   return (
-    <span className="mt-0.5 block font-sans text-sm font-normal tracking-normal text-muted [font-stretch:100%]">
+    <span className="mt-0.5 block text-base font-normal tracking-normal text-muted">
       {verdict === "unknown" && price.why && <>{t(`gradedPrices.why_${price.why}`)} </>}
       {isShort &&
         needed &&

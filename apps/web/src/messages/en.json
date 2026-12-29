@@ -539,8 +539,7 @@
     "steady": "Steady: usually moves {weekly} in a week.",
     "moves": "Moves: usually {weekly} in a week.",
     "unstable": "Unstable: usually moves {weekly} in a week.",
-    "volatilityUnknown": "Too few weeks of prices to say how much it moves.",
-    "allTime": "All"
+    "volatilityUnknown": "Too few weeks of prices to say how much it moves."
   },
   "portfolio": {
     "estimate": "Estimated value",
@@ -1503,5 +1502,40 @@
     "hours": "{count, plural, one {Every hour} =24 {Once a day} other {Every # hours}}",
     "now": "Check now",
     "started": "Checking. New prices appear within a few minutes."
+  },
+  "market": {
+    "title": "The market",
+    "show": "Show",
+    "view_raw": "RAW",
+    "view_graded": "Graded",
+    "view_pop": "POP",
+    "period": "Period",
+    "period_1M": "One month",
+    "period_3M": "Three months",
+    "period_6M": "Six months",
+    "period_12M": "A year",
+    "period_MAX": "Everything",
+    "range": "Between {low} and {high}",
+    "change": "Change in this period",
+    "sold": "Sold on eBay <name></name>",
+    "rawLabel": "Raw price over time, between {low} and {high}",
+    "gradedLabel": "Sales of PSA 10 and PSA 9, between {low} and {high}",
+    "popLabel": "Copies that got a PSA 10 and a PSA 9 over time, between {low} and {high}",
+    "rawNote": "An estimate by {source}, not a sale.",
+    "gradedNote": "Every mark is one sale. No line joins them, because nothing is known in between.",
+    "noRaw": "There is no price for this printing yet.",
+    "noGraded": "No single sale of a PSA 10 or a PSA 9 is known yet. Prices that are known are in the table.",
+    "nothingThen": "Nothing is known from this period. Try a longer one.",
+    "popStarts": "The history of the counts starts on {date}. The line appears once PSA's counts have been read on a second day.",
+    "popSince": "PSA's counts are kept since {date}. Earlier ones are not known.",
+    "noPop": "PSA's counts of this card have not been read yet. They arrive by themselves.",
+    "popSource": "PSA's counts, through Assetra, read on {date}.",
+    "onlyTop": "Prices are collected for the grades 10 and 9 only.",
+    "grades": "Price and count of every grade",
+    "price": "Price",
+    "unknown": "Not known",
+    "gemRate": "Share of copies that got a 10",
+    "gemRateOf": "{count, plural, one {of # graded copy} other {of # graded copies}}",
+    "flat": "{amount} all the time"
   }
 }

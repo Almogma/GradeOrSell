@@ -19,6 +19,7 @@ import { api, unwrap } from "@/lib/api/client";
 import { gameAddress } from "@/features/games/addresses";
 import { GameColor } from "@/features/games/game";
 import { WorthPanel } from "@/features/graded-sales/worth-panel";
+import { Market } from "@/features/market/market";
 import { CardFacts } from "./card-facts";
 import { CardForm } from "./card-form";
 import { printing, setLabel, useCopyState } from "./describe";
@@ -68,20 +69,27 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
       <Link href="/cards" className="text-sm font-semibold text-action hover:underline">
         {t("back")}
       </Link>
-      <GameColor game={game} className="mt-3 grid gap-6">
-        <header className="panel glow grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-5 gap-y-6 p-4 sm:gap-x-8 sm:p-8">
-          <div className="lg:row-span-2">
+      <GameColor game={game} className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-6">
+        <header className="vault grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-5 gap-y-6 p-4 sm:gap-x-8 sm:p-8">
+          <div className="relative isolate lg:row-span-2">
+            <span
+              aria-hidden="true"
+              className="spotlight pointer-events-none absolute -inset-8 -z-10 sm:-inset-16"
+            />
             <CardPicture item={card.data} size="large" />
           </div>
           <div className="grid min-w-0 gap-3 self-center lg:self-start">
-            <h1 className="label-type text-2xl break-words sm:text-4xl">
+            <h1 className="text-4xl leading-tight font-medium break-words sm:text-6xl">
               <bdi>{name}</bdi>
             </h1>
-            <p className="text-muted">
+            <p className="text-lg text-muted sm:text-xl">
               <bdi>{setLabel(card.data.card)}</bdi>
             </p>
-            <p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold sm:gap-2 sm:text-sm">
-              <Link href={gameAddress(slug)} className="group inline-flex min-h-11 items-center">
+            <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold sm:gap-2 sm:text-base">
+              <Link
+                href={gameAddress(slug)}
+                className="game group inline-flex min-h-11 items-center"
+              >
                 {/* As tall as its neighbours, in a link that is easy to hit. */}
                 <bdi className="rounded-full border border-game/30 bg-game-soft px-2.5 py-1 text-game group-hover:border-game sm:px-3">
                   {game?.name}
@@ -157,21 +165,24 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
             </CardForm>
           </section>
         ) : (
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <div className={column}>
-              {isSold && <SoldPanel cardId={id} currency={defaultCurrency} />}
-              <CertificateCheck cardId={id} copy={card.data.copy_info} />
-              {!isSold && <PricePanel cardId={id} isGraded={isGraded} />}
-              <SalesPanel cardId={id} card={card.data.card} currency={defaultCurrency} />
-              {!isSold && isRaw && <GradingPanel cardId={id} />}
+          <>
+            {!isSold && <Market item={card.data} />}
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <div className={column}>
+                {isSold && <SoldPanel cardId={id} currency={defaultCurrency} />}
+                <CertificateCheck cardId={id} copy={card.data.copy_info} />
+                {!isSold && <PricePanel cardId={id} isGraded={isGraded} />}
+                <SalesPanel cardId={id} card={card.data.card} currency={defaultCurrency} />
+                {!isSold && isRaw && <GradingPanel cardId={id} />}
+              </div>
+              <div className={column}>
+                {!isSold && isRaw && <AdvicePanel cardId={id} />}
+                <CardFacts item={card.data} />
+                <CardAssessments cardId={id} canAdd={!isSold && isRaw} />
+                {!isSold && <LookupPanel cardId={id} isSealed={kind === "sealed"} />}
+              </div>
             </div>
-            <div className={column}>
-              {!isSold && isRaw && <AdvicePanel cardId={id} />}
-              <CardFacts item={card.data} />
-              <CardAssessments cardId={id} canAdd={!isSold && isRaw} />
-              {!isSold && <LookupPanel cardId={id} isSealed={kind === "sealed"} />}
-            </div>
-          </div>
+          </>
         )}
       </GameColor>
       <Confirm

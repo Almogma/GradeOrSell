@@ -70,7 +70,7 @@ export function Comparison({
         )}
       </Tile>
       {nine && <GradeTile grade={nine} row={price} share={shares?.nine} size={size} />}
-      {ten && <GradeTile grade={ten} row={price} share={shares?.ten} size={size} />}
+      {ten && <GradeTile grade={ten} row={price} share={shares?.ten} size={size} isTop />}
     </dl>
   );
 }
@@ -90,11 +90,13 @@ function GradeTile({
   row,
   share,
   size,
+  isTop = false,
 }: {
   grade: GradePrice;
   row: GradedPriceRow;
   share: string | undefined;
   size: Size;
+  isTop?: boolean;
 }) {
   const t = useTranslations("gradedPrices");
   const doubt = useTranslations("confidence");
@@ -109,7 +111,13 @@ function GradeTile({
       tone={toneOf(grade)}
       size={size}
       label={<bdi>{`${row.company} ${grade.grade}`}</bdi>}
-      amount={value ? <bdi>{money(value, row.currency)}</bdi> : undefined}
+      amount={
+        value ? (
+          <bdi className={cn(isLarge && isTop && toneOf(grade) === "good" && "gilded")}>
+            {money(value, row.currency)}
+          </bdi>
+        ) : undefined
+      }
       side={<Gain grade={grade} currency={row.currency} size={size} />}
     >
       {!value && range && (

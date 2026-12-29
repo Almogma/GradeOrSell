@@ -251,6 +251,17 @@
   color: var(--muted);
 }
 
+/*
+ * For a line of a card that is cut when it is too long. Names of cards and sets are written from
+ * left to right, so in Hebrew too they lose their end and not their start.
+ */
+@utility cut-end {
+  [dir="rtl"] & {
+    direction: ltr;
+    text-align: right;
+  }
+}
+
 /* The arrow of the closed list, drawn in the colour of the text beside it. */
 @utility select-arrow {
   appearance: none;

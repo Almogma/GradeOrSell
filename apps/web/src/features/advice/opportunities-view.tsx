@@ -332,7 +332,7 @@ function Row({
                 {t("copies", { count: copies })}
               </span>
             )}
-            <span className="line-clamp-1 text-xs text-muted">
+            <span className="cut-end line-clamp-1 text-xs wrap-anywhere text-muted">
               <bdi>{[setLabel(card), printing(card)].filter(Boolean).join(" · ")}</bdi>
             </span>
             <span className="mt-1 block md:hidden">

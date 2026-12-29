@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { countLimits, noFilters, parseFilters, toAddress, toPercent, toQuery } from "./filters";
+import {
+  countLimits,
+  gradesInUse,
+  noFilters,
+  parseFilters,
+  toAddress,
+  toPercent,
+  toQuery,
+} from "./filters";
 
 describe("card filters", () => {
   it("survive a round trip through the address", () => {
@@ -38,6 +46,13 @@ describe("card filters", () => {
     const filters = { ...noFilters, nine: "0", ten: "29" };
     expect(toQuery(filters)).toMatchObject({ min_return_9: "0", min_return_10: "0.29" });
     expect(countLimits(filters)).toBe(1);
+    expect(toQuery({ ...filters, unsure: "yes" }).with_unsure).toBe(true);
+    expect(toQuery({ ...noFilters, unsure: "yes" }).with_unsure).toBeUndefined();
+  });
+
+  it("name the grades that the list is about", () => {
+    expect(gradesInUse(noFilters)).toEqual([]);
+    expect(gradesInUse({ ...noFilters, nine: "0", sort: "return_10" })).toEqual([9, 10]);
   });
 
   it("put the most expensive first and names from A to Z", () => {

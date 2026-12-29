@@ -14,6 +14,8 @@ import { Movement } from "./movement";
 import { CardPicture } from "./picture";
 
 type Prices = ReadonlyMap<string, CardPrices> | undefined;
+/** Those that also show where there is no room for their columns. */
+type Grades = readonly (9 | 10)[];
 type Choice = {
   selected: ReadonlySet<string>;
   /** Changes all of these at once. */
@@ -32,9 +34,15 @@ const from = {
 export function CardTable({
   cards,
   prices,
+  grades,
   selectAll,
   ...choice
-}: Choice & { cards: readonly Card[]; prices: Prices; selectAll: ReactNode }) {
+}: Choice & {
+  cards: readonly Card[];
+  prices: Prices;
+  grades: Grades;
+  selectAll: ReactNode;
+}) {
   const t = useTranslations("cards");
   const company = prices?.values().next().value?.company ?? "PSA";
   const head = "sticky top-13 z-10 bg-raised px-2 py-2 text-xs font-medium text-muted last:pe-4";
@@ -67,7 +75,7 @@ export function CardTable({
         </thead>
         <tbody>
           {groupCopies(cards).map((group) => (
-            <Group key={group[0].id} group={group} prices={prices} {...choice} />
+            <Group key={group[0].id} group={group} prices={prices} grades={grades} {...choice} />
           ))}
         </tbody>
       </table>
@@ -78,9 +86,10 @@ export function CardTable({
 function Group({
   group,
   prices,
+  grades,
   selected,
   onToggle,
-}: Choice & { group: CopyGroup; prices: Prices }) {
+}: Choice & { group: CopyGroup; prices: Prices; grades: Grades }) {
   const t = useTranslations("cards");
   const [open, setOpen] = useState(false);
   const [first] = group;
@@ -89,6 +98,7 @@ function Group({
       <Row
         item={first}
         prices={prices?.get(first.id)}
+        grades={grades}
         isSelected={selected.has(first.id)}
         onToggle={() => onToggle(first.id)}
         label={t("select", { name: first.card.name })}
@@ -101,6 +111,7 @@ function Group({
       <Row
         item={first}
         prices={prices?.get(first.id)}
+        grades={grades}
         isSelected={chosen === group.length}
         isPartly={chosen > 0 && chosen < group.length}
         onToggle={() => onToggle(...group.map(({ id }) => id))}
@@ -128,6 +139,7 @@ function Group({
             key={item.id}
             item={item}
             prices={prices?.get(item.id)}
+            grades={grades}
             isSelected={selected.has(item.id)}
             onToggle={() => onToggle(item.id)}
             label={t("selectCopy", { name: item.card.name, number: index + 1 })}
@@ -141,6 +153,7 @@ function Group({
 function Row({
   item,
   prices,
+  grades,
   isSelected,
   isPartly = false,
   isInside = false,
@@ -150,6 +163,7 @@ function Row({
 }: {
   item: Card;
   prices: CardPrices | undefined;
+  grades: Grades;
   isSelected: boolean;
   isPartly?: boolean;
   /** One of the copies of the row above. */
@@ -216,6 +230,20 @@ function Row({
                 .filter(Boolean)
                 .join(" · ")}
             </span>
+            {prices &&
+              grades.map((grade) => (
+                <span
+                  key={grade}
+                  className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs lg:hidden"
+                >
+                  <bdi className="text-muted">{`${prices.company} ${grade}`}</bdi>
+                  <GradeValue
+                    grade={grade === 9 ? nine : ten}
+                    currency={prices.currency}
+                    className="inline-flex items-center gap-x-1.5"
+                  />
+                </span>
+              ))}
             {isAssessed && (
               <span className="block text-xs text-muted lg:hidden">
                 <bdi>{copyState(item)}</bdi>

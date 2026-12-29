@@ -42,6 +42,8 @@ export type CardFilters = {
   /** The least profit at PSA 9 and at PSA 10, in percent. A card has to reach both. */
   nine: string;
   ten: string;
+  /** Also a profit at a price that is not sure. It only says something with a least profit. */
+  unsure: "yes" | "";
   sort: Sort;
   view: View;
   page: number;
@@ -60,6 +62,7 @@ export const noFilters: CardFilters = {
   cost: "",
   nine: "",
   ten: "",
+  unsure: "",
   sort: "added",
   view: "list",
   page: 1,
@@ -91,6 +94,7 @@ export function parseFilters(params: Pick<URLSearchParams, "get">): CardFilters 
     cost: oneOf(costStates, params.get("cost")) ?? "",
     nine: toPercent(params.get("nine")),
     ten: toPercent(params.get("ten")),
+    unsure: oneOf(["yes"], params.get("unsure")) ?? "",
     sort: oneOf(sorts, params.get("sort")) ?? "added",
     view: oneOf(views, params.get("view")) ?? "list",
     page: Number.isInteger(page) && page > 0 ? page : 1,
@@ -110,7 +114,7 @@ export function toAddress(filters: CardFilters): string {
 /** Which cards are shown, without their order. */
 export function toConditions(filters: CardFilters) {
   const { q, collection, game, language, set, rarity, artwork, state, price, cost } = filters;
-  const { nine, ten } = filters;
+  const { nine, ten, unsure } = filters;
   const fraction = (percent: string) => (percent ? String(Number(percent) / 100) : undefined);
   return {
     q,
@@ -125,12 +129,19 @@ export function toConditions(filters: CardFilters) {
     cost: cost || undefined,
     min_return_9: fraction(nine),
     min_return_10: fraction(ten),
+    with_unsure: (unsure === "yes" && (nine || ten) !== "") || undefined,
   };
 }
 
 export function toQuery(filters: CardFilters): Query {
   const { sort } = filters;
   return { ...toConditions(filters), sort, descending: orders[sort] };
+}
+
+/** The grades that the list is filtered or ordered by, so that a small screen shows them too. */
+export function gradesInUse({ nine, ten, sort }: CardFilters): readonly (9 | 10)[] {
+  const used = { 9: nine !== "" || sort === "return_9", 10: ten !== "" || sort === "return_10" };
+  return ([9, 10] as const).filter((grade) => used[grade]);
 }
 
 /** How many of the lists below the search leave something out. */

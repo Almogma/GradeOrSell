@@ -3,17 +3,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { ConvertedNote } from "@/components/converted-note";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { PriceTarget } from "@/features/alerts/price-target";
 import { api, unwrap, type CardPrice, type PriceProduct } from "@/lib/api/client";
-import { cn } from "@/lib/cn";
 import { ConfidenceNote } from "./confidence";
 import { useMoney } from "./describe";
 import { Picture } from "./picture";
-import { PriceChart } from "./price-chart";
 import { cardPrice, cardsKey } from "./queries";
 
 /** What a source thinks this printing is worth, and which of its products that is. */
@@ -52,7 +50,7 @@ function CurrentPrice({ price }: { price: CardPrice }) {
   }
   return (
     <>
-      <p className="label-type mt-1 text-4xl">
+      <p className="label-type mt-1 text-2xl">
         <bdi>
           {money(converted?.amount, converted?.currency) ??
             money(product.amount, product.currency) ??
@@ -97,76 +95,18 @@ function describe(product: PriceProduct): string {
     .join(" · ");
 }
 
-function History({ price: { history, changes, product, analysis } }: { price: CardPrice }) {
+function History({ price: { history, product, analysis } }: { price: CardPrice }) {
   const t = useTranslations("prices");
-  const format = useFormatter();
-  const [days, setDays] = useState<number>();
   // One entry is only today's price again.
   if (!product || history.length < 2) return null;
   return (
-    <>
-      <PriceChart history={history} currency={product.currency} days={days} />
-      {changes.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={t("period")}>
-          {changes.map((change) => (
-            <Period
-              key={change.days}
-              isShown={days === change.days}
-              onShow={() => setDays(change.days)}
-              name={t("lastDays", { days: change.days })}
-            >
-              <bdi className={Number(change.fraction) < 0 ? "text-danger" : "text-good"}>
-                {format.number(Number(change.fraction), {
-                  style: "percent",
-                  maximumFractionDigits: 1,
-                  signDisplay: "exceptZero",
-                })}
-              </bdi>
-            </Period>
-          ))}
-          <Period
-            isShown={days === undefined}
-            onShow={() => setDays(undefined)}
-            name={t("allTime")}
-          />
-        </div>
-      )}
-      <details className="mt-3 text-sm">
-        <summary className="min-h-11 cursor-pointer content-center font-semibold">
-          {t("history")}
-        </summary>
-        {analysis && <Movement analysis={analysis} currency={product.currency} />}
-        <PastPrices history={history} currency={product.currency} />
-      </details>
-    </>
-  );
-}
-
-/** How the price changed over some days. Pressing it shows the same days in the chart. */
-function Period({
-  isShown,
-  onShow,
-  name,
-  children,
-}: {
-  isShown: boolean;
-  onShow: () => void;
-  name: string;
-  children?: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={isShown}
-      onClick={onShow}
-      className={cn(
-        "grid min-h-11 flex-1 place-content-center justify-items-center rounded-lg border px-3 py-1.5 text-sm whitespace-nowrap transition-colors",
-        isShown ? "border-ink bg-raised" : "border-line hover:bg-raised",
-      )}
-    >
-      <span className={isShown ? "text-ink" : "text-muted"}>{name}</span>{" "}
-      <span className="font-semibold">{children}</span>
-    </button>
+    <details className="mt-3 text-sm">
+      <summary className="min-h-11 cursor-pointer content-center font-semibold">
+        {t("history")}
+      </summary>
+      {analysis && <Movement analysis={analysis} currency={product.currency} />}
+      <PastPrices history={history} currency={product.currency} />
+    </details>
   );
 }
 

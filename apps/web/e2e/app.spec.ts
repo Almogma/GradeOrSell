@@ -304,8 +304,11 @@ test("choose the right product for a price", async ({ page }) => {
   await page.getByRole("button", { name: "Use this product" }).click();
   await expect(page.getByText("An estimate for an ungraded Near Mint card")).toBeVisible();
   await expect(page.getByText("$12.50").first()).toBeVisible();
+  // It did not move for months, so the change is in the whole history.
+  await expect(page.getByText("$12.50 all the time")).toBeVisible();
+  await page.getByRole("button", { name: "MAX: Everything" }).click();
   await expect(page.getByRole("img", { name: /between \$8.00 and \$12.50/ })).toBeVisible();
-  await expect(page.getByText("+25%")).toBeVisible();
+  await expect(page.getByText("+56%")).toBeVisible();
 
   // The estimate is $12.50, so $20 is a price to rise to and $5 one to fall to.
   const target = page.getByRole("region", { name: "Tell me at a price" });
@@ -1174,4 +1177,68 @@ test("choose how often prices are checked", async ({ page }) => {
   expect(isStarted).toBe(true);
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
+});
+
+test("read the market of a card: raw, graded and how many were graded", async ({ page }) => {
+  await register(page);
+  const id = await page.evaluate(async () => {
+    const send = async (path: string, body: object) => {
+      const response = await fetch(`/api/v1${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return response.json();
+    };
+    const collection = await send("/collections", { name: "Binder" });
+    const [owned] = await send("/cards", {
+      card: {
+        game: "one-piece",
+        language: "en",
+        set_code: "T1",
+        set_name: "Test Set",
+        number: "T1-001",
+        name: "Test Captain",
+      },
+      copy_info: { collection_id: collection.id },
+      quantity: 1,
+    });
+    const sold_on = new Date().toISOString().slice(0, 10);
+    await send(`/cards/${owned}/sales/several`, {
+      sales: [
+        ["10", "400"],
+        ["10", "410"],
+        ["10", "420"],
+        ["9", "90"],
+      ].map(([grade, amount]) => ({
+        sold_on,
+        amount,
+        currency: "USD",
+        grading_company: "PSA",
+        grade,
+      })),
+    });
+    return owned;
+  });
+  await page.goto(`/cards/${id}`);
+  const market = page.getByRole("region", { name: "The market" });
+  await expect(market.getByText("There is no price for this printing yet.")).toBeVisible();
+
+  await market.getByRole("button", { name: "Graded" }).click();
+  await expect(
+    market.getByRole("img", { name: "Sales of PSA 10 and PSA 9, between $90.00 and $420.00" }),
+  ).toBeVisible();
+  await expect(market.getByRole("row", { name: /Price/ })).toContainText("$410.00");
+  await market.getByRole("button", { name: "1M: One month" }).click();
+  await expect(market.getByRole("link", { name: "Sold on eBay PSA 10" })).toHaveAttribute(
+    "href",
+    /ebay\.com.*LH_Sold=1/,
+  );
+  await expectAccessible(page);
+
+  await market.getByRole("button", { name: "POP" }).click();
+  // Nobody has read the counts, which is not the same as zero.
+  await expect(market.getByText("have not been read yet")).toBeVisible();
+  await expect(market.getByRole("row", { name: /POP/ })).toContainText("Not known");
+  await expectAccessible(page);
 });

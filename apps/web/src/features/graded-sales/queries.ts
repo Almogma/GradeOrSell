@@ -15,6 +15,16 @@ export const collectedSales = (cardId: string) =>
       ),
   });
 
+/** How many copies PSA gave each grade, now and day by day. */
+export const cardPopulation = (cardId: string) =>
+  queryOptions({
+    queryKey: [...cardsKey, "population", cardId],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/cards/{card_id}/population", { params: { path: { card_id: cardId } } }),
+      ),
+  });
+
 /** How far collecting is, with the printings that wait for a choice. */
 export const gradedSales = (limit: number, offset = 0) =>
   queryOptions({

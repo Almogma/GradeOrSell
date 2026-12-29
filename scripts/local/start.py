@@ -101,8 +101,8 @@ def run(children: Children) -> NoReturn:
     # Celery's usual pool of processes does not work on Windows.
     children.start("worker", API, *celery, "worker", "--pool", "threads", "--concurrency", "2")
     children.start("scheduler", API, *celery, "beat", "--schedule", DATA / "schedule")
-    wait_for(f"http://127.0.0.1:{API_PORT}/api/health/ready", 90, children)
-    wait_for(f"http://127.0.0.1:{WEB_PORT}/login", 180, children)
+    wait_for(f"http://127.0.0.1:{API_PORT}/api/health/ready", 240, children)
+    wait_for(f"http://127.0.0.1:{WEB_PORT}/login", 240, children)
     threading.Thread(target=keep_backing_up, daemon=True).start()
     say(f"\n  GradeOrSell is ready: {URL}\n  Backups: {backup.folder()}\n  Stop with Ctrl+C.\n")
     show_in_browser()

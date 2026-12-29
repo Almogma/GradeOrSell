@@ -40,6 +40,8 @@ class ListedProduct:
     traits: Mapping[Trait, list[str]] = field(default_factory=dict)
     released_on: date | None = None
     """When its set came out."""
+    picture_url: str = ""
+    """A small picture of it, for the browser to load from there. See `pictures.py`."""
 
 
 @dataclass(frozen=True)

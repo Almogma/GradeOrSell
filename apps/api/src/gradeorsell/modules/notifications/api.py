@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.money import Amount, Currency
 from gradeorsell.modules.inventory import service as inventory
-from gradeorsell.modules.inventory.api import CardOut, with_estimates
+from gradeorsell.modules.inventory.api import CardOut, describe
 from gradeorsell.modules.notifications import service
 from gradeorsell.modules.notifications.models import Alert
 from gradeorsell.modules.notifications.values import (
@@ -94,9 +94,7 @@ def list_alerts(query: Annotated[AlertQuery, Query()], actor: CurrentActor, db: 
         offset=query.offset,
     )
     card_ids = list({item.owned_card_id for item in alerts if item.owned_card_id is not None})
-    cards = {
-        card.id: card for card in with_estimates(db, actor, inventory.get_many(db, actor, card_ids))
-    }
+    cards = {card.id: card for card in describe(db, actor, inventory.get_many(db, actor, card_ids))}
     return AlertPage(
         items=[
             AlertOut.of(item, cards[item.owned_card_id] if item.owned_card_id else None)

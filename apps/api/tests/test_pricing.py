@@ -12,6 +12,7 @@ from conftest import Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
 from gradeorsell.core.db import session_scope
+from gradeorsell.modules.marketplaces.pictures import PLACE
 from gradeorsell.modules.marketplaces.provider import (
     ListedProduct,
     PastPrices,
@@ -117,6 +118,46 @@ def test_a_new_card_gets_its_estimate_at_once(ada: TestClient, publish: Sync) ->
     assert (price["status"], price["product"]["name"]) == ("automatic", "Nami")
     assert [point["amount"] for point in price["history"]] == ["2.5"]
     assert {item["name"] for item in price["candidates"]} == {"Nami", "Nami (Parallel)"}
+
+
+def picture(number: int) -> str:
+    return f"{PLACE}{number}_200w.jpg"
+
+
+def test_cards_and_sealed_products_come_with_a_picture(ada: TestClient, publish: Sync) -> None:
+    publish(replace(PLAIN, picture_url=picture(1)), replace(PARALLEL, picture_url=picture(2)))
+    binder = make_collection(ada)
+    [card] = add(ada, binder).json()
+    add(ada, binder, grading_company="PSA", grade="10")
+    for item in ada.get(URL).json()["items"]:
+        assert item["picture"] == {
+            "small_url": picture(1),
+            "large_url": f"{PLACE}1_in_1000x1000.jpg",
+            "likeness": "same",
+        }
+    assert ada.get(f"{URL}/{card}").json()["picture"]["likeness"] == "same"
+
+    [other] = add(ada, binder, {"language": "ja", "artwork": "Parallel"}).json()
+    shown = ada.get(f"{URL}/{other}").json()["picture"]
+    assert (shown["small_url"], shown["likeness"]) == (picture(2), "translation")
+
+
+def test_a_card_that_is_none_of_the_products_gets_no_picture(
+    ada: TestClient, publish: Sync
+) -> None:
+    publish(replace(PLAIN, picture_url=picture(1)))
+    [card] = add(ada, make_collection(ada)).json()
+    assert ada.put(f"{URL}/{card}/price", json={"product_id": None}).status_code == 200
+    assert ada.get(f"{URL}/{card}").json()["picture"] is None
+
+
+def test_a_source_that_is_off_gives_no_pictures(
+    ada: TestClient, publish: Sync, settings: Settings
+) -> None:
+    publish(replace(PLAIN, picture_url=picture(1)))
+    [card] = add(ada, make_collection(ada)).json()
+    settings.price_providers = ""
+    assert ada.get(f"{URL}/{card}").json()["picture"] is None
 
 
 def test_a_later_sync_matches_cards_that_were_there_before(ada: TestClient, publish: Sync) -> None:

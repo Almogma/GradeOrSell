@@ -85,6 +85,9 @@ once: `gos exec api python -m gradeorsell.cli sync-prices`.
 | `tcgcsv` | TCGplayer market prices in US dollars: One Piece, Pokémon (English and Japanese), Dragon Ball, Lorcana | Treated as personal use only: see [ADR 0014](adr/0014-estimated-prices.md). The application refuses it where anyone can register |
 | `cardmarket` | Cardmarket's price trend in euros: Japanese One Piece sets that are sold in boosters | The same: see [ADR 0022](adr/0022-second-price-source.md) |
 
+The product pictures come from `tcgcsv` too. The browser loads them from TCGplayer, which
+sees its address: see [ADR 0035](adr/0035-product-pictures.md).
+
 Several sources are separated by a comma: `GOS_PRICE_PROVIDERS=tcgcsv,cardmarket`. A card
 gets its price from the first one that covers its game and language.
 

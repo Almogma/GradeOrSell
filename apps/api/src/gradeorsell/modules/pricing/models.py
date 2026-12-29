@@ -42,6 +42,8 @@ class PriceProduct(Base):
     card_key: Mapped[str] = mapped_column(server_default="")
     traits: Mapped[dict[str, list[str]]] = mapped_column(JSONB, server_default="{}")
     released_on: Mapped[date | None]
+    # At the source. Empty: the source has none.
+    picture_url: Mapped[str] = mapped_column(server_default="")
     # Null when the source has no price for it now.
     amount: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))
     low: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))

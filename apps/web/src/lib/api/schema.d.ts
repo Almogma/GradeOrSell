@@ -2455,6 +2455,7 @@ export interface components {
             estimate?: components["schemas"]["Estimate"] | null;
             /** Sold On */
             sold_on?: string | null;
+            picture?: components["schemas"]["Picture"] | null;
             /** Photo Id */
             photo_id?: string | null;
             /**
@@ -3415,6 +3416,8 @@ export interface components {
             /** Length */
             length: number;
         };
+        /** @enum {string} */
+        Likeness: "same" | "translation" | "similar";
         /** ListedCard */
         ListedCard: {
             /** Number */
@@ -3904,6 +3907,17 @@ export interface components {
              */
             level: "good" | "warn" | "bad";
         };
+        /**
+         * Picture
+         * @description A product picture at the price source. The browser loads it from there.
+         */
+        Picture: {
+            /** Small Url */
+            small_url: string;
+            /** Large Url */
+            large_url: string;
+            likeness: components["schemas"]["Likeness"];
+        };
         /** PlanChoice */
         PlanChoice: {
             /** Plan Id */
@@ -4183,6 +4197,8 @@ export interface components {
             currency: string | null;
             /** Url */
             url: string;
+            /** Picture Url */
+            picture_url: string;
             /** Copies */
             copies: number;
         };
@@ -4216,6 +4232,8 @@ export interface components {
             finish: string;
             /** Url */
             url: string;
+            /** Picture Url */
+            picture_url: string;
             /** Traits */
             traits: {
                 [key: string]: string[];

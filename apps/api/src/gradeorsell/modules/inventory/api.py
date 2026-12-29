@@ -20,7 +20,9 @@ from gradeorsell.modules.inventory import service
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.inventory.values import Condition, Grade, GradingCompany
 from gradeorsell.modules.pricing import service as pricing
+from gradeorsell.modules.pricing.matching import Likeness
 from gradeorsell.modules.pricing.models import PriceProduct
+from gradeorsell.modules.pricing.pictures import pictures
 
 router = APIRouter(prefix="/cards", tags=["cards"])
 
@@ -142,6 +144,15 @@ class Estimate(BaseModel):
     seen_at: datetime
 
 
+class Picture(BaseModel):
+    """A product picture at the price source. The browser loads it from there."""
+
+    small_url: str
+    large_url: str
+    likeness: Likeness
+    """Of this printing, of the same one in another language, or of a similar one."""
+
+
 class CardOut(BaseModel):
     id: UUID
     game_name: str
@@ -152,13 +163,16 @@ class CardOut(BaseModel):
     """Only for ungraded cards and sealed products that match a product with a price."""
     sold_on: date | None = None
     """None while it is here."""
+    picture: Picture | None = None
     photo_id: UUID | None = None
     """The last photo of its front. Only in the list of cards."""
     created_at: datetime
     updated_at: datetime
 
     @classmethod
-    def of(cls, copy: OwnedCard, estimate: Estimate | None = None) -> "CardOut":
+    def of(
+        cls, copy: OwnedCard, estimate: Estimate | None = None, picture: Picture | None = None
+    ) -> "CardOut":
         # Stored rows were checked on the way in, so they are not validated again.
         variant, paid = copy.variant, copy.acquisition
         definition = variant.definition
@@ -199,6 +213,7 @@ class CardOut(BaseModel):
             ),
             estimate=estimate if copy.grading_company is None else None,
             sold_on=copy.sold_on,
+            picture=picture,
             created_at=copy.created_at,
             updated_at=copy.updated_at,
         )
@@ -294,7 +309,7 @@ def list_cards(query: Annotated[CardQuery, Query()], actor: CurrentActor, db: Db
         limit=query.limit,
         offset=query.offset,
     )
-    items = with_estimates(db, actor, cards)
+    items = describe(db, actor, cards)
     fronts = photos.newest_fronts(db, actor, [card.id for card in cards])
     for item in items:
         item.photo_id = fronts.get(item.id)
@@ -339,14 +354,25 @@ def export_cards(actor: CurrentActor, db: Db) -> Response:
     )
 
 
-def with_estimates(db: Session, actor: Actor, cards: Sequence[OwnedCard]) -> list[CardOut]:
+def describe(db: Session, actor: Actor, cards: Sequence[OwnedCard]) -> list[CardOut]:
+    """The cards with everything that the price sources know about them."""
     matches = pricing.matches(db, actor, [card.variant_id for card in cards])
     rates, wanted = currencies.latest(db), actor.user.preferences.currency
     estimates = {
         variant_id: _estimate(product, rates, wanted)
         for variant_id, (_, product) in matches.items()
     }
-    return [CardOut.of(card, estimates.get(card.variant_id)) for card in cards]
+    found = pictures(db, list({card.variant_id: card.variant for card in cards}.values()), matches)
+    shown = {
+        variant_id: Picture.model_construct(
+            small_url=item.small_url, large_url=item.large_url, likeness=item.likeness
+        )
+        for variant_id, item in found.items()
+    }
+    return [
+        CardOut.of(card, estimates.get(card.variant_id), shown.get(card.variant_id))
+        for card in cards
+    ]
 
 
 def _estimate(product: PriceProduct | None, rates: Rates, wanted: str) -> Estimate | None:
@@ -386,10 +412,10 @@ def remove_cards(body: RemoveCards, actor: CurrentActor, db: Db) -> None:
 
 @router.get("/{card_id}")
 def get_card(card_id: UUID, actor: CurrentActor, db: Db) -> CardOut:
-    return with_estimates(db, actor, [service.get(db, actor, card_id)])[0]
+    return describe(db, actor, [service.get(db, actor, card_id)])[0]
 
 
 @router.put("/{card_id}")
 def change_card(card_id: UUID, body: CardChange, actor: CurrentActor, db: Db) -> CardOut:
     card = service.change(db, actor, card_id, body.card.identity(), body.copy_info.details())
-    return with_estimates(db, actor, [card])[0]
+    return describe(db, actor, [card])[0]

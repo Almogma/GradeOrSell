@@ -11,6 +11,7 @@ import { PriceTarget } from "@/features/alerts/price-target";
 import { api, unwrap, type CardPrice, type PriceProduct } from "@/lib/api/client";
 import { ConfidenceNote } from "./confidence";
 import { useMoney } from "./describe";
+import { Picture } from "./picture";
 import { PriceChart } from "./price-chart";
 import { cardPrice, cardsKey } from "./queries";
 
@@ -251,6 +252,9 @@ function Chooser({ cardId, price }: { cardId: string; price: CardPrice }) {
                 checked={selected === product.id}
                 onChange={() => setChoice(product.id)}
               />
+              <span className="aspect-[63/88] w-14 shrink-0 overflow-hidden rounded bg-raised">
+                <Picture addresses={[product.picture_url].filter(Boolean)} />
+              </span>
               <bdi className="min-w-0 flex-1 break-words">{describe(product)}</bdi>
               <bdi className="shrink-0 font-semibold">
                 {money(product.amount, product.currency) ?? t("noPrice")}

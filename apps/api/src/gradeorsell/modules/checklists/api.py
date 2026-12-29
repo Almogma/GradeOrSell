@@ -35,6 +35,8 @@ class Printing(BaseModel):
     amount: Amount | None
     currency: str | None
     url: str
+    picture_url: str
+    """Empty when the source has none."""
     copies: int
     """Only of the copies whose exact printing is known."""
 

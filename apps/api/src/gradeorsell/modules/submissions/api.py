@@ -12,7 +12,7 @@ from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.money import Amount, Currency, Result
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
-from gradeorsell.modules.inventory.api import CardIds, CardOut, with_estimates
+from gradeorsell.modules.inventory.api import CardIds, CardOut, describe
 from gradeorsell.modules.inventory.values import Grade, GradingCompany
 from gradeorsell.modules.recommendations.api import OpportunityOut, with_cards
 from gradeorsell.modules.submissions import service
@@ -171,8 +171,7 @@ def _page(session: Session, actor: Actor, submission: Submission) -> SubmissionP
     returns = service.returns(session, actor, [submission])
     ids = [item.owned_card_id for item in submission.items if item.owned_card_id]
     cards = {
-        card.id: card
-        for card in with_estimates(session, actor, inventory.get_many(session, actor, ids))
+        card.id: card for card in describe(session, actor, inventory.get_many(session, actor, ids))
     }
     return SubmissionPage.model_construct(
         submission=_out(submission, returns),

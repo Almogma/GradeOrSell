@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { ConfidenceNote } from "@/features/cards/confidence";
 import { printing, setLabel, useMoney } from "@/features/cards/describe";
+import { CardPicture } from "@/features/cards/picture";
 import { cardDetails, cardPrice } from "@/features/cards/queries";
 import { useSignedMoney } from "@/features/grading/result";
 import type { Card, CardAdvice, CardPrice } from "@/lib/api/client";
@@ -69,6 +70,9 @@ function Comparison({ columns }: { columns: Column[] }) {
             <td className="sticky start-0 bg-surface p-3" />
             {columns.map(({ owned }) => (
               <th key={owned.id} scope="col" className="min-w-31 p-3 text-start font-normal">
+                <span className="mb-2 block w-20">
+                  <CardPicture item={owned} size="tile" />
+                </span>
                 <Link
                   href={`/cards/${owned.id}`}
                   className="font-semibold text-action hover:underline"

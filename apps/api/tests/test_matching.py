@@ -9,6 +9,7 @@ from gradeorsell.modules.pricing.matching import (
     Printing,
     details_of,
     find_match,
+    find_picture,
     number_key,
     product_printing,
 )
@@ -32,13 +33,14 @@ def product(
     set_code: str = "OP01",
     language: str = "en",
     finish: str = "Normal",
+    number: str = "OP01-016",
 ) -> Printing:
     return product_printing(
         kind="card",
         language=language,
         set_code=set_code,
         set_name=set_name,
-        number="OP01-016",
+        number=number,
         name=name,
         finish=finish,
     )
@@ -127,3 +129,30 @@ def test_a_special_version_is_the_one_artwork_that_is_not_plain() -> None:
     # A stamp or a box topper is not an artwork, so a person decides.
     assert find_match(replace(NAMI, details=details_of("Box Topper")), products).product is None
     assert find_match(parallel, [product("Nami (Version 2)", finish="")]).product is None
+
+
+def test_a_picture_is_the_same_for_every_finish() -> None:
+    unknown = replace(NAMI, finish="")
+    assert find_picture(unknown, [product(finish="Foil"), product()]) == (0, "same")
+
+
+def test_the_same_card_in_another_language_gives_a_picture() -> None:
+    japanese = replace(NAMI, language="ja")
+    parallel = product("Nami (Parallel)")
+    assert find_picture(japanese, [parallel, product()]) == (1, "translation")
+    own = replace(product("Nami (Parallel)"), language="ja")
+    # The right version in another language shows more of it than another version in its own.
+    assert find_picture(japanese, [own, product()]) == (1, "translation")
+    assert find_picture(japanese, [product(), replace(product(), language="ja")]) == (1, "same")
+
+
+def test_another_version_gives_a_picture_that_is_only_similar() -> None:
+    manga = replace(NAMI, details=details_of("Manga"))
+    elsewhere = replace(product("Nami (Parallel)"), set_name="Another Set", set_code="XX")
+    assert find_picture(manga, [elsewhere, product("Nami (Parallel)")]) == (1, "similar")
+    assert find_picture(manga, [product("Zoro")]) is None
+
+
+def test_a_name_alone_gives_no_similar_picture() -> None:
+    don = replace(NAMI, number="", name="DON!! Card", details=details_of("Koby"))
+    assert find_picture(don, [product("DON!! Card (Buggy)", number="")]) is None

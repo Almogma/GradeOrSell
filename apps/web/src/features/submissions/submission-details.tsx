@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { setLabel } from "@/features/cards/describe";
+import { CardPicture } from "@/features/cards/picture";
 import { grades } from "@/features/cards/options";
 import { useSignedMoney } from "@/features/grading/result";
 import {
@@ -150,7 +151,8 @@ function Items({ page: { submission, items } }: { page: SubmissionPage }) {
           const name = item.card?.card.name ?? t("removedCard");
           return (
             <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-              <div className="min-w-0 flex-1 basis-56 text-sm">
+              {item.card && <CardPicture item={item.card} />}
+              <div className="min-w-0 flex-1 basis-52 text-sm">
                 {item.card ? (
                   <Link
                     href={`/cards/${item.card.id}`}

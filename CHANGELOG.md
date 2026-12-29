@@ -15,7 +15,9 @@
 - Collections: create, edit and delete.
 - Trying the application in GitHub Codespaces, without a server or an installation.
 - Card catalog for One Piece, Pokémon, Naruto and other games, with every printing apart.
-- Cards as pictures from your own photos, changing up to 500 cards at once, filters saved by
+- A product picture for every card and sealed product that a price source knows, in all lists,
+  on its page and in the checklists. Your own photo comes first.
+- Cards as pictures, changing up to 500 cards at once, filters saved by
   name, and the dashboard for one collection, game or type.
 - The System page shows storage, starts background work on request, and administrators get an
   alert when backups stop.

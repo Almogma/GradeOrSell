@@ -70,7 +70,7 @@ def source_of(variant: CardVariant) -> str | None:
     return next(covering, sources[0] if sources else None)
 
 
-def _printing(variant: CardVariant) -> Printing:
+def printing_of(variant: CardVariant) -> Printing:
     definition = variant.definition
     return Printing(
         kind=definition.kind,
@@ -86,7 +86,7 @@ def _printing(variant: CardVariant) -> Printing:
     )
 
 
-def _product_printing(product: PriceProduct) -> Printing:
+def listed_printing(product: PriceProduct) -> Printing:
     return product_printing(
         kind=product.kind,
         language=product.language,
@@ -98,9 +98,10 @@ def _product_printing(product: PriceProduct) -> Printing:
     )
 
 
-def _find(
-    session: Session, provider: str, variants: Sequence[CardVariant]
-) -> dict[UUID, tuple[Match, list[PriceProduct]]]:
+def look_alikes(
+    session: Session, variants: Sequence[CardVariant], *of_products: ColumnElement[bool]
+) -> dict[UUID, list[PriceProduct]]:
+    """For each variant the products with its number, or with its name where it has none."""
     keys = {
         variant.id: (
             variant.definition.card_set.game_slug,
@@ -112,17 +113,24 @@ def _find(
     for product in session.scalars(
         select(PriceProduct)
         .where(
-            PriceProduct.provider == provider,
+            *of_products,
             PriceProduct.game_slug.in_({game for game, _ in keys.values()}),
             PriceProduct.number_key.in_({key for _, key in keys.values()}),
         )
         .order_by(PriceProduct.external_id)
     ):
         products.setdefault((product.game_slug, product.number_key), []).append(product)
+    return {variant_id: products.get(key, []) for variant_id, key in keys.items()}
+
+
+def _find(
+    session: Session, provider: str, variants: Sequence[CardVariant]
+) -> dict[UUID, tuple[Match, list[PriceProduct]]]:
+    found = look_alikes(session, variants, PriceProduct.provider == provider)
     result = {}
     for variant in variants:
-        possible = products.get(keys[variant.id], [])
-        match = find_match(_printing(variant), [_product_printing(item) for item in possible])
+        possible = found[variant.id]
+        match = find_match(printing_of(variant), [listed_printing(item) for item in possible])
         result[variant.id] = (match, possible)
     return result
 

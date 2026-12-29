@@ -8,6 +8,7 @@ from typing import Any
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine, text
 
 from conftest import Register
 from gradeorsell.core.config import RegistrationMode, Settings
@@ -289,6 +290,18 @@ def sold(price: float, days: int, **change: Any) -> dict[str, Any]:
     } | change
 
 
+def population(grader: str, *counts: int) -> dict[str, Any]:
+    """How many got a 10, a 9, an 8 and so on."""
+    return {
+        "grader": grader,
+        "total": sum(counts),
+        "integers": [
+            {"grade": 10 - below, "label": str(10 - below), "count": count}
+            for below, count in enumerate(counts)
+        ],
+    }
+
+
 class Source:
     """Answers like Assetra. Nothing leaves the test."""
 
@@ -313,6 +326,7 @@ class Source:
             {"set_key": "romance-dawn-pack", "name": "One Piece Romance Dawn Pack"},
         ]
         self.pages: list[list[dict[str, Any]]] = [[]]
+        self.populations = [population("CGC", 5, 5), population("PSA", 80, 15, 5)]
         self.asked: list[httpx2.Request] = []
         self.refusal: httpx2.Response | None = None
 
@@ -333,7 +347,14 @@ class Source:
             more = f"page={page + 1}" if page < len(self.pages) else None
             return httpx2.Response(200, json={"specs": self.pages[page - 1], "next_page": more})
         groups = [{"label": f"PSA {grade}", "sales": found} for grade, found in self.sales.items()]
-        return httpx2.Response(200, json={"currency": "USD", "sales_by_grade": groups})
+        return httpx2.Response(
+            200,
+            json={
+                "currency": "USD",
+                "sales_by_grade": groups,
+                "populations": self.populations,
+            },
+        )
 
 
 @pytest.fixture
@@ -691,3 +712,22 @@ def test_a_short_pause_is_kept_and_a_long_one_is_not() -> None:
     transport = httpx2.MockTransport(lambda _: next(answers))
     with PoliteClient("https://example.com", pause=0, transport=transport) as client:
         assert client.text("/") == "fine"
+
+
+def test_how_often_a_grade_was_given_is_kept_and_asked_for_once(
+    source: Source, nami: str, owner_engine: Engine
+) -> None:
+    def kept() -> Any:
+        with owner_engine.begin() as connection:
+            return connection.scalar(text("SELECT graded FROM sale_links"))
+
+    assert collect(get_redis()) == "1 printings, 4 new sales"
+    assert kept() == {"ten": 80, "nine": 15, "total": 100}
+    assert collect(get_redis()) == "0 printings, 0 new sales"
+    # Checked before the shares were kept: asked again at once, but not for ever.
+    with owner_engine.begin() as connection:
+        connection.execute(text("UPDATE sale_links SET graded = NULL"))
+    source.populations = []
+    assert collect(get_redis()) == "1 printings, 0 new sales"
+    assert kept() == {}
+    assert collect(get_redis()) == "0 printings, 0 new sales"

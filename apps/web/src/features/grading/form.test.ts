@@ -10,6 +10,7 @@ const scenario: Scenario = {
   fees: "own",
   has_bulk: false,
   shipping: "0",
+  sending: "0",
   other_costs: "0",
   selling_rate: "0.1325",
   selling_fixed: "5",

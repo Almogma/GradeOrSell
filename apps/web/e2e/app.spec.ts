@@ -411,7 +411,8 @@ test("work out whether grading a card pays off", async ({ page }) => {
   await expect(page.getByText("PSA level: Bulk.")).toBeVisible();
   await expect(page.getByLabel("Grading fee")).toHaveAttribute("placeholder", "31.99");
   await page.getByLabel("Grading fee").fill("25");
-  await page.getByLabel("Shipping", { exact: true }).fill("15");
+  await page.getByLabel("Sending to the company").fill("");
+  await page.getByLabel("Shipping back").fill("15");
   await page.getByLabel("Selling fees, %").fill("13");
   await page.getByLabel("Cost per sale").fill("5");
   await page.getByLabel("Chance of PSA 10, %").fill("40");
@@ -906,7 +907,8 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expect(costs.getByRole("link", { name: "the company's page" })).toBeVisible();
   await expectAccessible(page);
   await costs.getByLabel("Grading fee").fill("30");
-  await costs.getByLabel("Shipping", { exact: true }).fill("");
+  await costs.getByLabel("Sending to the company").fill("");
+  await costs.getByLabel("Shipping back").fill("");
   await costs.getByLabel("Selling fees, %").fill("");
   await costs.getByLabel("Cost per sale").fill("");
   await costs.getByRole("button", { name: "Save changes" }).click();
@@ -918,6 +920,15 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expect(navigator).toContainText("+$280.00");
   await expect(navigator).toContainText("5 sales, newest");
   await expect(row("Test Cook")).toContainText("Grading does not pay.");
+  await prices.getByRole("link", { name: "Only what is worth sending" }).click();
+  await expect(page).toHaveURL("/worth-grading");
+  const waiting = page.getByRole("region", { name: /Pays with a PSA 10, percentages/ });
+  await expect(waiting.getByRole("listitem")).toHaveCount(1);
+  await expect(waiting).toContainText("Test Navigator");
+  await expect(waiting).toContainText("Pays from a 13% chance of a 10.");
+  await expect(page.getByRole("main")).not.toContainText("Test Cook");
+  await expectAccessible(page);
+  await page.goBack();
   await expect(row("Test Pirate")).toContainText("PSA 10 has to sell for more than $330.00.");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);

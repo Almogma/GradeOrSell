@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { Pager } from "@/components/ui/pager";
@@ -53,7 +53,10 @@ export function GradedPricesView() {
           <h1 className="label-type text-3xl">{t("title")}</h1>
           <p className="mt-2 text-muted">{t("intro")}</p>
         </div>
-        <UsualCostsButton />
+        <div className="flex flex-wrap gap-3">
+          <UsualCostsButton />
+          <ButtonLink href="/worth-grading">{t("onlyWorth")}</ButtonLink>
+        </div>
       </div>
       <ProgressNote />
       <Filters

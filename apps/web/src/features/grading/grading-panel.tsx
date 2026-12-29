@@ -74,7 +74,7 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
     onSuccess: async (result) => {
       client.setQueryData(cardGrading(cardId).queryKey, result);
       await Promise.all(
-        ["advice", "opportunities", "graded-prices", "usual-costs"].map((part) =>
+        ["advice", "opportunities", "graded-prices", "worth-grading", "usual-costs"].map((part) =>
           client.invalidateQueries({ queryKey: [...cardsKey, part] }),
         ),
       );
@@ -96,7 +96,7 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
   const listed = assessment.scenario.currency === form.currency ? assessment.fee : null;
 
   const amount = (
-    name: "raw_value" | "grading_fee" | "shipping" | "other_costs" | "selling_fixed",
+    name: "raw_value" | "grading_fee" | "sending" | "shipping" | "other_costs" | "selling_fixed",
     options: { hint?: string; placeholder?: string | undefined } = {},
   ) => (
     <TextField
@@ -152,6 +152,7 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
             hint: listed ? t("fees.level", { level: listed.level }) : t("fees.empty"),
           }),
         })}
+        {amount("sending", { hint: t("grading.sendingHint") })}
         {amount("shipping", { hint: t("grading.shippingHint") })}
         {amount("other_costs", { hint: t("grading.otherHint") })}
         <TextField

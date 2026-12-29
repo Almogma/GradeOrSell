@@ -3935,6 +3935,81 @@
         }
       }
     },
+    "/api/v1/worth-grading": {
+      "get": {
+        "tags": [
+          "graded sales"
+        ],
+        "summary": "List Worth Grading",
+        "description": "The ungraded cards that pay after all costs, and only those.",
+        "operationId": "list_worth_grading_api_v1_worth_grading_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "game",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Game"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "return",
+                "gain"
+              ],
+              "type": "string",
+              "default": "return",
+              "title": "Sort"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorthGrading"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/cards/{card_id}/graded-sales": {
       "get": {
         "tags": [
@@ -14572,6 +14647,14 @@
             "title": "Has Bulk",
             "default": false
           },
+          "sending": {
+            "type": "string",
+            "title": "Sending",
+            "default": "0",
+            "examples": [
+              "129.90"
+            ]
+          },
           "shipping": {
             "type": "string",
             "title": "Shipping",
@@ -14868,6 +14951,44 @@
         "type": "object",
         "title": "SharedValues",
         "description": "What several copies can have in common. A field that is left out stays as it is.\n\nNull and an empty text take the value away."
+      },
+      "SharesOut": {
+        "properties": {
+          "ten": {
+            "type": "string",
+            "title": "Ten",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "nine": {
+            "type": "string",
+            "title": "Nine",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "lower": {
+            "type": "string",
+            "title": "Lower",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "graded": {
+            "type": "integer",
+            "title": "Graded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ten",
+          "nine",
+          "lower",
+          "graded"
+        ],
+        "title": "SharesOut",
+        "description": "Of the copies that the company graded so far. No chance for one copy."
       },
       "SideOut": {
         "properties": {
@@ -16069,6 +16190,14 @@
             "title": "Has Bulk",
             "default": false
           },
+          "sending": {
+            "type": "string",
+            "title": "Sending",
+            "default": "0",
+            "examples": [
+              "129.90"
+            ]
+          },
           "shipping": {
             "type": "string",
             "title": "Shipping",
@@ -16251,6 +16380,175 @@
           "stability"
         ],
         "title": "VolatilityOut"
+      },
+      "WorthGrading": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorthRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "safe",
+                "likely",
+                "promising",
+                "no_shares",
+                "unlikely",
+                "unsure",
+                "does_not_pay",
+                "unknown"
+              ]
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "counts",
+          "copies",
+          "cost",
+          "currency"
+        ],
+        "title": "WorthGrading"
+      },
+      "WorthRow": {
+        "properties": {
+          "price": {
+            "$ref": "#/components/schemas/PriceRow"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "safe",
+              "likely",
+              "promising",
+              "no_shares",
+              "unlikely",
+              "unsure",
+              "does_not_pay",
+              "unknown"
+            ],
+            "title": "Verdict"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "average_return": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Return"
+          },
+          "needed_share": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed Share"
+          },
+          "shares": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SharesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "price",
+          "verdict",
+          "average",
+          "average_return",
+          "needed_share",
+          "shares",
+          "cost"
+        ],
+        "title": "WorthRow"
       }
     }
   }

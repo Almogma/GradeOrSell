@@ -39,4 +39,5 @@ can change at any time.
 
 - When PSA changes its prices, `fees.py` needs the new amounts and date.
 - BGS, CGC and others have no list yet, so their fee has to be typed.
-- Not included, because no reliable number was found: sending the cards to PSA, and import tax.
+- Import tax is not included, because no reliable number was found. Sending the cards to PSA was not
+  either, until [0040](0040-which-cards-are-worth-sending.md).

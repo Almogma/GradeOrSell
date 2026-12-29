@@ -1127,6 +1127,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/worth-grading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Worth Grading
+         * @description The ungraded cards that pay after all costs, and only those.
+         */
+        get: operations["list_worth_grading_api_v1_worth_grading_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cards/{card_id}/graded-sales": {
         parameters: {
             query?: never;
@@ -4893,6 +4913,12 @@ export interface components {
              */
             has_bulk?: boolean;
             /**
+             * Sending
+             * @default 0
+             * @example 129.90
+             */
+            sending?: string;
+            /**
              * Shipping
              * @default 0
              * @example 129.90
@@ -5008,6 +5034,29 @@ export interface components {
              * @default
              */
             source?: string;
+        };
+        /**
+         * SharesOut
+         * @description Of the copies that the company graded so far. No chance for one copy.
+         */
+        SharesOut: {
+            /**
+             * Ten
+             * @example 0.7726
+             */
+            ten: string;
+            /**
+             * Nine
+             * @example 0.7726
+             */
+            nine: string;
+            /**
+             * Lower
+             * @example 0.7726
+             */
+            lower: string;
+            /** Graded */
+            graded: number;
         };
         /** SideOut */
         SideOut: {
@@ -5429,6 +5478,12 @@ export interface components {
              */
             has_bulk?: boolean;
             /**
+             * Sending
+             * @default 0
+             * @example 129.90
+             */
+            sending?: string;
+            /**
              * Shipping
              * @default 0
              * @example 129.90
@@ -5510,6 +5565,42 @@ export interface components {
              * @enum {string}
              */
             stability: "steady" | "moves" | "unstable";
+        };
+        /** WorthGrading */
+        WorthGrading: {
+            /** Items */
+            items: components["schemas"]["WorthRow"][];
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Copies */
+            copies: number;
+            /** Cost */
+            cost: string | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+        };
+        /** WorthRow */
+        WorthRow: {
+            price: components["schemas"]["PriceRow"];
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "safe" | "likely" | "promising" | "no_shares" | "unlikely" | "unsure" | "does_not_pay" | "unknown";
+            /** Average */
+            average: string | null;
+            /** Average Return */
+            average_return: string | null;
+            /** Needed Share */
+            needed_share: string | null;
+            shares: components["schemas"]["SharesOut"] | null;
+            /** Cost */
+            cost: string | null;
         };
     };
     responses: never;
@@ -7838,6 +7929,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GradedPrices"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_worth_grading_api_v1_worth_grading_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                game?: string | null;
+                sort?: "return" | "gain";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorthGrading"];
                 };
             };
             /** @description Client Error */

@@ -6,14 +6,22 @@ deleted as a whole. See ADR 0037 and https://assetra.co/search.md.
 """
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import date
 from decimal import Decimal
 from types import TracebackType
 from typing import Any, Self
 from urllib.parse import urlsplit
 
-from gradeorsell.modules.graded_sales.source import GRADES, Grade, KnownSet, Listed, Sold
+from gradeorsell.modules.graded_sales.source import (
+    GRADES,
+    Grade,
+    Known,
+    KnownSet,
+    Listed,
+    Sold,
+)
+from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
 
 _HOST = "https://assetra.co"
@@ -119,8 +127,8 @@ class Assetra:
         ]
         return found, answer["next_page"] is not None
 
-    def sales(self, entry: Listed) -> dict[Grade, list[Sold]]:
-        """The newest ones at each of PSA's grades, ten at most, in one request."""
+    def about(self, entry: Listed) -> Known:
+        """The newest ten sales at each of PSA's grades, and what PSA gave, in one request."""
         answer = self._json(urlsplit(entry.url).path, {"output": "json"})
         sold: dict[Grade, list[Sold]] = {grade: [] for grade in GRADES}
         for group in answer["sales_by_grade"]:
@@ -136,13 +144,22 @@ class Assetra:
                     for sale in group["sales"]
                     if _counts(sale, grade)
                 ]
-        return sold
+        return Known(sold, _graded(answer.get("populations") or []))
 
     def _json(self, path: str, params: Mapping[str, str]) -> dict[str, Any]:
         found = self._client.json(path, params=params)
         if not isinstance(found, dict):
             raise SourceUnavailableError(f"{path}: another shape")
         return found
+
+
+def _graded(populations: Iterable[Mapping[str, Any]]) -> Graded | None:
+    """How often PSA gave each grade. The sales are of use without it."""
+    for found in populations:
+        if found["grader"] == "PSA" and found["total"]:
+            counts = {item["label"]: int(item["count"]) for item in found["integers"]}
+            return Graded(ten=counts["10"], nine=counts["9"], total=int(found["total"]))
+    return None
 
 
 def _is_card(url: str) -> bool:

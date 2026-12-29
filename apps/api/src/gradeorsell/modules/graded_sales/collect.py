@@ -157,6 +157,9 @@ def due(session: Session, actor: Actor, now: datetime) -> list[UUID]:
             continue
         if link is None or link.checked_at is None:
             never.append(variant_id)
+        elif link.entry and link.graded is None:
+            # Asked before the shares of the grades were kept.
+            never.append(variant_id)
         elif now - link.checked_at >= (ASK_AGAIN if link.entry else SEARCH_AGAIN):
             again.append((link.checked_at, variant_id))
     return [*never, *(variant_id for _, variant_id in sorted(again))]
@@ -226,11 +229,16 @@ def _in_order(session: Session, actor: Actor) -> list[UUID]:
     return [item for item in dict.fromkeys([*graded, *ungraded]) if item in numbered]
 
 
-def _usefulness(item: Opportunity) -> tuple[bool, Decimal, Decimal]:
-    """No price yet, then the smallest rise that makes grading pay, then the dearest card."""
+def _usefulness(item: Opportunity) -> tuple[int, Decimal, Decimal]:
+    """Cards that pay by a price we have, to see how often PSA gives the grade that it takes.
+
+    Then those without a price: the smallest rise that makes grading pay, then the dearest card.
+    """
+    top = item.facts.top_value
+    pays = item.advice.upside is not None and item.advice.upside > 0
     needed, raw = item.advice.needed_top_value, item.raw_value or Decimal(0)
     times = needed / raw if needed is not None and raw else Decimal("Infinity")
-    return (item.facts.top_value is not None, times, -raw)
+    return 1 if top is None else 0 if pays else 2, times, -raw
 
 
 def _printings(actor: Actor) -> Select[UUID]:

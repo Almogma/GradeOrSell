@@ -8,6 +8,7 @@ export type ScenarioForm = {
   /** Empty at a company with a price list: its price for the value of the card. */
   grading_fee: string;
   has_bulk: boolean;
+  sending: string;
   shipping: string;
   other_costs: string;
   selling_rate: string;
@@ -44,6 +45,7 @@ export function toForm(scenario: Scenario): ScenarioForm {
     raw_value: scenario.raw_value ?? "",
     grading_fee: scenario.fees === "price_list" ? "" : (scenario.grading_fee ?? ""),
     has_bulk: scenario.has_bulk ?? false,
+    sending: orEmpty(scenario.sending),
     shipping: orEmpty(scenario.shipping),
     other_costs: orEmpty(scenario.other_costs),
     selling_rate: toPercent(scenario.selling_rate),
@@ -64,6 +66,7 @@ export function toScenario(form: ScenarioForm): Scenario {
     raw_value: number(form.raw_value) || null,
     ...toFee(form.company, form.grading_fee),
     has_bulk: form.has_bulk,
+    sending: number(form.sending) || "0",
     shipping: number(form.shipping) || "0",
     other_costs: number(form.other_costs) || "0",
     selling_rate: toFraction(form.selling_rate),
@@ -81,8 +84,9 @@ const AMOUNT = /^\d{1,11}([.,]\d{1,4})?$/;
 
 /** False while someone is still typing, so that half a number is not an error. */
 export function isComplete(form: ScenarioForm): boolean {
-  const { raw_value, grading_fee, shipping, other_costs, selling_fixed, selling_rate } = form;
-  const amounts = [raw_value, grading_fee, shipping, other_costs, selling_fixed];
+  const { raw_value, grading_fee, sending, shipping, other_costs, selling_fixed, selling_rate } =
+    form;
+  const amounts = [raw_value, grading_fee, sending, shipping, other_costs, selling_fixed];
   const rates = [selling_rate];
   for (const { value, upcharge, probability } of form.outcomes) {
     amounts.push(value, upcharge);

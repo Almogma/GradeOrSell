@@ -1,9 +1,12 @@
 """What a source of completed sales of graded cards tells us."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Literal, get_args
+
+from gradeorsell.modules.grading.worth import Graded
 
 Grade = Literal["9", "10"]
 """PSA's. Nearly all advice depends on these two, and every other one costs a request more."""
@@ -48,3 +51,11 @@ class Sold:
     marketplace: str
     url: str
     """At the source. Unique for the sale, so it is never stored twice."""
+
+
+@dataclass(frozen=True)
+class Known:
+    """What one request tells about one printing."""
+
+    sold: Mapping[Grade, list[Sold]]
+    graded: Graded | None = None

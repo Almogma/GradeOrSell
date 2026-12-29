@@ -38,7 +38,8 @@ What counts until a user fills in something else. Read on 2026-12-29.
 | Fee and `u_i` | PSA's level for the value | PSA's own page ([ADR 0038](adr/0038-the-price-list-of-the-grading-company.md)) |
 | Return shipping | $5.70 | Estimate: PSA's [postage table](https://www.psacard.com/submissions/postage) outside the US and Canada, about $114 for 20 cards |
 | Selling | 13.25% and $0.40 | Estimate: eBay in the US, trading cards, from a secondary source of 2026-10-06 |
-| Sending to PSA, import tax | Not included | No reliable number found |
+| Sending to PSA | $2.50 | Estimate: Israel Post's price list of 2026-08-01, up to 148.50 shekels for an air parcel of 1 kg, divided by 20 cards |
+| Import tax, insurance to PSA | Not included | No reliable number found |
 
 ## Results
 

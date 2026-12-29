@@ -27,7 +27,8 @@ administrator, and registration then closes.
 
 `docker compose down` stops it and keeps your data. Adding `--volumes` deletes the data.
 
-Without Docker, [open it in GitHub Codespaces](https://codespaces.new/Almogma/GradeOrSell):
+On a computer without Docker, see [Run it locally](docs/LOCAL.md). To try it without
+installing anything, [open it in GitHub Codespaces](https://codespaces.new/Almogma/GradeOrSell):
 [how that works](docs/DEPLOYMENT.md#try-it-without-a-server).
 
 ## Develop
@@ -46,6 +47,7 @@ You need [uv](https://docs.astral.sh/uv/) and Node.js 26. See
 | [Market analysis](docs/MARKET_ANALYSIS.md) | Ranges, volatility, unusual sales and confidence |
 | [Roadmap](docs/ROADMAP.md) | Phases, acceptance criteria, risks |
 | [API](docs/API.md) | Conventions and errors |
+| [Local installation](docs/LOCAL.md) | One computer without Docker, with daily backups |
 | [Deployment](docs/DEPLOYMENT.md) | Server setup, updates, backup, rollback |
 | [Security](SECURITY.md) | Protections, known gaps, reporting |
 | [Decisions](docs/adr/) | Why things are the way they are |

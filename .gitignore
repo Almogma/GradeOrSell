@@ -11,6 +11,8 @@ __pycache__/
 .coverage
 
 .DS_Store
+# The local installation: database, photos and tools.
+.local/
 .idea/
 .vscode/
 

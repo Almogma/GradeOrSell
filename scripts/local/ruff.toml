@@ -1,0 +1,9 @@
+extend = "../../apps/api/pyproject.toml"
+
+[lint]
+# These scripts talk in the terminal and run programs that they name themselves.
+extend-ignore = ["S310", "S603", "T201"]
+
+[lint.per-file-ignores]
+"check.py" = ["S101"]
+"test_local.py" = ["S101"]

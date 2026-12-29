@@ -1,6 +1,6 @@
 """What a person assumes about grading one card, as it is sent, stored and evaluated."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from decimal import Decimal
 from typing import Annotated, Any, Literal, Self
 
@@ -58,10 +58,12 @@ class UsualCosts(BaseModel):
     fees: FeeSource = "own"
     has_bulk: bool = False
     """The user can use the level for members, with enough cards at a time."""
+    sending: Amount = ZERO
+    """To the company, with insurance."""
     shipping: Amount = ZERO
-    """Both ways, with insurance."""
+    """The way back, with insurance."""
     other_costs: Amount = ZERO
-    """Such as import tax."""
+    """Such as handling, sleeves and import tax."""
     selling_rate: Fraction = ZERO
     """Marketplace, payment and currency conversion fees together."""
     selling_fixed: Amount = ZERO
@@ -79,7 +81,7 @@ class UsualCosts(BaseModel):
         if fee is None:
             return None
         return Costs(
-            grading=fee + self.shipping + self.other_costs,
+            grading=fee + self.sending + self.shipping + self.other_costs,
             selling_rate=self.selling_rate,
             selling_fixed=self.selling_fixed,
         )
@@ -107,7 +109,7 @@ class Scenario(UsualCosts):
 
 
 # Where nothing is filled in. In dollars, with where they come from in docs/GRADING_ECONOMICS.md.
-RETURN_SHIPPING = Decimal("5.70")
+SENDING, RETURN_SHIPPING = Decimal("2.50"), Decimal("5.70")
 SELLING_RATE, SELLING_FIXED = Decimal("0.1325"), Decimal("0.4")
 
 
@@ -116,10 +118,24 @@ def starting_costs(currency: Currency, in_currency: Callable[[Decimal], Decimal]
     return UsualCosts(
         currency=currency,
         fees="price_list",
+        sending=in_currency(SENDING),
         shipping=in_currency(RETURN_SHIPPING),
         selling_rate=SELLING_RATE,
         selling_fixed=in_currency(SELLING_FIXED),
     )
+
+
+def with_sending(
+    saved: Mapping[str, Any], in_currency: Callable[[Decimal], Decimal]
+) -> Mapping[str, Any]:
+    """Costs that were saved before sending had a field of its own.
+
+    With the price list they came from our estimates, which said that sending is missing. Costs
+    that a user made up were asked for both ways.
+    """
+    if "sending" in saved or saved.get("fees") != "price_list":
+        return saved
+    return {**saved, "sending": in_currency(SENDING)}
 
 
 USUAL_GRADES = (Decimal(10), Decimal(9), Decimal(8), None)

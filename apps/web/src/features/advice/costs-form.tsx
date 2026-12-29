@@ -38,6 +38,7 @@ export function CostsForm({ costs, onDone }: { costs: UsualCosts; onDone: () => 
       currency: text("currency") as UsualCosts["currency"],
       ...toFee(company, text("grading_fee")),
       has_bulk: form.has("has_bulk"),
+      sending: amount("sending"),
       shipping: amount("shipping"),
       other_costs: amount("other_costs"),
       selling_rate: toFraction(text("selling_rate")),
@@ -45,7 +46,7 @@ export function CostsForm({ costs, onDone }: { costs: UsualCosts; onDone: () => 
     });
   };
   const field = (
-    name: "grading_fee" | "shipping" | "other_costs" | "selling_fixed" | "selling_rate",
+    name: "grading_fee" | "sending" | "shipping" | "other_costs" | "selling_fixed" | "selling_rate",
     hint?: string,
   ) => (
     <TextField
@@ -85,6 +86,7 @@ export function CostsForm({ costs, onDone }: { costs: UsualCosts; onDone: () => 
           ))}
         </SelectField>
         {field("grading_fee", isListed ? t("fees.empty") : undefined)}
+        {field("sending", t("fees.sendingHint"))}
         {field("shipping", t("fees.shippingHint"))}
         {field("other_costs", t("fees.otherHint"))}
         {field("selling_rate", t("fees.sellingHint"))}

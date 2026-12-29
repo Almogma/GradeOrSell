@@ -18,6 +18,7 @@ from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.graded_sales.models import SaleLink
 from gradeorsell.modules.graded_sales.service import is_on
+from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.pricing import sales
@@ -72,6 +73,8 @@ class Row:
     prices: tuple[GradePrice, ...]
     state: State
     why: Why | None
+    graded: Graded | None = None
+    """How often PSA gave the top grades to this printing."""
 
 
 def search(
@@ -134,7 +137,8 @@ def _row(
     prices = tuple(_price(item, grade, summaries, gains.get(grade), rates) for grade in SHOWN)
     ten, nine = prices
     why = None if ten.value is not None else _why(ten, link, is_collected=is_collected)
-    return Row(item, prices, _state(ten, nine), why)
+    graded = Graded(**link.graded) if link and link.graded and item.company == "PSA" else None
+    return Row(item, prices, _state(ten, nine), why, graded)
 
 
 def _state(ten: GradePrice, nine: GradePrice) -> State:

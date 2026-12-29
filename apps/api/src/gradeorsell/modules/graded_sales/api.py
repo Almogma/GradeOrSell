@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import date, datetime
 from typing import Annotated, Literal, cast
 from uuid import UUID
@@ -8,12 +9,13 @@ from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient
 from gradeorsell.core.errors import NotFoundError
-from gradeorsell.core.money import Amount, Currency, Result
+from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.core.rate_limit import Limit, enforce
-from gradeorsell.modules.graded_sales import collect, prices, service
+from gradeorsell.modules.graded_sales import collect, prices, service, worth_list
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.models import SaleLink
 from gradeorsell.modules.graded_sales.prices import Sort, State, StateGroup, Why
+from gradeorsell.modules.grading.worth import Graded, Verdict
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.api import CardOut, describe
@@ -160,6 +162,47 @@ class PriceQuery(BaseModel):
     offset: Annotated[int, Field(ge=0)] = 0
 
 
+class SharesOut(BaseModel):
+    """Of the copies that the company graded so far. No chance for one copy."""
+
+    ten: Ratio
+    nine: Ratio
+    lower: Ratio
+    graded: int
+
+
+class WorthRow(BaseModel):
+    price: PriceRow
+    verdict: Verdict
+    average: Result | None
+    """The gain against selling raw when many copies get the grades that were given so far."""
+    average_return: Ratio | None
+    """Of what selling raw would bring and grading costs, together."""
+    needed_share: Ratio | None
+    """The chance of a 10 at which both choices are equal, when every other copy gets a 9."""
+    shares: SharesOut | None
+    cost: Result | None
+    """Of grading one copy: the fee, both ways and what else the user counts."""
+
+
+class WorthGrading(BaseModel):
+    items: list[WorthRow]
+    """Those worth sending, the best first, and after them those that wait for the shares."""
+    counts: dict[Verdict, int]
+    """Of all raw cards."""
+    copies: int
+    """Worth sending. Those that wait for the shares are not counted."""
+    cost: Result | None
+    """Of grading these copies."""
+    currency: Currency
+
+
+class WorthQuery(BaseModel):
+    q: Annotated[str, Field(max_length=100)] = ""
+    game: str | None = None
+    sort: worth_list.Sort = "return"
+
+
 def _collected(db: Session, actor: Actor, card: OwnedCard) -> Collected:
     link = service.link_of(db, actor.workspace_id, card.variant_id)
     return Collected(is_on=True, result=CollectedOut.of(link))
@@ -201,25 +244,69 @@ def list_graded_prices(
         sort=query.sort,
     )
     page = found[query.offset : query.offset + query.limit]
-    cards = inventory.get_many(db, actor, [row.item.card_id for row in page])
     return GradedPrices.model_construct(
-        items=[
-            PriceRow.model_construct(
-                card=card,
-                copies=row.item.copies,
-                company=row.item.company,
-                currency=row.item.currency,
-                raw_value=row.item.raw_value,
-                needed=row.item.advice.needed_top_value,
-                prices=[GradePriceOut.model_validate(price) for price in row.prices],
-                state=row.state,
-                why=row.why,
-            )
-            for card, row in zip(describe(db, actor, cards), page, strict=True)
-        ],
-        total=len(found),
-        counts=dict(counts),
+        items=_price_rows(db, actor, page), total=len(found), counts=dict(counts)
     )
+
+
+def _price_rows(db: Session, actor: Actor, rows: Sequence[prices.Row]) -> list[PriceRow]:
+    cards = inventory.get_many(db, actor, [row.item.card_id for row in rows])
+    return [
+        PriceRow.model_construct(
+            card=card,
+            copies=row.item.copies,
+            company=row.item.company,
+            currency=row.item.currency,
+            raw_value=row.item.raw_value,
+            needed=row.item.advice.needed_top_value,
+            prices=[GradePriceOut.model_validate(price) for price in row.prices],
+            state=row.state,
+            why=row.why,
+        )
+        for card, row in zip(describe(db, actor, cards), rows, strict=True)
+    ]
+
+
+@router.get("/worth-grading")
+def list_worth_grading(
+    query: Annotated[WorthQuery, Query()], actor: CurrentActor, db: Db, settings: Config
+) -> WorthGrading:
+    """The ungraded cards that pay after all costs, and only those."""
+    currency = cast(Currency, actor.user.preferences.currency)
+    found = worth_list.search(
+        db,
+        actor,
+        settings,
+        inventory.CardFilter(search=query.q, game=query.game),
+        currency,
+        sort=query.sort,
+    )
+    shown = _price_rows(db, actor, [pick.row for pick in found.picks])
+    return WorthGrading.model_construct(
+        items=[
+            WorthRow.model_construct(
+                price=price,
+                verdict=pick.worth.verdict,
+                average=pick.worth.average,
+                average_return=pick.worth.average_return,
+                needed_share=pick.worth.needed_share,
+                shares=_shares(pick.row.graded),
+                cost=pick.row.item.advice.grading_cost,
+            )
+            for price, pick in zip(shown, found.picks, strict=True)
+        ],
+        counts=dict(found.counts),
+        copies=found.copies,
+        cost=found.cost,
+        currency=currency,
+    )
+
+
+def _shares(graded: Graded | None) -> SharesOut | None:
+    if graded is None or not graded.is_enough:
+        return None
+    ten, nine, lower = graded.shares
+    return SharesOut.model_construct(ten=ten, nine=nine, lower=lower, graded=graded.total)
 
 
 @router.get("/cards/{card_id}/graded-sales")

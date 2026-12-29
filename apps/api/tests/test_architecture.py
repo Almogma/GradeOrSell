@@ -22,6 +22,7 @@ RULES = [
     "grading/economics.py",
     "grading/fees.py",
     "grading/scenario.py",
+    "grading/worth.py",
     "importing/interpreting.py",
     "importing/planning.py",
     "importing/reading.py",

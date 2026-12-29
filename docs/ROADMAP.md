@@ -195,6 +195,9 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    ([ADR 0039](adr/0039-graded-prices-that-appear-by-themselves.md)).
    *Accept:* no card asks for anything; each shows its prices or why it has none; two sources are
    never mixed into one number; a wrong price is worse than a missing one.
+15. [x] **Only what is worth sending** ([ADR 0040](adr/0040-which-cards-are-worth-sending.md)).
+   *Accept:* every card on the list pays after all costs, sending included; the shares are named as
+   what they are; no price that is not sure brings a card onto it.
 
 Security and the separation of accounts are reviewed on their own.
 

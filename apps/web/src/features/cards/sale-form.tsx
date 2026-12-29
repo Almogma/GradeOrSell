@@ -21,7 +21,7 @@ export function useSalesRefresh(cardId: string) {
   return async (sales: Sales) => {
     client.setQueryData(cardSales(cardId).queryKey, sales);
     await Promise.all(
-      ["grading", "advice", "opportunities", "graded-prices"].map((part) =>
+      ["grading", "advice", "opportunities", "graded-prices", "worth-grading"].map((part) =>
         client.invalidateQueries({ queryKey: [...cardsKey, part] }),
       ),
     );

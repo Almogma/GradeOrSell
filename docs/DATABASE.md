@@ -186,7 +186,7 @@ workspace wants to hear about, and `price_targets` the prices that single cards 
 `sale_links` says which entry of a source of graded sales a printing is, who decided that, and the
 entries it could be. The sales themselves are in `sales`, with the source in `provider`. A
 collected sale that a user removes leaves a row in `dismissed_sales`, so that it does not come
-back. See [ADR 0037](adr/0037-collected-graded-sales.md). `graded_set_lists` keeps what PSA has registered
+back. `graded` holds how many copies PSA graded, and how many got a 10 or a 9. See [ADR 0037](adr/0037-collected-graded-sales.md). `graded_set_lists` keeps what PSA has registered
 for a set, and `graded_medians` the medians of a source by product. Both hold public data without
 anything of a user, so all workspaces share them. See
 [ADR 0039](adr/0039-graded-prices-that-appear-by-themselves.md).

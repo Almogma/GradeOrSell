@@ -37,6 +37,9 @@ class SaleLink(Base):
     candidates: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
     # A person decided. Collecting keeps to it.
     is_manual: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # How many copies PSA has graded, and how many of them are a 10 or a 9. Null: not asked yet.
+    # Empty: the source does not know.
+    graded: Mapped[dict[str, int] | None] = mapped_column(JSONB(none_as_null=True))
     # Null: the entry is known, and its sales were not asked for yet.
     checked_at: Mapped[datetime | None]
 

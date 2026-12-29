@@ -24,6 +24,7 @@ export type Advice = components["schemas"]["AdviceOut"];
 export type PastAdvice = components["schemas"]["PastAdviceOut"];
 export type CardAdvice = components["schemas"]["CardAdvice"];
 export type GradedPriceRow = components["schemas"]["PriceRow"];
+export type WorthRow = components["schemas"]["WorthRow"];
 export type GradePrice = components["schemas"]["GradePriceOut"];
 export type Opportunity = components["schemas"]["OpportunityOut"];
 export type OwnResult = components["schemas"]["OwnResult"];

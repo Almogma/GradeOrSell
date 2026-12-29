@@ -33,3 +33,17 @@ export const gradedPrices = (filters: PriceFilters) =>
     placeholderData: (previous) => previous,
     refetchInterval: 5 * 60_000,
   });
+
+export type WorthFilters = { game: string; sort: "return" | "gain" };
+
+/** Only the cards that pay after all costs. Fills itself like the prices it rests on. */
+export const worthGrading = ({ game, sort }: WorthFilters) =>
+  queryOptions({
+    queryKey: [...cardsKey, "worth-grading", game, sort],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/worth-grading", { params: { query: { sort, ...(game && { game }) } } }),
+      ),
+    placeholderData: (previous) => previous,
+    refetchInterval: 5 * 60_000,
+  });

@@ -77,6 +77,17 @@ leaves after costs, compared with selling it raw. A card without a price for the
 advice yet, and shows `V*`. A price that is not sure comes after the sure ones and says why. Prices are collected in the order of `V*` divided by the raw value,
 lowest first.
 
+## Worth sending
+
+The page "Worth grading" shows only cards that pay after all costs, with PSA's shares of each
+grade. The rules are in `modules/grading/worth.py`, and the reasons in
+[ADR 0040](adr/0040-which-cards-are-worth-sending.md).
+
+    average = share10 * D10 + share9 * D9 - share_lower * (N_raw + G)
+
+`D` is the gain of a grade over selling raw. A 9 without a price counts like a lower grade. The
+average has to be at least 10% of `N_raw + G`.
+
 ## Finding and comparing
 
 The list can be limited by expected gain, return on grading, worst loss, grading cost and raw

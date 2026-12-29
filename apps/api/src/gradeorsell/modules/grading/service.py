@@ -1,6 +1,6 @@
 """Grading scenarios of a user's own cards."""
 
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
@@ -34,6 +34,7 @@ from gradeorsell.modules.grading.scenario import (
     UsualCosts,
     new_scenario,
     starting_costs,
+    with_sending,
 )
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
@@ -102,9 +103,16 @@ class Assessment:
 
 def usual_costs(session: Session, actor: Actor, currency: Currency) -> UsualCosts:
     """What the user filled in, else the costs of the last scenario, else what can be known."""
+    rates = currencies.latest(session)
+
+    def from_dollars(wanted: Currency) -> Callable[[Decimal], Decimal]:
+        return lambda amount: (rates.convert(amount, PSA.currency, wanted) or ZERO).quantize(CENT)
+
     usual = session.get(GradingCosts, actor.workspace_id)
     if usual is not None:
-        return UsualCosts.model_validate(usual.inputs)
+        return UsualCosts.model_validate(
+            with_sending(usual.inputs, from_dollars(usual.inputs["currency"]))
+        )
     previous = session.scalar(
         select(GradingScenario)
         .where(GradingScenario.workspace_id == actor.workspace_id)
@@ -113,11 +121,7 @@ def usual_costs(session: Session, actor: Actor, currency: Currency) -> UsualCost
     )
     if previous:
         return UsualCosts.model_validate(previous.inputs)
-    rates = currencies.latest(session)
-    return starting_costs(
-        currency,
-        lambda dollars: (rates.convert(dollars, PSA.currency, currency) or ZERO).quantize(CENT),
-    )
+    return starting_costs(currency, from_dollars(currency))
 
 
 def save_usual_costs(session: Session, actor: Actor, costs: UsualCosts) -> None:

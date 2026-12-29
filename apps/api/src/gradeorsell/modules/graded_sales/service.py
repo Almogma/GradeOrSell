@@ -31,6 +31,7 @@ from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.models import SaleLink, SetList
 from gradeorsell.modules.graded_sales.source import Grade, Listed, Sold
+from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.marketplaces.client import AskedToWaitError, SourceUnavailableError
 from gradeorsell.modules.pricing import sales
@@ -84,6 +85,7 @@ class Question:
 class Answer:
     match: matching.Match
     sold: Mapping[Grade, list[Sold]] = field(default_factory=dict)
+    graded: Graded | None = None
 
 
 def budget_of(redis: Redis, *, is_background: bool) -> Budget:
@@ -175,6 +177,7 @@ def decide(
             candidates=match.candidates,
             # Its sales were not asked for yet.
             checked_at=None if chosen else known.read_at,
+            graded=None,
         )
 
 
@@ -191,7 +194,8 @@ def ask(source: Assetra, budget: Budget, question: Question) -> Answer:
         if match.chosen is None:
             return Answer(match)
         budget.spend(utcnow())
-        return Answer(match, source.sales(match.chosen))
+        known = source.about(match.chosen)
+        return Answer(match, known.sold, known.graded)
 
 
 def read_list(source: Assetra, budget: Budget, own: set_lists.OwnSet) -> set_lists.Found:
@@ -250,6 +254,7 @@ def save(session: Session, actor: Actor, question: Question, answer: Answer, now
         candidates=match.candidates if question.entry is None or doubt else None,
         is_manual=question.is_manual,
         checked_at=now,
+        graded=(asdict(answer.graded) if answer.graded else {}) if match.chosen else None,
     )
     if match.chosen is None:
         sales.remove_collected(session, actor.workspace_id, Assetra.key, question.variant_id)
@@ -315,6 +320,7 @@ def choose(session: Session, actor: Actor, variant: CardVariant, external_id: st
         is_manual=True,
         # The next check comes at once, except when there is nothing to ask.
         checked_at=None if chosen else link.checked_at,
+        graded=None,
     )
     audit.record(
         session,

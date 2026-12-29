@@ -9,6 +9,7 @@ import { noFilters as anyAdvice, toAddress as toAdvice } from "@/features/advice
 import { opportunities } from "@/features/advice/queries";
 import { unreadAlerts } from "@/features/alerts/queries";
 import { CardLine } from "@/features/cards/card-line";
+import { worthGrading } from "@/features/graded-sales/queries";
 import { submissionList } from "@/features/submissions/queries";
 import type { Opportunity, Submission } from "@/lib/api/client";
 import { away, isLate, promising } from "./attention-rules";
@@ -21,6 +22,7 @@ export function Attention() {
   const alerts = useQuery(unreadAlerts);
   const advice = useQuery(opportunities(anyAdvice));
   const submissions = useQuery(submissionList);
+  const worth = useQuery(worthGrading({ game: "", sort: "return" }));
   const count = advice.data?.counts ?? {};
   const inAdvice = (category: typeof anyAdvice.category) => toAdvice({ ...anyAdvice, category });
   const sent = away(submissions.data ?? []);
@@ -28,6 +30,7 @@ export function Attention() {
   const lines = [
     { key: "alerts", count: alerts.data?.count ?? 0, href: "/alerts" },
     { key: "late", count: late.length, href: "/submissions" },
+    { key: "worth", count: worth.data?.copies ?? 0, href: "/worth-grading" },
     {
       key: "candidates",
       count: (count.strong_grade ?? 0) + (count.grade ?? 0),

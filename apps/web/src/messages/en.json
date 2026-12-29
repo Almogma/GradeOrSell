@@ -1341,6 +1341,7 @@
     "wide_range": "prices far apart",
     "frozen": "has not moved for 90 days, maybe because nothing sold",
     "long_period": "sales spread over more than 90 days",
+    "two_prints": "holds sales of the first and the corrected print, which sell for different prices",
     "short_high": "High",
     "short_medium": "Medium",
     "short_low": "Low"

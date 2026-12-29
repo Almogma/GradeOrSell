@@ -1,12 +1,12 @@
 """Medians of graded sales that a source took, by the product at TCGplayer."""
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -90,6 +90,27 @@ def store(
     )
 
 
+def mark_prints(
+    session: Session, workspace_id: UUID, variant_ids: Collection[UUID], *, are_mixed: bool
+) -> None:
+    """Say of the medians of these printings whether they hold two prints of the card."""
+    rows = session.scalars(
+        select(PriceProduct)
+        .join(PriceMatch, PriceMatch.product_id == PriceProduct.id)
+        .where(PriceMatch.workspace_id == workspace_id, one_of(PriceMatch.variant_id, variant_ids))
+    )
+    session.execute(
+        update(GradedMedian)
+        .where(
+            one_of(
+                GradedMedian.product_id, {found for item in rows if (found := product_id_of(item))}
+            ),
+            GradedMedian.mixes_prints.is_not(are_mixed),
+        )
+        .values(mixes_prints=are_mixed)
+    )
+
+
 def of_products(
     session: Session, products: Iterable[PriceProduct | None]
 ) -> dict[UUID, list[GradedValue]]:
@@ -116,6 +137,7 @@ def of_products(
                 sales=item["sales"],
                 days=item["days"],
                 source=row.provider,
+                mixes_prints=row.mixes_prints,
             )
             for grade, item in row.grades.items()
         ]

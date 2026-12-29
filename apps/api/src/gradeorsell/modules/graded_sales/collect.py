@@ -128,6 +128,7 @@ def _decide(workspace_id: UUID) -> None:
         for own, variants in _by_set(session, actor).items():
             if known := set_lists.of(session, own):
                 service.decide(session, actor, known, variants, links)
+                service.mark_prints(session, actor, known, variants)
 
 
 def _due(workspace_id: UUID) -> list[UUID]:

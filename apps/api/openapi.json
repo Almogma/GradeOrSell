@@ -9076,7 +9076,8 @@
                 "few_sales",
                 "old_sales",
                 "long_period",
-                "wide_range"
+                "wide_range",
+                "two_prints"
               ]
             },
             "type": "array",

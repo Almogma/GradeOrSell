@@ -34,7 +34,7 @@ from gradeorsell.modules.graded_sales.source import Grade, Listed, Sold
 from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.marketplaces.client import AskedToWaitError, SourceUnavailableError
-from gradeorsell.modules.pricing import sales
+from gradeorsell.modules.pricing import medians, sales
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.graded_values import LEAST_OF_RAW
 from gradeorsell.modules.pricing.sale_values import ENOUGH_SALES, RECENT, Bucket, SaleDetails
@@ -195,6 +195,18 @@ def decide(
             checked_at=None if chosen else known.read_at,
             graded=None,
         )
+
+
+def mark_prints(
+    session: Session, actor: Actor, known: SetList, variants: Iterable[CardVariant]
+) -> None:
+    """Medians of another source do not say that they hold two prints. The list of the set does."""
+    listed = set_lists.entries_of(known)
+    by_answer: dict[bool, set[UUID]] = {False: set(), True: set()}
+    for variant in variants:
+        by_answer[matching.has_two_prints(_wanted(variant), listed)].add(variant.id)
+    for are_mixed, variant_ids in by_answer.items():
+        medians.mark_prints(session, actor.workspace_id, variant_ids, are_mixed=are_mixed)
 
 
 def ask(source: Assetra, budget: Budget, question: Question) -> Answer:

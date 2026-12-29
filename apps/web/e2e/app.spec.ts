@@ -1092,6 +1092,8 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Test Navigator" })).toBeVisible();
   await page.goto("/graded-prices");
 
+  // The filters are drawn before they work. The cards come only once the page does.
+  await expect(prices.getByRole("listitem").first()).toBeVisible();
   await openFilters(page);
   await prices.getByLabel("Show", { exact: true }).selectOption("pays");
   await expect(prices.getByRole("listitem")).toHaveCount(1);

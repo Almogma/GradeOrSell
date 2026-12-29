@@ -20,6 +20,7 @@ from gradeorsell.modules.graded_sales.matching import (
     Wanted,
     find,
     find_in_list,
+    has_two_prints,
     is_same_set,
     words_of,
 )
@@ -239,6 +240,15 @@ def test_which_registered_version_is_ours(
     match = find_in_list(wanted, listed)
     assert match.chosen == (None if expected is None else listed[expected])
     assert len(match.candidates) == to_choose
+
+
+def test_the_first_and_the_corrected_print_need_both_to_be_sold() -> None:
+    first, corrected = registered(), registered("Errata")
+    assert has_two_prints(SANJI, [first, corrected])
+    assert not has_two_prints(SANJI, [corrected])
+    assert not has_two_prints(SANJI, [first, replace(NOT_SOLD, variety="Errata")])
+    assert not has_two_prints(ALTERNATE, [first, corrected])
+    assert not has_two_prints(replace(SANJI, artwork="Unheard Of"), [first, corrected])
 
 
 @pytest.mark.parametrize(

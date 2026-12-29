@@ -210,23 +210,36 @@ def find_in_list(wanted: Wanted, listed: Sequence[Listed]) -> Match:
     that is not on it was never graded. An entry without an address has no sales.
     """
     ours = _version_of(wanted)
-    alike = [
-        entry
-        for entry in listed
-        if _is_number(wanted.number, entry.number) and _is_name(wanted.name, entry.title)
-    ]
-    fitting = [
-        entry
-        for entry in alike
-        if ours is None
-        or _is_same_version(
-            ours, _version_of_label(replace(entry, variety=_ERRATA.sub("", entry.variety)), wanted)
-        )
-    ]
+    fitting = _of_version(ours, wanted, listed)
     if ours and len(fitting) == 1:
         return Match(fitting[0] if fitting[0].url else None)
     # Two of them: nothing on our side tells whether this copy is the corrected print.
     return Match(None, tuple(sorted((entry for entry in fitting if entry.url), key=_rarity)))
+
+
+def has_two_prints(wanted: Wanted, listed: Sequence[Listed]) -> bool:
+    """Whether people sell a first and a corrected print of this very printing."""
+    if (ours := _version_of(wanted)) is None:
+        return False
+    sold = [entry for entry in _of_version(ours, wanted, listed) if entry.url]
+    return len({bool(_ERRATA.search(entry.variety)) for entry in sold}) == 2
+
+
+def _of_version(ours: "_Version | None", wanted: Wanted, listed: Sequence[Listed]) -> list[Listed]:
+    """The first and the corrected print are both of it."""
+    return [
+        entry
+        for entry in listed
+        if _is_number(wanted.number, entry.number)
+        and _is_name(wanted.name, entry.title)
+        and (
+            ours is None
+            or _is_same_version(
+                ours,
+                _version_of_label(replace(entry, variety=_ERRATA.sub("", entry.variety)), wanted),
+            )
+        )
+    ]
 
 
 def _rarity(entry: Listed) -> int:

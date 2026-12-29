@@ -26,12 +26,16 @@ class GradedValue:
     source: str = ""
     """Who took the median. Empty: it is of the sales in this application."""
     newest: date | None = None
+    mixes_prints: bool = False
+    """The sales are of the first and of the corrected print, and nobody can tell them apart."""
     measured: Confidence | None = None
     """From the sales themselves, where these are known."""
 
     @property
     def confidence(self) -> Confidence:
-        return self.measured or median_confidence(self.sales, self.days)
+        return self.measured or median_confidence(
+            self.sales, self.days, mixes_prints=self.mixes_prints
+        )
 
 
 def choose(

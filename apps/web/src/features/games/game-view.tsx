@@ -116,7 +116,7 @@ function SetTile({ game, set }: { game: string; set: OwnedSet }) {
     <li>
       <Link
         href={href}
-        className="grid h-full content-between gap-3 rounded-xl border border-line bg-surface p-4 hover:border-control"
+        className="grid h-full content-between gap-3 panel p-4 hover:border-control"
       >
         <span>
           <bdi className="block font-semibold break-words">{set.name}</bdi>

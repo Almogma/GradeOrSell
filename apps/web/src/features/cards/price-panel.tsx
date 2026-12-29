@@ -3,12 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ConvertedNote } from "@/components/converted-note";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { PriceTarget } from "@/features/alerts/price-target";
 import { api, unwrap, type CardPrice, type PriceProduct } from "@/lib/api/client";
+import { cn } from "@/lib/cn";
 import { ConfidenceNote } from "./confidence";
 import { useMoney } from "./describe";
 import { Picture } from "./picture";
@@ -19,17 +20,14 @@ import { cardPrice, cardsKey } from "./queries";
 export function PricePanel({ cardId, isGraded }: { cardId: string; isGraded: boolean }) {
   const t = useTranslations("prices");
   const price = useQuery(cardPrice(cardId));
-  if (price.isPending) return <Skeleton className="mb-8 h-32 max-w-3xl" />;
+  if (price.isPending) return <Skeleton className="h-32" />;
   if (price.isError) return <ErrorNotice error={price.error} />;
   if (!price.data.source) return null;
   const { product, converted } = price.data;
   const amount = converted?.amount ?? product?.amount;
   const currency = converted?.currency ?? product?.currency;
   return (
-    <section
-      aria-labelledby="price-title"
-      className="mb-8 max-w-3xl rounded-xl border border-line bg-surface p-5"
-    >
+    <section aria-labelledby="price-title" className="panel p-5 sm:p-6">
       <h2 id="price-title" className="font-semibold">
         {t("title")}
       </h2>
@@ -54,7 +52,7 @@ function CurrentPrice({ price }: { price: CardPrice }) {
   }
   return (
     <>
-      <p className="mt-1 text-3xl font-semibold">
+      <p className="label-type mt-1 text-4xl">
         <bdi>
           {money(converted?.amount, converted?.currency) ??
             money(product.amount, product.currency) ??
@@ -102,47 +100,94 @@ function describe(product: PriceProduct): string {
 function History({ price: { history, changes, product, analysis } }: { price: CardPrice }) {
   const t = useTranslations("prices");
   const format = useFormatter();
-  const money = useMoney();
+  const [days, setDays] = useState<number>();
   // One entry is only today's price again.
   if (!product || history.length < 2) return null;
   return (
     <>
-      <PriceChart history={history} currency={product.currency} />
+      <PriceChart history={history} currency={product.currency} days={days} />
       {changes.length > 0 && (
-        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          {changes.map(({ days, before, fraction }) => (
-            <div key={days} title={money(before, product.currency)}>
-              <dt className="text-muted">{t("lastDays", { days })}</dt>
-              <dd className="font-semibold">
-                <bdi>
-                  {format.number(Number(fraction), {
-                    style: "percent",
-                    maximumFractionDigits: 1,
-                    signDisplay: "exceptZero",
-                  })}
-                </bdi>
-              </dd>
-            </div>
+        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={t("period")}>
+          {changes.map((change) => (
+            <Period
+              key={change.days}
+              isShown={days === change.days}
+              onShow={() => setDays(change.days)}
+              name={t("lastDays", { days: change.days })}
+            >
+              <bdi className={Number(change.fraction) < 0 ? "text-danger" : "text-good"}>
+                {format.number(Number(change.fraction), {
+                  style: "percent",
+                  maximumFractionDigits: 1,
+                  signDisplay: "exceptZero",
+                })}
+              </bdi>
+            </Period>
           ))}
-        </dl>
+          <Period
+            isShown={days === undefined}
+            onShow={() => setDays(undefined)}
+            name={t("allTime")}
+          />
+        </div>
       )}
-      {analysis && <Movement analysis={analysis} currency={product.currency} />}
       <details className="mt-3 text-sm">
         <summary className="min-h-11 cursor-pointer content-center font-semibold">
           {t("history")}
         </summary>
-        <ul className="max-h-64 max-w-sm divide-y divide-line overflow-y-auto">
-          {history.toReversed().map(({ observed_at, amount }) => (
-            <li key={observed_at} className="flex justify-between gap-4 py-2">
-              <time dateTime={observed_at}>
-                {format.dateTime(new Date(observed_at), { dateStyle: "medium" })}
-              </time>
-              <bdi>{money(amount, product.currency) ?? t("noPrice")}</bdi>
-            </li>
-          ))}
-        </ul>
+        {analysis && <Movement analysis={analysis} currency={product.currency} />}
+        <PastPrices history={history} currency={product.currency} />
       </details>
     </>
+  );
+}
+
+/** How the price changed over some days. Pressing it shows the same days in the chart. */
+function Period({
+  isShown,
+  onShow,
+  name,
+  children,
+}: {
+  isShown: boolean;
+  onShow: () => void;
+  name: string;
+  children?: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isShown}
+      onClick={onShow}
+      className={cn(
+        "grid min-h-11 flex-1 place-content-center justify-items-center rounded-lg border px-3 py-1.5 text-sm whitespace-nowrap transition-colors",
+        isShown ? "border-ink bg-raised" : "border-line hover:bg-raised",
+      )}
+    >
+      <span className={isShown ? "text-ink" : "text-muted"}>{name}</span>{" "}
+      <span className="font-semibold">{children}</span>
+    </button>
+  );
+}
+
+function PastPrices({
+  history,
+  currency,
+}: Pick<CardPrice, "history"> & { currency: string | null }) {
+  const t = useTranslations("prices");
+  const format = useFormatter();
+  const money = useMoney();
+  return (
+    <ul className="mt-4 max-h-64 max-w-sm divide-y divide-line overflow-y-auto">
+      {history.toReversed().map(({ observed_at, amount }) => (
+        <li key={observed_at} className="flex justify-between gap-4 py-2">
+          <time dateTime={observed_at}>
+            {format.dateTime(new Date(observed_at), { dateStyle: "medium" })}
+          </time>
+          <bdi>{money(amount, currency) ?? t("noPrice")}</bdi>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -17,6 +17,7 @@ from gradeorsell.modules.graded_sales.prices import GradePrice, Row
 from gradeorsell.modules.grading.worth import Result, Verdict, Worth, judge
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.service import CardFilter
+from gradeorsell.modules.recommendations import service as recommendations
 
 Sort = Literal["return", "gain"]
 WORTH: tuple[Verdict, ...] = ("safe", "likely")
@@ -60,6 +61,15 @@ def search(
         copies=sum(pick.row.item.copies for pick in worth),
         cost=_cost(worth, currency, currencies.latest(session)),
     )
+
+
+def of_card(
+    session: Session, actor: Actor, settings: Settings, card_id: UUID, currency: Currency
+) -> Pick:
+    """The same for one card, whatever comes out of it."""
+    found = recommendations.of_card(session, actor, card_id, currency)
+    [row] = prices.rows_of(session, actor, settings, [found])
+    return Pick(row, _judge(row))
 
 
 def _judge(row: Row) -> Worth:

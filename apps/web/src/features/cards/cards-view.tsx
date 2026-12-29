@@ -87,7 +87,7 @@ export function CardsView({ currency }: { currency: string }) {
       </div>
 
       {isEmpty ? (
-        <section className="max-w-lg rounded-xl border border-line bg-surface p-8">
+        <section className="max-w-lg panel p-8">
           <h2 className="label-type text-xl">{t("emptyTitle")}</h2>
           <p className="mt-2 text-muted">{t("emptyBody")}</p>
         </section>

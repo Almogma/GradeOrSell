@@ -140,7 +140,7 @@ function Review({
         <section>
           <h2 className="label-type text-xl">{t("saleImports.refused")}</h2>
           <p className="mt-1 mb-3 text-muted">{t("saleImports.refusedNote")}</p>
-          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+          <ul className="divide-y divide-line panel">
             {preview.problem_rows.map(({ line, issues, description }) => (
               <li key={line} className="px-4 py-3">
                 <p className="font-semibold">
@@ -158,7 +158,7 @@ function Review({
       {preview.samples.length > 0 && (
         <section>
           <h2 className="label-type mb-3 text-xl">{t("imports.sample")}</h2>
-          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+          <ul className="divide-y divide-line panel">
             {preview.samples.slice(0, 8).map((sale) => (
               <li key={sale.line} className="flex justify-between gap-4 px-4 py-3">
                 <span className="min-w-0 break-words">
@@ -218,7 +218,7 @@ function History() {
   return (
     <section>
       <h2 className="label-type mb-3 text-xl">{t("history")}</h2>
-      <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+      <ul className="divide-y divide-line panel">
         {past.data.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
             <span className="min-w-0">

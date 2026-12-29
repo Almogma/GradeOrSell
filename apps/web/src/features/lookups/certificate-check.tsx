@@ -24,21 +24,18 @@ export function CertificateCheck({ cardId, copy }: { cardId: string; copy: CopyI
   }
   if (!isAsked) {
     return (
-      <Button variant="secondary" className="mb-8" onClick={() => setAsked(true)}>
+      <Button variant="secondary" onClick={() => setAsked(true)}>
         {t("certificate")}
       </Button>
     );
   }
-  if (found.isPending) return <Skeleton className="mb-8 h-24 max-w-3xl" />;
+  if (found.isPending) return <Skeleton className="h-24" />;
   if (found.isError) return <ErrorNotice error={found.error} />;
   const { subject, set_name, card_number, year, variety, population, population_higher } =
     found.data;
   const Icon = found.data.is_same_grade ? BadgeCheck : TriangleAlert;
   return (
-    <section
-      aria-label={t("certificate")}
-      className="mb-8 max-w-3xl rounded-xl border border-line bg-surface p-5"
-    >
+    <section aria-label={t("certificate")} className="panel p-5 sm:p-6">
       <p className="font-semibold">{t("certificateGrade", { grade: found.data.grade_text })}</p>
       <p className="text-sm text-muted">
         <bdi>{[year, set_name, card_number, subject, variety].filter(Boolean).join(" · ")}</bdi>

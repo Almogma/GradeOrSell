@@ -231,12 +231,12 @@ test("add, change, move and remove cards by hand", async ({ page }) => {
   await page.getByRole("link", { name: /Luffy/ }).first().click();
   const facts = page.getByRole("region", { name: "Your copy" });
   await expect(facts.getByText("$12.50")).toBeVisible();
-  await facts.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
   await expect(page.getByRole("heading", { name: "Edit" })).toBeFocused();
   await page.getByLabel("Condition").selectOption("near_mint");
   await expectAccessible(page);
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(facts.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await expect(facts.getByText("Near mint")).toBeVisible();
   await expectAccessible(page);
 
@@ -942,6 +942,15 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expect(prices.getByRole("listitem")).toHaveCount(1);
   await row("Test Cook").getByRole("link").click();
   await expect(page.getByRole("heading", { name: "Test Cook" })).toBeVisible();
+  const cook = page.getByRole("region", { name: "Grading does not pay, sell it raw" });
+  await expect(cook).toContainText("PSA 9$70.00");
+  // 70 is 60 less than the 130 that selling raw and grading come to.
+  await expect(cook).toContainText("-46%");
+  await expect(cook).toContainText("-$60.00");
+  await expect(cook).toContainText("PSA 10$110.00");
+  await expect(cook).toContainText("-15%");
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
 });
 
 test("sell a card, see what it earned, and take it back", async ({ page }) => {

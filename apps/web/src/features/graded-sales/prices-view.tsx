@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { FormEvent } from "react";
@@ -13,10 +13,10 @@ import { UsualCostsButton } from "@/features/advice/usual-costs-button";
 import { CardLine } from "@/features/cards/card-line";
 import { useMoney } from "@/features/cards/describe";
 import { gameList } from "@/features/cards/queries";
-import { useSignedMoney } from "@/features/grading/result";
 import { currentChoices, replaceAddress } from "@/lib/address";
-import type { GradePrice, GradedPriceRow } from "@/lib/api/client";
+import type { GradedPriceRow } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
+import { Comparison } from "./comparison";
 import {
   noFilters,
   PAGE_SIZE,
@@ -82,7 +82,7 @@ export function GradedPricesView() {
               )}
             </div>
           ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+            <ul className="divide-y divide-line overflow-hidden panel">
               {rows.map((row) => (
                 <Row key={row.card.id} row={row} />
               ))}
@@ -171,33 +171,20 @@ function Row({ row }: { row: GradedPriceRow }) {
   const t = useTranslations("gradedPrices");
   const money = useMoney();
   const { card, company, currency, state, why } = row;
-  const [ten, nine] = row.prices;
-  const raw = money(row.raw_value, currency);
+  const [ten] = row.prices;
   const needed = money(row.needed, currency);
   return (
     <li>
       <Link
         href={`/cards/${card.id}`}
-        className="grid gap-x-6 gap-y-3 px-4 py-3 hover:bg-raised lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center"
+        className="grid gap-x-8 gap-y-3 p-4 transition-colors hover:bg-raised sm:p-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-center"
       >
         <span className="min-w-0">
           <CardLine card={card} />
         </span>
-        <span className="min-w-0">
-          <span className="grid grid-cols-3 gap-3 text-sm">
-            <span className="min-w-0">
-              <span className="block text-muted">{t("raw")}</span>
-              <span className="block text-base font-semibold break-words">
-                {raw ? <bdi>{raw}</bdi> : t("none")}
-              </span>
-              {row.copies > 1 && (
-                <span className="block text-muted">{t("copies", { count: row.copies })}</span>
-              )}
-            </span>
-            {nine && <Price price={nine} company={company} currency={currency} />}
-            {ten && <Price price={ten} company={company} currency={currency} />}
-          </span>
-          <span className="mt-2 block text-sm">
+        <div className="min-w-0">
+          <Comparison price={row} />
+          <p className="mt-2 text-sm">
             <span
               className={cn(
                 "font-semibold",
@@ -216,66 +203,9 @@ function Row({ row }: { row: GradedPriceRow }) {
                 })}
               </span>
             )}
-          </span>
-        </span>
+          </p>
+        </div>
       </Link>
     </li>
-  );
-}
-
-function Price({
-  price,
-  company,
-  currency,
-}: {
-  price: GradePrice;
-  company: string;
-  currency: string;
-}) {
-  const t = useTranslations("gradedPrices");
-  const format = useFormatter();
-  const money = useMoney();
-  const signed = useSignedMoney(currency);
-  const doubt = useTranslations("confidence");
-  const { value, low, high, sales, days, newest, versus_raw } = price;
-  const doubts = price.confidence?.doubts ?? [];
-  const range =
-    low !== high ? `${money(low, currency)}–${money(high, currency)}` : money(low, currency);
-  const gain = value === null ? undefined : signed(versus_raw);
-  return (
-    <span className="min-w-0">
-      <span className="block text-muted">
-        <bdi>{`${company} ${price.grade}`}</bdi>
-      </span>
-      <span className={cn("block break-words", value ? "text-base font-semibold" : "text-muted")}>
-        {value ? <bdi>{money(value, currency)}</bdi> : low ? <bdi>{range}</bdi> : t("none")}
-      </span>
-      {gain && (
-        <span
-          className={cn(
-            "block",
-            Number(versus_raw) > 0 && doubts.length === 0 ? "text-good" : "text-muted",
-          )}
-        >
-          <span className="sr-only">{t("afterCosts")}: </span>
-          <bdi>{gain}</bdi>
-        </span>
-      )}
-      {sales > 0 && (
-        <span className="block text-muted">
-          {newest
-            ? t("salesUntil", {
-                count: sales,
-                date: format.dateTime(new Date(newest), { day: "numeric", month: "short" }),
-              })
-            : t("salesIn", { count: sales, days: days ?? 0 })}
-        </span>
-      )}
-      {doubts.length > 0 && (
-        <span className="block font-semibold text-ink">
-          {t("notSure", { why: doubts.map((item) => doubt(item)).join(", ") })}
-        </span>
-      )}
-    </span>
   );
 }

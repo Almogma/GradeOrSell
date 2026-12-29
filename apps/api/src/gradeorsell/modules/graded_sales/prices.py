@@ -18,7 +18,7 @@ from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.graded_sales.models import SaleLink
 from gradeorsell.modules.graded_sales.service import is_on
-from gradeorsell.modules.grading.worth import Graded
+from gradeorsell.modules.grading.worth import Graded, tied_up
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.pricing import sales
@@ -55,6 +55,8 @@ class GradePrice:
     """Who took the median. Empty: it is of the sales in this application."""
     versus_raw: Decimal | None
     """What it leaves after grading and selling, against selling raw."""
+    rate: Decimal | None = None
+    """The same as a part of what is tied up: selling raw and the costs of grading."""
     confidence: Confidence | None = None
     """In the median. None without one, and for what the user typed."""
 
@@ -89,6 +91,16 @@ def search(
 ) -> tuple[list[Row], Counter[State]]:
     """All that fit, and how many there are of each state before that filter."""
     found, _ = recommendations.search(session, actor, Wanted(cards=cards), currency, sort="needed")
+    rows = rows_of(session, actor, settings, found)
+    counts = Counter(row.state for row in rows)
+    if state is not None:
+        rows = [row for row in rows if _group(row.state) == state]
+    return sorted(rows, key=lambda row: _order(row, sort)), counts
+
+
+def rows_of(
+    session: Session, actor: Actor, settings: Settings, found: Sequence[Opportunity]
+) -> list[Row]:
     links = {
         link.variant_id: link
         for link in session.scalars(
@@ -97,7 +109,7 @@ def search(
     }
     summaries = sales.all_summaries(session, actor, utcnow().date())
     rates = currencies.latest(session)
-    rows = [
+    return [
         _row(
             item,
             summaries.get(item.variant_id, ()),
@@ -107,10 +119,6 @@ def search(
         )
         for item in found
     ]
-    counts = Counter(row.state for row in rows)
-    if state is not None:
-        rows = [row for row in rows if _group(row.state) == state]
-    return sorted(rows, key=lambda row: _order(row, sort)), counts
 
 
 def _group(state: State) -> StateGroup:
@@ -170,6 +178,7 @@ def _price(
             newest=known.newest,
             source=known.source,
             versus_raw=versus_raw,
+            rate=_rate(item, versus_raw),
             confidence=known.confidence,
         )
     few = next(
@@ -195,7 +204,16 @@ def _price(
         newest=few.newest if few and typed is None else None,
         source="",
         versus_raw=versus_raw,
+        rate=_rate(item, versus_raw),
     )
+
+
+def _rate(item: Opportunity, versus_raw: Decimal | None) -> Decimal | None:
+    raw_net, cost = item.advice.raw_net, item.advice.grading_cost
+    if versus_raw is None or raw_net is None or cost is None:
+        return None
+    stake = tied_up(raw_net, cost)
+    return versus_raw / stake if stake else None
 
 
 def _why(ten: GradePrice, link: SaleLink | None, *, is_collected: bool) -> Why:

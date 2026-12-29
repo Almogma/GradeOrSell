@@ -44,7 +44,7 @@ export function Changes({
       {report.other_card > 0 && <p>{t("otherCard", { count: report.other_card })}</p>}
       {report.changed === 0 && <p className="text-muted">{t("noChanges")}</p>}
       {shown.length > 0 && (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+        <ul className="divide-y divide-line panel">
           {shown.map((row) => (
             <li key={row.line} className="grid gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-2">
               <span className="min-w-0 break-words">

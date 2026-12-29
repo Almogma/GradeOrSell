@@ -16,10 +16,7 @@ export function AdvicePanel({ cardId }: { cardId: string }) {
   const t = useTranslations("advice");
   const advice = useQuery(cardAdvice(cardId));
   return (
-    <section
-      aria-labelledby="advice-title"
-      className="mb-8 max-w-3xl rounded-xl border border-line bg-surface p-5"
-    >
+    <section aria-labelledby="advice-title" className="panel p-5 sm:p-6">
       <h2 id="advice-title" className="font-semibold">
         {t("panelTitle")}
       </h2>
@@ -101,7 +98,7 @@ function Explained({ advice, currency }: CardAdvice) {
         ))}
       </ul>
       {shown.length > 0 && (
-        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-4">
+        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:max-xl:grid-cols-4">
           {shown.map(([name, value]) => (
             <div key={name}>
               <dt className="text-muted">{t(name)}</dt>

@@ -67,6 +67,11 @@ class Worth:
     """The chance of a 10 at which both choices are equal, when every other copy gets a 9."""
 
 
+def tied_up(raw_net: Decimal, grading: Decimal) -> Decimal:
+    """What is given up for grading: what selling raw would leave, and the costs."""
+    return max(raw_net, ZERO) + grading
+
+
 def judge(
     ten: Result | None,
     nine: Result | None,
@@ -78,13 +83,13 @@ def judge(
         return Worth("unknown")
     # A copy that misses both grades, and a 9 whose price is not known, count as worth nothing.
     # That is too strict, and invents no price.
-    lost = -(max(raw_net, ZERO) + grading)
-    tied_up = -lost
+    stake = tied_up(raw_net, grading)
+    lost = -stake
     average = rate = None
     if ten and graded and graded.is_enough:
         share_ten, share_nine, below = graded.shares
         average = share_ten * ten.gain + share_nine * (nine.gain if nine else lost) + below * lost
-        rate = average / tied_up if tied_up else None
+        rate = average / stake if stake else None
     needed = (
         -nine.gain / (ten.gain - nine.gain) if ten and nine and nine.gain < 0 < ten.gain else None
     )

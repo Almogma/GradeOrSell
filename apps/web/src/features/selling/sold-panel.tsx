@@ -25,7 +25,7 @@ export function SoldPanel({ cardId, currency }: { cardId: string; currency: stri
       await client.invalidateQueries({ queryKey: cardsKey });
     },
   });
-  if (sold.isPending) return <Skeleton className="mb-8 h-40 max-w-3xl" />;
+  if (sold.isPending) return <Skeleton className="h-40" />;
   if (sold.isError) return <ErrorNotice error={sold.error} />;
   const { price, fees, sold_on, sold_to, result } = sold.data;
   const figures = [
@@ -35,10 +35,7 @@ export function SoldPanel({ cardId, currency }: { cardId: string; currency: stri
     [t("soldTo"), sold_to],
   ] as const;
   return (
-    <section
-      aria-labelledby="sold-title"
-      className="mb-8 max-w-3xl rounded-xl border border-line bg-surface p-5"
-    >
+    <section aria-labelledby="sold-title" className="panel p-5 sm:p-6">
       <h2 id="sold-title" className="label-type text-lg">
         {t("soldTitle", {
           date: format.dateTime(new Date(sold_on), { dateStyle: "medium", timeZone: "UTC" }),

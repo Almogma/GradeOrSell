@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lines, valueAt } from "./price-history";
+import { after, lines, valueAt } from "./price-history";
 
 const day = (number: number) => Date.UTC(2026, 0, number);
 const point = (number: number, amount: string | null) => ({
@@ -22,6 +22,17 @@ describe("price history", () => {
         { at: day(10), amount: 6 },
       ],
     ]);
+  });
+
+  it("can start later, with the price that was valid then", () => {
+    expect(after(parts, day(4))).toEqual([
+      [
+        { at: day(4), amount: 7 },
+        { at: day(5), amount: 7 },
+      ],
+      parts[1],
+    ]);
+    expect(after(parts, day(6))).toEqual([parts[1]]);
   });
 
   it("reads the price that was valid at a moment", () => {

@@ -35,7 +35,7 @@ export function CardAssessments({ cardId, canAdd }: { cardId: string; canAdd: bo
   if (!canAdd && !found.data?.length) return null;
 
   return (
-    <section className="mt-10 max-w-3xl" aria-labelledby="assessments-title">
+    <section aria-labelledby="assessments-title">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 id="assessments-title" className="label-type text-xl">
           {t("history")}
@@ -87,7 +87,7 @@ function AssessmentItem({
   const t = useTranslations("scan");
   const format = useFormatter();
   return (
-    <li className="rounded-xl border border-line bg-surface p-5">
+    <li className="panel p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">
           {format.dateTime(new Date(assessment.created_at), {

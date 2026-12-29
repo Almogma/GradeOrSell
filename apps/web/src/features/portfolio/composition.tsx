@@ -32,10 +32,7 @@ export function Composition({
     return name || t("noRarity");
   };
   return (
-    <section
-      aria-labelledby="composition-title"
-      className="mb-8 rounded-xl border border-line bg-surface p-5"
-    >
+    <section aria-labelledby="composition-title" className="mb-8 panel p-5">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <h2 id="composition-title" className="label-type text-xl">
           {t("composition")}

@@ -138,6 +138,16 @@ def test_the_list_has_only_what_is_worth_sending(
     assert Decimal(body["cost"]) == 3 * Decimal(first["cost"])
     assert [item["price"]["card"]["id"] for item in worth(ada, q="OP01-002")["items"]] == [copy]
 
+    # The page of a card says the same as the list, also about a card that is not on it.
+    one = ada.get(f"{URL}/{copy}/worth").json()
+    assert one == second | {"price": second["price"] | {"copies": 1}}
+    for grade in one["price"]["prices"]:
+        tied_up = Decimal(one["price"]["raw_net"]) + Decimal(one["cost"])
+        assert Decimal(grade["rate"]) == pytest.approx(
+            Decimal(grade["versus_raw"]) / tied_up, abs=Decimal("0.001")
+        )
+    assert ada.get(f"{URL}/{rare}/worth").json()["verdict"] == "unlikely"
+
     # Dearer sending can take a card off the list.
     ada.put("/api/v1/grading-costs", json=USUAL | {"sending": "500"})
     assert worth(ada)["items"] == []

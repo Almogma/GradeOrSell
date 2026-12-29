@@ -28,7 +28,7 @@ export function AssistantView() {
             <Examples />
           </>
         ) : (
-          <section className="rounded-xl border border-line bg-surface p-5">
+          <section className="panel p-5">
             <h2 className="label-type text-xl">{t("off")}</h2>
             <p className="mt-2">{t("offNote")}</p>
           </section>
@@ -36,7 +36,7 @@ export function AssistantView() {
       {found.data && found.data.conversations.length > 0 && (
         <section>
           <h2 className="label-type mb-3 text-xl">{t("earlier")}</h2>
-          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+          <ul className="divide-y divide-line panel">
             {found.data.conversations.map((item) => (
               <li key={item.id}>
                 <Link href={`/assistant/${item.id}`} className="block px-4 py-3 hover:bg-raised">

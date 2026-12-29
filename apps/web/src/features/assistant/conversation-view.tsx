@@ -75,7 +75,7 @@ function Outcome({ item }: { item: AssistantQuestion }) {
   if (item.failure) return <p className="text-danger">{t(`failure.${item.failure}`)}</p>;
   const names = [...new Set(item.lookups.map(({ name }) => name))];
   return (
-    <div className="grid gap-4 rounded-xl border border-line bg-surface p-5">
+    <div className="grid gap-4 panel p-5">
       <Answer text={item.answer} />
       {item.unsupported.length > 0 && (
         <p className="flex gap-2 text-sm">

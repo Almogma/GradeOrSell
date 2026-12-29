@@ -46,7 +46,7 @@ export function CollectionsView() {
         <ErrorNotice error={collections.error} onRetry={() => void collections.refetch()} />
       )}
       {collections.data?.length === 0 && (
-        <section className="max-w-lg rounded-xl border border-line bg-surface p-8">
+        <section className="max-w-lg panel p-8">
           <h2 className="label-type text-xl">{t("emptyTitle")}</h2>
           <p className="mt-2 mb-6 text-muted">{t("emptyBody")}</p>
           <div className="flex flex-wrap gap-3">
@@ -117,7 +117,7 @@ function CollectionTile({
   const part = portfolio?.by_collection.find(({ key }) => key === collection.id);
   const amount = money(part?.amount, portfolio?.currency);
   return (
-    <li className="flex flex-col rounded-xl border border-line bg-surface p-2">
+    <li className="flex flex-col panel p-2">
       <div className="flex items-start justify-between gap-2 rounded-md bg-raised py-1 ps-4 pe-1">
         <h3 className="label-type min-w-0 py-2 text-lg leading-snug break-words">
           <Link

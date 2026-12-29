@@ -42,7 +42,7 @@ export function UploadView() {
       </div>
       <ErrorNotice error={upload.error} />
       <FilePicker busy={upload.isPending} onFile={(file) => upload.mutate(file)} />
-      <section className="rounded-xl border border-line bg-surface p-5">
+      <section className="panel p-5">
         <h2 className="label-type text-xl">{t("fillIn")}</h2>
         <p className="mt-1 text-muted">{t("fillInBody")}</p>
         <a
@@ -72,7 +72,7 @@ function History() {
   return (
     <section>
       <h2 className="label-type mb-3 text-xl">{t("history")}</h2>
-      <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+      <ul className="divide-y divide-line panel">
         {imports.data.map((job) => (
           <li key={job.id}>
             <Link

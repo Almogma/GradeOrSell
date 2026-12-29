@@ -22,7 +22,7 @@ export function Storage() {
       {use.isPending && <Skeleton className="h-40" />}
       {use.isError && <ErrorNotice error={use.error} onRetry={() => void use.refetch()} />}
       {use.data && (
-        <dl className="grid gap-5 rounded-xl border border-line bg-surface p-5 sm:grid-cols-2">
+        <dl className="grid gap-5 panel p-5 sm:grid-cols-2">
           <div>
             <dt className="text-sm text-muted">{t("photos")}</dt>
             <dd className="mt-1 font-semibold">

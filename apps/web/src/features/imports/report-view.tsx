@@ -92,7 +92,7 @@ function SkippedRows({ job }: { job: ImportJob }) {
   return (
     <section>
       <h2 className="label-type mb-3 text-xl">{t("imports.notImported")}</h2>
-      <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+      <ul className="divide-y divide-line panel">
         {rows.data?.map(({ line, issues, cells }) => (
           <li key={line} className="px-4 py-3">
             <p className="font-semibold">

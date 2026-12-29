@@ -10,7 +10,7 @@ import { setLabel, useCopyState, useLanguageName, useMoney } from "./describe";
 import { cardPrice } from "./queries";
 
 /** What is recorded about this copy. What nobody filled in is left out. */
-export function CardFacts({ item, actions }: { item: Card; actions: ReactNode }) {
+export function CardFacts({ item }: { item: Card }) {
   const t = useTranslations("cards");
   const format = useFormatter();
   const language = useLanguageName();
@@ -53,14 +53,11 @@ export function CardFacts({ item, actions }: { item: Card; actions: ReactNode })
   ];
 
   return (
-    <section
-      aria-labelledby="card-facts"
-      className="mb-8 max-w-3xl rounded-xl border border-line bg-surface p-5"
-    >
+    <section aria-labelledby="card-facts" className="panel p-5 sm:p-6">
       <h2 id="card-facts" className="label-type mb-4 text-lg">
         {t("copy")}
       </h2>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:max-xl:grid-cols-3">
         {facts
           .filter(([, value]) => Boolean(value))
           .map(([label, value]) => (
@@ -80,7 +77,6 @@ export function CardFacts({ item, actions }: { item: Card; actions: ReactNode })
           </div>
         )}
       </dl>
-      <div className="mt-6 flex flex-wrap items-center gap-3">{actions}</div>
     </section>
   );
 }

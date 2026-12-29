@@ -539,7 +539,8 @@
     "steady": "Steady: usually moves {weekly} in a week.",
     "moves": "Moves: usually {weekly} in a week.",
     "unstable": "Unstable: usually moves {weekly} in a week.",
-    "volatilityUnknown": "Too few weeks of prices to say how much it moves."
+    "volatilityUnknown": "Too few weeks of prices to say how much it moves.",
+    "allTime": "All"
   },
   "portfolio": {
     "estimate": "Estimated value",
@@ -1340,7 +1341,17 @@
     "sellsFor": "sells for <price></price>",
     "promising": "Pays with a PSA 10, percentages not known yet",
     "promisingHint": "It takes no more than a 50% chance of a 10. PSA's percentages arrive by themselves, and then the card moves up or leaves the list.",
-    "notSure": "not sure"
+    "notSure": "not sure",
+    "verdict_safe": "Grading pays, even at {company} 9",
+    "verdict_likely": "Grading pays on average, thanks to {company} 10",
+    "verdict_promising": "Grading pays only at {company} 10",
+    "verdict_no_shares": "Grading pays only at {company} 10",
+    "verdict_unlikely": "Does not pay on average: good grades are too rare",
+    "verdict_unsure": "May pay, but the price is not sure",
+    "verdict_does_not_pay": "Grading does not pay, sell it raw",
+    "verdict_unknown": "No price for the top grade yet",
+    "stake": "The percentages are the profit or loss on <total></total>: <raw></raw> that selling raw would leave, and <cost></cost> for grading and shipping. Selling fees are taken off. <link>Change the costs</link>",
+    "costUnknown": "The grading costs are not known, so there is no profit or loss."
   },
   "gradedPrices": {
     "title": "Graded prices",
@@ -1379,7 +1390,10 @@
     "why_off": "No prices are collected for it.",
     "needed": "<grade></grade> has to sell for more than <amount></amount>.",
     "pricesBy": "Prices by {source}",
-    "onlyWorth": "Only what is worth sending"
+    "onlyWorth": "Only what is worth sending",
+    "rawLeaves": "Leaves <amount></amount> after selling fees",
+    "unsure": "Not sure",
+    "share": "<share></share> of graded copies got a {grade}"
   },
   "firstSteps": {
     "title": "The way to your first advice",

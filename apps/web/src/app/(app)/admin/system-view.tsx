@@ -43,7 +43,7 @@ function Status({ status }: { status: SystemStatus }) {
   const time = useTime();
   return (
     <>
-      <dl className="grid overflow-hidden rounded-xl border border-line bg-surface sm:grid-cols-2">
+      <dl className="grid overflow-hidden panel sm:grid-cols-2">
         <Row label={t("database")}>
           <Health ok={status.database_ready} />
         </Row>
@@ -120,12 +120,7 @@ function Jobs({
       {jobs.length === 0 ? (
         <p className="text-muted">{t("noJobs")}</p>
       ) : (
-        <div
-          role="region"
-          aria-label={title}
-          tabIndex={0}
-          className="overflow-x-auto rounded-xl border border-line bg-surface"
-        >
+        <div role="region" aria-label={title} tabIndex={0} className="overflow-x-auto panel">
           <table className="w-full text-start text-sm">
             <thead>
               <tr className="border-b border-line text-muted">

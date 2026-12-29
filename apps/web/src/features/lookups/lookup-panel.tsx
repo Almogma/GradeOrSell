@@ -27,10 +27,7 @@ export function LookupPanel({ cardId, isSealed }: { cardId: string; isSealed: bo
   const shown = available.data?.places.map(({ key }) => key).filter(isPlace) ?? [];
   if (shown.length === 0) return null;
   return (
-    <section
-      aria-labelledby="lookup-title"
-      className="mb-8 max-w-3xl rounded-xl border border-line bg-surface p-5"
-    >
+    <section aria-labelledby="lookup-title" className="panel p-5 sm:p-6">
       <h2 id="lookup-title" className="font-semibold">
         {t("title")}
       </h2>

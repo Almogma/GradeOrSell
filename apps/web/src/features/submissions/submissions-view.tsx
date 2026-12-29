@@ -45,7 +45,7 @@ export function SubmissionsView({ defaultCurrency }: { defaultCurrency: string }
       {found.data?.length === 0 && <p className="text-muted">{t("empty")}</p>}
       <ul className="grid max-w-3xl gap-4">
         {found.data?.map((submission) => (
-          <li key={submission.id} className="rounded-xl border border-line bg-surface p-5">
+          <li key={submission.id} className="panel p-5">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 className="min-w-0 text-lg font-semibold break-words">
                 <Link href={`/submissions/${submission.id}`} className="hover:underline">

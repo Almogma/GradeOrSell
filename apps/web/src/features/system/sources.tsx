@@ -58,7 +58,7 @@ function SourceCard({ source }: { source: Source }) {
   const { delivered_at: delivered, past_days: past } = source;
   const { title, turnOn, records } = words[source.kind];
   return (
-    <li className="rounded-xl border border-line bg-surface p-5">
+    <li className="panel p-5">
       <h3 className="font-semibold">
         <bdi>{source.name}</bdi>
       </h3>
@@ -100,7 +100,7 @@ function Coverage({ coverage }: { coverage: Integrations["coverage"] }) {
   const format = useFormatter();
   const language = useLanguageName();
   return (
-    <div className="mt-4 rounded-xl border border-line bg-surface p-5">
+    <div className="mt-4 panel p-5">
       <h3 className="font-semibold">{t("coverage")}</h3>
       <p className="text-sm text-muted">{t("coverageNote")}</p>
       <ul className="mt-4 grid gap-4">

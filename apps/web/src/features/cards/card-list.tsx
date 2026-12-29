@@ -20,7 +20,7 @@ type Choice = {
 /** The cards as rows. Copies that look the same share one, which opens to show each. */
 export function CardList({ cards, ...choice }: Choice & { cards: readonly Card[] }) {
   return (
-    <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+    <ul className="divide-y divide-line overflow-hidden panel">
       {groupCopies(cards).map((group) => (
         <Group key={group[0].id} group={group} {...choice} />
       ))}
@@ -140,10 +140,10 @@ function Row({
           <span className="flex flex-wrap justify-between gap-x-3 text-sm sm:block sm:text-end">
             <bdi>{copyState(item)}</bdi>
             {item.estimate && (
-              <span className="font-semibold sm:block">
+              <span className="label-type text-base sm:block">
                 <span className="sr-only">{t("estimate")}: </span>
                 <bdi>{money(item.estimate.amount, item.estimate.currency)}</bdi>
-                {copies > 1 && <span className="font-normal text-muted"> {t("each")}</span>}
+                {copies > 1 && <span className="text-sm font-normal text-muted"> {t("each")}</span>}
               </span>
             )}
             {copy.price && (

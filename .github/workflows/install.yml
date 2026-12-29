@@ -139,9 +139,10 @@ jobs:
           name: local-backup
           path: local-backup
       - name: Move a collection from Windows
-        env:
-          GOS_LOCAL_BACKUP_FOLDER: ${{ github.workspace }}/local-backup
         run: |
+          # The archive keeps the part of the path that had a wildcard.
+          GOS_LOCAL_BACKUP_FOLDER=$(ls -d "$PWD"/local-backup/gradeorsell-check-*/backups)
+          export GOS_LOCAL_BACKUP_FOLDER
           mkdir -p ~/.ssh
           ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
           docker exec -i server install -D -m 600 /dev/stdin /root/.ssh/authorized_keys < ~/.ssh/id_ed25519.pub
@@ -154,7 +155,7 @@ jobs:
           move.send(backup.backups()[0], move.login(sys.argv[1]))
           PYTHON
           # First one that breaks off, which must change nothing.
-          if tar -c -C local-backup photos | ssh "root@$address" gos receive; then exit 1; fi
+          if tar -c -C "$GOS_LOCAL_BACKUP_FOLDER" photos | ssh "root@$address" gos receive; then exit 1; fi
           docker exec -i server bash -ex <<'SCRIPT'
           site=https://cards.localhost
           sign_in='{"email":"owner@example.com","password":"only-for-this-test"}'

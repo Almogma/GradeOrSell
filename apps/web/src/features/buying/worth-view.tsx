@@ -69,6 +69,11 @@ export function WorthBuyingView() {
     (name) => filters[name] !== noFilters[name],
   );
 
+  // Under “buy or bid” an empty list hides why: each reason leads to its cards.
+  const heldBack = filters.verdict
+    ? []
+    : verdicts.filter((name) => name !== "buy" && name !== "bid" && counts[name]);
+
   return (
     <>
       <PageHeader title={t("title")} intro={t("intro")} actions={<UsualCostsButton />} />
@@ -179,6 +184,13 @@ export function WorthBuyingView() {
                 !found.data.is_on ? t("off") : t(found.data.progress.checked ? "empty" : "soon")
               }
             >
+              {found.data.is_on && heldBack.length > 0 && <p className="w-full">{t("heldBack")}</p>}
+              {found.data.is_on &&
+                heldBack.map((verdict) => (
+                  <Button key={verdict} variant="secondary" onClick={() => show({ verdict })}>
+                    {t("option", { name: t(verdict), count: counts[verdict] ?? 0 })}
+                  </Button>
+                ))}
               {(active.length > 0 || filters.q) && (
                 <Button variant="secondary" onClick={() => show(noFilters)}>
                   {t("clear")}

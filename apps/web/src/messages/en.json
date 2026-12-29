@@ -44,7 +44,8 @@
     "toLight": "Switch to light",
     "worthSelling": "What to sell",
     "purchasePrices": "Purchase prices",
-    "worthBuying": "What to buy"
+    "worthBuying": "What to buy",
+    "dailySummary": "Daily summary"
   },
   "auth": {
     "signIn": "Sign in",
@@ -1965,6 +1966,7 @@
     "howPrices": "A price is the median of PSA sales in 90 days, or of the newest five when that is lower. A copy below a 9 counts as half its RAW price.",
     "howCosts": "Included: {shipping} shipping for each card, {tax} tax on orders above {from}, and your usual costs of grading and selling.",
     "notAdvice": "An average hides that single cards lose money. Prices can fall in the months until a card is back and sold.",
-    "withoutTen": "Pays without any 10"
+    "withoutTen": "Pays without any 10",
+    "heldBack": "Cards that were checked and did not pass:"
   }
 }

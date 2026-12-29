@@ -75,8 +75,9 @@ class Wanted:
     """Copies to leave out."""
 
 
-# Several parts of the first page ask about all cards at the same moment.
-_shared: Shared[Opportunity] = Shared(lifetime=timedelta(minutes=1), most=50_000)
+# Several parts of the first page ask about all cards at the same moment, and the pages after it
+# ask again. Only the age of a price moves with the clock, and it counts whole days.
+_shared: Shared[Opportunity] = Shared(lifetime=timedelta(minutes=10), most=50_000)
 
 
 def of_card(session: Session, actor: Actor, card_id: UUID, currency: Currency) -> Opportunity:
@@ -109,18 +110,22 @@ def search(
     session: Session, actor: Actor, wanted: Wanted, currency: Currency, *, sort: SortKey
 ) -> tuple[list[Opportunity], Counter[Category]]:
     """All that fit, best first, and how many there are of each category."""
-    cards = [
-        card
-        for card in inventory.ungraded_cards(session, actor, wanted.cards)
-        if card[0] not in wanted.without
-    ]
+
+    def calculate() -> list[Opportunity]:
+        cards = [
+            card
+            for card in inventory.ungraded_cards(session, actor, wanted.cards)
+            if card[0] not in wanted.without
+        ]
+        return _advise(session, actor, cards, currency)
+
     settings = get_settings()
     sources = (settings.price_providers, tuple(settings.enabled_graded_sources))
     advised = _shared.get(
         session,
-        (actor.workspace_id, currency, sources, tuple(cards)),
+        (actor.workspace_id, currency, sources, wanted.cards, wanted.without),
         utcnow(),
-        lambda: _advise(session, actor, cards, currency),
+        calculate,
     )
     found = [item for item in advised if _fits(item, wanted)]
     counts = Counter(item.advice.category for item in found)

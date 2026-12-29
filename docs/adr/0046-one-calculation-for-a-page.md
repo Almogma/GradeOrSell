@@ -17,8 +17,9 @@ the page. With a real collection the page took about six seconds on a home compu
   the database a snapshot, and any saved change gives another one. The snapshot is read before and
   after the calculation and with every request. So nothing has to remember to clear anything, and
   nobody sees an old answer after a change. A transaction with changes of its own never shares.
-- **For one minute at most**, because the age of a price depends on the clock.
-- **The key names the workspace**, the currency, the sources that are on, and the cards.
+- **For ten minutes at most**, because the age of a price depends on the clock. It counts whole
+  days, so the pages after the overview can use the same answer.
+- **The key names the workspace**, the currency, the sources that are on, and the filter.
 - **The value over time adds up what each new price changed**, and does not look up every price
   again for each of the 31 points.
 - **The garbage collector skips the code that was loaded at the start.**

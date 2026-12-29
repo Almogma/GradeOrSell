@@ -91,8 +91,9 @@ def must_be_stopped() -> None:
 
 
 def program(name: str) -> str:
-    # Windows does not find npm.cmd by the name "npm".
-    found = shutil.which(name)
+    # Beside npm.cmd is a file "npm" for other systems. Python 3.12.0 finds that one first.
+    names = (f"{name}.exe", f"{name}.cmd") if IS_WINDOWS else (name,)
+    found = next(filter(None, map(shutil.which, names)), None)
     if found is None:
         raise ProblemError(f"'{name}' is not installed, or not on the PATH.")
     return found

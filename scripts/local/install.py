@@ -51,7 +51,7 @@ def install_packages() -> None:
     tools = in_environment(TOOLS, "python")
     run(tools, "-m", "pip", "install", "--quiet", "uv==0.11.32", "fakeredis[lua]==2.42.0")
     run(
-        in_environment(TOOLS, "uv"), "sync", "--locked", cwd=API,
+        in_environment(TOOLS, "uv"), "sync", "--locked", "--compile-bytecode", cwd=API,
         UV_CACHE_DIR=str(DATA / "uv-cache"), UV_PYTHON_INSTALL_DIR=str(DATA / "python"),
     )  # fmt: skip
     wanted = json.loads((WEB / "package.json").read_text(encoding="utf-8"))["packageManager"]

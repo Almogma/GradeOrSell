@@ -6165,6 +6165,46 @@
         }
       }
     },
+    "/api/v1/daily-summary": {
+      "get": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Get Daily Summary",
+        "description": "The newest one, as it was sent. Cards that were deleted since are left out.",
+        "operationId": "get_daily_summary_api_v1_daily_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SummaryOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Daily Summary Api V1 Daily Summary Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/messages": {
       "get": {
         "tags": [
@@ -8258,6 +8298,18 @@
             "type": "boolean",
             "title": "Server",
             "default": true
+          },
+          "summary": {
+            "type": "boolean",
+            "title": "Summary",
+            "default": true
+          },
+          "summary_hour": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Summary Hour",
+            "default": 8
           }
         },
         "type": "object",
@@ -17667,6 +17719,238 @@
           "items"
         ],
         "title": "SubmissionPage"
+      },
+      "SummaryMove": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CardOut"
+          },
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "fraction": {
+            "type": "string",
+            "title": "Fraction",
+            "examples": [
+              "0.7726"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "card",
+          "copies",
+          "before",
+          "amount",
+          "fraction"
+        ],
+        "title": "SummaryMove"
+      },
+      "SummaryMoves": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "change": {
+            "type": "string",
+            "title": "Change",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "up": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryMove"
+            },
+            "type": "array",
+            "title": "Up"
+          },
+          "down": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryMove"
+            },
+            "type": "array",
+            "title": "Down"
+          },
+          "doubtful": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryMove"
+            },
+            "type": "array",
+            "title": "Doubtful"
+          },
+          "doubtful_count": {
+            "type": "integer",
+            "title": "Doubtful Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "change",
+          "up",
+          "down",
+          "doubtful",
+          "doubtful_count"
+        ],
+        "title": "SummaryMoves"
+      },
+      "SummaryOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "prices_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prices From"
+          },
+          "moves": {
+            "$ref": "#/components/schemas/SummaryMoves"
+          },
+          "grading": {
+            "$ref": "#/components/schemas/SummaryPicks"
+          },
+          "selling": {
+            "$ref": "#/components/schemas/SummaryPicks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "created_at",
+          "since",
+          "prices_from",
+          "moves",
+          "grading",
+          "selling"
+        ],
+        "title": "SummaryOut"
+      },
+      "SummaryPick": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CardOut"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card",
+          "amount",
+          "grade"
+        ],
+        "title": "SummaryPick"
+      },
+      "SummaryPicks": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "new": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryPick"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "count",
+          "new",
+          "items"
+        ],
+        "title": "SummaryPicks"
       },
       "SystemStatus": {
         "properties": {

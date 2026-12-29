@@ -69,6 +69,8 @@
   stopped, with settings and an unread count. Each card shows how its advice changed.
 - Alerts when the value at the top grade moves, or when grading is expected to bring more.
 - Comparison of two to four cards side by side, and more limits for the list of advice.
+- A daily summary on the phone at the hour you choose: what rose, what fell, and what is new to
+  sell or to grade. Prices in doubt are kept apart.
 - Alerts as notifications on a phone or computer, by Telegram and by email, and links for
   forgotten passwords. Telegram and email need an account of the administrator.
 - The application can be put on the home screen of a phone.

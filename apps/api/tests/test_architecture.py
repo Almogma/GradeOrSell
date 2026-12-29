@@ -17,6 +17,7 @@ RULES = [
     "catalog/games.py",
     "catalog/identity.py",
     "catalog/naming.py",
+    "daily_summary/rules.py",
     "graded_sales/matching.py",
     "graded_sales/source.py",
     "grading/economics.py",

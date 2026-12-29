@@ -95,7 +95,8 @@ While developing, browse it at `/api/docs`.
 | `GET /submissions/own-results` | How many own cards came back as a 10 |
 | `GET /cards/{id}/advice/history` | How the advice for a card changed |
 | `GET /alerts`, `GET /alerts/unread`, `POST /alerts/read` | What changed in the market |
-| `GET, PUT /alerts/settings` | What to alert about |
+| `GET, PUT /alerts/settings` | What to alert about, and the hour of the daily summary |
+| `GET /daily-summary` | The newest daily summary, as it was sent |
 | `GET /messages`, `DELETE /messages/{id}`, `POST /messages/{id}/test` | Where alerts go outside the application |
 | `POST /messages/browsers`, `/messages/telegram`, `/messages/email` | Add a browser, or start with Telegram or email |
 | `POST /auth/password/forgot`, `/auth/password/reset` | A new password through a link by email |

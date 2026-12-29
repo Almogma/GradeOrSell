@@ -794,6 +794,14 @@ test("pages carry security headers", async ({ request }) => {
 test("see where alerts can go, and follow links from emails", async ({ page }) => {
   await register(page);
   await page.goto("/alerts");
+  await page.getByRole("button", { name: "Notification rules" }).click();
+  await page.getByLabel("Hour of the daily summary").selectOption("7");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("link", { name: "Daily summary" }).click();
+  await expect(page.getByText("No summary yet")).toBeVisible();
+  await expectAccessible(page);
+  await page.goto("/alerts");
   await page.getByRole("link", { name: "Get them on your phone or by email" }).click();
   const ways = page.getByRole("region", { name: "Notifications" });
   // The browser of these tests blocks notifications, and nothing can allow them.

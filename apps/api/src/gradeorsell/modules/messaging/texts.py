@@ -5,10 +5,13 @@ The web application has its own texts. These are here because no browser is invo
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Literal
+from uuid import UUID
 
 from gradeorsell.core.money import Currency
+from gradeorsell.modules.daily_summary.values import Contents, Picks
 from gradeorsell.modules.messaging.values import Message
 from gradeorsell.modules.notifications.values import (
     AdviceChange,
@@ -23,6 +26,8 @@ from gradeorsell.modules.notifications.values import (
 from gradeorsell.modules.recommendations.rules import Category
 
 MOST_LINES = 10
+MOST_MOVES, MOST_PICKS = 2, 2
+"""In a daily summary. The page that it opens has more."""
 
 Locale = Literal["en", "he"]
 
@@ -55,6 +60,20 @@ class _Texts:
     one_step_title: str
     one_step_body: str
     categories: Mapping[Category, str]
+    summary_title: str
+    summary_quiet: str
+    summary_old: str
+    yesterday: str
+    up: str
+    down: str
+    to_grade: str
+    to_sell: str
+    some_new: str
+    none_new: str
+    pick: str
+    graded_pick: str
+    doubtful: str
+    old_prices: str
 
 
 _TEXTS: dict[Locale, _Texts] = {
@@ -104,6 +123,20 @@ _TEXTS: dict[Locale, _Texts] = {
             "sell_raw": "Sell raw",
             "insufficient_data": "Not enough data",
         },
+        summary_title="Your cards: {change} since {since}",
+        summary_quiet="Your cards: no price changes since {since}",
+        summary_old="Your cards today",
+        yesterday="yesterday",
+        up="▲ {card}: {change}, now {now}",
+        down="▼ {card}: {change}, now {now}",
+        to_grade="Worth grading: {count}",
+        to_sell="Worth selling RAW: {count}",
+        some_new=" ({count} new)",
+        none_new=" (none new)",
+        pick="{card} ({amount})",
+        graded_pick="{card} ({amount} at {grade})",
+        doubtful="Not counted, the price is in doubt: {count}",
+        old_prices="No new prices since {date}.",
     ),
     "he": _Texts(
         one_alert="GradeOrSell: התראה חדשה",
@@ -150,6 +183,20 @@ _TEXTS: dict[Locale, _Texts] = {
             "sell_raw": "למכור RAW",
             "insufficient_data": "אין מספיק נתונים",
         },
+        summary_title="הקלפים שלך: {change} מאז {since}",
+        summary_quiet="הקלפים שלך: המחירים לא השתנו מאז {since}",
+        summary_old="הקלפים שלך היום",
+        yesterday="אתמול",
+        up="▲ {card}: {change}, עכשיו {now}",
+        down="▼ {card}: {change}, עכשיו {now}",
+        to_grade="כדאי לשלוח לדירוג: {count}",
+        to_sell="כדאי למכור RAW: {count}",
+        some_new=" ({count} חדשים)",
+        none_new=" (אין חדשים)",
+        pick="{card} ({amount})",
+        graded_pick="{card} ({amount} בציון {grade})",
+        doubtful="לא נספרו כי המחיר בספק: {count}",
+        old_prices="אין מחירים חדשים מאז {date}.",
     ),
 }
 
@@ -162,6 +209,68 @@ def alerts(locale: str, news: Sequence[tuple[str, Details]], total: int, url: st
     if total > len(news):
         lines.append(texts.more.format(count=total - len(news)))
     return Message(title, "\n".join(lines), url)
+
+
+def summary(
+    locale: str, contents: Contents, names: Mapping[UUID, str], now: datetime, url: str
+) -> Message:
+    """The most important first, because a phone shows only a few lines."""
+    texts = _of(locale)
+    moves = contents.moves
+    lines = []
+    if contents.prices_from:
+        lines.append(texts.old_prices.format(date=_day(contents.prices_from)))
+    for text, found in ((texts.up, moves.up), (texts.down, moves.down)):
+        lines += [
+            text.format(
+                card=_ltr(names[item.card_id]),
+                change=_ltr(f"{item.fraction:+.0%}"),
+                now=_money(item.amount, moves.currency),
+            )
+            for item in found[:MOST_MOVES]
+            if item.card_id in names
+        ]
+    lines += [
+        _picks(texts, text, picks, names)
+        for text, picks in ((texts.to_sell, contents.selling), (texts.to_grade, contents.grading))
+        if picks.count
+    ]
+    if moves.doubtful_count:
+        lines.append(texts.doubtful.format(count=moves.doubtful_count))
+    return Message(_summary_title(texts, contents, now), "\n".join(lines), url)
+
+
+def _summary_title(texts: _Texts, contents: Contents, now: datetime) -> str:
+    moves = contents.moves
+    is_yesterday = now - contents.since < timedelta(hours=36)
+    since = texts.yesterday if is_yesterday else _day(contents.since)
+    # As it is shown, so that a change of nothing is none.
+    if change := moves.change.quantize(Decimal("0.01")):
+        return texts.summary_title.format(
+            change=_ltr(f"{change:+,.2f} {moves.currency}"), since=since
+        )
+    if contents.prices_from or moves.up or moves.down or moves.doubtful_count:
+        return texts.summary_old
+    return texts.summary_quiet.format(since=since)
+
+
+def _picks(texts: _Texts, text: str, picks: Picks, names: Mapping[UUID, str]) -> str:
+    """Names only what is new. The rest was told before, and is on its page."""
+    line = text.format(count=picks.count)
+    if picks.new == 0:
+        return line + texts.none_new
+    if picks.new is not None:
+        line += texts.some_new.format(count=picks.new)
+    named = [
+        (texts.graded_pick if item.grade else texts.pick).format(
+            card=_ltr(names[item.card_id]),
+            amount=_money(item.amount, picks.currency),
+            grade=_ltr(item.grade or ""),
+        )
+        for item in picks.items[:MOST_PICKS]
+        if item.card_id in names
+    ]
+    return f"{line}: {', '.join(named)}" if named else line
 
 
 def test(locale: str, url: str) -> Message:
@@ -234,6 +343,10 @@ def _line(texts: _Texts, card: str, item: Details) -> str:
             return text.format(
                 date=_ltr(item.last.date().isoformat()) if item.last else texts.never
             )
+
+
+def _day(moment: datetime) -> str:
+    return _ltr(moment.date().isoformat())
 
 
 def _money(amount: Decimal, currency: Currency) -> str:

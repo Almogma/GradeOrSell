@@ -4,6 +4,9 @@ import type { components, paths } from "./schema";
 
 export type Alert = components["schemas"]["AlertOut"];
 export type AlertSettings = components["schemas"]["AlertSettings"];
+export type DailySummary = components["schemas"]["SummaryOut"];
+export type SummaryMove = components["schemas"]["SummaryMove"];
+export type SummaryPicks = components["schemas"]["SummaryPicks"];
 export type CurrentUser = components["schemas"]["CurrentUser"];
 export type Collection = components["schemas"]["CollectionOut"];
 export type Card = components["schemas"]["CardOut"];

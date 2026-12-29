@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { cardsKey } from "@/features/cards/queries";
 import { api, unwrap } from "@/lib/api/client";
+import { toQuery, type SellFilters } from "./worth-filters";
 
 export const SOLD_PER_PAGE = 50;
 
@@ -20,4 +21,14 @@ export const soldCard = (id: string) =>
   queryOptions({
     queryKey: [...cardsKey, "sold", "one", id],
     queryFn: () => unwrap(api.GET("/api/v1/sold/{card_id}", { params: { path: { card_id: id } } })),
+  });
+
+/** Ungraded cards to think of selling. Grading answers arrive by themselves and move them. */
+export const worthSelling = (filters: SellFilters) =>
+  queryOptions({
+    queryKey: [...cardsKey, "worth-selling", filters],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/worth-selling", { params: { query: toQuery(filters) } })),
+    placeholderData: (previous) => previous,
+    refetchInterval: 5 * 60_000,
   });

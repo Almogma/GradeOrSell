@@ -1002,7 +1002,18 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expect(waiting).toContainText("Pays from this chance of a 1013%");
   await expect(page.getByRole("main")).not.toContainText("Test Cook");
   await expectAccessible(page);
-  await page.goBack();
+
+  // What does not pay to grade is on the other list, with what a sale leaves.
+  await page.goto("/worth-selling");
+  const sell = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name: /Test Cook/ }) });
+  await expect(sell).toContainText("After fees$100.00");
+  await expect(sell).toContainText("Grading does not pay");
+  await expect(page.getByRole("main")).not.toContainText("Test Navigator");
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.goto("/graded-prices");
   await expect(row("Test Pirate")).toContainText("PSA 10 has to sell for more than $330.00.");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);

@@ -20,6 +20,9 @@ price in gold.
   because it does not raise hopes.
 - **`GET /graded-prices/cards` answers for the cards of one page.** Copies that share a printing get
   the same prices. Graded, sealed and other people's cards are left out.
+- **Every grade says how many copies PSA gave it** (POP), which comes with the sales. What is not
+  known yet is a dash or says so, because it is not zero.
+- **What is photographed on white, like a box, stands on a warm ground** that the white takes on.
 
 ## Consequences
 

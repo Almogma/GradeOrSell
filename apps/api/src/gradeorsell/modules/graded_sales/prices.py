@@ -2,7 +2,7 @@
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from typing import Literal
@@ -59,6 +59,8 @@ class GradePrice:
     """The same as a part of what is tied up: selling raw and the costs of grading."""
     confidence: Confidence | None = None
     """In the median. None without one, and for what the user typed."""
+    population: int | None = None
+    """How many copies the company gave this grade. None: not known, which is not zero."""
 
     @property
     def is_sure(self) -> bool:
@@ -77,6 +79,11 @@ class Row:
     why: Why | None
     graded: Graded | None = None
     """How often PSA gave the top grades to this printing."""
+
+    @property
+    def population(self) -> int | None:
+        """All copies that the company graded."""
+        return self.graded.total if self.graded else None
 
 
 def search(
@@ -146,6 +153,11 @@ def _row(
     ten, nine = prices
     why = None if ten.value is not None else _why(ten, link, is_collected=is_collected)
     graded = Graded(**link.graded) if link and link.graded and item.company == "PSA" else None
+    if graded:
+        prices = (
+            replace(ten, population=graded.ten),
+            replace(nine, population=graded.nine),
+        )
     return Row(item, prices, _state(ten, nine), why, graded)
 
 

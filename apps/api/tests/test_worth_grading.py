@@ -155,6 +155,11 @@ def test_the_list_has_only_what_is_worth_sending(
     assert set(found) == {copy, likely, safe}
     assert found[copy]["prices"] == found[likely]["prices"] == one["price"]["prices"]
     assert found[safe]["prices"] == first["price"]["prices"]
+    assert [grade["population"] for grade in found[copy]["prices"]] == [80, 15]
+    assert found[copy]["population"] == second["price"]["population"] == 100
+    # Nothing is known about this one yet, and that is not zero.
+    assert [grade["population"] for grade in third["price"]["prices"]] == [None, None]
+    assert third["price"]["population"] is None
 
     # Dearer sending can take a card off the list.
     ada.put("/api/v1/grading-costs", json=USUAL | {"sending": "500"})

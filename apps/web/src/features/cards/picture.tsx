@@ -94,7 +94,7 @@ export function CardPicture({
         size === "small" ? "rounded-md" : "rounded-xl",
         size === "large" && "shadow-2xl ring-1 shadow-black/25 ring-line",
         // Boxes are photographed on white and in every shape.
-        card.kind === "sealed" && address && "bg-white",
+        card.kind === "sealed" && address && "mat isolate [&>img]:mix-blend-multiply",
         widths[size],
       )}
     >

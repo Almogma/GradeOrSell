@@ -8136,6 +8136,17 @@
             },
             "type": "array",
             "title": "Prices"
+          },
+          "population": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population"
           }
         },
         "type": "object",
@@ -10092,6 +10103,17 @@
                 "type": "null"
               }
             ]
+          },
+          "population": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population"
           }
         },
         "type": "object",
@@ -13359,6 +13381,17 @@
               }
             ],
             "title": "Why"
+          },
+          "population": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population"
           }
         },
         "type": "object",

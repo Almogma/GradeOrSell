@@ -68,7 +68,7 @@ export function CardGrid({
                 </span>
                 <span
                   dir="auto"
-                  className="block truncate text-center text-xl leading-tight font-medium sm:text-2xl"
+                  className="line-clamp-3 text-center text-xl leading-tight font-medium sm:text-2xl"
                 >
                   {card.name}
                 </span>

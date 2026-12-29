@@ -1393,7 +1393,11 @@
     "onlyWorth": "רק מה ששווה לשלוח",
     "rawLeaves": "נשאר <amount></amount> אחרי עמלות מכירה",
     "unsure": "לא בטוח",
-    "share": "<share></share> מהעותקים שדורגו קיבלו {grade}"
+    "share": "<share></share> מהעותקים שדורגו קיבלו {grade}",
+    "population": "<count></count>",
+    "populationHint": "עותקים שקיבלו את הציון הזה",
+    "populationUnknown": "POP עוד לא ידוע",
+    "populationTotal": "<count></count> בכל הציונים"
   },
   "firstSteps": {
     "title": "הדרך להמלצה הראשונה",

@@ -1393,7 +1393,11 @@
     "onlyWorth": "Only what is worth sending",
     "rawLeaves": "Leaves <amount></amount> after selling fees",
     "unsure": "Not sure",
-    "share": "<share></share> of graded copies got a {grade}"
+    "share": "<share></share> of graded copies got a {grade}",
+    "population": "<count></count>",
+    "populationHint": "Copies that got this grade",
+    "populationUnknown": "POP not known yet",
+    "populationTotal": "<count></count> in all grades"
   },
   "firstSteps": {
     "title": "The way to your first advice",

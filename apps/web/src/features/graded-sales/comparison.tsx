@@ -7,6 +7,7 @@ import { useMoney } from "@/features/cards/describe";
 import { useSignedMoney } from "@/features/grading/result";
 import type { GradePrice, GradedPriceRow, WorthRow } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
+import { Population } from "./population";
 
 type Shares = WorthRow["shares"];
 type Size = "small" | "large";
@@ -62,6 +63,11 @@ export function Comparison({
           : price.copies > 1 && (
               <dd className="text-xs text-muted">{t("copies", { count: price.copies })}</dd>
             )}
+        {typeof price.population === "number" && (
+          <dd className={cn("text-muted", isLarge ? "text-sm" : "text-xs")}>
+            <Population count={price.population} of="total" />
+          </dd>
+        )}
       </Tile>
       {nine && <GradeTile grade={nine} row={price} share={shares?.nine} size={size} />}
       {ten && <GradeTile grade={ten} row={price} share={shares?.ten} size={size} />}
@@ -121,6 +127,9 @@ function GradeTile({
           </span>
         </dd>
       )}
+      <dd className={cn("font-semibold", isLarge ? "text-sm" : "text-xs")}>
+        <Population count={grade.population} of="grade" />
+      </dd>
       {share !== undefined && <Share share={share} grade={grade.grade} size={size} />}
       {(isLarge || share === undefined) && <Sales grade={grade} size={size} />}
     </Tile>

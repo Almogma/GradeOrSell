@@ -2606,6 +2606,8 @@ export interface components {
             raw_value: string | null;
             /** Prices */
             prices: components["schemas"]["GradePriceOut"][];
+            /** Population */
+            population?: number | null;
         };
         /** CardSetOut */
         CardSetOut: {
@@ -3333,6 +3335,8 @@ export interface components {
             /** Rate */
             rate: string | null;
             confidence: components["schemas"]["ConfidenceOut"] | null;
+            /** Population */
+            population?: number | null;
         };
         /**
          * GradedMove
@@ -4502,6 +4506,8 @@ export interface components {
             state: "pays_at_9" | "pays_at_10" | "may_pay" | "does_not_pay" | "unknown";
             /** Why */
             why: ("not_checked" | "on_its_way" | "few_sales" | "no_sales" | "unclear" | "off") | null;
+            /** Population */
+            population?: number | null;
         };
         /** Printing */
         Printing: {

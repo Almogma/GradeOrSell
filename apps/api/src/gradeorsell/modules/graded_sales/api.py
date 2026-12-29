@@ -132,6 +132,8 @@ class GradePriceOut(BaseModel):
     """The same as a part of what selling raw would leave and grading costs, together."""
     confidence: ConfidenceOut | None
     """In the median. Null without one, and for what the user typed."""
+    population: int | None = None
+    """How many copies the company gave this grade. Null: not known, which is not zero."""
 
 
 class PriceRow(BaseModel):
@@ -148,6 +150,8 @@ class PriceRow(BaseModel):
     state: State
     why: Why | None
     """Why there is no value for the top grade."""
+    population: int | None = None
+    """All copies that the company graded. Null: not known."""
 
 
 class CardPrices(BaseModel):
@@ -158,6 +162,8 @@ class CardPrices(BaseModel):
     currency: Currency
     raw_value: Amount | None
     prices: list[GradePriceOut]
+    population: int | None = None
+    """All copies that the company graded. Null: not known."""
 
 
 class GradedPrices(BaseModel):
@@ -281,6 +287,7 @@ def get_prices_of_cards(
             currency=row.item.currency,
             raw_value=row.item.raw_value,
             prices=[GradePriceOut.model_validate(price) for price in row.prices],
+            population=row.population,
         )
         for row in prices.rows_of(db, actor, settings, list(found.values()))
     ]
@@ -298,6 +305,7 @@ def _price_rows(db: Session, actor: Actor, rows: Sequence[prices.Row]) -> list[P
             raw_net=row.item.advice.raw_net,
             needed=row.item.advice.needed_top_value,
             prices=[GradePriceOut.model_validate(price) for price in row.prices],
+            population=row.population,
             state=row.state,
             why=row.why,
         )

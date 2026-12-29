@@ -140,6 +140,7 @@
   --good: #a9d6a5;
   --danger: #e8a08c;
   --gold: #e6c27a;
+  --mat: radial-gradient(circle at 50% 40%, #fbf3df, #cdb98c);
   color: var(--ink);
   border: 1px solid #57462a;
   background-image: linear-gradient(180deg, #1c1813, #100e0c);
@@ -149,6 +150,11 @@
     0 20px 40px -16px rgb(0 0 0 / 0.55);
   font-family: var(--font-plate);
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* What is photographed on white stands on this. The white takes its colour. */
+@utility mat {
+  background: var(--mat, white);
 }
 
 /* The light of a display case, behind the picture. */

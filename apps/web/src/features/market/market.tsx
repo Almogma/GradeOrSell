@@ -10,6 +10,7 @@ import { soldSearchUrl, type SoldGrade } from "@/features/cards/ebay";
 import { lines } from "@/features/cards/price-history";
 import { cardPrice, cardSales } from "@/features/cards/queries";
 import { usePercent } from "@/features/graded-sales/comparison";
+import { useSignedMoney } from "@/features/grading/result";
 import { cardPopulation, cardWorth } from "@/features/graded-sales/queries";
 import { Attribution } from "@/features/graded-sales/sources";
 import type { Card } from "@/lib/api/client";
@@ -84,11 +85,12 @@ function Raw({ item }: { item: Card }) {
   const t = useTranslations("market");
   const money = useMoney();
   const price = useQuery(cardPrice(item.id));
+  const currency = price.data?.product?.currency ?? "USD";
+  const signed = useSignedMoney(currency);
   const [now] = useState(() => Date.now());
   if (price.isPending) return <Skeleton className="h-72" />;
   if (price.isError) return <ErrorNotice error={price.error} />;
   const { product, history, source } = price.data;
-  const currency = product?.currency ?? null;
   // Without a product the history would be of another one.
   const parts = product ? lines(history, now) : [];
   const isSealed = item.card.kind === "sealed";
@@ -100,7 +102,7 @@ function Raw({ item }: { item: Card }) {
       text={(amount) => money(String(amount), currency) ?? ""}
       label={(range) => t("rawLabel", range)}
       empty={t("noRaw")}
-      headline
+      signed={(amount) => signed(String(amount)) ?? ""}
       note={product && source ? t("rawNote", { source }) : undefined}
       links={<SoldLinks card={item.card} grades={[{ name: isSealed ? "" : "RAW", grade: null }]} />}
     />
@@ -199,7 +201,7 @@ function Timeline({
   text,
   label,
   empty,
-  headline = false,
+  signed,
   note,
   links,
 }: {
@@ -210,8 +212,8 @@ function Timeline({
   text: (amount: number) => string;
   label: (range: { low: string; high: string }) => string;
   empty: string;
-  /** Whether to say the last value and its change, in large letters. */
-  headline?: boolean;
+  /** How to write a change. With it, the last value and its change stand in large letters. */
+  signed?: (amount: number) => string;
   note: string | undefined;
   links: ReactNode;
 }) {
@@ -223,9 +225,8 @@ function Timeline({
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        {headline && lead && <Headline series={lead} text={text} />}
+        {signed && lead && <Headline series={lead} text={text} signed={signed} />}
         <Legend series={series} />
-        {links}
       </div>
       {series.length === 0 ? (
         <p className="grid min-h-32 place-content-center rounded-xl border border-dashed border-control px-6 py-8 text-center text-lg text-balance text-muted">
@@ -249,14 +250,25 @@ function Timeline({
             />
           )}
           <Periods chosen={period} onChoose={setPeriod} />
-          {note && <p className="text-muted">{note}</p>}
         </>
       )}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        {series.length > 0 && note && <p className="text-muted">{note}</p>}
+        {links}
+      </div>
     </>
   );
 }
 
-function Headline({ series, text }: { series: Series; text: (amount: number) => string }) {
+function Headline({
+  series,
+  text,
+  signed,
+}: {
+  series: Series;
+  text: (amount: number) => string;
+  signed: (amount: number) => string;
+}) {
   const t = useTranslations("market");
   const percent = usePercent({ isSigned: true });
   const last = series.parts.flat().at(-1);
@@ -273,7 +285,7 @@ function Headline({ series, text }: { series: Series; text: (amount: number) => 
           <Arrow size={20} aria-hidden="true" className="inline" />{" "}
           <bdi>{percent(String(change.rate))}</bdi>
           {" · "}
-          <bdi>{text(Math.abs(change.amount))}</bdi>
+          <bdi>{signed(change.amount)}</bdi>
         </span>
       )}
     </p>

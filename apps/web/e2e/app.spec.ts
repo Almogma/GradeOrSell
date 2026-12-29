@@ -309,6 +309,7 @@ test("choose the right product for a price", async ({ page }) => {
   await page.getByRole("button", { name: "MAX: Everything" }).click();
   await expect(page.getByRole("img", { name: /between \$8.00 and \$12.50/ })).toBeVisible();
   await expect(page.getByText("+56%")).toBeVisible();
+  await expect(page.getByText("+$4.50")).toBeVisible();
 
   // The estimate is $12.50, so $20 is a price to rise to and $5 one to fall to.
   const target = page.getByRole("region", { name: "Tell me at a price" });

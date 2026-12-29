@@ -37,6 +37,8 @@ class CardmarketProvider:
     name = "Cardmarket price trend"
     rights = ProviderRights(may_show_to_others=False)
     is_near_mint = False
+    # 0.69 of completed eBay sales in the middle of 36 parallels, compared in December 2026.
+    is_low_for_ebay = True
 
     def __init__(self, client: Callable[[], PoliteClient] = _default_client) -> None:
         self._client = client

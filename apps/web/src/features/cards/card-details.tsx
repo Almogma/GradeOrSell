@@ -21,6 +21,7 @@ import { CertificateCheck } from "@/features/lookups/certificate-check";
 import { LookupPanel } from "@/features/lookups/lookup-panel";
 import { Market } from "@/features/market/market";
 import { CardAssessments } from "@/features/scan/card-assessments";
+import { ListingButton } from "@/features/selling/listing-dialog";
 import { SellButton } from "@/features/selling/sell-dialog";
 import { SoldPanel } from "@/features/selling/sold-panel";
 import { HoldingPanel } from "@/features/valuation/holding-panel";
@@ -237,6 +238,7 @@ function Actions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {!item.sold_on && <SellButton ids={[id]} currency={currency} />}
+      {isRaw && !item.sold_on && <ListingButton item={item} />}
       <Button variant="secondary" autoFocus={hasFocus} onClick={onEdit}>
         <SquarePen size={15} aria-hidden="true" />
         {t("edit")}

@@ -262,6 +262,8 @@ def test_a_summary_goes_out_once_a_day(
     assert "+10.00 USD" in sent["title"]
     assert sent["url"] == "http://testserver/daily-summary"
     assert "OP01-001" in sent["body"]
+    # The ordinary printing needs no name.
+    assert "Standard" not in sent["body"]
     assert "OP01-002" not in sent["body"]
 
     body = ada.get(SUMMARY).json()

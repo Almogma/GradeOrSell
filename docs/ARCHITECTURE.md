@@ -90,7 +90,7 @@ Rules. The first four are checked by `tests/test_architecture.py`:
 | `submissions` | Grading batches, expected and actual results |
 | `inspection` | Card photos and condition assessments. Measuring runs in the browser, in `features/scan` ([ADR 0011](adr/0011-measure-card-photos-in-the-browser.md)) |
 | `notifications`, `messaging` | Alerts, and their way to a phone, Telegram and email |
-| `daily_summary` | One message a day: what moved, and what is worth selling or grading ([ADR 0052](adr/0052-one-summary-each-morning.md)) |
+| `daily_summary` | One message a day: what moved, and what is worth selling or grading ([ADR 0055](adr/0055-one-summary-each-morning.md)) |
 | `saved_filters` | Names for the filters of a list |
 | `graded_sales` | Finds a printing at the sources of PSA 9 and 10 prices, collects them in the background, and lists what they mean for each card |
 | `assistant` | Answers from the user's records through read-only lookups |

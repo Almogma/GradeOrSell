@@ -25,6 +25,7 @@ from gradeorsell.core.encryption import decrypt, encrypt, encrypt_again
 from gradeorsell.core.errors import AppError, LinkExpiredError, NotFoundError
 from gradeorsell.core.security import hash_token
 from gradeorsell.modules.audit import service as audit
+from gradeorsell.modules.catalog.identity import STANDARD_ARTWORK
 from gradeorsell.modules.daily_summary import service as daily_summary
 from gradeorsell.modules.daily_summary.values import Contents
 from gradeorsell.modules.identity.models import User
@@ -360,7 +361,12 @@ def _message_of(
 
 def _name_of(card: OwnedCard) -> str:
     definition = card.variant.definition
-    parts = (definition.name, definition.number, card.variant.artwork)
+    artwork = card.variant.artwork
+    parts = (
+        definition.name,
+        definition.number,
+        "" if artwork == STANDARD_ARTWORK else artwork,
+    )
     return " ".join(part for part in parts if part)
 
 

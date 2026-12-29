@@ -154,24 +154,37 @@ def decide(
 ) -> None:
     """Say from the list of their set which entry these printings are. It costs no request.
 
-    What a person decided stays. So does an answer that is newer than the list.
+    What a person decided stays. So does an entry that is newer than the list, or that is on it
+    while nothing else fits: then only our words and the label's differ. Without an entry it is
+    decided each time, because our rules may know the label by now.
     """
     listed = set_lists.entries_of(known)
     for variant in variants:
         link = links.get(variant.id)
-        if link and (link.is_manual or not link.checked_at or link.checked_at >= known.read_at):
+        is_newer = bool(link and link.checked_at and link.checked_at >= known.read_at)
+        if link and (
+            link.is_manual or not link.checked_at or (is_newer and (link.entry or link.doubt))
+        ):
             continue
         match = matching.find_in_list(_wanted(variant), listed)
         chosen = match.chosen
-        if link and link.entry and chosen and link.entry["external_id"] == chosen.external_id:
-            continue
+        status = "automatic" if chosen else "review" if match.candidates else "none"
         if link and link.entry:
+            linked = link.entry["external_id"]
+            fits = {entry.external_id for entry in (chosen, *match.candidates) if entry}
+            if chosen and chosen.external_id == linked:
+                continue
+            if not fits and any(entry.external_id == linked for entry in listed):
+                continue
+            # They may be of another version. The source gives them again for the right entry.
             sales.remove_collected(session, actor.workspace_id, link.provider, variant.id)
+        elif link and is_newer and status == link.status:
+            continue
         _store(
             session,
             actor,
             variant.id,
-            status="automatic" if chosen else "review" if match.candidates else "none",
+            status=status,
             doubt="",
             entry=chosen,
             candidates=match.candidates,

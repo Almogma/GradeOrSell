@@ -124,7 +124,7 @@ _BALL = re.compile(r"\b(master|poke) ball\b")
 # Where every artwork has a number of its own, these only say what the number says already.
 _RARITIES = re.compile(
     r"^(?:\d+ )?(?:full art|gold star|(?:special )?(?:art|illustration) rare"
-    r"|(?:secret|hyper|ultra|super|double) rare(?: holo)?)$"
+    r"|(?:secret|hyper|ultra|super|double)(?: rare)?(?: holo)?)$"
 )
 # Remarks on our side that no label repeats, because they tell nothing apart.
 _NOT_ON_LABELS = frozenset(

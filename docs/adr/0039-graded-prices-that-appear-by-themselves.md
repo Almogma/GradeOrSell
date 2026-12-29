@@ -54,3 +54,13 @@ ten days, and more than half of the cards waited for a choice between entries.
   both mean the same card, not how exact either is.
 - Links that were made automatically are decided again from the lists. What a person chose stays.
 - Cards that nobody sold graded stay without a price, and say so.
+
+## Added on 2026-12-29
+
+- **An entry that is on the list of its set stays when nothing on the list fits our words.** The two
+  only name the version differently ("Secret" for "Secret Rare"), and dropping it lost good sales.
+- **Printings without an entry are decided again on every run**, without a request, so that better
+  rules reach them at once.
+- **When several entries fit, the sales still go.** They may be of the other version, whose price can
+  be very different. The source gives them again for the entry that a person chooses.
+- **A first verdict on a card is no alert.** It only says that a price has arrived.

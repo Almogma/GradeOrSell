@@ -1,4 +1,4 @@
-# 0052: What to buy raw
+# 0056: What to buy raw
 
 Status: accepted, 2026-12-29. Builds on [0037](0037-collected-graded-sales.md) and
 [0040](0040-which-cards-are-worth-sending.md). Changes how the requests to Assetra are shared.

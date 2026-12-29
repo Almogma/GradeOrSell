@@ -2,7 +2,7 @@
 
 `GET /worth-buying` answers one question for every printing it knows, whether or not it is in a
 collection: **what is the most to pay for a raw copy?** The rules are `modules/buying/rules.py`,
-the reasons are in [ADR 0052](adr/0052-what-to-buy-raw.md).
+the reasons are in [ADR 0056](adr/0056-what-to-buy-raw.md).
 
 ## The formula
 

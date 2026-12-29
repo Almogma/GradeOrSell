@@ -11,7 +11,7 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-3 rounded-md border border-danger bg-surface px-4 py-3 text-sm"
+      className="flex flex-wrap items-center gap-3 rounded-md border border-danger/60 bg-danger-soft px-3 py-2.5 text-sm"
     >
       <TriangleAlert size={18} className="shrink-0 text-danger" aria-hidden="true" />
       <p className="flex-1">{t(`errors.${errorKey(error)}`)}</p>
@@ -25,5 +25,5 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={`animate-pulse rounded-lg bg-line/60 ${className ?? ""}`} />;
+  return <div className={`animate-pulse rounded-xl bg-line/60 ${className ?? ""}`} />;
 }

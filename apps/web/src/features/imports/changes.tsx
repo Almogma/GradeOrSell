@@ -26,7 +26,7 @@ export function Changes({
   const shown = isOpen ? changes : changes.slice(0, FEW);
   return (
     <section className="grid gap-4">
-      <h2 className="label-type text-xl">{t("changes")}</h2>
+      <h2 className="font-semibold text-lg">{t("changes")}</h2>
       <div className="max-w-md">
         <SelectField
           label={t("updates")}

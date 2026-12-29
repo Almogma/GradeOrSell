@@ -37,7 +37,7 @@ export function CardAssessments({ cardId, canAdd }: { cardId: string; canAdd: bo
   return (
     <section aria-labelledby="assessments-title">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="assessments-title" className="label-type text-xl">
+        <h2 id="assessments-title" className="font-semibold text-lg">
           {t("history")}
         </h2>
         {canAdd ? (

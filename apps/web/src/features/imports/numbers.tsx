@@ -12,7 +12,7 @@ export function Numbers({ figures }: { figures: Figure[] }) {
       {figures.map(({ label, value, strong }) => (
         <div key={label} className="flex flex-col-reverse justify-end gap-1 bg-surface p-4">
           <dt className="text-sm text-muted">{label}</dt>
-          <dd className={cn("label-type text-3xl", !strong && "text-muted")}>
+          <dd className={cn("font-semibold text-3xl", !strong && "text-muted")}>
             {format.number(value)}
           </dd>
         </div>

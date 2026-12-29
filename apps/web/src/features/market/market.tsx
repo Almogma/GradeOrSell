@@ -64,7 +64,7 @@ export function Market({ item }: { item: Card }) {
                 aria-pressed={view === name}
                 onClick={() => setView(name)}
                 className={cn(
-                  "min-h-11 rounded-full px-4 text-lg tracking-wider transition-colors sm:min-w-28",
+                  "min-h-control rounded-full px-4 text-lg tracking-wider transition-colors sm:min-w-28",
                   view === name
                     ? "bg-(--gold) font-semibold text-[#14110e]"
                     : "text-muted hover:text-ink",
@@ -309,7 +309,7 @@ function Periods({ chosen, onChoose }: { chosen: Period; onChoose: (period: Peri
           aria-label={`${name}: ${t(`period_${name}`)}`}
           onClick={() => onChoose(name)}
           className={cn(
-            "min-h-11 min-w-14 border-b-2 px-2 text-lg tracking-wide transition-colors",
+            "min-h-control min-w-14 border-b-2 px-2 text-lg tracking-wide transition-colors",
             chosen === name
               ? "border-(--gold) font-semibold text-(--gold)"
               : "border-transparent text-muted hover:text-ink",
@@ -339,7 +339,7 @@ function SoldLinks({
           href={soldSearchUrl(card, grade)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-(--gold) px-4 text-(--gold) transition-colors hover:bg-raised"
+          className="inline-flex min-h-control items-center gap-2 rounded-full border border-(--gold) px-4 text-(--gold) transition-colors hover:bg-raised"
         >
           {t.rich("sold", { name: () => <bdi>{name}</bdi> })}
           <ExternalLink size={15} aria-hidden="true" />

@@ -140,7 +140,7 @@ function Row({
           <span className="flex flex-wrap justify-between gap-x-3 text-sm sm:block sm:text-end">
             <bdi>{copyState(item)}</bdi>
             {item.estimate && (
-              <span className="label-type text-base sm:block">
+              <span className="font-semibold text-base sm:block">
                 <span className="sr-only">{t("estimate")}: </span>
                 <bdi>{money(item.estimate.amount, item.estimate.currency)}</bdi>
                 {copies > 1 && <span className="text-sm font-normal text-muted"> {t("each")}</span>}

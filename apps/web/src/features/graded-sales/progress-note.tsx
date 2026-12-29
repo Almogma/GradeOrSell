@@ -36,7 +36,7 @@ export function ProgressNote() {
         {progress.review > 0 && (
           <Link
             href="/graded-sales"
-            className="mt-1 inline-block min-h-11 content-center text-sm text-muted underline"
+            className="mt-1 inline-block min-h-control content-center text-sm text-muted underline"
           >
             {t("toChoose", { count: progress.review })}
           </Link>

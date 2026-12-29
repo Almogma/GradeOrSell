@@ -12,7 +12,7 @@ export default async function RegisterPage() {
   const [t, options] = await Promise.all([getTranslations("auth"), authOptions()]);
   return (
     <>
-      <h1 className="label-type mb-8 text-3xl">{t("createAccount")}</h1>
+      <h1 className="font-semibold mb-4 text-3xl">{t("createAccount")}</h1>
       {options.registration_open ? <AuthForm mode="register" /> : <p>{t("registrationClosed")}</p>}
       <p className="mt-8 text-sm text-muted">
         {t("haveAccount")}{" "}

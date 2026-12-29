@@ -24,7 +24,7 @@ export function SoldView({ currency }: { currency: string }) {
       <Link href="/cards" className="text-sm font-semibold text-action hover:underline">
         {t("back")}
       </Link>
-      <h1 className="label-type mt-2 mb-6 text-3xl">{t("title")}</h1>
+      <h1 className="font-semibold mt-2 mb-4 text-3xl">{t("title")}</h1>
       {sold.isPending && <Skeleton className="h-96 max-w-3xl" />}
       {sold.isError && <ErrorNotice error={sold.error} onRetry={() => void sold.refetch()} />}
       {sold.data?.copies === 0 && <p className="max-w-prose text-muted">{t("empty")}</p>}

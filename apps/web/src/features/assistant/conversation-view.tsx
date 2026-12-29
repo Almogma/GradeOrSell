@@ -27,7 +27,7 @@ export function ConversationView({ id }: { id: string }) {
           <Link href="/assistant" className="font-semibold text-action hover:underline">
             {t("back")}
           </Link>
-          <h1 className="label-type text-3xl">{t("title")}</h1>
+          <h1 className="font-semibold text-3xl">{t("title")}</h1>
         </div>
         {found.data && (
           <Button variant="quiet" onClick={() => setForgetting(true)}>

@@ -31,7 +31,7 @@ export function TelegramWay({ isReady }: { isReady: boolean }) {
           href={connect.data.url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-11 items-center justify-center rounded-md bg-action px-4 text-sm font-semibold text-on-action hover:bg-action-hover"
+          className="inline-flex min-h-control items-center justify-center rounded-md bg-fill px-4 text-sm font-semibold text-white hover:bg-fill-hover"
         >
           {t("openTelegram")}
         </a>

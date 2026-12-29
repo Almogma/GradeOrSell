@@ -101,7 +101,7 @@ function EbayLinks({ card, onOpen }: { card: CardInfo; onOpen: (grade: SoldGrade
           target="_blank"
           rel="noreferrer"
           onClick={() => onOpen(grade)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-control px-3 font-semibold hover:bg-raised"
+          className="inline-flex min-h-control items-center gap-1.5 rounded-md border border-control px-3 font-semibold hover:bg-raised"
         >
           <bdi>{label}</bdi>
           <ExternalLink size={15} aria-hidden="true" />
@@ -220,7 +220,7 @@ function SaleList({
   });
   return (
     <details className="mt-3 text-sm">
-      <summary className="min-h-11 cursor-pointer content-center font-semibold">
+      <summary className="min-h-control cursor-pointer content-center font-semibold">
         {t("all", { count: sales.items.length })}
       </summary>
       <ErrorNotice error={remove.error} />
@@ -266,7 +266,7 @@ function SaleList({
               </div>
               <Button
                 variant="quiet"
-                className="size-11 shrink-0 px-0"
+                className="size-control shrink-0 px-0"
                 aria-label={t("remove", { amount, date })}
                 busy={remove.isPending && remove.variables === sale.id}
                 onClick={() => remove.mutate(sale.id)}

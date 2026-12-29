@@ -50,7 +50,7 @@ function CurrentPrice({ price }: { price: CardPrice }) {
   }
   return (
     <>
-      <p className="label-type mt-1 text-2xl">
+      <p className="font-semibold mt-1 text-lg">
         <bdi>
           {money(converted?.amount, converted?.currency) ??
             money(product.amount, product.currency) ??
@@ -101,7 +101,7 @@ function History({ price: { history, product, analysis } }: { price: CardPrice }
   if (!product || history.length < 2) return null;
   return (
     <details className="mt-3 text-sm">
-      <summary className="min-h-11 cursor-pointer content-center font-semibold">
+      <summary className="min-h-control cursor-pointer content-center font-semibold">
         {t("history")}
       </summary>
       {analysis && <Movement analysis={analysis} currency={product.currency} />}
@@ -219,7 +219,7 @@ function Chooser({ cardId, price }: { cardId: string; price: CardPrice }) {
   const selected = choice ?? current;
   return (
     <details className="mt-3 text-sm" open={price.status === "review" || undefined}>
-      <summary className="min-h-11 cursor-pointer content-center font-semibold">
+      <summary className="min-h-control cursor-pointer content-center font-semibold">
         {t(price.status === "review" ? "choose" : "change")}
       </summary>
       <fieldset>
@@ -228,7 +228,7 @@ function Chooser({ cardId, price }: { cardId: string; price: CardPrice }) {
           {price.candidates.map((product) => (
             <label
               key={product.id}
-              className="flex min-h-11 items-center gap-3 border-t border-line py-2"
+              className="flex min-h-control items-center gap-3 border-t border-line py-2"
             >
               <input
                 type="radio"
@@ -247,7 +247,7 @@ function Chooser({ cardId, price }: { cardId: string; price: CardPrice }) {
             </label>
           ))}
         </div>
-        <label className="flex min-h-11 items-center gap-3 border-t border-line py-2">
+        <label className="flex min-h-control items-center gap-3 border-t border-line py-2">
           <input
             type="radio"
             name="product"

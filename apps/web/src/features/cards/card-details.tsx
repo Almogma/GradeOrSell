@@ -88,7 +88,7 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
             <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold sm:gap-2 sm:text-base">
               <Link
                 href={gameAddress(slug)}
-                className="game group inline-flex min-h-11 items-center"
+                className="game group inline-flex min-h-control items-center"
               >
                 {/* As tall as its neighbours, in a link that is easy to hit. */}
                 <bdi className="rounded-full border border-game/30 bg-game-soft px-2.5 py-1 text-game group-hover:border-game sm:px-3">
@@ -138,7 +138,7 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
               id="edit-card"
               ref={focus}
               tabIndex={-1}
-              className="label-type mb-6 text-2xl outline-none"
+              className="font-semibold mb-3 text-lg outline-none"
             >
               {t("edit")}
             </h2>

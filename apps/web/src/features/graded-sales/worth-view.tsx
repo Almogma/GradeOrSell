@@ -37,7 +37,7 @@ export function WorthView() {
     <>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl min-w-0">
-          <h1 className="label-type text-3xl">{t("title")}</h1>
+          <h1 className="font-semibold text-3xl">{t("title")}</h1>
           <p className="mt-2 text-muted">{t("intro")}</p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -103,7 +103,7 @@ function Group({ name, rows }: { name: (typeof groups)[number]; rows: WorthRow[]
   if (rows.length === 0) return null;
   return (
     <section aria-labelledby={`worth-${name}`} className="mb-8">
-      <h2 id={`worth-${name}`} className="label-type text-xl">
+      <h2 id={`worth-${name}`} className="font-semibold text-lg">
         {t(name)} <bdi className="font-normal text-muted">({rows.length})</bdi>
       </h2>
       <p className="mt-1 mb-3 text-sm text-muted">{t(`${name}Hint`)}</p>
@@ -132,7 +132,7 @@ function Left({ counts }: { counts: Partial<Record<WorthRow["verdict"], number>>
             <Link
               href={href}
               aria-label={`${t("show")}: ${t(`left_${key}`, { count: counts[key] ?? 0 })}`}
-              className="inline-block min-h-11 content-center text-ink underline"
+              className="inline-block min-h-control content-center text-ink underline"
             >
               {t("show")}
             </Link>

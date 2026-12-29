@@ -46,7 +46,7 @@ function Axis({
     <div className="rounded-md bg-raised p-4">
       <dt className="text-sm text-muted">{title}</dt>
       <dd>
-        <span className="label-type text-2xl" dir="ltr">
+        <span className="font-semibold text-lg" dir="ltr">
           {share}/{100 - share}
         </span>{" "}
         <span className="text-sm text-muted" dir="ltr">

@@ -16,7 +16,7 @@ export function Connections() {
   if (!found.data) return <ErrorNotice error={found.error} />;
   return (
     <section aria-labelledby="connections-title" className="mt-12">
-      <h2 id="connections-title" className="label-type mb-4 text-xl">
+      <h2 id="connections-title" className="font-semibold mb-3 text-lg">
         {t("connections")}
       </h2>
       <ul className="grid gap-4 md:grid-cols-2">

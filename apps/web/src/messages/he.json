@@ -10,11 +10,30 @@
     "system": "מערכת",
     "signOut": "יציאה",
     "skip": "דילוג לתוכן",
-    "cards": "קלפים",
+    "cards": "האוסף",
     "advice": "המלצות",
-    "submissions": "משלוחים",
+    "submissions": "משלוחים לדירוג",
     "scan": "סריקה",
-    "assistant": "עוזר"
+    "assistant": "עוזר",
+    "sold": "נמכרו",
+    "worthGrading": "הזדמנויות לדירוג",
+    "worthGradingShort": "הזדמנויות",
+    "gradedPrices": "מחירי מדורגים",
+    "import": "ייבוא",
+    "groupPortfolio": "תיק",
+    "groupIntelligence": "מודיעין שוק",
+    "groupWorkflow": "עבודה",
+    "groupAccount": "חשבון",
+    "breadcrumbs": "מיקום",
+    "collapse": "צמצום",
+    "toggleSidebar": "הצגה או הסתרה של שמות העמודים",
+    "more": "עוד",
+    "allPages": "כל העמודים",
+    "account": "החשבון של {name}",
+    "add": "הוספה",
+    "addByHand": "הזנת קלף",
+    "addByScan": "סריקה במצלמה",
+    "addByFile": "ייבוא קובץ"
   },
   "auth": {
     "signIn": "כניסה",
@@ -194,10 +213,12 @@
     "loading": "טוען",
     "notFoundTitle": "העמוד הזה לא קיים",
     "notFoundBody": "ייתכן שהקישור ישן או שגוי.",
-    "home": "מעבר לאוספים",
+    "home": "לעמוד הסקירה",
     "errorTitle": "לא הצלחנו לטעון את העמוד",
     "converted": "הומר לפי השערים של הבנק המרכזי האירופי מ־{date}.",
-    "filters": "{count, plural, =0 {סינון} other {סינון (#)}}"
+    "filters": "{count, plural, =0 {סינון} other {סינון (#)}}",
+    "notifications": "הודעות",
+    "dismiss": "סגירה"
   },
   "errors": {
     "invalid_input": "יש לבדוק את השדות המסומנים.",
@@ -1537,5 +1558,14 @@
     "gemRate": "מהעותקים קיבלו 10",
     "gemRateOf": "{count, plural, one {מתוך עותק אחד שדורג} other {מתוך # עותקים שדורגו}}",
     "flat": "{amount} כל הזמן"
+  },
+  "search": {
+    "open": "חיפוש קלפים ועמודים",
+    "title": "חיפוש קלפים ועמודים",
+    "placeholder": "חיפוש קלפים, סדרות, עמודים",
+    "results": "תוצאות",
+    "found": "{count, plural, =0 {לא נמצאו קלפים} one {נמצא קלף אחד} other {נמצאו # קלפים}}",
+    "nothing": "שום דבר לא מתאים ל„{q}”.",
+    "all": "הצגת כל {count, number} הקלפים"
   }
 }

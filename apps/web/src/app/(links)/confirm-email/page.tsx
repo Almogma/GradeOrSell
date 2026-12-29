@@ -10,7 +10,7 @@ export default async function ConfirmEmailPage() {
   const t = await getTranslations("links");
   return (
     <>
-      <h1 className="label-type mb-8 text-3xl">{t("confirmTitle")}</h1>
+      <h1 className="font-semibold mb-4 text-3xl">{t("confirmTitle")}</h1>
       <ConfirmForm />
     </>
   );

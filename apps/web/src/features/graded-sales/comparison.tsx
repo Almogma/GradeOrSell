@@ -175,13 +175,13 @@ function Tile({
         className,
       )}
     >
-      <dt className={cn("label-type", isLarge ? "text-base" : "text-xs text-muted")}>{label}</dt>
+      <dt className={cn("font-semibold", isLarge ? "text-base" : "text-xs text-muted")}>{label}</dt>
       <dd
         className={cn(
           "break-words",
           isLarge && "col-span-1! sm:col-span-full!",
           amount
-            ? cn("label-type", isLarge ? "text-3xl" : "text-base sm:text-lg")
+            ? cn("font-semibold", isLarge ? "text-3xl" : "text-base sm:text-lg")
             : cn("text-muted", isLarge ? "py-1 text-lg" : "text-sm"),
         )}
       >
@@ -218,7 +218,7 @@ function Gain({ grade, currency, size }: { grade: GradePrice; currency: string; 
         <span
           className={cn(
             "inline-flex items-center gap-0.5",
-            isLarge ? "label-type text-2xl" : "text-sm font-semibold sm:text-base",
+            isLarge ? "font-semibold text-lg" : "text-sm font-semibold sm:text-base",
           )}
         >
           <Arrow size={isLarge ? 22 : 15} aria-hidden="true" className="shrink-0" />

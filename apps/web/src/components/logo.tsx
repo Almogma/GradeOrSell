@@ -1,14 +1,19 @@
-/** A graded card in its holder: the label on top, the card below. */
-export function Logo() {
+/**
+ * The grade ladder in a graded card's holder: three steps up, which is what the application
+ * is about. `iconOnly` leaves the name to a reader.
+ */
+export function Logo({ iconOnly = false }: { iconOnly?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5" dir="ltr">
-      <svg viewBox="0 0 22 30" className="h-7 w-auto" aria-hidden="true">
-        <rect width="22" height="30" rx="4" className="fill-action" />
-        <rect x="3" y="3" width="16" height="6" rx="1.5" className="fill-on-action" />
-        <rect x="3.5" y="12" width="15" height="15" rx="1.5" className="fill-page" />
-        <path d="m6 23.5 5-7.5 5 7.5Z" className="fill-action" />
+      <svg viewBox="0 0 24 24" className="size-7 shrink-0" aria-hidden="true">
+        <rect width="24" height="24" rx="6" className="fill-fill" />
+        <rect x="5" y="13" width="3.6" height="6" rx="1" fill="#fff" fillOpacity=".55" />
+        <rect x="10.2" y="9.5" width="3.6" height="9.5" rx="1" fill="#fff" fillOpacity=".78" />
+        <rect x="15.4" y="5" width="3.6" height="14" rx="1" fill="#fff" />
       </svg>
-      <span className="label-type text-lg">GradeOrSell</span>
+      <span className={iconOnly ? "sr-only" : "text-lg font-semibold tracking-tight"}>
+        GradeOrSell
+      </span>
     </span>
   );
 }

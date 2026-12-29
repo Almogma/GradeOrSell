@@ -25,7 +25,7 @@ export function Sources() {
   });
   return (
     <section aria-labelledby="sources-title" className="mt-12">
-      <h2 id="sources-title" className="label-type mb-4 text-xl">
+      <h2 id="sources-title" className="font-semibold mb-3 text-lg">
         {t("sources")}
       </h2>
       {found.isPending && <Skeleton className="h-40" />}

@@ -110,12 +110,12 @@ export function CameraDialog({ side, format, client, onPhoto, onClose }: CameraD
           className="fixed inset-0 z-20 flex flex-col bg-[#0c0f15] text-white"
         >
           <div className="flex items-center justify-between gap-3 px-4 py-2">
-            <Primitive.Title className="label-type text-lg">
+            <Primitive.Title className="font-semibold text-lg">
               {t(side === "front" ? "photographFront" : "photographBack")}
             </Primitive.Title>
             <Primitive.Close
               aria-label={common("cancel")}
-              className="grid size-11 place-items-center rounded-md"
+              className="grid size-control place-items-center rounded-md"
             >
               <X size={22} aria-hidden="true" />
             </Primitive.Close>

@@ -47,7 +47,7 @@ export function Attention() {
   if (shown.length === 0) return null;
   return (
     <section aria-labelledby="attention-title" className="mb-8">
-      <h2 id="attention-title" className="label-type mb-4 text-xl">
+      <h2 id="attention-title" className="font-semibold mb-3 text-lg">
         {t("title")}
       </h2>
       <div className="grid items-start gap-4 lg:grid-cols-2">

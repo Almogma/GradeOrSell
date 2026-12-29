@@ -43,7 +43,7 @@ export function CollectedPanel({ cardId }: { cardId: string }) {
       )}
       {(result.candidates.length > 0 || result.entry) && (
         <details className="mt-1" open={needsChoice || undefined}>
-          <summary className="min-h-11 cursor-pointer content-center font-semibold">
+          <summary className="min-h-control cursor-pointer content-center font-semibold">
             {t(needsChoice ? "choose" : "change")}
           </summary>
           <EntryChooser cardId={cardId} result={result} />

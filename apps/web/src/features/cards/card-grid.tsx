@@ -49,7 +49,7 @@ export function CardGrid({
               key={item.id}
               className="vault relative grid min-w-0 transition-transform motion-safe:hover:-translate-y-1"
             >
-              <label className="absolute start-2.5 top-2.5 z-10 grid size-11 cursor-pointer place-items-center">
+              <label className="absolute start-2.5 top-2.5 z-10 grid size-control cursor-pointer place-items-center">
                 <span className="sr-only">{t("select", { name: card.name })}</span>
                 <input
                   type="checkbox"

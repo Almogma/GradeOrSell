@@ -44,7 +44,7 @@ export function PriceListTable() {
   const isOld = now.getTime() - read.getTime() > FRESH_DAYS * 24 * 60 * 60 * 1000;
   return (
     <details className="text-sm">
-      <summary className="min-h-11 cursor-pointer content-center font-semibold">
+      <summary className="min-h-control cursor-pointer content-center font-semibold">
         {t.rich("title", { company: () => <bdi>{company}</bdi> })}
       </summary>
       <p className="mb-3 text-muted">

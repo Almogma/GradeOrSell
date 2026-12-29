@@ -43,7 +43,7 @@ export function Plans() {
   };
   return (
     <section aria-labelledby="plans-title" className="mt-12">
-      <h2 id="plans-title" className="label-type mb-1 text-xl">
+      <h2 id="plans-title" className="font-semibold mb-1 text-lg">
         {t("title")}
       </h2>
       <p className="mb-4 max-w-2xl text-muted">{t("intro")}</p>

@@ -21,7 +21,7 @@ export function OutcomesView() {
       <Link href="/scan" className="text-sm font-semibold text-action hover:underline">
         {t("back")}
       </Link>
-      <h1 className="label-type mt-2 text-3xl">{t("title")}</h1>
+      <h1 className="font-semibold mt-2 text-3xl">{t("title")}</h1>
       <p className="mt-2 mb-6 max-w-prose text-muted">{t("intro")}</p>
       {found.isPending && <Skeleton className="h-60" />}
       <ErrorNotice error={found.error} onRetry={() => void found.refetch()} />
@@ -49,14 +49,14 @@ function Summary({ counts }: { counts: OutcomeSummary }) {
   const t = useTranslations("scan.outcomes");
   return (
     <section aria-labelledby="summary-title" className="panel p-5">
-      <h2 id="summary-title" className="label-type text-xl">
+      <h2 id="summary-title" className="font-semibold text-lg">
         {t("summary")}
       </h2>
       <dl className="mt-4 grid gap-3 sm:grid-cols-3">
         {(["agrees", "contradicts", "undecided"] as const).map((name) => (
           <div key={name} className="rounded-md bg-raised p-4">
             <dt className="text-sm text-muted">{t(`counts.${name}`)}</dt>
-            <dd className="label-type text-2xl">{counts[name]}</dd>
+            <dd className="font-semibold text-lg">{counts[name]}</dd>
           </div>
         ))}
       </dl>
@@ -78,7 +78,7 @@ function OutcomeItem({ outcome }: { outcome: AssessmentOutcome }) {
         <Link href={`/cards/${card.id}`} className="min-w-0 hover:underline">
           <CardLine card={card} />
         </Link>
-        <span className="label-type text-xl">
+        <span className="font-semibold text-lg">
           <bdi>{copyState(card)}</bdi>
         </span>
       </div>

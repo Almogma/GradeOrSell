@@ -35,7 +35,7 @@ export function SaleChart({
             id={id}
             value={bucketKey(shown.summary)}
             onChange={(event) => setChosen(event.target.value)}
-            className="min-h-11 rounded-md border border-control bg-surface px-3"
+            className="min-h-control rounded-md border border-control bg-surface px-3"
           >
             {groups.map(({ summary }) => (
               <option key={bucketKey(summary)} value={bucketKey(summary)}>

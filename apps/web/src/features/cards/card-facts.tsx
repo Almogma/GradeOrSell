@@ -54,7 +54,7 @@ export function CardFacts({ item }: { item: Card }) {
 
   return (
     <section aria-labelledby="card-facts" className="panel p-5 sm:p-6">
-      <h2 id="card-facts" className="label-type mb-4 text-lg">
+      <h2 id="card-facts" className="font-semibold mb-3 text-lg">
         {t("copy")}
       </h2>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:max-xl:grid-cols-3">

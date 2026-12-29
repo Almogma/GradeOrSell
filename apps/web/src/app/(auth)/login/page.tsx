@@ -12,7 +12,7 @@ export default async function LoginPage() {
   const [t, options] = await Promise.all([getTranslations(), authOptions()]);
   return (
     <>
-      <h1 className="label-type mb-8 text-3xl">{t("auth.signIn")}</h1>
+      <h1 className="font-semibold mb-4 text-3xl">{t("auth.signIn")}</h1>
       <AuthForm mode="login" />
       {options.password_links && (
         <p className="mt-5 text-sm">

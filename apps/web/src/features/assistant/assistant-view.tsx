@@ -16,7 +16,7 @@ export function AssistantView() {
   return (
     <div className="grid max-w-3xl gap-8">
       <div>
-        <h1 className="label-type text-3xl">{t("title")}</h1>
+        <h1 className="font-semibold text-3xl">{t("title")}</h1>
         <p className="mt-2 text-muted">{t("intro")}</p>
       </div>
       <ErrorNotice error={found.error} onRetry={() => found.refetch()} />
@@ -29,13 +29,13 @@ export function AssistantView() {
           </>
         ) : (
           <section className="panel p-5">
-            <h2 className="label-type text-xl">{t("off")}</h2>
+            <h2 className="font-semibold text-lg">{t("off")}</h2>
             <p className="mt-2">{t("offNote")}</p>
           </section>
         ))}
       {found.data && found.data.conversations.length > 0 && (
         <section>
-          <h2 className="label-type mb-3 text-xl">{t("earlier")}</h2>
+          <h2 className="font-semibold mb-3 text-lg">{t("earlier")}</h2>
           <ul className="divide-y divide-line panel">
             {found.data.conversations.map((item) => (
               <li key={item.id}>
@@ -64,7 +64,7 @@ function Examples() {
   const ask = useAsk();
   return (
     <section>
-      <h2 className="label-type mb-3 text-xl">{t("examples")}</h2>
+      <h2 className="font-semibold mb-3 text-lg">{t("examples")}</h2>
       <ErrorNotice error={ask.error} />
       <ul className="grid gap-2 sm:grid-cols-2">
         {examples.map((name) => (
@@ -73,7 +73,7 @@ function Examples() {
               type="button"
               disabled={ask.isPending}
               onClick={() => ask.mutate(t(`example.${name}`))}
-              className="h-full min-h-11 w-full rounded-xl border border-control bg-surface px-4 py-3 text-start hover:border-action disabled:opacity-60"
+              className="h-full min-h-control w-full rounded-xl border border-control bg-surface px-4 py-3 text-start hover:border-action disabled:opacity-60"
             >
               {t(`example.${name}`)}
             </button>

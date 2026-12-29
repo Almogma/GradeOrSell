@@ -29,7 +29,7 @@ export function ReportView({ job }: { job: ImportJob }) {
   return (
     <div className="grid gap-8">
       <div role="status">
-        <h1 className="label-type text-3xl">
+        <h1 className="font-semibold text-3xl">
           {job.status === "undone"
             ? t("undone")
             : report.changed === 0
@@ -91,7 +91,7 @@ function SkippedRows({ job }: { job: ImportJob }) {
   const rows = useQuery(skippedRows(job.id));
   return (
     <section>
-      <h2 className="label-type mb-3 text-xl">{t("imports.notImported")}</h2>
+      <h2 className="font-semibold mb-3 text-lg">{t("imports.notImported")}</h2>
       <ul className="divide-y divide-line panel">
         {rows.data?.map(({ line, issues, cells }) => (
           <li key={line} className="px-4 py-3">

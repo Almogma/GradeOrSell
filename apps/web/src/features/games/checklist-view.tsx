@@ -86,7 +86,7 @@ function Header({ set, game }: { set: Checklist; game: Game | undefined }) {
       <div className="flex items-center gap-4">
         <GameMark game={game} />
         <div className="min-w-0">
-          <h1 className="label-type text-3xl break-words">
+          <h1 className="font-semibold text-3xl break-words">
             <bdi>{set.name}</bdi>
           </h1>
           <p className="text-muted">
@@ -251,7 +251,7 @@ function Row({
         </p>
         {card.printings.length > 1 && (
           <details className="text-sm">
-            <summary className="min-h-11 cursor-pointer content-center font-semibold">
+            <summary className="min-h-control cursor-pointer content-center font-semibold">
               {t("printings", { count: card.printings.length })}
             </summary>
             <ul className="grid gap-2 pb-2">
@@ -297,7 +297,7 @@ function Row({
               name: card.name,
               rarity: card.rarity,
             })}
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-action hover:underline"
+            className="inline-flex min-h-control items-center gap-1 text-sm font-semibold text-action hover:underline"
           >
             <Plus size={15} aria-hidden="true" />
             {t("addThis")}

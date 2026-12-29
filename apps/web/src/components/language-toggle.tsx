@@ -12,7 +12,7 @@ export function LanguageToggle() {
     <button
       type="button"
       lang={other}
-      className="min-h-11 rounded-md px-3 text-sm font-semibold text-muted hover:text-ink"
+      className="min-h-control rounded-md px-3 text-sm font-semibold text-muted hover:text-ink"
       onClick={() => {
         rememberDisplay({ locale: other });
         router.refresh();

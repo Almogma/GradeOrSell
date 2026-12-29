@@ -23,7 +23,7 @@ export function SystemView() {
   });
   return (
     <>
-      <h1 className="label-type mb-8 text-3xl">{t("title")}</h1>
+      <h1 className="font-semibold mb-4 text-3xl">{t("title")}</h1>
       {status.isPending && <Skeleton className="h-64" />}
       {status.isError && <ErrorNotice error={status.error} onRetry={() => void status.refetch()} />}
       {status.data && <Status status={status.data} />}
@@ -116,7 +116,7 @@ function Jobs({
   const time = useTime();
   return (
     <section>
-      <h2 className="label-type mt-12 mb-4 text-xl">{title}</h2>
+      <h2 className="font-semibold mt-12 mb-3 text-lg">{title}</h2>
       {jobs.length === 0 ? (
         <p className="text-muted">{t("noJobs")}</p>
       ) : (

@@ -18,7 +18,7 @@ export function WelcomeFrame({ children }: { children: ReactNode }) {
       </main>
       <aside className="hidden place-content-center justify-items-center gap-10 bg-[#101a5c] p-10 text-white lg:grid">
         <SlabArt />
-        <p className="label-type max-w-md text-center text-3xl leading-tight text-balance">
+        <p className="font-semibold max-w-md text-center text-3xl leading-tight text-balance">
           {t("slogan")}
         </p>
       </aside>

@@ -37,18 +37,18 @@ export function UploadView() {
   return (
     <div className="grid max-w-2xl gap-8">
       <div>
-        <h1 className="label-type text-3xl">{t("title")}</h1>
+        <h1 className="font-semibold text-3xl">{t("title")}</h1>
         <p className="mt-2 text-muted">{t("intro")}</p>
       </div>
       <ErrorNotice error={upload.error} />
       <FilePicker busy={upload.isPending} onFile={(file) => upload.mutate(file)} />
       <section className="panel p-5">
-        <h2 className="label-type text-xl">{t("fillIn")}</h2>
+        <h2 className="font-semibold text-lg">{t("fillIn")}</h2>
         <p className="mt-1 text-muted">{t("fillInBody")}</p>
         <a
           href="/api/v1/cards/export"
           download
-          className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-action hover:underline"
+          className="mt-3 inline-flex min-h-control items-center gap-2 font-semibold text-action hover:underline"
         >
           <Download size={18} aria-hidden="true" />
           {t("fillInDownload")}
@@ -71,7 +71,7 @@ function History() {
   if (!imports.data?.length) return <ErrorNotice error={imports.error} />;
   return (
     <section>
-      <h2 className="label-type mb-3 text-xl">{t("history")}</h2>
+      <h2 className="font-semibold mb-3 text-lg">{t("history")}</h2>
       <ul className="divide-y divide-line panel">
         {imports.data.map((job) => (
           <li key={job.id}>

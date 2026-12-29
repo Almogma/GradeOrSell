@@ -27,7 +27,7 @@ export function FirstSteps({ portfolio }: { portfolio: Portfolio }) {
   if (!current) return null;
   return (
     <section aria-labelledby="steps-title" className="mb-8 max-w-3xl panel p-5">
-      <h2 id="steps-title" className="label-type text-xl">
+      <h2 id="steps-title" className="font-semibold text-lg">
         {t("title")}
       </h2>
       <ol className="mt-4 grid gap-4">

@@ -34,7 +34,7 @@ export function Composition({
   return (
     <section aria-labelledby="composition-title" className="mb-8 panel p-5">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <h2 id="composition-title" className="label-type text-xl">
+        <h2 id="composition-title" className="font-semibold text-lg">
           {t("composition")}
         </h2>
         <SelectField

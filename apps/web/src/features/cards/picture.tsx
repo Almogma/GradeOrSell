@@ -52,7 +52,7 @@ function Placeholder({ card, isSmall }: { card: Card["card"]; isSmall: boolean }
     <GameColor
       game={game}
       className={cn(
-        "label-type grid size-full place-items-center bg-game-soft text-center text-game",
+        "grid size-full place-items-center bg-game-soft text-center font-semibold text-game",
         isSmall ? "p-0.5 text-[0.6rem] leading-tight" : "px-2",
       )}
     >
@@ -63,7 +63,8 @@ function Placeholder({ card, isSmall }: { card: Card["card"]; isSmall: boolean }
   );
 }
 
-const widths = { small: "w-14", tile: "w-full", large: "w-full" };
+const widths = { tiny: "w-full", small: "w-10", tile: "w-full", large: "w-full" };
+const corners = { tiny: "rounded-sm", small: "rounded-md", tile: "rounded-lg", large: "rounded-lg" };
 
 /** What the item looks like: the owner's own photo, else the product picture. */
 export function CardPicture({
@@ -91,19 +92,18 @@ export function CardPicture({
     <span
       className={cn(
         "relative grid aspect-[63/88] shrink-0 place-items-center overflow-hidden bg-raised",
-        size === "small" ? "rounded-md" : "rounded-xl",
-        size === "large" && "shadow-2xl ring-1 shadow-black/25 ring-line",
+        corners[size],
         // Boxes are photographed on white and in every shape.
-        card.kind === "sealed" && address && "mat isolate [&>img]:mix-blend-multiply",
+        card.kind === "sealed" && address && "isolate bg-white [&>img]:mix-blend-multiply",
         widths[size],
       )}
     >
       {address ? (
         <Photo address={address} alt={size === "large" ? card.name : ""} onError={onError} />
       ) : (
-        <Placeholder card={card} isSmall={size === "small"} />
+        <Placeholder card={card} isSmall={size === "small" || size === "tiny"} />
       )}
-      {likeness === "similar" && (
+      {likeness === "similar" && size !== "tiny" && (
         <span className="absolute end-0 bottom-0 rounded-ss bg-surface px-1 text-xs font-semibold text-ink">
           <span aria-hidden="true">≈</span>
           <span className="sr-only">{t("similarPicture")}</span>
@@ -113,10 +113,10 @@ export function CardPicture({
   );
   if (size !== "large") return shown;
   return (
-    <figure className="w-28 shrink-0 sm:w-56 lg:w-64 2xl:w-72">
+    <figure className="w-full">
       {shown}
       {likeness !== "same" && (
-        <figcaption className="mt-2 text-sm text-muted">
+        <figcaption className="mt-2 text-xs text-muted">
           {t(likeness === "similar" ? "similarPictureNote" : "translatedPictureNote")}
         </figcaption>
       )}

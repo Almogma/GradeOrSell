@@ -41,7 +41,7 @@ export function RunButtons() {
   const run = useRun();
   return (
     <section aria-labelledby="run-title" className="mt-12">
-      <h2 id="run-title" className="label-type mb-1 text-xl">
+      <h2 id="run-title" className="font-semibold mb-1 text-lg">
         {t("runNow")}
       </h2>
       <p className="mb-4 text-muted">{t("runNowNote")}</p>

@@ -21,7 +21,7 @@ export function OwnData() {
         <a
           href="/api/v1/me/data"
           download
-          className="inline-flex min-h-11 items-center gap-2 rounded-md border border-control bg-surface px-4 text-sm font-semibold hover:bg-raised"
+          className="inline-flex min-h-control items-center gap-2 rounded-md border border-control bg-surface px-4 text-sm font-semibold hover:bg-raised"
         >
           <Download size={18} aria-hidden="true" />
           {t("download")}

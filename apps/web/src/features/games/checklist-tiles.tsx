@@ -55,7 +55,7 @@ function Tile({
         <span className="relative block aspect-[63/88]">
           <span
             className={cn(
-              "label-type absolute inset-0 grid place-items-center overflow-hidden rounded-md bg-game-soft text-game",
+              "font-semibold absolute inset-0 grid place-items-center overflow-hidden rounded-md bg-game-soft text-game",
               !isHere &&
                 "opacity-45 grayscale transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100",
             )}

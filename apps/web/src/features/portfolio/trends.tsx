@@ -27,7 +27,7 @@ export function Trends({ part }: { part: Part }) {
   return (
     <section aria-labelledby="trends-title" className="mb-8">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-        <h2 id="trends-title" className="label-type text-xl">
+        <h2 id="trends-title" className="font-semibold text-lg">
           {t("trends")}
         </h2>
         <SelectField

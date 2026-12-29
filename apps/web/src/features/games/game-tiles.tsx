@@ -14,7 +14,7 @@ export function GameTiles({ portfolio }: { portfolio: Portfolio }) {
   if (games.length === 0) return null;
   return (
     <section aria-labelledby="games-title" className="mb-10">
-      <h2 id="games-title" className="label-type mb-4 text-2xl">
+      <h2 id="games-title" className="font-semibold mb-3 text-lg">
         {t("yours")}
       </h2>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

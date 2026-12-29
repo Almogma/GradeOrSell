@@ -33,7 +33,7 @@ export function GameMark({ game }: { game: Game | undefined }) {
   return (
     <span
       aria-hidden="true"
-      className="game label-type inline-grid size-9 shrink-0 place-items-center rounded-lg bg-game-soft text-sm text-game"
+      className="game font-semibold inline-grid size-9 shrink-0 place-items-center rounded-lg bg-game-soft text-sm text-game"
       style={{ "--hue": game?.hue ?? 260 } as CSSProperties}
     >
       {game?.mark}

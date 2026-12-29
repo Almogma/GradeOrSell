@@ -65,7 +65,7 @@ export function ReviewView({ review }: { review: ImportReview }) {
   return (
     <div className="grid gap-8">
       <div>
-        <h1 className="label-type text-3xl break-words">
+        <h1 className="font-semibold text-3xl break-words">
           <bdi>{job.filename}</bdi>
         </h1>
         {review.imported_before_at && (
@@ -143,7 +143,7 @@ function Problems({
   if (problems.length === 0) return null;
   return (
     <section>
-      <h2 className="label-type text-xl">{t("imports.problems")}</h2>
+      <h2 className="font-semibold text-lg">{t("imports.problems")}</h2>
       <p className="mt-1 mb-4 text-muted">{t("imports.skipNote")}</p>
       <ul className="grid gap-3">
         {problems.map(({ line, issues, values, conflicting_name }) => {
@@ -194,7 +194,7 @@ function Samples({ samples }: { samples: ImportReview["samples"] }) {
   if (samples.length === 0) return null;
   return (
     <section>
-      <h2 className="label-type mb-3 text-xl">{t("imports.sample")}</h2>
+      <h2 className="font-semibold mb-3 text-lg">{t("imports.sample")}</h2>
       <ul className="divide-y divide-line panel">
         {samples.slice(0, 8).map((row) => (
           <li key={row.line} className="grid gap-x-4 px-4 py-3 sm:grid-cols-2">
@@ -239,7 +239,7 @@ function Settings({
   const mapping = plan.mapping ?? {};
   return (
     <fieldset disabled={busy} className="grid gap-5 sm:grid-cols-2">
-      <legend className="label-type mb-4 text-xl">{t("settings")}</legend>
+      <legend className="font-semibold mb-3 text-lg">{t("settings")}</legend>
       {collections.length > 1 && (
         <SelectField
           label={t("overview")}
@@ -323,7 +323,7 @@ function Columns({
   const fieldAt = (index: number) => fieldNames.find((name) => mapping[name] === index) ?? "";
   return (
     <details className="panel">
-      <summary className="label-type cursor-pointer px-5 py-4 text-lg">
+      <summary className="font-semibold cursor-pointer px-5 py-4 text-lg">
         {t("imports.columns")}
       </summary>
       <div className="px-5 pb-5">

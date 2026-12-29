@@ -12,7 +12,7 @@ export default async function NewCardPage() {
   const t = await getTranslations("cards");
   return (
     <>
-      <h1 className="label-type mb-8 text-3xl">{t("add")}</h1>
+      <h1 className="font-semibold mb-4 text-3xl">{t("add")}</h1>
       <NewCard defaultCurrency={user.preferences.currency} />
     </>
   );

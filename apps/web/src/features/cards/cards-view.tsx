@@ -59,13 +59,13 @@ export function CardsView({ currency }: { currency: string }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
-        <h1 className="label-type text-3xl">{t("title")}</h1>
+        <h1 className="font-semibold text-3xl">{t("title")}</h1>
         <div className="flex flex-wrap gap-2 sm:gap-3">
           {total > 0 && (
             <a
               href="/api/v1/cards/export"
               download
-              className="hidden min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink sm:inline-flex"
+              className="hidden min-h-control items-center gap-2 rounded-md px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink sm:inline-flex"
             >
               <Download size={18} aria-hidden="true" />
               {t("export")}
@@ -88,7 +88,7 @@ export function CardsView({ currency }: { currency: string }) {
 
       {isEmpty ? (
         <section className="max-w-lg panel p-8">
-          <h2 className="label-type text-xl">{t("emptyTitle")}</h2>
+          <h2 className="font-semibold text-lg">{t("emptyTitle")}</h2>
           <p className="mt-2 text-muted">{t("emptyBody")}</p>
         </section>
       ) : (
@@ -120,7 +120,7 @@ export function CardsView({ currency }: { currency: string }) {
                   onDone={() => setSelected(new Set())}
                 />
               ) : (
-                <div className="mb-3 flex min-h-11 items-center justify-between gap-4">
+                <div className="mb-3 flex min-h-control items-center justify-between gap-4">
                   <p className="text-sm text-muted" role="status">
                     {t("count", { count: total })}
                   </p>
@@ -358,7 +358,7 @@ function Selection({
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center gap-x-4 rounded-xl border border-line bg-raised px-4 text-sm text-muted">
-        <label className="flex min-h-11 items-center gap-3">
+        <label className="flex min-h-control items-center gap-3">
           <input
             type="checkbox"
             className="size-5 accent-action"
@@ -423,7 +423,7 @@ function BulkActions({
         aria-label={t("moveTo")}
         value={target}
         onChange={(event) => setTarget(event.target.value)}
-        className="min-h-11 max-w-56 rounded-md border border-control bg-surface px-3 text-ink"
+        className="min-h-control max-w-56 rounded-md border border-control bg-surface px-3 text-ink"
       >
         <option value="">{t("moveTo")}</option>
         {collections.data?.map(({ id, name }) => (

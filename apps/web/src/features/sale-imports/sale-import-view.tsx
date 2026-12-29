@@ -44,12 +44,12 @@ export function SaleImportView() {
   return (
     <div className="grid max-w-3xl gap-8">
       <div>
-        <h1 className="label-type text-3xl">{t("title")}</h1>
+        <h1 className="font-semibold text-3xl">{t("title")}</h1>
         <p className="mt-2 text-muted">{t("intro")}</p>
         <p className="mt-2 font-semibold">{t("onlyReal")}</p>
       </div>
       {save.data && (
-        <p role="status" className="label-type text-xl">
+        <p role="status" className="font-semibold text-lg">
           {t("done", { count: save.data.added })}
         </p>
       )}
@@ -81,7 +81,7 @@ export function SaleImportView() {
             <a
               href="/api/v1/sales/imports/template"
               download
-              className="inline-flex min-h-11 items-center gap-2 font-semibold text-action hover:underline"
+              className="inline-flex min-h-control items-center gap-2 font-semibold text-action hover:underline"
             >
               <Download size={18} aria-hidden="true" />
               {t("template")}
@@ -138,7 +138,7 @@ function Review({
       )}
       {preview.problem_rows.length > 0 && (
         <section>
-          <h2 className="label-type text-xl">{t("saleImports.refused")}</h2>
+          <h2 className="font-semibold text-lg">{t("saleImports.refused")}</h2>
           <p className="mt-1 mb-3 text-muted">{t("saleImports.refusedNote")}</p>
           <ul className="divide-y divide-line panel">
             {preview.problem_rows.map(({ line, issues, description }) => (
@@ -157,7 +157,7 @@ function Review({
       )}
       {preview.samples.length > 0 && (
         <section>
-          <h2 className="label-type mb-3 text-xl">{t("imports.sample")}</h2>
+          <h2 className="font-semibold mb-3 text-lg">{t("imports.sample")}</h2>
           <ul className="divide-y divide-line panel">
             {preview.samples.slice(0, 8).map((sale) => (
               <li key={sale.line} className="flex justify-between gap-4 px-4 py-3">
@@ -217,7 +217,7 @@ function History() {
   if (!past.data?.length) return <ErrorNotice error={past.error} />;
   return (
     <section>
-      <h2 className="label-type mb-3 text-xl">{t("history")}</h2>
+      <h2 className="font-semibold mb-3 text-lg">{t("history")}</h2>
       <ul className="divide-y divide-line panel">
         {past.data.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">

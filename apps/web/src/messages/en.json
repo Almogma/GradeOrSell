@@ -10,11 +10,30 @@
     "system": "System",
     "signOut": "Sign out",
     "skip": "Skip to content",
-    "cards": "Cards",
-    "advice": "Advice",
-    "submissions": "Grading",
+    "cards": "Collection",
+    "advice": "Recommendations",
+    "submissions": "Submissions",
     "scan": "Scan",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "sold": "Sold",
+    "worthGrading": "Grading opportunities",
+    "worthGradingShort": "Opportunities",
+    "gradedPrices": "Graded prices",
+    "import": "Import",
+    "groupPortfolio": "Portfolio",
+    "groupIntelligence": "Market intelligence",
+    "groupWorkflow": "Workflow",
+    "groupAccount": "Account",
+    "breadcrumbs": "Breadcrumbs",
+    "collapse": "Collapse",
+    "toggleSidebar": "Show or hide the page names",
+    "more": "More",
+    "allPages": "All pages",
+    "account": "Account of {name}",
+    "add": "Add",
+    "addByHand": "Enter a card",
+    "addByScan": "Scan with the camera",
+    "addByFile": "Import a file"
   },
   "auth": {
     "signIn": "Sign in",
@@ -194,10 +213,12 @@
     "loading": "Loading",
     "notFoundTitle": "This page does not exist",
     "notFoundBody": "The link may be old or mistyped.",
-    "home": "Go to collections",
+    "home": "Go to the overview",
     "errorTitle": "This page could not load",
     "converted": "Converted at the European Central Bank's rates of {date}.",
-    "filters": "{count, plural, =0 {Filters} other {Filters (#)}}"
+    "filters": "{count, plural, =0 {Filters} other {Filters (#)}}",
+    "notifications": "Notifications",
+    "dismiss": "Dismiss"
   },
   "errors": {
     "invalid_input": "Check the highlighted fields.",
@@ -1537,5 +1558,14 @@
     "gemRate": "Share of copies that got a 10",
     "gemRateOf": "{count, plural, one {of # graded copy} other {of # graded copies}}",
     "flat": "{amount} all the time"
+  },
+  "search": {
+    "open": "Search cards and pages",
+    "title": "Search cards and pages",
+    "placeholder": "Search cards, sets, pages",
+    "results": "Results",
+    "found": "{count, plural, =0 {No cards found} one {# card found} other {# cards found}}",
+    "nothing": "Nothing matches “{q}”.",
+    "all": "Show all {count, number} cards"
   }
 }

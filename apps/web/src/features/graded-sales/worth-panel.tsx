@@ -34,7 +34,7 @@ export function WorthPanel({ cardId }: { cardId: string }) {
     <section aria-labelledby="worth-title" className="grid gap-4">
       <h2
         id="worth-title"
-        className={cn("label-type flex items-start gap-2 text-lg sm:text-xl", color)}
+        className={cn("font-semibold flex items-start gap-2 text-lg sm:text-xl", color)}
       >
         <Icon size={24} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span className="min-w-0">

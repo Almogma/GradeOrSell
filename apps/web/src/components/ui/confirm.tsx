@@ -35,9 +35,9 @@ export function Confirm({
       title={title}
       description={body}
     >
-      <div className="grid gap-5">
+      <div className="grid gap-4">
         <ErrorNotice error={error} />
-        <div className="flex flex-wrap justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" autoFocus onClick={onClose}>
             {t("cancel")}
           </Button>

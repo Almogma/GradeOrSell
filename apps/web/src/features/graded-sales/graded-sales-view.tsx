@@ -29,7 +29,7 @@ export function GradedSalesView() {
   return (
     <>
       <div className="mb-6 max-w-2xl">
-        <h1 className="label-type text-3xl">{t("title")}</h1>
+        <h1 className="font-semibold text-3xl">{t("title")}</h1>
         <p className="mt-2 text-muted">{t("intro")}</p>
         {all.data?.is_on && <Progress progress={all.data.progress} />}
       </div>

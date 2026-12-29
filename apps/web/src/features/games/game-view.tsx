@@ -37,7 +37,7 @@ export function GameView({ slug }: { slug: string }) {
     <GameColor game={game}>
       <div className="mb-8 flex flex-wrap items-center gap-4 border-s-4 border-game ps-4">
         <GameMark game={game} />
-        <h1 className="label-type min-w-0 grow basis-56 text-3xl break-words">
+        <h1 className="font-semibold min-w-0 grow basis-56 text-3xl break-words">
           <bdi>{game.name}</bdi>
         </h1>
         <div className="flex flex-wrap gap-3">
@@ -71,7 +71,7 @@ function Sets({ game, sets }: { game: string; sets: OwnedSet[] }) {
   return (
     <section aria-labelledby="sets-title" className="mb-8">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-        <h2 id="sets-title" className="label-type text-2xl">
+        <h2 id="sets-title" className="font-semibold text-lg">
           {t("sets", { count: sets.length })}
         </h2>
         <SelectField

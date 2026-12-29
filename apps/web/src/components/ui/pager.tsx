@@ -19,16 +19,16 @@ export function Pager({
   return (
     <nav
       aria-label={t("page", { page, pages })}
-      className="mt-5 flex items-center justify-center gap-4"
+      className="mt-4 flex items-center justify-center gap-3"
     >
       <Button variant="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        <ChevronLeft size={18} className="rtl:-scale-x-100" aria-hidden="true" />
+        <ChevronLeft size={16} className="rtl:-scale-x-100" aria-hidden="true" />
         {t("previous")}
       </Button>
-      <span className="text-sm">{t("page", { page, pages })}</span>
+      <span className="text-sm text-muted">{t("page", { page, pages })}</span>
       <Button variant="secondary" disabled={page >= pages} onClick={() => onChange(page + 1)}>
         {t("next")}
-        <ChevronRight size={18} className="rtl:-scale-x-100" aria-hidden="true" />
+        <ChevronRight size={16} className="rtl:-scale-x-100" aria-hidden="true" />
       </Button>
     </nav>
   );

@@ -16,7 +16,7 @@ export function Storage() {
   });
   return (
     <section aria-labelledby="storage-title" className="mt-12">
-      <h2 id="storage-title" className="label-type mb-4 text-xl">
+      <h2 id="storage-title" className="font-semibold mb-3 text-lg">
         {t("storage")}
       </h2>
       {use.isPending && <Skeleton className="h-40" />}

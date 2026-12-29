@@ -170,7 +170,7 @@ export function CardForm<T>({
         className="panel"
         open={Boolean(card.rarity ?? card.edition ?? card.finish ?? card.detail)}
       >
-        <summary className="label-type cursor-pointer px-5 py-4 text-lg">{t("cards.more")}</summary>
+        <summary className="font-semibold cursor-pointer px-5 py-4 text-lg">{t("cards.more")}</summary>
         <div className="grid gap-5 px-5 pb-5 sm:grid-cols-2">
           <SuggestField
             label={t("cards.rarity")}
@@ -381,7 +381,7 @@ function placeOf(game: Game | undefined, language: string): number {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="grid gap-5 sm:grid-cols-2">
-      <legend className="label-type mb-4 text-lg">{title}</legend>
+      <legend className="font-semibold mb-3 text-lg">{title}</legend>
       {children}
     </fieldset>
   );

@@ -35,7 +35,7 @@ export function ScanView({ initialCard }: { initialCard: string | null }) {
 
   return (
     <>
-      <h1 className="label-type text-3xl">{t("title")}</h1>
+      <h1 className="font-semibold text-3xl">{t("title")}</h1>
       <p className="mt-2 max-w-prose text-muted">{t("intro")}</p>
       <Link
         href="/scan/grades"
@@ -62,7 +62,7 @@ export function ScanView({ initialCard }: { initialCard: string | null }) {
           const state = scan.state[side];
           return (
             <section key={side} aria-labelledby={`${side}-title`} className="panel p-5">
-              <h2 id={`${side}-title`} className="label-type mb-4 text-xl">
+              <h2 id={`${side}-title`} className="font-semibold mb-3 text-lg">
                 {t(side)}
               </h2>
               {(state.status === "empty" || state.status === "unreadable") && (
@@ -124,7 +124,7 @@ export function ScanView({ initialCard }: { initialCard: string | null }) {
       )}
 
       <section className="mt-8 max-w-prose">
-        <h2 className="label-type text-lg">{t("limitsTitle")}</h2>
+        <h2 className="font-semibold text-lg">{t("limitsTitle")}</h2>
         <p className="mt-2 text-muted">{t("limitsBody")}</p>
         <p className="mt-2 text-muted">{t("privacy")}</p>
       </section>

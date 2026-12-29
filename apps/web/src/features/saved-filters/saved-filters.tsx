@@ -72,7 +72,7 @@ export function SavedFilters({
                 type="button"
                 aria-pressed={query === current}
                 onClick={() => onOpen(query)}
-                className="min-h-11 min-w-0 truncate ps-3 font-semibold"
+                className="min-h-control min-w-0 truncate ps-3 font-semibold"
               >
                 <bdi>{name}</bdi>
               </button>
@@ -80,7 +80,7 @@ export function SavedFilters({
                 type="button"
                 aria-label={t("delete", { name })}
                 onClick={() => remove.mutate(id)}
-                className="grid size-11 shrink-0 place-items-center text-muted hover:text-ink"
+                className="grid size-control shrink-0 place-items-center text-muted hover:text-ink"
               >
                 <X size={16} aria-hidden="true" />
               </button>

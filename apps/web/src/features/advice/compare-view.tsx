@@ -43,7 +43,7 @@ export function CompareView() {
       <Link href="/opportunities" className="text-sm font-semibold text-action hover:underline">
         {t("back")}
       </Link>
-      <h1 className="label-type mt-2 text-3xl">{t("title")}</h1>
+      <h1 className="font-semibold mt-2 text-3xl">{t("title")}</h1>
       <p className="mt-2 mb-6 max-w-2xl text-muted">{t("intro")}</p>
       {ids.length < 2 && <p className="text-muted">{t("tooFew")}</p>}
       {ids.length >= 2 && error && <ErrorNotice error={error} />}

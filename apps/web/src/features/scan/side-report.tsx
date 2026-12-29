@@ -89,7 +89,7 @@ export function SideReport({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="label-type mb-3 text-lg">{title}</h3>
+      <h3 className="font-semibold mb-3 text-lg">{title}</h3>
       {children}
     </section>
   );

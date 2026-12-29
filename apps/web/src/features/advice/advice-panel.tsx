@@ -36,7 +36,7 @@ function Earlier({ cardId }: { cardId: string }) {
   if (!past.data || past.data.length < 2) return null;
   return (
     <details className="mt-2 text-sm">
-      <summary className="min-h-11 cursor-pointer content-center font-semibold">
+      <summary className="min-h-control cursor-pointer content-center font-semibold">
         {t("earlier")}
       </summary>
       <ol className="grid gap-3">
@@ -110,7 +110,7 @@ function Explained({ advice, currency }: CardAdvice) {
         </dl>
       )}
       <details className="mt-4 text-sm">
-        <summary className="min-h-11 cursor-pointer content-center font-semibold">
+        <summary className="min-h-control cursor-pointer content-center font-semibold">
           {advice.score === null ? t("scores") : t("scoresWith", { score: advice.score })}
         </summary>
         <dl className="grid max-w-md gap-2">

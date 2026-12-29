@@ -21,7 +21,7 @@ export function FilePicker({ busy, onFile }: { busy: boolean; onFile: (file: Fil
       }}
     >
       <FileUp size={32} className="text-action" aria-hidden="true" />
-      <span className="label-type text-lg" role="status">
+      <span className="font-semibold text-lg" role="status">
         {busy ? t("reading") : t("choose")}
       </span>
       <span className="text-sm text-muted">{t("limits")}</span>

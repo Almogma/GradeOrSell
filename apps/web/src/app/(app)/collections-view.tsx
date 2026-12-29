@@ -32,7 +32,7 @@ export function CollectionsView() {
   return (
     <>
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="label-type text-3xl">{t("overview")}</h1>
+        <h1 className="font-semibold text-3xl">{t("overview")}</h1>
         {hasCollections && <ButtonLink href="/cards/new">{t("addCard")}</ButtonLink>}
       </div>
 
@@ -47,7 +47,7 @@ export function CollectionsView() {
       )}
       {collections.data?.length === 0 && (
         <section className="max-w-lg panel p-8">
-          <h2 className="label-type text-xl">{t("emptyTitle")}</h2>
+          <h2 className="font-semibold text-lg">{t("emptyTitle")}</h2>
           <p className="mt-2 mb-6 text-muted">{t("emptyBody")}</p>
           <div className="flex flex-wrap gap-3">
             <ButtonLink href="/import">{t("importFile")}</ButtonLink>
@@ -65,7 +65,7 @@ export function CollectionsView() {
           {summary.data && summary.data.copies > 0 && <Attention />}
           {summary.data && <GameTiles portfolio={summary.data} />}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="label-type text-2xl">{t("title")}</h2>
+            <h2 className="font-semibold text-lg">{t("title")}</h2>
             <Button variant="secondary" onClick={() => setCreating(true)}>
               <Plus size={18} aria-hidden="true" />
               {t("new")}
@@ -119,7 +119,7 @@ function CollectionTile({
   return (
     <li className="flex flex-col panel p-2">
       <div className="flex items-start justify-between gap-2 rounded-md bg-raised py-1 ps-4 pe-1">
-        <h3 className="label-type min-w-0 py-2 text-lg leading-snug break-words">
+        <h3 className="font-semibold min-w-0 py-2 text-lg leading-snug break-words">
           <Link
             href={toAddress({ ...noFilters, collection: collection.id })}
             className="hover:underline"
@@ -129,7 +129,7 @@ function CollectionTile({
         </h3>
         <Button
           variant="quiet"
-          className="size-11 shrink-0 px-0"
+          className="size-control shrink-0 px-0"
           onClick={onEdit}
           aria-label={t("editNamed", { name: collection.name })}
         >

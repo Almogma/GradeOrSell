@@ -17,7 +17,7 @@ export function Attribution({ keys }: { keys: Iterable<string> }) {
           href={url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-control items-center underline"
         >
           {t("pricesBy", { source: name })}
         </a>

@@ -21,7 +21,7 @@ export function FilterPanel({ active, children }: { active: number; children: Re
         aria-controls={id}
         onClick={() => setOpen(!open)}
         className={cn(
-          "flex min-h-11 items-center gap-2 self-end rounded-md border bg-surface px-3 text-sm font-semibold lg:hidden",
+          "flex min-h-control items-center gap-2 self-end rounded-md border bg-surface px-3 text-sm font-medium lg:hidden",
           active > 0 ? "border-action text-action" : "border-control",
         )}
       >

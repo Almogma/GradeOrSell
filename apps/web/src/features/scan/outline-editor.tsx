@@ -99,7 +99,7 @@ export function OutlineEditor({
               left: `${(p.x / image.width) * 100}%`,
               top: `${(p.y / image.height) * 100}%`,
             }}
-            className="absolute grid size-11 -translate-1/2 place-items-center rounded-full"
+            className="absolute grid size-control -translate-1/2 place-items-center rounded-full"
           >
             <span className="size-5 rounded-full border-2 border-white bg-[#2340d9]/40 shadow" />
           </button>

@@ -22,7 +22,7 @@ export function ViewSwitch({ view, onChange }: { view: View; onChange: (view: Vi
             aria-label={t(`view_${name}`)}
             onClick={() => onChange(name)}
             className={cn(
-              "grid size-11 place-items-center rounded-md",
+              "grid size-control place-items-center rounded-md",
               view === name ? "bg-raised text-ink" : "text-muted hover:text-ink",
             )}
           >

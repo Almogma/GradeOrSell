@@ -195,7 +195,7 @@ function Simulator({ cardId, initial }: { cardId: string; initial: GradingAssess
 }
 
 const cell =
-  "min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-2 text-base text-ink";
+  "min-h-control w-full min-w-0 rounded-md border border-control bg-surface px-2 text-base text-ink";
 
 function Outcomes({
   form,
@@ -290,7 +290,7 @@ function Outcomes({
       </table>
       <Attribution keys={assessment.graded.map((item) => item.source)} />
       <details className="mt-2 text-sm">
-        <summary className="min-h-11 cursor-pointer content-center font-semibold">
+        <summary className="min-h-control cursor-pointer content-center font-semibold">
           {t("upcharges")}
         </summary>
         <p className="mb-3 text-muted">{t("upchargesHint")}</p>

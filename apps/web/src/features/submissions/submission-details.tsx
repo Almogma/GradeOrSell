@@ -56,7 +56,7 @@ export function SubmissionDetails({ id }: { id: string }) {
         {t("back")}
       </Link>
       <div className="mt-2 mb-6">
-        <h1 className="label-type text-3xl break-words">
+        <h1 className="font-semibold text-3xl break-words">
           <bdi>{submission.name}</bdi>
         </h1>
         <p className="text-muted">
@@ -131,7 +131,7 @@ function Items({ page: { submission, items } }: { page: SubmissionPage }) {
       const row = current[id];
       return row ? { ...current, [id]: { ...row, ...part } } : current;
     });
-  const field = "min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-2 text-ink";
+  const field = "min-h-control w-full min-w-0 rounded-md border border-control bg-surface px-2 text-ink";
   return (
     <section aria-labelledby="items-title" className="mb-8 max-w-3xl panel p-5">
       <h2 id="items-title" className="font-semibold">
@@ -180,7 +180,7 @@ function Items({ page: { submission, items } }: { page: SubmissionPage }) {
               {isPlanning ? (
                 <Button
                   variant="quiet"
-                  className="size-11 shrink-0 px-0"
+                  className="size-control shrink-0 px-0"
                   aria-label={t("dropNamed", { name })}
                   busy={drop.isPending && drop.variables === item.id}
                   onClick={() => drop.mutate(item.id)}

@@ -37,6 +37,7 @@ const KNOWN = {
   not_delivered: true,
   not_found: true,
   not_gradable: true,
+  not_listable: true,
   plan_limit: true,
   plan_name_taken: true,
   rate_limited: true,

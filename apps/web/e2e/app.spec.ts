@@ -1013,6 +1013,16 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expect(page.getByRole("main")).not.toContainText("Test Navigator");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
+  // Its offer for eBay is ready to copy, and says nothing about a condition nobody recorded.
+  await sell.getByRole("button", { name: /^Prepare listing/ }).click();
+  const offer = page.getByRole("dialog", { name: "eBay listing" });
+  await expect(offer).toContainText("Card: Test Cook");
+  await expect(offer).toContainText("Not recorded");
+  await expect(offer).not.toContainText("Condition: ");
+  await expect(offer.getByRole("button", { name: "Copy Title" })).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.keyboard.press("Escape");
 
   // Which cards could be bought comes from outside sources, which are off here.
   await page.goto("/worth-buying");

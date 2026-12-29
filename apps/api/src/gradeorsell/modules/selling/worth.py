@@ -84,13 +84,18 @@ def judge(
         "spare_copy": copies > 1,
     }
     signals = tuple(signal for signal, applies in known.items() if applies)
-    if doubts := tuple(item for item in market if item.code in _DOUBTS):
+    if doubts := doubts_in(market):
         return Offer("check", signals, doubts)
     if "price_rising" in codes:
         return Offer("keep", signals)
     if does_not_pay:
         return Offer("sell", signals)
     return Offer("consider" if signals else "open", signals)
+
+
+def doubts_in(market: Sequence[Reason]) -> tuple[Reason, ...]:
+    """What to look at before believing the price."""
+    return tuple(item for item in map(_doubted, market) if item.code in _DOUBTS)
 
 
 def _doubted(reason: Reason) -> Reason:

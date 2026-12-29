@@ -1,12 +1,12 @@
 """Keep photos and assessments of a user's physical cards."""
 
-from collections.abc import Collection, Sequence
-from dataclasses import dataclass
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
 from itertools import groupby
-from typing import Any
+from typing import Any, Literal, cast
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -227,6 +227,8 @@ class Examination:
     checked: int
     """Of the five things to check: corners, edges, surface, and the centering of each side."""
     has_major_defect: bool
+    flaws: Mapping[str, Literal["minor", "major"]] = field(default_factory=dict)
+    """By where the owner saw one: corners, edges or surface."""
 
 
 THINGS_TO_CHECK = 5
@@ -250,7 +252,12 @@ def last_examinations(
     for item in assessments:
         seen = [value for value in (item.corners, item.edges, item.surface) if value is not None]
         measured = sum(side.border_top is not None for side in item.sides)
-        found[item.owned_card_id] = Examination(len(seen) + measured, "major" in seen)
+        flaws = {
+            where: cast(Literal["minor", "major"], value)
+            for where in ("corners", "edges", "surface")
+            if (value := getattr(item, where)) in ("minor", "major")
+        }
+        found[item.owned_card_id] = Examination(len(seen) + measured, "major" in seen, flaws)
     return found
 
 

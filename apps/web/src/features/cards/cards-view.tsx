@@ -54,6 +54,7 @@ import {
 } from "./filters";
 import { languages } from "./options";
 import { ViewSwitch } from "./view-switch";
+import { ProfitFilter } from "./profit-filter";
 import { cardPage, cardsKey, cardValues, collectionList, gameList } from "./queries";
 
 type Change = (change: Partial<CardFilters>) => void;
@@ -153,6 +154,7 @@ export function CardsView({ currency }: { currency: string }) {
           )}
           {cards.data && total === 0 && (
             <Empty icon={SearchX} title={t("noMatch")}>
+              {(filters.nine || filters.ten) && <p className="basis-full">{t("profitNoMatch")}</p>}
               <Button variant="secondary" onClick={clear}>
                 {t("clear")}
               </Button>
@@ -263,6 +265,7 @@ function Filters({ filters, onChange }: { filters: CardFilters; onChange: Change
           </option>
         )),
       )}
+      <ProfitFilter nine={filters.nine} ten={filters.ten} onChange={onChange} />
     </>
   );
 }

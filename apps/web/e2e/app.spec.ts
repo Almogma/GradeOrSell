@@ -1026,6 +1026,23 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expect(tile).toContainText("+215%");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
+
+  // The collection keeps only what reaches the profit that was asked for.
+  await page.goto("/cards");
+  await openFilters(page);
+  await page.getByRole("button", { name: "Profit at PSA 9 or 10" }).click();
+  const profit = page.getByRole("dialog");
+  await profit.getByRole("group", { name: "PSA 10" }).getByRole("button", { name: "100%" }).click();
+  await expectAccessible(page);
+  await profit.getByRole("button", { name: "Show cards" }).click();
+  await expect(page).toHaveURL("/cards?ten=100");
+  await expect(page.getByRole("status").filter({ hasText: "1 item" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Test Navigator" })).toBeVisible();
+  await page.getByRole("button", { name: "PSA 10 from 100%" }).click();
+  await profit.getByLabel("Profit at PSA 9, at least %").fill("0");
+  await profit.getByRole("button", { name: "Show cards" }).click();
+  await expect(page.getByText("No card matches these filters.")).toBeVisible();
+  await expectNoSidewaysScroll(page);
   await page.goto("/graded-prices");
 
   await openFilters(page);

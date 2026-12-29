@@ -770,6 +770,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/price-updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Updates */
+        get: operations["get_updates_api_v1_price_updates_get"];
+        /**
+         * Choose Interval
+         * @description For the whole installation, because all users share the limits of the sources.
+         */
+        put: operations["choose_interval_api_v1_price_updates_put"];
+        /**
+         * Update Now
+         * @description Start a round now. What a source has already told for this hour is not asked again.
+         */
+        post: operations["update_now_api_v1_price_updates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portfolio": {
         parameters: {
             query?: never;
@@ -1179,6 +1204,26 @@ export interface paths {
          * @description One raw card against its top grades, by the same rules as the list.
          */
         get: operations["get_worth_api_v1_cards__card_id__worth_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cards/{card_id}/population": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Population
+         * @description How many copies PSA has graded, now and since we began to ask.
+         */
+        get: operations["get_population_api_v1_cards__card_id__population_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3309,6 +3354,13 @@ export interface components {
              */
             card_size: "standard" | "small";
         };
+        /** GradeCount */
+        GradeCount: {
+            /** Grade */
+            grade: string;
+            /** Count */
+            count: number;
+        };
         /** GradePriceOut */
         GradePriceOut: {
             /**
@@ -3616,6 +3668,14 @@ export interface components {
             sources: components["schemas"]["SourceOut"][];
             /** Coverage */
             coverage: components["schemas"]["CoverageOut"][];
+        };
+        /** IntervalInput */
+        IntervalInput: {
+            /**
+             * Every Hours
+             * @enum {integer}
+             */
+            every_hours: 1 | 3 | 6 | 12 | 24;
         };
         /** ItemOut */
         ItemOut: {
@@ -4265,6 +4325,27 @@ export interface components {
             /** Is Default */
             is_default: boolean;
         };
+        /** PopulationDayOut */
+        PopulationDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Ten */
+            ten: number;
+            /** Nine */
+            nine: number;
+            /** Total */
+            total: number;
+        };
+        /** PopulationOut */
+        PopulationOut: {
+            /** Grades */
+            grades: components["schemas"]["GradeCount"][];
+            /** Days */
+            days: components["schemas"]["PopulationDayOut"][];
+        };
         /** Portfolio */
         Portfolio: {
             /** Source */
@@ -4508,6 +4589,22 @@ export interface components {
             why: ("not_checked" | "on_its_way" | "few_sales" | "no_sales" | "unclear" | "off") | null;
             /** Population */
             population?: number | null;
+        };
+        /** PriceUpdates */
+        PriceUpdates: {
+            /** Is On */
+            is_on: boolean;
+            /**
+             * Every Hours
+             * @enum {integer}
+             */
+            every_hours: 1 | 3 | 6 | 12 | 24;
+            /** Last */
+            last: string | null;
+            /** Next */
+            next: string | null;
+            /** Can Change */
+            can_change: boolean;
         };
         /** Printing */
         Printing: {
@@ -7262,6 +7359,97 @@ export interface operations {
             };
         };
     };
+    get_updates_api_v1_price_updates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceUpdates"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    choose_interval_api_v1_price_updates_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntervalInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceUpdates"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_now_api_v1_price_updates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_portfolio_api_v1_portfolio_get: {
         parameters: {
             query?: {
@@ -8099,6 +8287,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorthRow"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_population_api_v1_cards__card_id__population_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopulationOut"];
                 };
             };
             /** @description Client Error */

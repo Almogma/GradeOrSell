@@ -1493,5 +1493,15 @@
     "above": "You get an alert when the raw price rises to <amount></amount>.",
     "below": "You get an alert when the raw price falls to <amount></amount>.",
     "reached": "Your target of <amount></amount> was reached on {date}. You can set a new one."
+  },
+  "priceUpdates": {
+    "title": "Prices update by themselves",
+    "last": "Last checked {when}.",
+    "never": "The first check starts soon.",
+    "next": "Next check: {when}.",
+    "every": "How often",
+    "hours": "{count, plural, one {Every hour} =24 {Once a day} other {Every # hours}}",
+    "now": "Check now",
+    "started": "Checking. New prices appear within a few minutes."
   }
 }

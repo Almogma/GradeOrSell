@@ -158,7 +158,9 @@ def _graded(populations: Iterable[Mapping[str, Any]]) -> Graded | None:
     for found in populations:
         if found["grader"] == "PSA" and found["total"]:
             counts = {item["label"]: int(item["count"]) for item in found["integers"]}
-            return Graded(ten=counts["10"], nine=counts["9"], total=int(found["total"]))
+            return Graded(
+                ten=counts["10"], nine=counts["9"], total=int(found["total"]), grades=counts
+            )
     return None
 
 

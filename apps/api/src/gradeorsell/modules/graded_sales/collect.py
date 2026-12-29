@@ -157,8 +157,8 @@ def due(session: Session, actor: Actor, now: datetime) -> list[UUID]:
             continue
         if link is None or link.checked_at is None:
             never.append(variant_id)
-        elif link.entry and link.graded is None:
-            # Asked before the shares of the grades were kept.
+        elif link.entry and (link.graded is None or (link.graded and "grades" not in link.graded)):
+            # Asked before the number of copies in each grade was kept.
             never.append(variant_id)
         elif now - link.checked_at >= (ASK_AGAIN if link.entry else SEARCH_AGAIN):
             again.append((link.checked_at, variant_id))

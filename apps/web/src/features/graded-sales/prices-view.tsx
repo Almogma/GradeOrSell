@@ -14,6 +14,7 @@ import { CardLine } from "@/features/cards/card-line";
 import { useMoney } from "@/features/cards/describe";
 import { gameList } from "@/features/cards/queries";
 import { currentChoices, replaceAddress } from "@/lib/address";
+import { PriceUpdates } from "@/features/price-updates/price-updates";
 import type { GradedPriceRow } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { Comparison } from "./comparison";
@@ -58,6 +59,7 @@ export function GradedPricesView() {
           <ButtonLink href="/worth-grading">{t("onlyWorth")}</ButtonLink>
         </div>
       </div>
+      <PriceUpdates />
       <ProgressNote />
       <Filters
         key={filters.q}

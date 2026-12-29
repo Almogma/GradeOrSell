@@ -2381,6 +2381,105 @@
         }
       }
     },
+    "/api/v1/price-updates": {
+      "get": {
+        "tags": [
+          "price updates"
+        ],
+        "summary": "Get Updates",
+        "operationId": "get_updates_api_v1_price_updates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceUpdates"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "price updates"
+        ],
+        "summary": "Choose Interval",
+        "description": "For the whole installation, because all users share the limits of the sources.",
+        "operationId": "choose_interval_api_v1_price_updates_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntervalInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceUpdates"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "price updates"
+        ],
+        "summary": "Update Now",
+        "description": "Start a round now. What a source has already told for this hour is not asked again.",
+        "operationId": "update_now_api_v1_price_updates_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/portfolio": {
       "get": {
         "tags": [
@@ -4090,6 +4189,50 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WorthRow"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{card_id}/population": {
+      "get": {
+        "tags": [
+          "graded sales"
+        ],
+        "summary": "Get Population",
+        "description": "How many copies PSA has graded, now and since we began to ask.",
+        "operationId": "get_population_api_v1_cards__card_id__population_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PopulationOut"
                 }
               }
             }
@@ -9984,6 +10127,24 @@
         "title": "GameOut",
         "description": "What is special about a game. The values are suggestions, and others are allowed."
       },
+      "GradeCount": {
+        "properties": {
+          "grade": {
+            "type": "string",
+            "title": "Grade"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grade",
+          "count"
+        ],
+        "title": "GradeCount"
+      },
       "GradePriceOut": {
         "properties": {
           "grade": {
@@ -10929,6 +11090,26 @@
           "coverage"
         ],
         "title": "Integrations"
+      },
+      "IntervalInput": {
+        "properties": {
+          "every_hours": {
+            "type": "integer",
+            "enum": [
+              1,
+              3,
+              6,
+              12,
+              24
+            ],
+            "title": "Every Hours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "every_hours"
+        ],
+        "title": "IntervalInput"
       },
       "ItemOut": {
         "properties": {
@@ -12724,6 +12905,59 @@
         ],
         "title": "PlanOut"
       },
+      "PopulationDayOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "ten": {
+            "type": "integer",
+            "title": "Ten"
+          },
+          "nine": {
+            "type": "integer",
+            "title": "Nine"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "ten",
+          "nine",
+          "total"
+        ],
+        "title": "PopulationDayOut"
+      },
+      "PopulationOut": {
+        "properties": {
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/GradeCount"
+            },
+            "type": "array",
+            "title": "Grades"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/PopulationDayOut"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grades",
+          "days"
+        ],
+        "title": "PopulationOut"
+      },
       "Portfolio": {
         "properties": {
           "source": {
@@ -13408,6 +13642,62 @@
           "why"
         ],
         "title": "PriceRow"
+      },
+      "PriceUpdates": {
+        "properties": {
+          "is_on": {
+            "type": "boolean",
+            "title": "Is On"
+          },
+          "every_hours": {
+            "type": "integer",
+            "enum": [
+              1,
+              3,
+              6,
+              12,
+              24
+            ],
+            "title": "Every Hours"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          },
+          "can_change": {
+            "type": "boolean",
+            "title": "Can Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_on",
+          "every_hours",
+          "last",
+          "next",
+          "can_change"
+        ],
+        "title": "PriceUpdates"
       },
       "Printing": {
         "properties": {

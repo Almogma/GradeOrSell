@@ -1140,3 +1140,38 @@ test("follow a game: its sets, what is missing and what fits its form", async ({
   await expect(page.getByRole("link", { name: /Test Pirate/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Test Sailor/ })).toBeHidden();
 });
+
+test("choose how often prices are checked", async ({ page }) => {
+  await register(page);
+  let every = 1;
+  let isStarted = false;
+  // Only an administrator of an installation with a source sees all of it.
+  await page.route("**/api/v1/price-updates", async (route) => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      isStarted = true;
+      return route.fulfill({ status: 202, json: null });
+    }
+    if (request.method() === "PUT") every = request.postDataJSON().every_hours;
+    return route.fulfill({
+      json: {
+        is_on: true,
+        every_hours: every,
+        last: new Date(Date.now() - 20 * 60_000).toISOString(),
+        next: new Date(Date.now() + every * 3_600_000).toISOString(),
+        can_change: true,
+      },
+    });
+  });
+  await page.goto("/graded-prices");
+  const updates = page.getByRole("region", { name: "Prices update by themselves" });
+  await expect(updates).toContainText("Last checked 20 minutes ago.");
+  await updates.getByLabel("How often").selectOption("Every 6 hours");
+  await expect(updates.getByLabel("How often")).toHaveValue("6");
+  expect(every).toBe(6);
+  await updates.getByRole("button", { name: "Check now" }).click();
+  await expect(updates.getByRole("status")).toContainText("Checking.");
+  expect(isStarted).toBe(true);
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+});

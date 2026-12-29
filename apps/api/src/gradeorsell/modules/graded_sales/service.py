@@ -26,7 +26,7 @@ from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.games import BY_SLUG
 from gradeorsell.modules.catalog.models import CardVariant
 from gradeorsell.modules.currencies import service as currencies
-from gradeorsell.modules.graded_sales import matching, set_lists
+from gradeorsell.modules.graded_sales import matching, population, set_lists
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.models import SaleLink, SetList
@@ -269,9 +269,13 @@ def save(session: Session, actor: Actor, question: Question, answer: Answer, now
         checked_at=now,
         graded=(asdict(answer.graded) if answer.graded else {}) if match.chosen else None,
     )
+    if match.chosen != (Listed(**before.entry) if before and before.entry else None):
+        population.forget(session, actor.workspace_id, question.variant_id)
     if match.chosen is None:
         sales.remove_collected(session, actor.workspace_id, Assetra.key, question.variant_id)
         return 0
+    if answer.graded:
+        population.keep(session, actor.workspace_id, question.variant_id, answer.graded, now.date())
     return sales.add_collected(
         session,
         actor.workspace_id,
@@ -322,6 +326,7 @@ def choose(session: Session, actor: Actor, variant: CardVariant, external_id: st
         raise NotFoundError
     if link.entry is None or link.entry["external_id"] != external_id:
         sales.remove_collected(session, actor.workspace_id, link.provider, variant.id)
+        population.forget(session, actor.workspace_id, variant.id)
     _store(
         session,
         actor,

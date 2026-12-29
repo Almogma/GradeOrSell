@@ -31,6 +31,7 @@ RULES = [
     "integrations/rules.py",
     "messaging/texts.py",
     "notifications/rules.py",
+    "price_updates/rules.py",
     "pricing/analysis.py",
     "pricing/graded_values.py",
     "pricing/matching.py",

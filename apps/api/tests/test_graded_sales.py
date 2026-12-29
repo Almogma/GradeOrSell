@@ -743,7 +743,12 @@ def test_how_often_a_grade_was_given_is_kept_and_asked_for_once(
             return connection.scalar(text("SELECT graded FROM sale_links"))
 
     assert collect(get_redis()) == "1 printings, 4 new sales"
-    assert kept() == {"ten": 80, "nine": 15, "total": 100}
+    assert kept() == {
+        "ten": 80,
+        "nine": 15,
+        "total": 100,
+        "grades": {"10": 80, "9": 15, "8": 5},
+    }
     assert collect(get_redis()) == "0 printings, 0 new sales"
     # Checked before the shares were kept: asked again at once, but not for ever.
     with owner_engine.begin() as connection:
@@ -752,3 +757,32 @@ def test_how_often_a_grade_was_given_is_kept_and_asked_for_once(
     assert collect(get_redis()) == "1 printings, 0 new sales"
     assert kept() == {}
     assert collect(get_redis()) == "0 printings, 0 new sales"
+
+
+def test_the_population_is_kept_day_by_day(
+    source: Source, ada: TestClient, nami: str, owner_engine: Engine
+) -> None:
+    def seen() -> Any:
+        return ada.get(f"{URL}/{nami}/population").json()
+
+    assert seen() == {"grades": [], "days": []}
+    collect(get_redis())
+    with owner_engine.begin() as connection:
+        connection.execute(text("UPDATE population_days SET day = day - 7"))
+        # Kept before every grade was: asked again at once.
+        connection.execute(text("UPDATE sale_links SET graded = graded - 'grades'"))
+    source.populations = [population("PSA", 90, 20, 5)]
+    collect(get_redis())
+    found = seen()
+    assert found["grades"] == [
+        {"grade": "10", "count": 90},
+        {"grade": "9", "count": 20},
+        {"grade": "8", "count": 5},
+    ]
+    assert [(day["ten"], day["nine"], day["total"]) for day in found["days"]] == [
+        (80, 15, 100),
+        (90, 20, 115),
+    ]
+    # Another entry has another population.
+    assert ada.put(f"{URL}/{nami}/graded-sales", json={"external_id": None}).status_code == 200
+    assert seen() == {"grades": [], "days": []}

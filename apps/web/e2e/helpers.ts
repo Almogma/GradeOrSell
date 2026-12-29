@@ -31,7 +31,10 @@ export async function openPage(page: Page, name: string) {
 export async function expectAccessible(page: Page) {
   // The title arrives a moment after a page that was opened by a link.
   await expect(page).toHaveTitle(/\S/);
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  // The size of targets is the one automatic rule of WCAG 2.2, and axe leaves it off by itself.
+  const { violations } = await new AxeBuilder({ page })
+    .options({ rules: { "target-size": { enabled: true } } })
+    .analyze();
   expect(violations.map((item) => `${item.id}: ${item.nodes[0]?.html}`)).toEqual([]);
 }
 

@@ -45,7 +45,7 @@ In `apps/web/src/components/ui`, without knowledge of cards:
 
 | Component | For |
 | --- | --- |
-| `Button`, `ButtonLink` | `primary` once per view, `secondary`, `ghost`, `danger`; sizes `sm`, `md`, `icon` |
+| `Button`, `ButtonLink` | `primary` once per view, `secondary`, `quiet`, `danger`; as text or as an icon alone |
 | `Field`, `Select`, `Segmented`, `FilterBar` | Forms, choices, and the filters of every list. On a small screen the filters wait behind one button that says how many are set |
 | `PageHeader`, `Crumbs`, `Panel` | The head of a page and every box on it |
 | `Stat`, `StatStrip`, `Delta`, `Meter` | A figure with its note, a change with sign and arrow, a share |
@@ -54,8 +54,8 @@ In `apps/web/src/components/ui`, without knowledge of cards:
 | `Empty`, `ErrorNotice`, `Skeleton`, `Pager` | The states that a list can be in |
 
 `components/chart/time-chart.tsx` draws every price over time: steps for prices and counts, marks
-without a line for sales, a real axis with ticks, a crosshair for mouse, finger and arrow keys,
-and the same numbers as a table for a screen reader.
+without a line for sales, a real axis with ticks, and a crosshair for mouse, finger
+and arrow keys whose reading is also said by a screen reader.
 
 Parts that know the product and are shared between pages: `PriceTrio` (RAW, 9 and 10 with what
 each leaves), `CardPicture` and `DecisionPanel` in `features/`.
@@ -64,14 +64,14 @@ each leaves), `CardPicture` and `DecisionPanel` in `features/`.
 
 `features/shell`. The sidebar has three groups, Portfolio, Market intelligence and Workflow;
 settings and the System page of administrators stand apart at the bottom. It can be folded to
-icons. Below 1024 px, five places at the bottom replace it. Search (Ctrl K) finds cards, sets and
+icons, and is between 768 and 1024 px. On a phone, five places at the bottom replace it. Search (Ctrl K) finds cards, sets and
 pages. A new page is added to `places.ts`, which feeds the sidebar, the bottom bar and the search.
 
 ## Rules for new interface work
 
 - Text is in both message files. Say RAW, PSA 9 and PSA 10; franchise, not game.
 - `ms-`, `pe-` and `text-start` instead of left and right, `bdi` around names and amounts.
-- A table that does not fit moves its less important columns into the row below 1024 px. The page
+- A table that does not fit moves its less important columns under the name. The page
   itself never scrolls sideways.
 - Every control has a name that contains its visible text; an icon alone needs `aria-label`.
 - What loads has a skeleton of its size, so that nothing jumps.
@@ -79,8 +79,8 @@ pages. A new page is added to `places.ts`, which feeds the sidebar, the bottom b
 
 ## Checked with every pull request
 
-`pnpm e2e` opens the pages on a desktop and a phone, runs axe with the rules of WCAG 2.2 AA, and
-checks that no page scrolls sideways, in both languages and themes.
+`pnpm e2e` opens the pages on a desktop and a phone, runs axe with its rules for WCAG 2.2 AA, and
+checks that they do not scroll sideways.
 
 ## What the redesign of December 2026 replaced
 

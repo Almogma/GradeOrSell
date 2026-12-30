@@ -164,6 +164,27 @@ def test_another_spelling_of_a_set_is_the_same_set(ours: str, theirs: str) -> No
     assert find_match(card, [product(set_name=theirs, set_code="X")]).product == 0
 
 
+@pytest.mark.parametrize(
+    "ours", ["Starter Deck 1: Straw Hat Crew", "Starter Deck 01: RED Straw Hat Crew"]
+)
+def test_the_number_of_a_deck_is_its_code(ours: str) -> None:
+    card = replace(NAMI, set_code="", set_name=ours)
+    deck = product(set_name="Starter Deck: Crew", set_code="ST01")
+    assert find_match(card, [deck]).product == 0
+    assert find_match(card, [replace(deck, set_code="ST11")]).product is None
+    first = replace(card, set_name=f"Super Pre-Release {ours}")
+    assert find_match(first, [deck]).product is None
+
+
+def test_a_card_of_another_set_in_a_deck_is_a_reprint_said_or_not() -> None:
+    card = replace(NAMI, set_code="", set_name="Starter Deck 23: Crew", is_reprint=True)
+    deck = product(set_name="Starter Deck: Crew", set_code="ST23", finish="")
+    assert find_match(card, [deck]).product == 0
+    assert find_match(card, [replace(deck, set_name="Crew")]).product is None
+    own = replace(deck, number="ST23-001")
+    assert find_match(replace(card, number="ST23-001"), [own]).product is None
+
+
 def test_another_volume_or_kind_of_promo_is_another_set() -> None:
     card = replace(NAMI, set_code="", set_name="Premium Booster")
     second = product(set_name="PRB02: Premium Booster -The Best- Vol. 2", set_code="X")

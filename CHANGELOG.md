@@ -8,6 +8,8 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Added
 
+- Prices for Japanese One Piece starter decks (1 to 4 and 9 to 28), their cards, and closed
+  promotional products such as the Premium Card Collections.
 - Browser tests of every page, every choice above a list and every feature, on a desktop and a phone,
   and [a map](docs/TESTING.md) of what is tested and what is not.
 

@@ -16,6 +16,9 @@ PACKS = [
     (2, "Test Set Booster Box (Non-English)", 50),
     (3, "Test Set Booster Box", 60),
     (4, "Starter Deck: Test (Non-English)", 70),
+    (5, "Ultimate Deck: Pairs (Japanese)", 80),
+    (6, "Premium Card Collection Test (Non-English)", 90),
+    (7, "Starter Deck: Test", 95),
 ]
 CARDS = [
     (11, "Plain (TS01-001)", 50, 0.5),
@@ -31,6 +34,14 @@ CARDS = [
     (21, "Guest (ST09-001)", 50, 30),
     (22, "DON!! (TS01)", 50, 1),
     (23, "Plain (TS01-001)", 60, 2),
+    (31, "Leader ( ST09-001)", 70, 60),
+    (32, "Leader (ST09-001)", 70, 4),
+    (33, "Reprint (TS01-001)", 70, 1),
+    (34, "Reprint (TS01-002)", 70, 1),
+    (41, "Leader (ST08-001)", 80, 4),
+    (42, "Leader (ST08-001)", 80, 60),
+    (51, "Promotion (P-001)", 90, 9),
+    (52, "Promotion (P-001)", 90, 900),
 ]
 
 
@@ -64,12 +75,11 @@ def source(packs: list[Any] = PACKS) -> CardmarketProvider:
 
 @pytest.fixture
 def listed() -> dict[str, ListedProduct]:
-    [batch] = source().products("18")
-    return {product.external_id: product for product in batch}
+    return {product.external_id: product for batch in source().products("18") for product in batch}
 
 
 def test_only_japanese_products_are_read(listed: dict[str, ListedProduct]) -> None:
-    assert {"3", "4", "23"}.isdisjoint(listed)
+    assert {"3", "7", "23"}.isdisjoint(listed)
     assert {product.language for product in listed.values()} == {"ja"}
     box = listed["2"]
     assert (box.kind, box.name, box.set_name) == ("sealed", "Test Set Booster Box", "Test Set")
@@ -110,13 +120,42 @@ def test_a_reprint_set_has_no_code() -> None:
     provider = CardmarketProvider(
         lambda: PoliteClient("https://prices.test", pause=0, transport=transport)
     )
-    [batch] = provider.products("18")
+    batch, promotions = provider.products("18")
+    assert promotions == []
     assert {(item.set_code, item.name) for item in batch if item.kind == "card"} == {("", "Card")}
 
 
 def test_a_set_is_named_after_its_plain_booster() -> None:
     packs = [{"name": name, "idExpansion": expansion} for _, name, expansion in PACKS]
-    assert japanese_sets(packs) == {50: "Test Set"}
+    assert japanese_sets(packs) == {
+        50: "Test Set",
+        70: "Starter Deck: Test",
+        80: "Ultra Deck: Pairs",
+    }
+
+
+def test_the_code_of_a_deck_is_its_own_also_when_most_cards_are_not(
+    listed: dict[str, ListedProduct],
+) -> None:
+    reprint = listed["33"]
+    assert (reprint.set_code, reprint.name) == ("ST09", "Reprint")
+    assert (reprint.set_name, reprint.number) == ("Starter Deck: Test", "TS01-001")
+    assert (listed["4"].kind, listed["4"].name) == ("sealed", "Starter Deck: Test")
+
+
+def test_a_second_version_is_a_parallel_only_in_a_deck_of_parallels(
+    listed: dict[str, ListedProduct],
+) -> None:
+    assert (listed["32"].name, listed["31"].name) == ("Leader", "Leader (Version 1)")
+    assert (listed["41"].name, listed["42"].name) == ("Leader", "Leader (Special Version)")
+
+
+def test_promotional_products_are_read_closed_only(listed: dict[str, ListedProduct]) -> None:
+    box = listed["6"]
+    assert (box.kind, box.name) == ("sealed", "Premium Card Collection Test")
+    assert box.set_name == "One Piece Promotion Cards"
+    # Nothing says which version or language a single card is.
+    assert {"51", "52"}.isdisjoint(listed)
 
 
 def test_changed_files_are_a_failure_and_not_an_empty_offer() -> None:

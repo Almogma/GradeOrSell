@@ -58,7 +58,8 @@ class BuyRow(BaseModel):
     """The profit as a part of what is paid."""
     ten: GradedPrice
     nine: GradedPrice | None
-    """Null: too few sales. Then a 9 counts like a lower grade."""
+    """Null: too few sales. Then a 9 counts like a lower grade. A price that is not sure, or above
+    that of a 10, counts as the raw price at most."""
     if_ten: Result
     if_nine: Result
     if_lower: Result

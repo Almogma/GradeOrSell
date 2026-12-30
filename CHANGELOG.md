@@ -1,5 +1,9 @@
 # Changelog
 
+What a user or an administrator notices, newest first, in the form of
+[Keep a Changelog](https://keepachangelog.com/). Versions are explained in
+[WORKFLOW.md](docs/WORKFLOW.md#versions).
+
 ## Unreleased
 
 ### Added

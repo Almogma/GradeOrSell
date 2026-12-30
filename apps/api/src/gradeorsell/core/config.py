@@ -104,6 +104,10 @@ class Settings(BaseSettings):
     """Lets users get alerts from a Telegram bot. BotFather gives one for free."""
     log_level: str = "INFO"
     log_json: bool = True
+    log_directory: str = ""
+    """Also keeps the logs in files here, a new one each week. Empty means no files."""
+    log_keep_weeks: int = Field(default=8, ge=1)
+    """How many weeks of files stay, with the current one. Older ones are deleted."""
     otlp_endpoint: str | None = None
     sentry_dsn: SecretStr | None = None
 

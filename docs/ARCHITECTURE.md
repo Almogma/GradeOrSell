@@ -209,7 +209,8 @@ prediction influences a recommendation.
 
 - **Configuration:** environment variables, validated at start. Production
   refuses to start with unsafe settings.
-- **Observability:** JSON logs with a request ID, OpenTelemetry traces when an
+- **Observability:** JSON logs with a request ID, also in files for each week
+  ([DEPLOYMENT.md](DEPLOYMENT.md#log-files)), OpenTelemetry traces when an
   endpoint is configured, Sentry when a DSN is configured.
 - **Errors:** one JSON shape with a stable `code`; the web app translates codes.
 - **Localization:** all interface text is in message files; layout uses logical

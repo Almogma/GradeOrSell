@@ -22,6 +22,8 @@ What a user or an administrator notices, newest first, in the form of
   and [a map](docs/TESTING.md) of what is tested and what is not.
 - An alert when a raw card falls to a price that pays with a PSA 10, also for cards that you do not
   own. You choose the profit, and only prices that rest on enough sales are told.
+- The logs of the API and the workers are kept in files, a new one each week, for 8 weeks. They outlive an
+  update, which used to delete them. One command shows the problems among them.
 
 ### Changed
 
@@ -36,6 +38,7 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Fixed
 
+- The log of a failed background task names only the kind of the error, without the values in it.
 - “Sell raw” becomes “watch the price” while the price of the top grade is not sure and close to what
   it must sell for. The reason also names a price that only one source gives.
 - A PSA 10 or PSA 9 price from $50 that only one source gives is shown as not sure, until a second one

@@ -1,5 +1,6 @@
 """Request logging and cross-site request protection."""
 
+import logging
 import re
 import time
 from collections.abc import Collection
@@ -30,6 +31,8 @@ class RequestContextMiddleware:
 
         supplied = Headers(scope=scope).get("x-request-id", "")
         request_id = supplied if _REQUEST_ID.fullmatch(supplied) else str(uuid7())
+        # For the answer to an unexpected error, which is made outside of this.
+        scope.setdefault("state", {})["request_id"] = request_id
         status = 500
         started = time.perf_counter()
 
@@ -52,7 +55,8 @@ class RequestContextMiddleware:
                 await self.app(scope, receive, send_with_headers)
             finally:
                 if not scope["path"].startswith("/api/health"):
-                    log.info(
+                    log.log(
+                        logging.ERROR if status >= 500 else logging.INFO,
                         "request",
                         method=scope["method"],
                         path=scope["path"],

@@ -38,6 +38,8 @@ x-backend: &backend
     GOS_EMAIL_FROM: ${GOS_EMAIL_FROM:-}
     GOS_TELEGRAM_BOT_TOKEN: ${GOS_TELEGRAM_BOT_TOKEN:-}
     GOS_LOG_LEVEL: ${GOS_LOG_LEVEL:-INFO}
+    GOS_LOG_DIRECTORY: /var/log/gradeorsell
+    GOS_LOG_KEEP_WEEKS: ${GOS_LOG_KEEP_WEEKS:-8}
     GOS_OTLP_ENDPOINT:
     GOS_SENTRY_DSN:
   depends_on: &backend-depends
@@ -45,7 +47,10 @@ x-backend: &backend
     redis: { condition: service_healthy }
   read_only: true
   tmpfs: [/tmp]
-  volumes: [photos:/var/lib/gradeorsell/photos]
+  volumes:
+    - photos:/var/lib/gradeorsell/photos
+    # Containers are replaced by each update, and their own logs go with them.
+    - logs:/var/log/gradeorsell
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
   networks: [data, outbound]
@@ -174,5 +179,6 @@ networks:
 volumes:
   postgres-data:
   photos:
+  logs:
   redis-data:
   caddy-data:

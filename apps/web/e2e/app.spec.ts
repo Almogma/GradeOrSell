@@ -315,6 +315,7 @@ test("choose the right product for a price", async ({ page }) => {
     finish: "Foil",
     url: "https://example.com/1",
     amount: "12.5",
+    value: "12.5",
     low: "9",
     currency: "USD",
     seen_at: "2026-01-02T20:00:00Z",

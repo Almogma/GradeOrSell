@@ -18,7 +18,7 @@ export const budgets = ["25", "50", "100", "250", "500"] as const;
 /** Of PSA's rate of tens, what a copy that is bought is given. */
 export const shares = ["0.4", "0.5", "0.6", "0.7", "0.8", "1"] as const;
 /** What has to be won on everything that is paid. */
-export const returns = ["0.1", "0.25", "0.4", "0.6"] as const;
+export const returns = ["0.1", "0.25", "0.5", "0.75", "1"] as const;
 
 /** Kept in the address, like the filters of the other lists. No verdict is buy and bid. */
 export type BuyFilters = {
@@ -38,7 +38,7 @@ export const noFilters: BuyFilters = {
   verdict: "",
   budget: "",
   share: "0.6",
-  least: "0.25",
+  least: "0.5",
   sort: "return",
   page: 1,
 };

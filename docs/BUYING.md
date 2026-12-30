@@ -15,7 +15,7 @@ p10        =  PSA's share of tens for this printing  x  60%
 
 | Symbol | Meaning | Start |
 | --- | --- | --- |
-| `r` | The return that is wanted on everything that is paid | 25% |
+| `r` | The return that is wanted on everything that is paid | 50% |
 | `G` | Grading: fee, both ways and other costs | The user's usual costs |
 | 60% | How much of PSA's rate a copy bought unseen is given | An assumption, see below |
 | shipping | From the seller, per card | $5, an estimate |

@@ -4595,7 +4595,7 @@
               "examples": [
                 "0.13"
               ],
-              "default": "0.25",
+              "default": "0.5",
               "title": "Least Return"
             }
           },

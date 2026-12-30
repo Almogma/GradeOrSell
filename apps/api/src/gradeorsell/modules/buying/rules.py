@@ -162,8 +162,7 @@ def judge(
         return None
     odds = odds_of(card.graded, plan.share_of_rate)
     lower = card.price * LOWER_GRADE
-    # A 9 without a price counts like a lower grade, and never as more than a 10.
-    nine = min(card.nine.value, card.ten.value) if card.nine else lower
+    nine = _nine(card, card.ten, lower)
 
     def left(value: Decimal) -> Decimal:
         sold = value * (ONE - costs.selling_rate) - costs.selling_fixed
@@ -195,6 +194,19 @@ def judge(
         needed=needed,
         cushion=min(ONE, profit / from_tens) if from_tens else -ONE,
     )
+
+
+def _nine(card: Card, ten: Price, lower: Decimal) -> Decimal:
+    """What a 9 counts as.
+
+    The few sales of a 9 are often those of the first weeks, at several times the price of today.
+    Such a price, and one above that of a 10, counts no more than the raw card does.
+    """
+    if card.nine is None:
+        return lower
+    if card.nine.is_sure and card.nine.value <= ten.value:
+        return card.nine.value
+    return min(card.nine.value, card.price)
 
 
 def _verdict(card: Card, most: Decimal, today: date) -> Verdict:

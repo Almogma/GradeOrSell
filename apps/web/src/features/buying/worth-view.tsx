@@ -230,6 +230,9 @@ function Row({ row, currency }: { row: BuyRow; currency: string }) {
   const { verdict } = row;
   // A gain that something speaks against does not get the colour of one.
   const isUnsure = verdict !== "buy" && verdict !== "bid";
+  // The calculation then counts a 9 as the raw price at most.
+  const isNineDoubtful =
+    row.nine !== null && (!row.nine.is_sure || Number(row.nine.value) > Number(row.ten.value));
   const card = { ...row, kind: "card", set_code: "" } as const;
   return (
     <li className="grid items-center gap-x-6 gap-y-3 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_22rem_15rem] xl:grid-cols-[minmax(0,1fr)_34rem_19rem] 3xl:grid-cols-[minmax(0,1fr)_52rem_30rem]">
@@ -300,7 +303,9 @@ function Row({ row, currency }: { row: BuyRow; currency: string }) {
           label="PSA 9"
           note={<Delta amount={Number(row.if_nine)} currency={currency} isUnsure={isUnsure} />}
         >
-          <bdi>{row.nine ? money(row.nine.value, currency) : t("notKnown")}</bdi>
+          <bdi className={isNineDoubtful ? "text-muted" : undefined}>
+            {row.nine ? money(row.nine.value, currency) : t("notKnown")}
+          </bdi>
         </Figure>
       </dl>
       <div className="min-w-0 text-sm">
@@ -317,6 +322,7 @@ function Row({ row, currency }: { row: BuyRow; currency: string }) {
                 : t("chances", { needed: percent(row.needed), chance: percent(row.chance) })}
           </li>
           <li>{t("rate", { rate: percent(row.ten_rate), count: row.graded })}</li>
+          {isNineDoubtful && <li>{t("doubtfulNine")}</li>}
           {row.quarter !== null && <li>{t("quarter", { count: row.quarter })}</li>}
         </ul>
         <p className="mt-1 flex flex-wrap gap-x-4">

@@ -122,9 +122,28 @@ def test_nothing_is_said_without_prices_and_grades(change: dict[str, Any]) -> No
 def test_a_nine_without_a_price_counts_like_a_lower_grade() -> None:
     found = offer(replace(CARD, nine=None))
     assert found.if_nine == found.if_lower
-    # And one that sells for more than a 10 is a mistake somewhere.
-    dear = offer(replace(CARD, nine=Price(D(900), 5, is_sure=True)))
-    assert dear.if_nine == dear.if_ten
+
+
+@pytest.mark.parametrize(
+    ("nine", "counted"),
+    [
+        (Price(D(100), 5, is_sure=True), 100),
+        # Sales of long ago, or far apart.
+        (Price(D(100), 5, is_sure=False), 50),
+        (Price(D(30), 5, is_sure=False), 30),
+        # More than a 10 is a mistake somewhere.
+        (Price(D(900), 5, is_sure=True), 50),
+    ],
+)
+def test_a_doubtful_nine_counts_no_more_than_the_raw_card(nine: Price, counted: int) -> None:
+    found = offer(replace(CARD, nine=nine))
+    assert found.if_nine == counted * D("0.9") - found.paid
+
+
+def test_old_sales_of_a_nine_do_not_make_a_card_worth_buying() -> None:
+    old = careful_price(days_ago(*((n, 850) for n in range(330, 336))), TODAY, enough=3)
+    card = replace(CARD, price=D(11), ten=Price(D(122), 10, is_sure=True), nine=old)
+    assert offer(card).verdict == "no"
 
 
 @pytest.mark.parametrize(

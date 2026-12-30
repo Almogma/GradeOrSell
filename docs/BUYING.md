@@ -27,7 +27,9 @@ these. Beside the highest price the list shows what is left with a 10 and with a
 
 **Prices are careful.** A grade is worth the median of its sales in 90 days, or that of the newest
 five when it is lower. Months pass until a card is sold, so a falling price counts as it is now, and a
-rising one does not count yet. A 9 with fewer than three sales counts like a lower grade.
+rising one does not count yet. A 9 with fewer than three known sales counts like a lower grade.
+One with fewer than three in the 90 days, with prices far apart, or dearer than a 10 counts as the
+raw price at most: what is known of it is often from the first weeks of the set.
 
 ## When a card is held back
 

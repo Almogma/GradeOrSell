@@ -1963,10 +1963,11 @@
     "how": "How the price is calculated",
     "howMost": "“Pay up to” is the price at which buying, shipping, tax and grading still leave {least} on average over many copies, after selling fees.",
     "howChance": "The chance of a 10 is {share} of the rate that PSA gave so far, because people send their best copies and a copy for sale was often passed over. That share is an assumption. Change it once you have results of your own.",
-    "howPrices": "A price is the median of PSA sales in 90 days, or of the newest five when that is lower. A copy below a 9 counts as half its RAW price.",
+    "howPrices": "A price is the median of PSA sales in 90 days, or of the newest five when that is lower. A 9 without enough recent sales counts as the RAW price at most, and a copy below a 9 as half of it.",
     "howCosts": "Included: {shipping} shipping for each card, {tax} tax on orders above {from}, and your usual costs of grading and selling.",
     "notAdvice": "An average hides that single cards lose money. Prices can fall in the months until a card is back and sold.",
     "withoutTen": "Pays without any 10",
-    "heldBack": "Cards that were checked and did not pass:"
+    "heldBack": "Cards that were checked and did not pass:",
+    "doubtfulNine": "PSA 9 price not sure, so a 9 counts as the RAW price at most"
   }
 }

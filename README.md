@@ -1,24 +1,37 @@
 # GradeOrSell
 
+[![CI](https://github.com/Almogma/GradeOrSell/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Almogma/GradeOrSell/actions/workflows/ci.yml)
+
 **Grade Smarter. Sell Better. Know Your Collection.**
 
-GradeOrSell helps trading card collectors decide whether to grade, hold or sell
-their cards raw, using verified completed sales and transparent grading maths.
+GradeOrSell helps collectors of trading cards decide whether to grade, hold or sell each card. It
+compares what a card brings RAW, as a PSA 9 and as a PSA 10, after all costs, and says how sure each number is.
+It runs on your own computer or server, in English and Hebrew, on a phone and on a desktop.
 
-**Status:** the foundation is in place: accounts, private workspaces, collections,
-background jobs and the interface in English and Hebrew. You can keep
-your cards and sealed products, import them from a spreadsheet, and see estimated prices
-for ungraded items once you [turn on a source](docs/DEPLOYMENT.md#prices). A simulator shows whether grading a card pays off with
-your own costs and odds. You can record completed sales, and
-fixed rules say whether to grade, hold or sell. Submissions keep track of cards at a
-grading company. See the
-[roadmap](docs/ROADMAP.md).
+## What it does
+
+- **Collection:** cards and sealed products of One Piece, Pokémon, Naruto and other games. Import from
+  Excel or CSV with a preview and undo, checklists for each set, purchase prices and sold cards.
+- **Prices:** estimates for RAW cards and sealed products, completed PSA 9 and PSA 10 sales, history
+  and exchange rates. Asking prices never count as sales, and a doubtful price says why.
+- **Decisions:** which cards to grade, which to sell and which RAW cards to buy, with the reasons, the
+  grading fees and the risk. Fixed rules, no predictions.
+- **Selling and grading:** a text to copy into eBay, and submissions with expected and actual results.
+- **Scanner:** the phone's camera reads a card's number and measures its centering. It gives no grade.
+- **Alerts:** price targets, large moves and a summary each morning, on the phone.
+
+Price sources are off until you [turn them on](docs/DEPLOYMENT.md#prices), because their terms allow personal use only.
+
+What comes next is in the [issues](https://github.com/Almogma/GradeOrSell/issues?q=is%3Aissue+is%3Aopen+label%3Afeature),
+and what changed in the [changelog](CHANGELOG.md).
 
 ## Run it
 
 You need Docker.
 
 ```sh
+git clone https://github.com/Almogma/GradeOrSell.git
+cd GradeOrSell
 docker compose up --build
 ```
 
@@ -27,30 +40,48 @@ administrator, and registration then closes.
 
 `docker compose down` stops it and keeps your data. Adding `--volumes` deletes the data.
 
-On a computer without Docker, see [Run it locally](docs/LOCAL.md). To try it without
-installing anything, [open it in GitHub Codespaces](https://codespaces.new/Almogma/GradeOrSell):
-[how that works](docs/DEPLOYMENT.md#try-it-without-a-server).
+| Instead | See |
+| --- | --- |
+| On a Windows or Linux computer without Docker | [Local installation](docs/LOCAL.md) |
+| On a server of your own, with backups | [Deployment](docs/DEPLOYMENT.md#one-server) |
+| In the browser, without installing anything | [GitHub Codespaces](docs/DEPLOYMENT.md#try-it-without-a-server) |
 
-## Develop
+## How it is built
 
-You need [uv](https://docs.astral.sh/uv/) and Node.js 26. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks and conventions.
+An API and background workers in Python (FastAPI, SQLAlchemy, Celery), a web application in
+TypeScript (Next.js, React), PostgreSQL and Redis.
+
+```
+apps/api         API, workers, migrations and their tests
+apps/web         Web application and browser tests
+infrastructure   Docker files for a computer and for a server
+scripts          Installation, backup and the local version
+docs             Everything below
+```
+
+To change it, start with [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents start with
+[AGENTS.md](AGENTS.md).
 
 ## Documentation
 
 | Document | Contents |
 | --- | --- |
-| [Way of working](docs/WORKFLOW.md) | Epics, stories, branches, labels and versions |
-| [Architecture](docs/ARCHITECTURE.md) | Structure, rules, market data and matching design |
-| [Database](docs/DATABASE.md) | Schema and conventions |
-| [Grading economics](docs/GRADING_ECONOMICS.md) | Formulas with a worked example |
-| [Recommendations](docs/RECOMMENDATIONS.md) | The rules behind grade, hold or sell |
-| [Market analysis](docs/MARKET_ANALYSIS.md) | Ranges, volatility, unusual sales and confidence |
-| [Design system](docs/DESIGN_SYSTEM.md) | Colours, type, components and rules of the interface |
-| [Roadmap](docs/ROADMAP.md) | Phases, acceptance criteria, risks |
-| [API](docs/API.md) | Conventions and errors |
-| [Testing](docs/TESTING.md) | What is tested feature by feature, and what is not |
+| **Use and run** | |
 | [Local installation](docs/LOCAL.md) | One computer without Docker, with daily backups |
 | [Deployment](docs/DEPLOYMENT.md) | Server setup, updates, backup, rollback |
 | [Security](SECURITY.md) | Protections, known gaps, reporting |
-| [Decisions](docs/adr/) | Why things are the way they are |
+| **How numbers are made** | |
+| [Glossary](docs/GLOSSARY.md) | What the words mean |
+| [Recommendations](docs/RECOMMENDATIONS.md) | The rules behind grade, hold or sell |
+| [Grading economics](docs/GRADING_ECONOMICS.md) | Formulas with a worked example |
+| [What to buy](docs/BUYING.md) | How RAW cards worth buying are found |
+| [Market analysis](docs/MARKET_ANALYSIS.md) | Ranges, volatility, unusual sales and confidence |
+| **Change it** | |
+| [Way of working](docs/WORKFLOW.md) | Epics, stories, branches, labels and versions |
+| [Architecture](docs/ARCHITECTURE.md) | Structure, rules, market data and matching design |
+| [Decisions](docs/adr/README.md) | Why things are the way they are |
+| [Database](docs/DATABASE.md) | Schema and conventions |
+| [API](docs/API.md) | Conventions and errors |
+| [Design system](docs/DESIGN_SYSTEM.md) | Colours, type, components and rules of the interface |
+| [Testing](docs/TESTING.md) | What is tested feature by feature, and what is not |
+| [Roadmap](docs/ROADMAP.md) | What was built, acceptance criteria, risks |

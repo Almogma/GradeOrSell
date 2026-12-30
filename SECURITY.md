@@ -3,7 +3,10 @@
 ## Reporting
 
 Report a vulnerability privately through GitHub: Security, then "Report a
-vulnerability". Please do not open a public issue.
+vulnerability". Please do not open a public issue. Say what you did, what happened and which version
+or commit it was.
+
+Corrections are made on `main` only. A server gets them with `gos update`.
 
 ## Protections in place
 

@@ -3459,6 +3459,12 @@ export interface components {
             sales: number;
             /** Url */
             url: string;
+            /** Graded */
+            graded: number;
+            /** Ten Value */
+            ten_value: string | null;
+            /** Print */
+            print: ("first" | "corrected") | null;
         };
         /** ErrorDetail */
         ErrorDetail: {

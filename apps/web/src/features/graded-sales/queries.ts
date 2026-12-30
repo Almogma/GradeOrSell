@@ -34,6 +34,9 @@ export const gradedSales = (limit: number, offset = 0) =>
     placeholderData: (previous) => previous,
   });
 
+export const isWaitingList = (key: readonly unknown[]) =>
+  key[1] === "graded-sales" && key[2] === "all";
+
 /** Asked again now and then, because it fills itself while somebody looks. */
 export const gradedPrices = (filters: PriceFilters) =>
   queryOptions({

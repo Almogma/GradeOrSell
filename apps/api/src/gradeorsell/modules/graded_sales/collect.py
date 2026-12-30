@@ -310,7 +310,7 @@ def progress(session: Session, actor: Actor) -> Progress:
 def waiting_for_choice(
     session: Session, actor: Actor, *, limit: int, offset: int
 ) -> list[tuple[UUID, SaleLink]]:
-    """One copy of each printing that needs a person, in the order in which they were asked."""
+    """One copy of each printing that needs a person, the dearest first."""
     first = (
         select(OwnedCard.id, OwnedCard.variant_id)
         .where(held_by(actor.workspace_id))
@@ -322,11 +322,13 @@ def waiting_for_choice(
         select(first.c.id, SaleLink)
         .join(first, first.c.variant_id == SaleLink.variant_id)
         .where(SaleLink.workspace_id == actor.workspace_id, SaleLink.status == "review")
-        .order_by(SaleLink.checked_at, SaleLink.variant_id)
-        .limit(limit)
-        .offset(offset)
-    )
-    return [(card_id, link) for card_id, link in rows]
+        .order_by(SaleLink.variant_id)
+    ).all()
+    if not limit or not rows:
+        return []
+    place = {variant_id: index for index, variant_id in enumerate(_in_order(session, actor)[0])}
+    found = sorted(rows, key=lambda row: place.get(row[1].variant_id, len(place)))
+    return [(card_id, link) for card_id, link in found[offset : offset + limit]]
 
 
 def purge() -> int:

@@ -13,8 +13,10 @@ from gradeorsell.core.money import Calculated, Currency, Ratio, Result
 from gradeorsell.core.rate_limit import Limit, enforce
 from gradeorsell.modules.graded_sales import collect, population, prices, service, worth_list
 from gradeorsell.modules.graded_sales.assetra import Assetra
+from gradeorsell.modules.graded_sales.matching import Print, print_of
 from gradeorsell.modules.graded_sales.models import SaleLink
 from gradeorsell.modules.graded_sales.prices import Sort, State, StateGroup, Why
+from gradeorsell.modules.graded_sales.source import Listed
 from gradeorsell.modules.grading.worth import Graded, Verdict
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
@@ -32,8 +34,6 @@ CHECKS_PER_USER = Limit("graded-sales-user", 30, 3600)
 class EntryOut(BaseModel):
     """A card in the source's catalog, in the words of the label on the slab."""
 
-    model_config = ConfigDict(from_attributes=True)
-
     external_id: str
     title: str
     set_name: str
@@ -42,6 +42,27 @@ class EntryOut(BaseModel):
     sales: int
     """Of every grade."""
     url: str
+    graded: int
+    """Copies that the grading company has graded. 0: not known."""
+    ten_value: Calculated | None
+    """What the source thinks that a PSA 10 is worth, in dollars. An estimate, not a sale."""
+    print: Print | None
+    """Only when the same version is there in the other print too."""
+
+    @classmethod
+    def of(cls, entry: Listed, others: Sequence[Listed]) -> "EntryOut":
+        return cls(
+            external_id=entry.external_id,
+            title=entry.title,
+            set_name=entry.set_name,
+            number=entry.number,
+            variety=entry.variety,
+            sales=entry.sales,
+            url=entry.url,
+            graded=entry.graded,
+            ten_value=entry.ten_value,
+            print=print_of(entry, others),
+        )
 
 
 class CollectedOut(BaseModel):
@@ -67,13 +88,16 @@ class CollectedOut(BaseModel):
                 candidates=[],
                 checked_at=None,
             )
+        entry = link.entry and Listed(**link.entry)
+        candidates = [Listed(**item) for item in link.candidates]
+        known = [*([entry] if entry else []), *candidates]
         return cls.model_validate(
             {
                 "source": Assetra.name,
                 "status": link.status,
                 "doubt": link.doubt,
-                "entry": link.entry,
-                "candidates": link.candidates,
+                "entry": entry and EntryOut.of(entry, known),
+                "candidates": [EntryOut.of(item, known) for item in candidates],
                 "checked_at": link.checked_at,
             }
         )

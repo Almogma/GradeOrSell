@@ -62,6 +62,19 @@ BALL = Printing(**{**vars(MAGIKARP), "language": "ja", "detail": "Master Ball Pa
 LILLIE = Printing(
     **{**vars(MAGIKARP), "name": "Lillie's Determination", "number": "091/063", "language": "ja"}
 )
+BUGGY = Printing(
+    **{
+        **vars(LUFFY),
+        "name": "Buggy",
+        "number": "P-098",
+        "set_name": "One Piece Promotion Cards",
+        "artwork": "",
+        "detail": "Event Pack Vol. 8",
+        "is_promo": True,
+    }
+)
+FINALIST = Printing(**{**vars(BUGGY), "detail": "CS 26-27 Event Pack Finalist Ver."})
+WARLORD = Printing(**{**vars(BUGGY), "detail": "Seven Warlords of the Sea Binder Set"})
 
 
 @pytest.mark.parametrize(
@@ -106,6 +119,21 @@ LILLIE = Printing(
         (MAGIKARP, "Magikarp & Gyarados set 202 203/193", None),
         (MAGIKARP, "Carte Pokemon Magikarp 203/193", None),
         (MAGIKARP, "Pokemon Magikarp 203/193 Base Set 2023", ()),
+        (BUGGY, "Buggy P-098 Event Pack Vol 8 Promo NM", ()),
+        (BUGGY, "Buggy P-098 Event Pack Volume 8 Foil", ()),
+        # Which one it is has to be looked up in the photos.
+        (BUGGY, "Buggy P-098 Promo Foil", ("version",)),
+        (BUGGY, "Buggy P-098 Stamped Promo", ("version",)),
+        (BUGGY, "Buggy P-098 Event Pack Vol 7", None),
+        (BUGGY, "Buggy P-098 Championship 26-27 Event Pack", None),
+        (BUGGY, "Buggy P-098 Winner Promo", None),
+        (BUGGY, "Buggy P-098 Event Pack Vol 8 Finalist", None),
+        (BUGGY, "Buggy P-099 Event Pack Vol 8", None),
+        (BUGGY, "Buggy P-098 Event Pack Vol 8 Japanese", None),
+        (FINALIST, "Buggy P-098 Championship 26-27 Event Pack Finalist", ()),
+        (FINALIST, "Buggy P-098 Championship 26-27 Event Pack", ("version",)),
+        (WARLORD, "Buggy P-098 Seven Warlords of the Sea Binder Set", ()),
+        (WARLORD, "Buggy P-098 Seven Warlords of the Sea sleeve binder set", None),
         (BALL, "Magikarp 203/193 Master Ball Japanese", ()),
         (BALL, "Magikarp 203/193 Japanese", ("version",)),
         (LILLIE, "Lillie's Determination 91/63 M1L Japanese", ()),

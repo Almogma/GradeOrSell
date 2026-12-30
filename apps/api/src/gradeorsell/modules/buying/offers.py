@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from gradeorsell.core.config import Settings
 from gradeorsell.core.errors import NotFoundError
+from gradeorsell.modules.buying.collect import PROMO_SETS
 from gradeorsell.modules.buying.models import MarketCard
 from gradeorsell.modules.buying.titles import (
     ABOUT_THE_COPY,
@@ -140,4 +141,5 @@ def described(product: PriceProduct, *, has_twin: bool = False) -> Printing:
         finish=product.finish,
         shares_number=BY_SLUG[product.game_slug].shares_numbers,
         has_twin=has_twin,
+        is_promo=product.set_name in PROMO_SETS,
     )

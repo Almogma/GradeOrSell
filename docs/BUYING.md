@@ -3,8 +3,9 @@
 `GET /worth-buying` answers one question for every printing it knows, whether or not it is in a
 collection: **what does a raw copy bring when it gets a PSA 10?** The user moves a scale from 50% to
 500%. The rules are `modules/buying/rules.py`, the reasons are in
-[ADR 0056](adr/0056-what-to-buy-raw.md), [ADR 0057](adr/0057-the-gain-of-a-ten.md) and
-[ADR 0058](adr/0058-estimates-until-checked.md).
+[ADR 0056](adr/0056-what-to-buy-raw.md), [ADR 0057](adr/0057-the-gain-of-a-ten.md),
+[ADR 0058](adr/0058-estimates-until-checked.md) and
+[ADR 0062](adr/0062-promos-by-their-occasion.md).
 
 ## The formula
 
@@ -84,8 +85,22 @@ estimates are within -1% and +9%, 90% within -11% and +35%. Of 157 cards that br
 Of 203 that it named, 47 brought less, so it finds cards and does not decide about them.
 
 A set is found at the source by its name, and a Japanese one also by its code, because its name is
-translated in more than one way. Not covered: promotional cards that are in no set, sets that the
-source does not have, and printings that are not surely one entry there.
+translated in more than one way. Not covered: sets that the source does not have, and printings that
+are not surely one entry there.
+
+### Promotional cards of One Piece
+
+The price source keeps all of them in one set, and the grading company has a list for almost every
+occasion. They come after the sets, by the same rules. A list is read when its name fits an occasion
+of ours (`modules/graded_sales/promos.py`), and one entry belongs to a card only when three things
+are the same: the number, the name and the whole occasion, with its volume, season and rank. When two
+cards or two entries fit, none is taken.
+
+On 2026-12-30 this found 368 of the 713 English ones from $3 up, and none of them twice. The matches
+that were looked through were right. The others stay out, because one text says less than the other:
+regionals of 2023 without their number, a Treasure Cup without the place, "Judge" or "Alternate Art"
+alone. A list that the company adds later is found by itself. Japanese ones have no raw price that
+belongs to one version, so none is shown.
 
 The picture is the one of the exact printing at the price source, never of a similar one. Where the
 source has none (mostly Japanese Master Ball patterns), the number of the card stands in its place.
@@ -111,7 +126,8 @@ is a doubt beside the offer: the version, the set when another one has the same 
 the language of a seller abroad, the condition, or a price under 60% of the market price. Only
 offers whose title says that they are this very printing are listed; the others are behind a button.
 Only those without any doubt are marked as within the most to pay. A title can still be wrong, so the
-photos decide.
+photos decide. For a promotional card the occasion is the version: another one is left out, and one
+whose title does not name it is behind the button.
 
 eBay gives the 200 cheapest offers. When cheaper versions of the card fill them, it is asked again with
 the words that sellers have for the version, such as "TR" and "treasure". The links to eBay's own pages

@@ -195,7 +195,9 @@ def progress(session: Session) -> Progress:
     checked, newest = session.execute(
         select(func.count(MarketCard.checked_at), func.max(MarketCard.checked_at))
     ).one()
-    return Progress(sets or 0, len(collect.sets_to_read(utcnow())), checked, newest)
+    now = utcnow()
+    waiting = len(collect.sets_to_read(now)) + len(collect.promo_sets_to_read(now))
+    return Progress(sets or 0, waiting, checked, newest)
 
 
 @dataclass(frozen=True)
@@ -278,7 +280,7 @@ def _pick(found: MarketCard, costs: _Costs, plan: Terms, today: date, owned: int
         nine=careful_price(sold.get("9", ()), today, enough=ENOUGH_NINES),
         graded=known.graded if known else None,
         growth=known.growth if known else None,
-        released_on=product.released_on,
+        released_on=collect.released_on(product, found.entry),
     )
     has_bulk, fee = costs.has_bulk, costs.fee
     level = charge_for(product.amount, has_bulk=has_bulk).amount

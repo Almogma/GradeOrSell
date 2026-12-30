@@ -29,7 +29,7 @@ from gradeorsell.modules.graded_sales.collect import purge
 from gradeorsell.modules.graded_sales.source import Listed
 from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
-from gradeorsell.modules.pricing.graded_values import GradedValue, choose
+from gradeorsell.modules.pricing.graded_values import GradedValue, SoldRaw, choose
 from gradeorsell.modules.pricing.sale_values import Bucket, Summary, summarize
 from test_cards import NAMI, URL, add, make_collection
 from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401
@@ -235,6 +235,102 @@ def test_a_median_of_two_prints_is_not_sure(
     assert graded["confidence"]["doubts"] == ["two_prints"]
     # The corrected print of another artwork says nothing about this one.
     assert doubts_with("", "Alternate Art-Errata") == []
+
+
+def test_a_median_that_another_source_denies_is_not_sure(
+    source: Medians,
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    publish(PLAIN)
+    add(ada, make_collection(ada))
+    collect_medians.collect(get_redis())
+    [price, _] = prices(ada)["items"][0]["prices"]
+    ten = Decimal(price["value"])
+
+    def doubts_against(estimate: str) -> list[str]:
+        with session_scope() as session:
+            [workspace_id] = workspace_ids(session)
+            bind_workspace(session, workspace_id)
+            card = session.scalars(select(CardVariant)).one()
+            entry = Listed(
+                external_id="1",
+                title="Nami",
+                set_name="Romance Dawn",
+                number="016",
+                variety="",
+                language="en",
+                sales=9,
+                url="https://assetra.co/comps/x",
+                ten_estimate=estimate,
+            )
+            found = set_lists.Found("rd", (entry,))
+            set_lists.store(session, service.own_set(card), found, utcnow())
+        collect._decide(workspace_id)
+        [again, _] = prices(ada)["items"][0]["prices"]
+        doubts: list[str] = again["confidence"]["doubts"]
+        return doubts
+
+    assert "sources_differ" in doubts_against(str(ten / Decimal("1.2")))
+    assert "sources_differ" in doubts_against(str(ten * Decimal("1.2")))
+    assert "sources_differ" not in doubts_against(str(ten / Decimal("1.1")))
+    # It says nothing.
+    assert "sources_differ" not in doubts_against("")
+
+
+def test_an_estimate_far_above_the_sales_is_not_sure(
+    source: Medians,
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    publish(replace(PLAIN, quote=usd("100")))
+    [card_id] = add(ada, make_collection(ada)).json()
+    source.prices = {
+        "ungraded": {"price": 83, "sales": 5, "days": 90},
+        # Not enough to earn back what grading costs.
+        "PSA 10": {"price": 101, "sales": 21, "days": 30},
+    }
+    collect_medians.collect(get_redis())
+    price = ada.get(f"{URL}/{card_id}/price").json()
+    assert (price["sold"]["value"], price["sold"]["sales"]) == ("83", 5)
+    assert "above_sales" in price["analysis"]["confidence"]["doubts"]
+    advice = ada.get(f"{URL}/{card_id}/advice").json()["advice"]
+    [reason] = [item for item in advice["reasons"] if item["code"] == "price_above_sales"]
+    assert reason["amount"] == "83"
+    assert advice["category"] == "monitor"
+
+    # The usual distance between two sources.
+    publish(replace(PLAIN, quote=usd("95")))
+    price = ada.get(f"{URL}/{card_id}/price").json()
+    assert "above_sales" not in price["analysis"]["confidence"]["doubts"]
+    advice = ada.get(f"{URL}/{card_id}/advice").json()["advice"]
+    assert advice["category"] == "sell_raw"
+
+    # The source counts the foil and the plain one together, so its median says nothing.
+    publish(PLAIN, replace(PLAIN, external_id="1:Foil", finish="Foil", quote=usd("900")))
+    assert ada.get(f"{URL}/{card_id}/price").json()["sold"] is None
+
+
+def test_what_was_kept_without_raw_sales_is_asked_for_again(
+    source: Medians,
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    owner_engine: Engine,
+) -> None:
+    publish(PLAIN)
+    add(ada, make_collection(ada))
+    collect_medians.collect(get_redis())
+    with owner_engine.begin() as connection:
+        connection.execute(text("UPDATE graded_medians SET ungraded = NULL"))
+    assert collect_medians.collect(get_redis()) == "1 cards, 1 with a price"
+    assert collect_medians.collect(get_redis()) == "0 cards, 0 with a price"
+
+
+def test_old_sales_do_not_contradict_an_estimate() -> None:
+    sold = SoldRaw(Decimal(100), "USD", sales=5, days=90, source="oneprice")
+    assert sold.contradicts(Decimal(116))
+    assert not sold.contradicts(Decimal(115))
+    assert not replace(sold, days=180).contradicts(Decimal(300))
 
 
 def test_a_source_that_answers_something_else(

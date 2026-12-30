@@ -14,7 +14,8 @@ from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.marketplaces.registry import PROVIDERS
-from gradeorsell.modules.pricing import analysis, portfolio, service, trends
+from gradeorsell.modules.pricing import analysis, medians, portfolio, service, trends
+from gradeorsell.modules.pricing.graded_values import SoldRaw
 from gradeorsell.modules.pricing.history import changes
 from gradeorsell.modules.pricing.models import PriceProduct
 from gradeorsell.modules.pricing.sales_api import ConfidenceOut
@@ -94,6 +95,16 @@ class MarketAnalysis(BaseModel):
     """Periods that are not known from their start are left out."""
 
 
+class SoldRawOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    value: Amount
+    currency: str
+    sales: int
+    days: int
+    source: str
+
+
 class CardPrice(BaseModel):
     source: str | None
     """Null when no price source is turned on."""
@@ -109,6 +120,8 @@ class CardPrice(BaseModel):
     """Periods without a known earlier price are left out."""
     analysis: MarketAnalysis | None
     """Null without an estimate."""
+    sold: SoldRawOut | None
+    """What ungraded copies sold for lately, by a source of medians. Null: not known."""
     candidates: list[Product]
 
 
@@ -128,7 +141,9 @@ def _converted(db: Session, actor: Actor, product: PriceProduct | None) -> Conve
     return Converted(amount=amount, currency=wanted, rate_day=rates.day)
 
 
-def _analysis(found: PriceDetails, is_near_mint: bool, now: datetime) -> MarketAnalysis | None:
+def _analysis(
+    found: PriceDetails, sold: SoldRaw | None, is_near_mint: bool, now: datetime
+) -> MarketAnalysis | None:
     if found.product is None or found.product.amount is None:
         return None
     history = [(item.observed_at, item.amount) for item in found.history]
@@ -136,7 +151,13 @@ def _analysis(found: PriceDetails, is_near_mint: bool, now: datetime) -> MarketA
     return MarketAnalysis(
         confidence=ConfidenceOut.model_validate(
             analysis.estimate_confidence(
-                history, seen_at=found.product.seen_at, is_near_mint=is_near_mint, now=now
+                history,
+                seen_at=found.product.seen_at,
+                is_near_mint=is_near_mint,
+                is_above_sales=sold is not None
+                and sold.currency == found.product.currency
+                and sold.contradicts(found.product.amount),
+                now=now,
             )
         ),
         volatility=VolatilityOut.model_validate(volatility) if volatility else None,
@@ -150,6 +171,8 @@ def _price(db: Session, actor: Actor, card_id: UUID) -> CardPrice:
     source = PROVIDERS[found.provider]() if found.provider else None
     is_near_mint = source is not None and source.is_near_mint
     now = utcnow()
+    product = found.product
+    sold = medians.of_ungraded(db, [product]).get(product.id) if product else None
     return CardPrice(
         source=source.name if source else None,
         is_near_mint=is_near_mint,
@@ -166,7 +189,8 @@ def _price(db: Session, actor: Actor, card_id: UUID) -> CardPrice:
             PriceChange.model_validate(item, from_attributes=True)
             for item in changes(found.history, found.product.amount if found.product else None, now)
         ],
-        analysis=_analysis(found, is_near_mint, now),
+        analysis=_analysis(found, sold, is_near_mint, now),
+        sold=SoldRawOut.model_validate(sold) if sold else None,
         candidates=[Product.of(item) for item in found.candidates[:MAX_CANDIDATES]],
     )
 

@@ -126,6 +126,8 @@
 
 ### Fixed
 
+- The dearest cards are now the first whose sales are checked. A price of a PSA 10 that another source
+  denies, and a raw price far above what the card sold for, are marked as not sure.
 - Grading opportunities, graded prices and other lists open again when the median of two sales has more
   than four decimals. One such price stopped the whole list.
 - While the server restarts after an update, pages wait and ask again for about a minute instead of

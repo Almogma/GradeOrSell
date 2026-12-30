@@ -12,6 +12,11 @@ TEN, NINE = Decimal(10), Decimal(9)
 LEAST_OF_RAW = Decimal("0.6")
 """A PSA 10 that sells for less than this share of the raw card is probably another card."""
 
+SOURCES_DIFFER = Decimal("1.15")
+"""Two sources that are this far apart cannot both be right."""
+ABOVE_SALES = Decimal("1.15")
+"""An estimate can lag behind a falling price. Less than this is the usual distance."""
+
 
 @dataclass(frozen=True)
 class GradedValue:
@@ -28,14 +33,46 @@ class GradedValue:
     newest: date | None = None
     mixes_prints: bool = False
     """The sales are of the first and of the corrected print, and nobody can tell them apart."""
+    other: Decimal | None = None
+    """What another source says that it is worth, in the same currency."""
     measured: Confidence | None = None
     """From the sales themselves, where these are known."""
 
     @property
     def confidence(self) -> Confidence:
         return self.measured or median_confidence(
-            self.sales, self.days, mixes_prints=self.mixes_prints
+            self.sales,
+            self.days,
+            mixes_prints=self.mixes_prints,
+            is_disputed=self.other is not None and _differ(self.value, self.other),
         )
+
+
+def _differ(one: Decimal, other: Decimal) -> bool:
+    return max(one, other) > min(one, other) * SOURCES_DIFFER
+
+
+@dataclass(frozen=True)
+class SoldRaw:
+    """The median of completed sales of the ungraded card, taken by a source."""
+
+    value: Decimal
+    currency: str
+    sales: int
+    days: int
+    source: str
+
+    def contradicts(self, estimate: Decimal) -> bool:
+        """Whether the estimate, in the same currency, is clearly more than people paid lately."""
+        return self.days <= NEWEST.days and estimate > self.value * ABOVE_SALES
+
+
+@dataclass(frozen=True)
+class Medians:
+    """What a source knows about one product."""
+
+    graded: tuple[GradedValue, ...] = ()
+    ungraded: SoldRaw | None = None
 
 
 def choose(

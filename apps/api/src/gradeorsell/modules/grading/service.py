@@ -41,7 +41,7 @@ from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.pricing import medians, sales
 from gradeorsell.modules.pricing import service as pricing
-from gradeorsell.modules.pricing.graded_values import GradedValue, choose
+from gradeorsell.modules.pricing.graded_values import GradedValue, SoldRaw, choose
 from gradeorsell.modules.pricing.models import PriceProduct
 from gradeorsell.modules.pricing.sale_values import Summary
 
@@ -83,6 +83,8 @@ class Assessment:
     """Of all recorded sales, in their own currencies and also where they are too few."""
     sales: list[Summary]
     """Recorded sales that are enough for a value, in the scenario's currency."""
+    sold_raw: Decimal | None
+    """What ungraded copies sold for, when an estimate was used that is clearly above it."""
     graded: dict[Decimal, GradedValue]
     """What each grade of the company sells for, whoever took the median."""
     acquisition_cost: Decimal | None
@@ -212,6 +214,7 @@ def _assess(
         summaries,
         currencies.latest(session),
         given=medians.of_products(session, [product]).get(product.id, ()) if product else (),
+        sold=medians.of_ungraded(session, [product]).get(product.id) if product else None,
         acquisition_cost=acquisition_cost,
         is_saved=is_saved,
     )
@@ -228,6 +231,7 @@ def assess_many(
     usual = new_scenario(usual_costs(session, actor, currency))
     matches = pricing.matches(session, actor, list({variant_id for _, variant_id in cards}))
     given = medians.of_products(session, (product for _, product in matches.values()))
+    sold = medians.of_ungraded(session, (product for _, product in matches.values()))
     summaries = sales.all_summaries(session, actor, utcnow().date())
     rates = currencies.latest(session)
     shared: dict[UUID, Assessment] = {}
@@ -244,6 +248,7 @@ def assess_many(
             summaries.get(variant_id, ()),
             rates,
             given=given.get(product.id, ()) if product else (),
+            sold=sold.get(product.id) if product else None,
             is_saved=own is not None,
         )
         if own is None:
@@ -258,12 +263,14 @@ def assess(
     rates: Rates,
     *,
     given: Iterable[GradedValue] = (),
+    sold: SoldRaw | None = None,
     acquisition_cost: Decimal | None = None,
     is_saved: bool = False,
 ) -> Assessment:
     """Fill in what the user left empty from estimates and sales, and evaluate.
 
-    `given` are medians that a source took from sales that we do not have.
+    `given` are medians that a source took from sales that we do not have, and `sold` is
+    the same for the ungraded card.
     """
     estimate = product if product and product.amount is not None else None
     raw_value = scenario.raw_value
@@ -312,6 +319,16 @@ def assess(
         top_fee=top_fee,
         summaries=summaries,
         sales=known,
+        sold_raw=(
+            rates.convert(sold.value, sold.currency, scenario.currency)
+            if sold
+            and source == "estimate"
+            and estimate
+            and estimate.amount is not None
+            and estimate.currency == sold.currency
+            and sold.contradicts(estimate.amount)
+            else None
+        ),
         graded=graded,
         acquisition_cost=acquisition_cost,
         result=evaluate(raw_value, outcomes, costs, acquisition_cost=acquisition_cost)

@@ -256,6 +256,7 @@ def facts_of(
         is_raw_value_checked=assessment.raw_source in ("estimate", "sales"),
         price_age_days=(now - estimate.seen_at).days if is_estimate and estimate else None,
         changes=changes,
+        sold_raw=assessment.sold_raw,
         costs=assessment.costs,
         top_value=top.value,
         is_top_value_sure=top.grade in typed or top.grade not in doubted,

@@ -48,6 +48,8 @@ Doubt = Literal[
     "long_period",
     "wide_range",
     "two_prints",
+    "sources_differ",
+    "above_sales",
 ]
 
 
@@ -139,13 +141,19 @@ def _stood_still(history: Sequence[Observed], now: datetime) -> bool:
 
 
 def estimate_confidence(
-    history: Sequence[Observed], *, seen_at: datetime, is_near_mint: bool, now: datetime
+    history: Sequence[Observed],
+    *,
+    seen_at: datetime,
+    is_near_mint: bool,
+    is_above_sales: bool = False,
+    now: datetime,
 ) -> Confidence:
     moving = volatility(history, now)
     return Confidence.of(
         {
             "stale": now - seen_at > STALE,
             "any_condition": not is_near_mint,
+            "above_sales": is_above_sales,
             "short_history": not history or now - history[0][0] < SHORT_HISTORY,
             "unstable": moving is not None and moving.stability == "unstable",
             "frozen": _stood_still(history, now),
@@ -170,13 +178,16 @@ def sales_confidence(amounts: Sequence[Decimal], newest: date, today: date) -> C
     )
 
 
-def median_confidence(sales: int, days: int, *, mixes_prints: bool = False) -> Confidence:
+def median_confidence(
+    sales: int, days: int, *, mixes_prints: bool = False, is_disputed: bool = False
+) -> Confidence:
     """In a median of which the sales themselves are not known, only how many and since when."""
     return Confidence.of(
         {
             "few_sales": sales < FEW_SALES,
             "long_period": days > RECENT_SALES.days,
             "two_prints": mixes_prints,
+            "sources_differ": is_disputed,
         }
     )
 

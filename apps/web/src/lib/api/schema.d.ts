@@ -2997,6 +2997,7 @@ export interface components {
             /** Changes */
             changes: components["schemas"]["PriceChange"][];
             analysis: components["schemas"]["MarketAnalysis"] | null;
+            sold: components["schemas"]["SoldRawOut"] | null;
             /** Candidates */
             candidates: components["schemas"]["Product"][];
         };
@@ -3196,7 +3197,7 @@ export interface components {
              */
             level: "high" | "medium" | "low";
             /** Doubts */
-            doubts: ("stale" | "any_condition" | "short_history" | "unstable" | "frozen" | "few_sales" | "old_sales" | "long_period" | "wide_range" | "two_prints")[];
+            doubts: ("stale" | "any_condition" | "short_history" | "unstable" | "frozen" | "few_sales" | "old_sales" | "long_period" | "wide_range" | "two_prints" | "sources_differ" | "above_sales")[];
         };
         /** ConfirmEmail */
         ConfirmEmail: {
@@ -5325,7 +5326,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "raw_value_missing" | "costs_missing" | "top_value_missing" | "top_value_unsure" | "graded_values_missing" | "odds_missing" | "major_defect" | "top_grade_does_not_pay" | "grading_gains" | "grading_loses" | "risk_outweighs_gain" | "chance_of_loss" | "selling_costs_more" | "price_rising" | "price_falling" | "price_unstable" | "price_stale" | "price_frozen";
+            code: "raw_value_missing" | "costs_missing" | "top_value_missing" | "top_value_unsure" | "graded_values_missing" | "odds_missing" | "major_defect" | "top_grade_does_not_pay" | "grading_gains" | "grading_loses" | "risk_outweighs_gain" | "chance_of_loss" | "selling_costs_more" | "price_rising" | "price_falling" | "price_unstable" | "price_stale" | "price_frozen" | "price_above_sales";
             /** Amount */
             amount: string | null;
             /** Fraction */
@@ -5937,6 +5938,22 @@ export interface components {
             profit: string | null;
             /** Counted */
             counted: number;
+        };
+        /** SoldRawOut */
+        SoldRawOut: {
+            /**
+             * Value
+             * @example 129.90
+             */
+            value: string;
+            /** Currency */
+            currency: string;
+            /** Sales */
+            sales: number;
+            /** Days */
+            days: number;
+            /** Source */
+            source: string;
         };
         /** SourceOut */
         SourceOut: {

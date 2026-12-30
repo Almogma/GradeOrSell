@@ -9642,6 +9642,16 @@
               }
             ]
           },
+          "sold": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SoldRawOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "candidates": {
             "items": {
               "$ref": "#/components/schemas/Product"
@@ -9660,6 +9670,7 @@
           "history",
           "changes",
           "analysis",
+          "sold",
           "candidates"
         ],
         "title": "CardPrice"
@@ -10191,7 +10202,9 @@
                 "old_sales",
                 "long_period",
                 "wide_range",
-                "two_prints"
+                "two_prints",
+                "sources_differ",
+                "above_sales"
               ]
             },
             "type": "array",
@@ -16153,7 +16166,8 @@
               "price_falling",
               "price_unstable",
               "price_stale",
-              "price_frozen"
+              "price_frozen",
+              "price_above_sales"
             ],
             "title": "Code"
           },
@@ -17952,6 +17966,42 @@
           "counted"
         ],
         "title": "SoldPage"
+      },
+      "SoldRawOut": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "currency",
+          "sales",
+          "days",
+          "source"
+        ],
+        "title": "SoldRawOut"
       },
       "SourceOut": {
         "properties": {

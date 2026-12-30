@@ -1,6 +1,7 @@
 """Medians of graded sales that a source took, by the product at TCGplayer."""
 
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections import Counter
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal
@@ -15,12 +16,14 @@ from gradeorsell.core.db import one_of
 from gradeorsell.core.money import storable
 from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
-from gradeorsell.modules.pricing.graded_values import GradedValue
+from gradeorsell.modules.pricing.graded_values import TEN, GradedValue, Medians, SoldRaw
 from gradeorsell.modules.pricing.models import GradedMedian, PriceMatch, PriceProduct
 from gradeorsell.modules.pricing.service import is_current
 
 _LISTED_BY = "tcgcsv"
 """This source keeps TCGplayer's ids, with the finish behind them."""
+_FINISHES = ("Normal", "Foil")
+"""Those of the game that has medians."""
 
 
 def product_id_of(product: PriceProduct) -> str | None:
@@ -46,9 +49,10 @@ def owned_products(session: Session, workspace_id: UUID, game: str, language: st
 
 
 def seen(session: Session, provider: str) -> dict[str, datetime]:
+    """Those that were asked for everything that is kept today."""
     rows = session.execute(
         select(GradedMedian.product_id, GradedMedian.seen_at).where(
-            GradedMedian.provider == provider
+            GradedMedian.provider == provider, GradedMedian.ungraded.is_not(None)
         )
     )
     return {row.product_id: row.seen_at for row in rows}
@@ -57,7 +61,7 @@ def seen(session: Session, provider: str) -> dict[str, datetime]:
 def store(
     session: Session,
     provider: str,
-    found: Mapping[str, Sequence[GradedValue]],
+    found: Mapping[str, Medians],
     currency: str,
     now: datetime,
 ) -> None:
@@ -74,8 +78,15 @@ def store(
                     "sales": item.sales,
                     "days": item.days,
                 }
-                for item in values
+                for item in values.graded
             },
+            "ungraded": {
+                "value": str(raw.value),
+                "sales": raw.sales,
+                "days": raw.days,
+            }
+            if (raw := values.ungraded)
+            else {},
             "currency": currency,
             "seen_at": now,
         }
@@ -85,7 +96,9 @@ def store(
     session.execute(
         new.on_conflict_do_update(
             index_elements=["provider", "product_id"],
-            set_={name: new.excluded[name] for name in ("grades", "currency", "seen_at")},
+            set_={
+                name: new.excluded[name] for name in ("grades", "ungraded", "currency", "seen_at")
+            },
         ),
         rows,
     )
@@ -112,10 +125,78 @@ def mark_prints(
     )
 
 
+def compare_tens(session: Session, workspace_id: UUID, tens: Mapping[UUID, Decimal | None]) -> None:
+    """Keep what another source says, in dollars, that a PSA 10 of these printings is worth."""
+    rows = session.execute(
+        select(PriceMatch.variant_id, PriceProduct)
+        .join(PriceProduct, PriceMatch.product_id == PriceProduct.id)
+        .where(PriceMatch.workspace_id == workspace_id, one_of(PriceMatch.variant_id, tens))
+    )
+    said = {ours: tens[variant_id] for variant_id, item in rows if (ours := product_id_of(item))}
+    for known in session.scalars(
+        select(GradedMedian).where(
+            one_of(GradedMedian.product_id, said), GradedMedian.currency == "USD"
+        )
+    ):
+        known.other_ten = said[known.product_id]
+
+
 def of_products(
     session: Session, products: Iterable[PriceProduct | None]
 ) -> dict[UUID, list[GradedValue]]:
     """By our product. Nothing from a source that is turned off."""
+    return {
+        ours: [
+            GradedValue(
+                grade=Decimal(grade),
+                value=storable(Decimal(item["value"])),
+                currency=row.currency,
+                sales=item["sales"],
+                days=item["days"],
+                source=row.provider,
+                mixes_prints=row.mixes_prints,
+                other=row.other_ten if Decimal(grade) == TEN else None,
+            )
+            for grade, item in row.grades.items()
+        ]
+        for ours, row in _known(session, products).items()
+    }
+
+
+def of_ungraded(session: Session, products: Iterable[PriceProduct | None]) -> dict[UUID, SoldRaw]:
+    """By our product, where the source knows of enough sales.
+
+    It does not separate the finishes of a product, so one that has several is left out.
+    """
+    products = [item for item in products if item is not None]
+    known = _known(session, products)
+    asked = {found for item in products if item.id in known and (found := product_id_of(item))}
+    listed = Counter(
+        external_id.partition(":")[0]
+        for external_id in session.scalars(
+            select(PriceProduct.external_id).where(
+                PriceProduct.provider == _LISTED_BY,
+                one_of(
+                    PriceProduct.external_id,
+                    {f"{product_id}:{finish}" for product_id in asked for finish in _FINISHES},
+                ),
+            )
+        )
+    )
+    return {
+        ours: SoldRaw(
+            value=storable(Decimal(row.ungraded["value"])),
+            currency=row.currency,
+            sales=row.ungraded["sales"],
+            days=row.ungraded["days"],
+            source=row.provider,
+        )
+        for ours, row in known.items()
+        if row.ungraded and listed[row.product_id] == 1
+    }
+
+
+def _known(session: Session, products: Iterable[PriceProduct | None]) -> dict[UUID, GradedMedian]:
     providers = get_settings().enabled_graded_sources
     ids = {item.id: found for item in products if item and (found := product_id_of(item))}
     if not ids or not providers:
@@ -129,22 +210,7 @@ def of_products(
             )
         )
     }
-    return {
-        ours: [
-            GradedValue(
-                grade=Decimal(grade),
-                value=storable(Decimal(item["value"])),
-                currency=row.currency,
-                sales=item["sales"],
-                days=item["days"],
-                source=row.provider,
-                mixes_prints=row.mixes_prints,
-            )
-            for grade, item in row.grades.items()
-        ]
-        for ours, theirs in ids.items()
-        if (row := known.get(theirs))
-    }
+    return {ours: row for ours, theirs in ids.items() if (row := known.get(theirs))}
 
 
 def in_currency(found: Iterable[GradedValue], currency: str, rates: Rates) -> list[GradedValue]:

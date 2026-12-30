@@ -36,6 +36,10 @@ const MIN_EDGE_STEP = 9;
 const WORST_SHAPE = 0.12;
 /** A side with an edge along this much of it needs no second method. */
 const CLEAR = 0.8;
+/** Below this, an outline is not worth proposing. */
+const LEAST_CONFIDENCE = 0.35;
+/** For an outline whose exact edges could not be followed. */
+const UNCHECKED = 0.4;
 
 /**
  * Finds a card in a photo. Two methods propose outlines: one learns the surface and takes what
@@ -65,12 +69,10 @@ export class CardOutlineLocator implements CardLocator {
 
     let { quad, confidence } = found;
     if (this.fullResolution && scale < 1) {
-      const long = Math.max(...sideLengths(quad));
-      const fine = snapToEdges(photo, quad, Math.max(long * 0.006, 3 / scale), MIN_EDGE_STEP);
-      if (fine) {
-        quad = fine.quad;
-        confidence = Math.min(confidence, fine.confidence);
-      }
+      const fine = snapFinely(photo, quad, format, 3 / scale);
+      if (fine) quad = fine.quad;
+      // Without a fine edge the card was still seen, so the person is asked to check it.
+      confidence = Math.min(confidence, fine?.confidence ?? UNCHECKED);
     }
     if (this.fullResolution) {
       quad = moveOffPrintedFrame(photo, quad, format);
@@ -81,8 +83,40 @@ export class CardOutlineLocator implements CardLocator {
         confidence = Math.min(confidence, 0.5);
       }
     }
-    return confidence < 0.35 ? null : { quad, confidence };
+    return confidence < LEAST_CONFIDENCE ? null : { quad, confidence };
   }
+}
+
+/** Ways to follow an edge, the most exact first. */
+const FINE_STEPS = [
+  { size: Infinity, smoothMm: 0 },
+  // Averaging along the edge helps against noise and against patterns printed at the edge.
+  { size: Infinity, smoothMm: 0.4 },
+  // In a soft photo an edge is wider than what is looked at in full resolution.
+  { size: 1100, smoothMm: 0.4 },
+  { size: 750, smoothMm: 0 },
+];
+
+/** Follows the edges in as much detail as the photo has. */
+function snapFinely(
+  photo: Raster,
+  quad: Quad,
+  format: CardFormat,
+  leastReach: number,
+): Location | null {
+  let best: Location | null = null;
+  for (const { size, smoothMm } of FINE_STEPS) {
+    const { image, scale } = photo.fitWithin(size);
+    const start = scaleQuad(quad, scale);
+    const long = Math.max(...sideLengths(start));
+    const reach = Math.max(long * 0.006, leastReach * scale);
+    const smooth = (smoothMm * long) / format.heightMm;
+    const found = snapToEdges(image, start, reach, MIN_EDGE_STEP, smooth);
+    if (!found || found.confidence <= (best?.confidence ?? LEAST_CONFIDENCE)) continue;
+    best = { quad: scaleQuad(found.quad, 1 / scale), confidence: found.confidence };
+    if (best.confidence >= CLEAR) break;
+  }
+  return best;
 }
 
 /** The proposal most like a card. Proposals are in pixels of the photo times `scale`. */
@@ -162,42 +196,88 @@ function filledCorners(photo: Raster, quad: Quad, format: CardFormat): boolean[]
   });
 }
 
-/** How far outside a printed frame the edge of the card can be. */
-const FRAME_TO_EDGE_MM = [0.8, 5.5] as const;
+/**
+ * How far outside a printed frame the edge of the card can be. Beyond the usual border, the
+ * outermost edge may be that of a sleeve or a hard case.
+ */
+const FRAME_TO_EDGE_MM = { near: 0.8, usual: 3.6, far: 5.5 };
 /** A white border on a light table differs from it by little more than this. */
 const FAINT_STEP = 3;
+/** A border differs from what lies around the card by more than this, a clear sleeve by less. */
+const BOLD_STEP = 45;
 /** The proportions are this far off when one side follows the frame of a usual border. */
 const SUSPICIOUS_SHAPE = 0.025;
 
+type SideChoice = { line: SideLine; cost: number };
+
 /**
- * Looks outside every side for a fainter edge, and moves the sides that make the outline
- * more like a card. A light border on a light surface leaves the frame as the first clear edge.
+ * Looks outside every side for another edge, and moves the sides that make the outline more
+ * like a card. A light border on a light surface leaves the frame as the first clear edge, and
+ * a gold border in a hard case can have a clearer edge inside it than around it.
  */
 function moveOffPrintedFrame(photo: Raster, found: Quad, format: CardFormat): Quad {
   const pxPerMm = sideLengths(found)[0] / format.widthMm;
-  const [near, far] = FRAME_TO_EDGE_MM;
-  const inner = sidesOf(found);
-  const outer = inner.map((line) => {
-    const start = moveLine(line, ((near + far) / 2) * pxPerMm);
-    const edge = snapSide(photo, start, ((far - near) / 2) * pxPerMm, FAINT_STEP, 0.3 * pxPerMm);
-    return edge && edge.support >= 0.6 ? edge.line : null;
+  const edgeOutside = (line: SideLine, farMm: number) => {
+    const start = moveLine(line, ((FRAME_TO_EDGE_MM.near + farMm) / 2) * pxPerMm);
+    const reach = ((farMm - FRAME_TO_EDGE_MM.near) / 2) * pxPerMm;
+    const edge = snapSide(photo, start, reach, FAINT_STEP, 0.3 * pxPerMm);
+    return edge && edge.support >= 0.6 ? edge : null;
+  };
+  const isBold = (edge: { line: SideLine; support: number }) =>
+    edge.support >= 0.8 && stepAcross(photo, edge.line, pxPerMm) > BOLD_STEP;
+  const filled = filledCorners(photo, found, format);
+  const choices = sidesOf(found).map((line, side) => {
+    const options: SideChoice[] = [{ line, cost: 0 }];
+    // A side that ends in a rounded corner at both ends is at the edge already.
+    const mayBeFrame = filled[side] || filled[(side + 1) % 4];
+    const near = mayBeFrame ? edgeOutside(line, FRAME_TO_EDGE_MM.usual) : null;
+    if (near && isBold(near)) options.push({ line: near.line, cost: -0.008 });
+    const far = edgeOutside(line, FRAME_TO_EDGE_MM.far);
+    // Moving a side needs a reason, because a sleeve has edges outside the card too.
+    if (far) options.push({ line: far.line, cost: 0.001 });
+    return options;
   });
   let best = found;
   let least = Infinity;
-  for (let choice = 0; choice < 16; choice++) {
-    const moves = outer.map((line, side) => ((choice >> side) & 1 ? line : inner[side]!));
-    if (moves.includes(null)) continue;
-    const quad = cornersOf(moves as SideLine[]);
+  for (const sides of combinations(choices)) {
+    const quad = cornersOf(sides.map((side) => side.line));
     if (!quad) continue;
-    // Moving a side needs a reason, because a sleeve has edges outside the card too.
-    const moved = moves.filter((line, side) => line !== inner[side]).length;
     const cost =
       shapeError(photo, quad, format) +
-      0.001 * moved +
+      sides.reduce((sum, side) => sum + side.cost, 0) +
       0.01 * sidesOnPrintedFrame(photo, quad, format).length;
     if (cost < least) [best, least] = [quad, cost];
   }
   return best;
+}
+
+function combinations<T>(choices: T[][]): T[][] {
+  return choices.reduce<T[][]>(
+    (all, options) => all.flatMap((start) => options.map((option) => [...start, option])),
+    [[]],
+  );
+}
+
+/**
+ * Difference between the mean colours along both sides of a line, half a millimetre from it.
+ * Means, so that a rough surface such as a carpet does not count as different from itself.
+ */
+function stepAcross(photo: Raster, line: SideLine, pxPerMm: number): number {
+  const colourAlong = (mm: number): Rgb => {
+    const sum: [number, number, number] = [0, 0, 0];
+    for (let i = 0; i < SAMPLES_PER_SIDE; i++) {
+      const at = lerp(
+        line.from,
+        line.to,
+        SIDE_MARGIN + ((1 - 2 * SIDE_MARGIN) * i) / SAMPLES_PER_SIDE,
+      );
+      const by = mm * pxPerMm;
+      const colour = photo.sample(at.x + line.normal.x * by, at.y + line.normal.y * by);
+      for (const channel of [0, 1, 2] as const) sum[channel] += colour[channel] / SAMPLES_PER_SIDE;
+    }
+    return sum;
+  };
+  return colourDistance(colourAlong(-0.5), colourAlong(0.5));
 }
 
 /** The few colours that make up the rim of the photo, and how much each varies. */
@@ -419,9 +499,10 @@ export function snapToEdges(
   quad: Quad,
   reach: number,
   minStep: number,
+  smooth = 0,
 ): Location | null {
   if (Math.min(...sideLengths(quad)) < 8) return null;
-  const snapped = sidesOf(quad).map((line) => snapSide(image, line, reach, minStep));
+  const snapped = sidesOf(quad).map((line) => snapSide(image, line, reach, minStep, smooth));
   if (snapped.some((side) => side === null)) return null;
   const corners = cornersOf(snapped.map((side) => side!.line));
   if (!corners) return null;

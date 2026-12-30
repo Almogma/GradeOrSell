@@ -30,8 +30,8 @@ function setCode(text: string): string | null {
   return (/(?:OP|EB|ST|PRB)$/.exec(letters)?.[0] ?? letters) + (end ?? "");
 }
 
-/** A number, a slash read as 7, and the size of a set, which has never reached 400 cards. */
-const LOST_SLASH = /(?<!\d)\d?(\d{3})7([0-3]\d{2})\d?(?!\d)/g;
+/** A number, a slash read as a digit, and the size of a set, which has never reached 400 cards. */
+const LOST_SLASH = /(?<!\d)\d?(\d{3})[1478Y]([0-3]\d{2})\d{0,3}(?!\d)/g;
 
 /**
  * Collector numbers in text read from a card, most often read first. Two forms are known:
@@ -51,7 +51,7 @@ export function findCardNumbers(text: string): string[] {
     count(`${set}-${number}`);
   }
   // The slash leans like a 7 and is read as one beside itself: "2067/165" is 206/165.
-  for (const [, number, total] of upper.matchAll(/(\d{3})7\/(\d{3})/g)) {
+  for (const [, number, total] of upper.matchAll(/(\d{3})7\/(\d{2,3})/g)) {
     count(`${number}/${total}`);
   }
   for (const [, before, after] of upper.matchAll(/([A-Z0-9]{1,3})\s?\/\s?([A-Z0-9]{2,3})/g)) {
@@ -60,9 +60,19 @@ export function findCardNumbers(text: string): string[] {
     if (number && total) count(`${number}/${total}`);
   }
   if (found.size === 0) {
-    // Or as a 7 in its place, at times with a speck at either end: "1357131" is 135/131.
-    // Any long number may look like this, so it only counts when nothing clearer was read.
+    // Or as a digit in its place, at times with a speck before it or the stars of the rarity
+    // after it: "1357131" is 135/131. Any long number may look like this, so it only counts
+    // when nothing clearer was read.
     for (const [, number, total] of upper.matchAll(LOST_SLASH)) count(`${number}/${total}`);
+  }
+  // A reading that missed digits at an end supports the whole number: "30/191" is 230/191.
+  for (const [number, times] of [...found]) {
+    const whole = [...found.keys()].find(
+      (other) => other.length > number.length && other.includes(number),
+    );
+    if (!whole) continue;
+    found.set(whole, found.get(whole)! + times);
+    found.delete(number);
   }
   return [...found].sort((a, b) => b[1] - a[1]).map(([number]) => number);
 }

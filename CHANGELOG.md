@@ -37,6 +37,8 @@ What a user or an administrator notices, newest first, in the form of
 - When one source of prices does not answer, the others are still asked, and the page “System” shows the
   one that is silent. An answer that cannot be right, such as files without prices, no longer replaces
   good prices.
+- The scanner finds nearly every card in photos that are noisy or show patterned foil, where it missed
+  about one in five, and reads the printed number on more cards.
 - A page whose data could not be loaded keeps its title, says so, and offers to try again. Many
   places had no way on but to reload.
 - A character that cannot be stored, or a number too large, is refused as not valid. It ended in

@@ -67,3 +67,4 @@ a new one says that it replaces it, and the old one links to the new.
 | [0058](0058-estimates-until-checked.md) | Show cards with the source's estimate until their sales are checked |
 | [0059](0059-a-price-needs-a-second-source.md) | A dear price needs a second source |
 | [0060](0060-raw-cards-count-by-their-sales.md) | Raw cards count by their sales when the price is far above them |
+| [0061](0061-an-alert-when-a-card-falls-to-its-price.md) | An alert when a card falls to its price |

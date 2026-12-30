@@ -11,9 +11,12 @@ from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
+from gradeorsell.core.config import Settings
 from gradeorsell.core.db import bind_workspace, one_of, session_scope
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.audit import service as audit
+from gradeorsell.modules.buying import service as buying
+from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.identity.service import Actor, owner_of
 from gradeorsell.modules.inventory import service as inventory
@@ -21,6 +24,7 @@ from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.notifications.models import Alert, AlertPreferences, PriceTarget
 from gradeorsell.modules.notifications.rules import (
+    BUY_QUIET,
     PERIOD,
     gain_move,
     is_news,
@@ -39,6 +43,7 @@ from gradeorsell.modules.notifications.values import (
     PriceMove,
     SilentSource,
     TargetReached,
+    WorthThePrice,
 )
 from gradeorsell.modules.pricing import history
 from gradeorsell.modules.pricing import service as pricing
@@ -54,7 +59,7 @@ _BACKUPS: Mapping[Literal["here", "elsewhere"], str] = {
 _ONE_AT_A_TIME = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 
 
-def check(workspace_id: UUID, *, now: datetime | None = None) -> int:
+def check(workspace_id: UUID, settings: Settings, *, now: datetime | None = None) -> int:
     """Return how many alerts were added.
 
     All of it is one transaction that compares with what earlier checks left. So a check
@@ -71,6 +76,7 @@ def check(workspace_id: UUID, *, now: datetime | None = None) -> int:
             *_target_alerts(session, actor, now),
             *_price_alerts(session, actor, wanted, now),
             *_advice_alerts(session, actor, wanted, now),
+            *_buy_alerts(session, actor, settings, wanted, now),
             *_source_alerts(session, actor, wanted, now),
             *_server_alerts(session, actor, wanted, now),
         ]
@@ -277,6 +283,69 @@ def _gain_move(item: past.Compared, told: _Told, wanted: AlertSettings) -> GainM
     if before is None or now is None or not gain_move(before, now.versus_raw, wanted):
         return None
     return GainMove(before=before, amount=now.versus_raw, currency=item.now.currency)
+
+
+def _buy_alerts(
+    session: Session, actor: Actor, settings: Settings, wanted: AlertSettings, now: datetime
+) -> list[Alert]:
+    """Cards that are in the shops, and not in the collection."""
+    if not wanted.buying or not buying.is_available(settings):
+        return []
+    currency = cast(Currency, actor.user.preferences.currency)
+    try:
+        per_dollar = buying.dollar_rate(session, currency)
+        drops = buying.dropped(session, actor, settings, wanted.min_buy_gain, PERIOD.days, now)
+    except buying.MissingRateError:
+        # A new server has no exchange rates in its first minutes. The other alerts go on.
+        return []
+    told = _last_told_buys(session, actor, now)
+    return [
+        _alert(actor, "buy", _worth_the_price(drop, per_dollar, currency, wanted), now)
+        for drop in drops
+        # Who asks for more since then has not been told about this.
+        if told.get(drop.pick.product.id, Decimal(-1)) < wanted.min_buy_gain
+    ]
+
+
+def _last_told_buys(session: Session, actor: Actor, now: datetime) -> dict[UUID, Decimal]:
+    """The highest gain that was wanted when each card was told."""
+    told: dict[UUID, Decimal] = {}
+    for details in session.scalars(
+        select(Alert.details).where(
+            Alert.workspace_id == actor.workspace_id,
+            Alert.kind == "buy",
+            Alert.created_at > now - BUY_QUIET,
+        )
+    ):
+        item = WorthThePrice.model_validate(details)
+        told[item.product_id] = max(item.wanted, told.get(item.product_id, item.wanted))
+    return told
+
+
+def _worth_the_price(
+    drop: buying.Drop, per_dollar: Decimal, currency: Currency, wanted: AlertSettings
+) -> WorthThePrice:
+    product, offer = drop.pick.product, drop.pick.offer
+    name = split_name(product.name, product.number)
+
+    def money(dollars: Decimal) -> Decimal:
+        return (dollars * per_dollar).quantize(Decimal("0.01"))
+
+    return WorthThePrice(
+        product_id=product.id,
+        name=name.name,
+        number=product.number,
+        version=", ".join(filter(None, (name.artwork, name.detail))),
+        set_name=product.set_name,
+        language=product.language,
+        before=money(drop.before),
+        amount=money(drop.pick.card.price),
+        most=money(offer.most),
+        currency=currency,
+        gain=offer.gain.quantize(Decimal("0.0001")),
+        average=drop.average.quantize(Decimal("0.0001")),
+        wanted=wanted.min_buy_gain,
+    )
 
 
 def _source_alerts(

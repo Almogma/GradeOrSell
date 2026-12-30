@@ -38,6 +38,7 @@ from gradeorsell.modules.grading.fees import PSA, charge_for
 from gradeorsell.modules.grading.scenario import UsualCosts
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
+from gradeorsell.modules.pricing import history
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 
@@ -143,6 +144,44 @@ def search(
     ]
     shown = [pick for pick in able if wanted.with_unsure or pick.offer.caution != "unsure"]
     return Picks(sorted(shown, key=lambda pick: _order(pick, wanted.sort)), len(able) - len(shown))
+
+
+@dataclass(frozen=True)
+class Drop:
+    pick: Pick
+    before: Decimal
+    """The market price so many days ago."""
+    average: Decimal
+    """What the card brings over all grades, as a part of everything that is paid."""
+
+
+def dropped(
+    session: Session,
+    actor: Actor,
+    settings: Settings,
+    least_gain: Decimal,
+    days: int,
+    now: datetime,
+) -> list[Drop]:
+    """Cards that bring the gain today, and cost too much for it so many days ago.
+
+    Only those whose price of a 10 rests on enough sales, with nothing against it. A card that is
+    here because the search has just found it, or because a 10 rose, did not become cheaper.
+    All amounts are in dollars.
+    """
+    found = search(session, actor, settings, Wanted(), usual_terms(least_gain)).picks
+    sure = [(pick, pick.offer) for pick in found if isinstance(pick.offer, Offer)]
+    sure = [(pick, offer) for pick, offer in sure if offer.caution is None]
+    earlier = history.earlier_prices(session, [pick.product for pick, _ in sure], [days], now)
+    return [
+        Drop(pick, before, offer.rate)
+        for pick, offer in sure
+        if (before := earlier.get(pick.product.id, {}).get(days)) and before > offer.most
+    ]
+
+
+def usual_terms(least_gain: Decimal) -> Terms:
+    return Terms(least_gain=least_gain, shipping=SHIPPING, tax_rate=TAX_RATE, tax_from=TAX_FROM)
 
 
 def is_available(settings: Settings) -> bool:

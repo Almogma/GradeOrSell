@@ -13,7 +13,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Pager } from "@/components/ui/pager";
 import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
+import { noFilters, toAddress } from "@/features/buying/filters";
 import { CardLine } from "@/features/cards/card-line";
+import { useLanguageName } from "@/features/cards/describe";
 import { api, unwrap, type Alert } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import {
@@ -26,7 +28,7 @@ import {
 } from "./queries";
 import { SettingsForm } from "./settings-form";
 
-const kinds = ["price", "graded", "gain", "advice", "target", "source", "server"] as const;
+const kinds = ["price", "graded", "gain", "advice", "target", "buy", "source", "server"] as const;
 
 /** What changed in the market since the last visit, from the newest. */
 export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
@@ -153,7 +155,9 @@ function Row({ alert, onOpen }: { alert: Alert; onOpen: () => void }) {
   const t = useTranslations("alerts");
   const format = useFormatter();
   const sentence = useSentence();
-  const { card } = alert;
+  const language = useLanguageName();
+  const { card, buy } = alert;
+  const href = card ? `/cards/${card.id}` : buy && placeToBuy(buy);
   const content = (
     <>
       <span
@@ -170,6 +174,23 @@ function Row({ alert, onOpen }: { alert: Alert; onOpen: () => void }) {
             <CardLine card={card} />
           </span>
         )}
+        {buy && (
+          <span className="mt-1 block text-sm wrap-anywhere">
+            <bdi className="font-medium">
+              {buy.name} {buy.number}
+            </bdi>{" "}
+            <span className="text-muted">
+              {[buy.version, buy.set_name, language(buy.language)]
+                .filter(Boolean)
+                .map((part, index) => (
+                  <span key={index}>
+                    {" · "}
+                    <bdi>{part}</bdi>
+                  </span>
+                ))}
+            </span>
+          </span>
+        )}
       </span>
       <time dateTime={alert.created_at} className="text-xs text-muted max-sm:col-start-2">
         {format.dateTime(new Date(alert.created_at), { dateStyle: "medium", timeStyle: "short" })}
@@ -180,8 +201,8 @@ function Row({ alert, onOpen }: { alert: Alert; onOpen: () => void }) {
     "grid w-full grid-cols-[0.5rem_1fr] gap-x-3 gap-y-1 px-4 py-2.5 text-start sm:grid-cols-[0.5rem_1fr_auto]";
   return (
     <li>
-      {card ? (
-        <Link href={`/cards/${card.id}`} onClick={onOpen} className={cn(layout, "hover:bg-raised")}>
+      {href ? (
+        <Link href={href} onClick={onOpen} className={cn(layout, "hover:bg-raised")}>
           {content}
         </Link>
       ) : (
@@ -189,6 +210,12 @@ function Row({ alert, onOpen }: { alert: Alert; onOpen: () => void }) {
       )}
     </li>
   );
+}
+
+/** The card on the page "What to buy", where eBay can be asked for offers. */
+function placeToBuy({ name, number, wanted }: NonNullable<Alert["buy"]>) {
+  const q = `${name} ${number}`.trim().slice(0, 100);
+  return toAddress({ ...noFilters, q, gain: Math.floor(Number(wanted) * 100) });
 }
 
 function useSentence() {
@@ -200,13 +227,29 @@ function useSentence() {
       format.number(Number(amount), { style: "currency", currency: move.currency });
     return { before: money(move.before), now: money(move.amount) };
   };
-  return ({ price, graded, gain, advice: change, source, server, target }: Alert) => {
+  return ({ price, graded, gain, advice: change, source, server, target, buy }: Alert) => {
     if (target) {
       const money = (amount: string) =>
         format.number(Number(amount), { style: "currency", currency: target.currency });
       return t(target.direction === "above" ? "targetAbove" : "targetBelow", {
         target: money(target.target),
         now: money(target.amount),
+      });
+    }
+    if (buy) {
+      const percent = (fraction: string) =>
+        format.number(Number(fraction), {
+          style: "percent",
+          maximumFractionDigits: 0,
+          signDisplay: "exceptZero",
+        });
+      const { before, now } = amounts(buy);
+      return t("worthThePrice", {
+        before,
+        now,
+        most: format.number(Number(buy.most), { style: "currency", currency: buy.currency }),
+        gain: percent(buy.gain),
+        average: percent(buy.average),
       });
     }
     const move = price ?? graded;

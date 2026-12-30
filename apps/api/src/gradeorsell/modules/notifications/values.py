@@ -4,13 +4,14 @@ from collections.abc import Mapping
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.modules.recommendations.rules import Category
 
-Kind = Literal["price", "graded", "gain", "advice", "source", "server", "target"]
+Kind = Literal["price", "graded", "gain", "advice", "source", "server", "target", "buy"]
 
 
 class AlertSettings(BaseModel):
@@ -28,6 +29,10 @@ class AlertSettings(BaseModel):
     sources: bool = True
     server: bool = True
     """Only administrators get these."""
+    buying: bool = True
+    """Cards of the page "What to buy", whether or not the user has them."""
+    min_buy_gain: Annotated[Amount, Field(ge=Decimal("0.5"), le=Decimal(5))] = Decimal("0.5")
+    """What a PSA 10 has to bring on everything that is paid. 0.5 is 50%, as on the page."""
     summary: bool = True
     """One message each day with what moved and what to sell or to grade."""
     summary_hour: Annotated[int, Field(ge=0, le=23)] = 8
@@ -71,6 +76,32 @@ class TargetReached(BaseModel):
     currency: Currency
 
 
+class WorthThePrice(BaseModel):
+    """The market price of a raw card fell to where a PSA 10 brings the gain that is wanted.
+
+    It is no offer. The card is named here, because it may be in no collection.
+    """
+
+    product_id: UUID
+    name: str
+    number: str
+    version: str
+    set_name: str
+    language: str
+    before: Amount
+    """The market price a week ago."""
+    amount: Amount
+    most: Amount
+    """Up to where it pays, without shipping and tax."""
+    currency: Currency
+    gain: Ratio
+    """At the market price, when the card gets a PSA 10."""
+    average: Ratio
+    """Over all grades, as a part of what is paid. Often a loss, although a 10 pays."""
+    wanted: Ratio
+    """The gain that the user had asked for."""
+
+
 class SilentSource(BaseModel):
     provider: str
     last_seen: datetime
@@ -83,7 +114,14 @@ class LateBackup(BaseModel):
 
 
 Details = (
-    PriceMove | GradedMove | GainMove | AdviceChange | TargetReached | SilentSource | LateBackup
+    PriceMove
+    | GradedMove
+    | GainMove
+    | AdviceChange
+    | TargetReached
+    | WorthThePrice
+    | SilentSource
+    | LateBackup
 )
 DETAILS: Mapping[Kind, type[Details]] = {
     "price": PriceMove,
@@ -91,6 +129,7 @@ DETAILS: Mapping[Kind, type[Details]] = {
     "gain": GainMove,
     "advice": AdviceChange,
     "target": TargetReached,
+    "buy": WorthThePrice,
     "source": SilentSource,
     "server": LateBackup,
 }

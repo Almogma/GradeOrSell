@@ -3,9 +3,9 @@
 The rules of the modules are in [ARCHITECTURE.md](../../docs/ARCHITECTURE.md#code-structure) and are
 checked by `tests/test_architecture.py`. What that test cannot say:
 
-- **Money** is `Decimal`. A calculated amount that leaves through the type `Amount` goes through
-  `storable()` in `core/money.py`: a median can have more decimals than `Amount` takes, and one such
-  value stops a whole list.
+- **Money** is `Decimal`. `Amount` is what someone may send, and has a limit. What an answer calculates
+  (a sum, a median, another currency) has the type `Calculated`, or `Result` when it can be negative.
+  With `Amount`, one value beyond the limit stops a whole list.
 - **What a raw card is worth** is `PriceProduct.value`, not `amount`
   ([ADR 0060](../../docs/adr/0060-raw-cards-count-by-their-sales.md)).
 - **Queries on copies** use `held_by`, or `ever_held_by` when sold ones count too.

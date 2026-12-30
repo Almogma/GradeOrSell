@@ -11,6 +11,7 @@ workers, `apps/web` a Next.js application. Each has an `AGENTS.md` of its own.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#code-structure): where code goes.
   [docs/GLOSSARY.md](docs/GLOSSARY.md): what the words mean.
 - [docs/adr/](docs/adr/README.md): look for a decision on the subject before you change how something works.
+- [docs/REVIEW.md](docs/REVIEW.md): only when your task is the review of the night.
 - Several agents work at the same time. Fetch `main` before you take the number of a migration or of
   a decision, and again before you merge.
 

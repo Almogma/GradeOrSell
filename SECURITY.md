@@ -25,7 +25,7 @@ Corrections are made on `main` only. A server gets them with `gos update`.
 | Making the server call other addresses | Push subscriptions only at the browser makers' services |
 | One user using up the server | Limits on requests, files, photos and spreadsheet contents, and space on the disk that photos cannot take |
 | Injection | Parameterized queries, validated input, escaped output |
-| Leaks through logs and errors | No request bodies, queries or emails logged; validation errors do not repeat input; error reports exclude personal data |
+| Leaks through logs and errors | No request bodies, queries or emails logged; an error is logged by its kind and its place in the code, without values; validation errors do not repeat input; error reports exclude personal data |
 | Rewriting history | The application role can add to the audit log but not change or delete it; it goes only with a deleted account |
 | Vulnerable dependencies | Locked versions, audits in CI and weekly, Dependabot. An exception names one flaw, and why it cannot be reached |
 | Compromised container | Unprivileged users, only the Linux capabilities that each needs, read-only backend containers. The database and Redis are on a network that the proxy and web application cannot reach, without a way to the internet |

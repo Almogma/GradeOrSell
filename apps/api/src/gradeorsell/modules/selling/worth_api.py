@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
 from gradeorsell.api_deps import Config, CurrentActor, Db
-from gradeorsell.core.money import Amount, Currency, Ratio, Result
+from gradeorsell.core.money import Amount, Calculated, Currency, Ratio, Result
 from gradeorsell.modules.grading.worth import Verdict
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.api import CardOut, describe
@@ -21,7 +21,7 @@ class SellRow(BaseModel):
     card: CardOut
     copies: int
     """Of the same printing, without those that wait for a grade."""
-    raw_value: Amount | None
+    raw_value: Calculated | None
     net: Result | None
     """What selling one copy leaves after the fees."""
     state: State

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient
 from gradeorsell.core.errors import NotFoundError
-from gradeorsell.core.money import Amount, Currency, Ratio, Result
+from gradeorsell.core.money import Calculated, Currency, Ratio, Result
 from gradeorsell.core.rate_limit import Limit, enforce
 from gradeorsell.modules.graded_sales import collect, population, prices, service, worth_list
 from gradeorsell.modules.graded_sales.assetra import Assetra
@@ -116,10 +116,10 @@ class GradePriceOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     grade: Grade
-    value: Amount | None
+    value: Calculated | None
     """Null: not enough sales for a value. Then the range of the few can be known."""
-    low: Amount | None
-    high: Amount | None
+    low: Calculated | None
+    high: Calculated | None
     sales: int
     days: int | None
     """How far back they go."""
@@ -141,7 +141,7 @@ class PriceRow(BaseModel):
     copies: int
     company: GradingCompany
     currency: Currency
-    raw_value: Amount | None
+    raw_value: Calculated | None
     raw_net: Result | None
     """What selling raw leaves after the selling fees."""
     needed: Result | None
@@ -160,7 +160,7 @@ class CardPrices(BaseModel):
     card_id: UUID
     company: GradingCompany
     currency: Currency
-    raw_value: Amount | None
+    raw_value: Calculated | None
     prices: list[GradePriceOut]
     population: int | None = None
     """All copies that the company graded. Null: not known."""

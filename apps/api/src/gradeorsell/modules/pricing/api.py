@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.money import Amount, Ratio, Result
+from gradeorsell.core.money import Calculated, Ratio, Result
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
@@ -37,10 +37,10 @@ class Product(BaseModel):
     """Empty when the source has none."""
     traits: dict[str, list[str]]
     """What the card is in its game, such as its colour."""
-    amount: Amount | None
-    value: Amount | None
+    amount: Calculated | None
+    value: Calculated | None
     """What a copy counts for: the amount, or what copies sold for when it is far above that."""
-    low: Amount | None
+    low: Calculated | None
     """The lowest asking price. Not a sale and not a value."""
     currency: str | None
     seen_at: datetime
@@ -52,19 +52,19 @@ class Product(BaseModel):
 
 class PricePoint(BaseModel):
     observed_at: datetime
-    amount: Amount | None
+    amount: Calculated | None
 
 
 class PriceChange(BaseModel):
     days: int
-    before: Amount
+    before: Calculated
     fraction: Ratio
     """0.1 is 10% more than before."""
 
 
 class Converted(BaseModel):
-    amount: Amount
-    value: Amount
+    amount: Calculated
+    value: Calculated
     """What a copy counts for."""
     currency: str
     rate_day: date
@@ -74,9 +74,9 @@ class PriceRange(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     days: int
-    low: Amount
+    low: Calculated
     low_at: datetime
-    high: Amount
+    high: Calculated
     high_at: datetime
 
 
@@ -101,7 +101,7 @@ class MarketAnalysis(BaseModel):
 class SoldRawOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    value: Amount
+    value: Calculated
     currency: str
     sales: int
     days: int
@@ -211,7 +211,7 @@ def choose_price(card_id: UUID, body: PriceChoice, actor: CurrentActor, db: Db) 
 
 class Total(BaseModel):
     currency: str
-    amount: Amount
+    amount: Calculated
 
 
 class Slice(BaseModel):
@@ -220,7 +220,7 @@ class Slice(BaseModel):
     name: str
     copies: int
     priced: int
-    amount: Amount | None
+    amount: Calculated | None
 
 
 class Gain(BaseModel):
@@ -239,7 +239,7 @@ class GradedHoldings(BaseModel):
 
     valued: int
     """Copies whose sales are enough and agree. The others have no value here."""
-    amount: Amount
+    amount: Calculated
 
 
 class Portfolio(BaseModel):
@@ -250,9 +250,9 @@ class Portfolio(BaseModel):
     """What is known to have been paid, in the currencies it was paid in."""
     currency: str
     """The user's. The totals and the slices are in it."""
-    estimate_total: Amount | None
+    estimate_total: Calculated | None
     """Null when a part of it cannot be converted. The same goes for the next one."""
-    invested_total: Amount | None
+    invested_total: Calculated | None
     """Each cost at the exchange rate of the day it was paid."""
     rate_day: date | None
     """The day of the exchange rates, when the estimates were converted."""

@@ -175,7 +175,7 @@ export function WorthBuyingView() {
               )}
             </Empty>
           ) : (
-            <ul className="divide-y divide-line overflow-hidden panel">
+            <ul className="@container divide-y divide-line overflow-hidden panel">
               {rows.map((row) => (
                 <Row key={row.id} row={row} currency={currency} hasOffers={found.data.has_offers} />
               ))}
@@ -213,7 +213,7 @@ function Row({ row, currency, hasOffers }: { row: BuyRow; currency: string; hasO
     row.nine !== null && (!row.nine.is_sure || Number(row.nine.value) > Number(row.ten.value));
   const card = { ...row, kind: "card", set_code: "" } as const;
   return (
-    <li className="grid items-center gap-x-6 gap-y-3 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_22rem_15rem] xl:grid-cols-[minmax(0,1fr)_34rem_19rem] 3xl:grid-cols-[minmax(0,1fr)_52rem_30rem]">
+    <li className="grid items-center gap-x-6 gap-y-3 px-4 py-3 @min-[54rem]:grid-cols-[minmax(0,1fr)_21rem_15rem] @min-[71rem]:grid-cols-[minmax(0,1fr)_34rem_19rem] @min-[94rem]:grid-cols-[minmax(0,1fr)_52rem_30rem]">
       <div className="flex items-center gap-3">
         <ZoomPicture
           size="medium"
@@ -255,7 +255,7 @@ function Row({ row, currency, hasOffers }: { row: BuyRow; currency: string; hasO
           </p>
         </div>
       </div>
-      <dl className="grid grid-cols-3 gap-x-4 gap-y-2 text-sm xl:grid-cols-5">
+      <dl className="grid grid-cols-3 gap-x-4 gap-y-2 text-sm @min-[40rem]:grid-cols-5 @min-[54rem]:grid-cols-3 @min-[71rem]:grid-cols-5">
         <Figure label="RAW">
           <bdi>{money(row.price, currency)}</bdi>
         </Figure>
@@ -321,7 +321,7 @@ function Row({ row, currency, hasOffers }: { row: BuyRow; currency: string; hasO
         </p>
       </div>
       {hasOffers && (
-        <div className="grid gap-2 lg:col-span-3">
+        <div className="col-span-full grid gap-2">
           <Button
             variant="secondary"
             aria-expanded={isOpen}

@@ -1209,6 +1209,16 @@ test("see at once which cards are worth grading", async ({ page }) => {
     "href",
     /_udhi=67/,
   );
+  if (test.info().project.name === "desktop") {
+    const size = page.viewportSize();
+    // With the menu open, which takes a part of the window.
+    for (const width of [1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const name = await bargain.getByRole("paragraph").first().boundingBox();
+      expect(name?.width, `the name at ${width}`).toBeGreaterThan(140);
+    }
+    if (size) await page.setViewportSize(size);
+  }
   await bargain.getByRole("button", { name: "On eBay now" }).click();
   const offers = bargain.getByRole("region", { name: "On eBay now" });
   await expect(offers).toContainText("up to your highest price");

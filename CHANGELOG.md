@@ -33,6 +33,7 @@ What a user or an administrator notices, newest first, in the form of
 - “On eBay now” lists only offers whose title says that they are exactly this version, and asks eBay for
   the version by its own words. Others are behind a button. New: a link to raw copies sold on eBay.
 - The error log holds the kind of an error and the place in the code, and nothing else.
+- Names on “What to buy” are no longer squeezed on a laptop screen with the menu open.
 
 ## 0.1.0 (2026-12-30)
 

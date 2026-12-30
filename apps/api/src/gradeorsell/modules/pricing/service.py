@@ -4,6 +4,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import (
@@ -39,7 +40,7 @@ from gradeorsell.modules.pricing.matching import (
     says_the_same,
     sealed_words,
 )
-from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct, PriceSnapshot
+from gradeorsell.modules.pricing.models import PriceChoice, PriceMatch, PriceProduct, PriceSnapshot
 from gradeorsell.modules.system.jobs import forget_runs
 
 SYNC_JOB, HISTORY_JOB = "pricing.sync", "pricing.history"
@@ -297,19 +298,29 @@ def match_cards(session: Session, workspace_id: UUID, *, only_new: bool) -> int:
     by_source: dict[str, list[CardVariant]] = {}
     for variant in variants:
         by_source.setdefault(source_of(variant) or "", []).append(variant)
-    rows = [
-        {
-            "workspace_id": workspace_id,
-            "variant_id": variant_id,
-            "provider": provider,
-            "status": _status(match),
-            "product_id": None if match.product is None else possible[match.product].id,
-            "is_manual": False,
-            "updated_at": utcnow(),
-        }
-        for provider, group in by_source.items()
-        for variant_id, (match, possible) in _find(session, provider, group).items()
-    ]
+    now, chosen = utcnow(), _choices(session, workspace_id, variants)
+    rows = []
+    for provider, group in by_source.items():
+        for variant_id, (match, possible) in _find(session, provider, group).items():
+            is_chosen = (variant_id, provider) in chosen
+            if is_chosen:
+                # From an earlier time in which this source was in use.
+                product_id = chosen[variant_id, provider]
+                status = _chosen_status(product_id)
+            else:
+                product_id = None if match.product is None else possible[match.product].id
+                status = _status(match)
+            rows.append(
+                {
+                    "workspace_id": workspace_id,
+                    "variant_id": variant_id,
+                    "provider": provider,
+                    "status": status,
+                    "product_id": product_id,
+                    "is_manual": is_chosen,
+                    "updated_at": now,
+                }
+            )
     statement = insert(PriceMatch)
     session.execute(
         statement.on_conflict_do_update(
@@ -324,6 +335,58 @@ def match_cards(session: Session, workspace_id: UUID, *, only_new: bool) -> int:
         rows,
     )
     return len(rows)
+
+
+def _choices(
+    session: Session, workspace_id: UUID, variants: Sequence[CardVariant]
+) -> dict[tuple[UUID, str], UUID | None]:
+    rows = session.scalars(
+        select(PriceChoice).where(
+            PriceChoice.workspace_id == workspace_id,
+            one_of(PriceChoice.variant_id, [variant.id for variant in variants]),
+        )
+    )
+    return {(row.variant_id, row.provider): row.product_id for row in rows}
+
+
+def _chosen_status(product_id: UUID | None) -> str:
+    return "none" if product_id is None else "confirmed"
+
+
+def find_products(
+    session: Session, provider: str, variants: Sequence[CardVariant]
+) -> dict[UUID, tuple[Decimal, str]]:
+    """The price of each printing at a source, also one that is not in use. Sure matches only."""
+    found = {
+        variant_id: possible[match.product]
+        for variant_id, (match, possible) in _find(session, provider, variants).items()
+        if match.product is not None
+    }
+    return _prices(found)
+
+
+def priced_products(
+    session: Session, workspace_id: UUID, variant_ids: Sequence[UUID]
+) -> dict[UUID, tuple[Decimal, str]]:
+    """The price of each printing at the source in use."""
+    rows = session.execute(
+        select(PriceMatch.variant_id, PriceProduct)
+        .join(PriceMatch.product)
+        .where(
+            PriceMatch.workspace_id == workspace_id,
+            one_of(PriceMatch.variant_id, variant_ids),
+            is_current(),
+        )
+    )
+    return _prices({row[0]: row[1] for row in rows})
+
+
+def _prices(found: dict[UUID, PriceProduct]) -> dict[UUID, tuple[Decimal, str]]:
+    return {
+        variant_id: (item.amount, item.currency)
+        for variant_id, item in found.items()
+        if item.amount and item.currency
+    }
 
 
 def _status(match: Match) -> str:
@@ -456,7 +519,7 @@ def choose(session: Session, actor: Actor, variant: CardVariant, product_id: UUI
             raise WrongProductError
     values = {
         "provider": provider,
-        "status": "none" if product_id is None else "confirmed",
+        "status": _chosen_status(product_id),
         "product_id": product_id,
         "is_manual": True,
         "updated_at": utcnow(),
@@ -465,6 +528,19 @@ def choose(session: Session, actor: Actor, variant: CardVariant, product_id: UUI
         insert(PriceMatch)
         .values(workspace_id=actor.workspace_id, variant_id=variant.id, **values)
         .on_conflict_do_update(index_elements=["workspace_id", "variant_id"], set_=values)
+    )
+    session.execute(
+        insert(PriceChoice)
+        .values(
+            workspace_id=actor.workspace_id,
+            variant_id=variant.id,
+            provider=provider,
+            product_id=product_id,
+        )
+        .on_conflict_do_update(
+            index_elements=["workspace_id", "variant_id", "provider"],
+            set_={"product_id": product_id},
+        )
     )
     audit.record(
         session,

@@ -25,6 +25,8 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Changed
 
+- When a source of prices is replaced, the choices you made at the old one are kept, and count again if it
+  comes back. An administrator can compare a new source with today's prices before anybody sees it.
 - Of a card that was printed twice, you can say which print yours is: the first or the corrected one.
   Its graded prices then come only from sales of that print, and a median of both no longer counts.
 - The page of cards that wait for a choice of version begins with the dearest. Each version says only

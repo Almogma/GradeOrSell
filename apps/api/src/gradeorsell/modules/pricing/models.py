@@ -160,6 +160,24 @@ class PriceMatch(Base):
     product: Mapped[PriceProduct | None] = relationship()
 
 
+class PriceChoice(Base):
+    """What a person chose at one source. The match follows it whenever that source is in use."""
+
+    __tablename__ = "price_choices"
+
+    workspace_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True
+    )
+    variant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("card_variants.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    provider: Mapped[str] = mapped_column(String(20), primary_key=True)
+    # Null: none of its products is this card.
+    product_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("price_products.id", ondelete="CASCADE"), index=True
+    )
+
+
 class Sale(Base):
     """A completed sale that a user recorded or a source reported. Never an asking price or an
     estimate."""

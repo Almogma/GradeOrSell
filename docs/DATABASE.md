@@ -115,6 +115,7 @@ statistics PostgreSQL plans for almost empty tables and a search takes seconds.
 | `price_products` | Shared. A printing in a source's catalog, with its newest estimate and when we last saw it. `sold` is the median of what raw copies sold for, and counts instead when the estimate is far above it. `card_key` is the same for all printings of a card, `traits` holds its colour, type and so on, and `picture_url` is where the source has its picture |
 | `price_snapshots` | Shared, append-only. One row for each change of an estimate. A null amount means that the source had no price |
 | `price_matches` | Private. Which product a card variant is, and whether a person decided it. One row for each variant, so only one source counts |
+| `price_choices` | Private. What a person decided at each source, also one that is not in use now |
 
 [ADR 0014](adr/0014-estimated-prices.md) explains the matching. `refresh_price_statistics()`
 runs after a sync, for the same reason as after an import.
@@ -188,7 +189,7 @@ lists. See [ADR 0055](adr/0055-one-summary-each-morning.md).
 `plans` holds limits and feature switches. `users.plan_id` is null for the default plan.
 `price_checks` holds answers from before graded prices were collected. Nothing reads or writes it.
 
-`sale_links` says which entry of a source of graded sales a printing is, who decided that, and the
+`sale_choices` keeps what a person decided at each source of graded sales. `sale_links` says which entry of a source of graded sales a printing is, who decided that, and the
 entries it could be. The sales themselves are in `sales`, with the source in `provider`. A
 collected sale that a user removes leaves a row in `dismissed_sales`, so that it does not come
 back. `graded` holds how many copies PSA graded, and how many got a 10 or a 9. See [ADR 0037](adr/0037-collected-graded-sales.md). `graded_set_lists` keeps what PSA has registered

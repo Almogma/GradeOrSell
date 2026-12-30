@@ -15,7 +15,7 @@ from uuid import UUID
 import structlog
 from redis import Redis
 from redis.exceptions import RedisError
-from sqlalchemy import ColumnElement, delete, true
+from sqlalchemy import ColumnElement, and_, delete, select, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -28,7 +28,7 @@ from gradeorsell.modules.catalog.models import CardVariant
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.graded_sales import matching, population, set_lists
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
-from gradeorsell.modules.graded_sales.models import SaleLink, SetList
+from gradeorsell.modules.graded_sales.models import SaleChoice, SaleLink, SetList
 from gradeorsell.modules.graded_sales.registry import SALES, sales_source
 from gradeorsell.modules.graded_sales.source import (
     Allowance,
@@ -488,6 +488,17 @@ def choose(session: Session, actor: Actor, variant: CardVariant, external_id: st
         checked_at=None if chosen else link.checked_at,
         graded=None,
     )
+    kept = {"entry": asdict(chosen) if chosen else None}
+    session.execute(
+        insert(SaleChoice)
+        .values(
+            workspace_id=actor.workspace_id,
+            variant_id=variant.id,
+            provider=link.provider,
+            **kept,
+        )
+        .on_conflict_do_update(index_elements=["workspace_id", "variant_id", "provider"], set_=kept)
+    )
     medians.set_print_known(session, actor.workspace_id, variant.id, is_known=chosen is not None)
     audit.record(
         session,
@@ -499,9 +510,43 @@ def choose(session: Session, actor: Actor, variant: CardVariant, external_id: st
     )
 
 
+def restore_choices(session: Session, provider: str, actor: Actor) -> None:
+    """What a person chose at this source counts again, after another one was in use."""
+    rows = session.execute(
+        select(SaleChoice)
+        .join(
+            SaleLink,
+            and_(
+                SaleLink.workspace_id == SaleChoice.workspace_id,
+                SaleLink.variant_id == SaleChoice.variant_id,
+            ),
+        )
+        .where(
+            SaleChoice.workspace_id == actor.workspace_id,
+            SaleChoice.provider == provider,
+            SaleLink.provider != provider,
+        )
+    )
+    for choice in rows.scalars().all():
+        _store(
+            session,
+            provider,
+            actor,
+            choice.variant_id,
+            status="confirmed" if choice.entry else "none",
+            doubt="",
+            entry=Listed(**choice.entry) if choice.entry else None,
+            candidates=(),
+            is_manual=True,
+            checked_at=None,
+            graded=None,
+        )
+
+
 def purge(session: Session, workspace_id: UUID) -> int:
     """Remove everything that was collected for one workspace."""
     session.execute(delete(SaleLink).where(SaleLink.workspace_id == workspace_id))
+    session.execute(delete(SaleChoice).where(SaleChoice.workspace_id == workspace_id))
     return sum(sales.remove_collected(session, workspace_id, key) for key in SALES)
 
 

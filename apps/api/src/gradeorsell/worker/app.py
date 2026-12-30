@@ -34,6 +34,8 @@ from gradeorsell.modules.graded_sales.service import is_on as collects_graded_sa
 from gradeorsell.modules.identity import notices, password_links
 from gradeorsell.modules.identity.service import purge_expired_sessions, workspace_ids
 from gradeorsell.modules.inspection.service import remove_unclaimed_files
+from gradeorsell.modules.intelligence import ranking
+from gradeorsell.modules.intelligence.signals import METHOD
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
 from gradeorsell.modules.messaging import service as messaging
 from gradeorsell.modules.messaging.channels import ChannelError
@@ -92,6 +94,11 @@ app.conf.update(
             "task": "pricing.history",
             "schedule": crontab(minute="52"),
         },
+        # It asks no source, only compares the prices that are here.
+        "rank-the-market": {
+            "task": ranking.JOB,
+            "schedule": crontab(minute="47", hour="*/6"),
+        },
         # Published once on each working day, in the afternoon in Frankfurt.
         "sync-exchange-rates": {
             "task": "currencies.sync",
@@ -144,6 +151,7 @@ def _first_heartbeat(**_: Any) -> None:
     update_prices.delay()
     # An update of the app can know more names than the version before it.
     match_everything.delay()
+    rank_the_market.delay()
 
 
 @app.task(name="system.heartbeat")
@@ -263,6 +271,17 @@ def look_for_cards_to_buy(hour: str | None = None) -> None:
             hour or utcnow().strftime("%Y-%m-%dT%H"),
             lambda _: buying.collect(get_redis()),
         )
+
+
+@app.task(name=ranking.JOB)
+def rank_the_market() -> None:
+    """Also at the start, when an update can bring another way to rank."""
+    now = utcnow()
+    run_once(
+        ranking.JOB,
+        f"{METHOD}:{now:%Y-%m-%d}:{now.hour // 6}",
+        lambda session: ranking.refresh(session, get_settings(), now),
+    )
 
 
 @app.task(name=collect_medians.JOB)

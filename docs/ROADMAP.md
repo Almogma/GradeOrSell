@@ -223,6 +223,10 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    [ADR 0057](adr/0057-the-gain-of-a-ten.md), [BUYING.md](BUYING.md)).
    *Accept:* a scale chooses what a PSA 10 has to bring after all costs; every card says the most to pay
    for it, how often PSA gives a 10 and what is left with a 9; an unsure price has to be asked for.
+21. [x] **Market intelligence** ([ADR 0068](adr/0068-a-ranking-that-was-tested.md),
+   [research](research/TCG_MARKET_INTELLIGENCE_BRAIN.md)).
+   *Accept:* the ranking is tested on past prices at what a buyer can pay; a budget may stay unspent;
+   every card says what speaks against it; nothing forecasts a price.
 
 Security and the separation of accounts are reviewed on their own.
 

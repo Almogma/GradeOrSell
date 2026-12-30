@@ -14,6 +14,7 @@ import {
   ShoppingCart,
   Sunrise,
   Tag,
+  Telescope,
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
@@ -29,6 +30,7 @@ export type Place = {
     | "worthGrading"
     | "worthSelling"
     | "worthBuying"
+    | "marketIntelligence"
     | "advice"
     | "gradedPrices"
     | "submissions"
@@ -59,6 +61,7 @@ export const groups = [
       { href: "/worth-grading", label: "worthGrading", icon: TrendingUp },
       { href: "/worth-selling", label: "worthSelling", icon: Tag },
       { href: "/worth-buying", label: "worthBuying", icon: ShoppingCart },
+      { href: "/market-intelligence", label: "marketIntelligence", icon: Telescope },
       { href: "/opportunities", label: "advice", icon: ListChecks },
       {
         href: "/graded-prices",

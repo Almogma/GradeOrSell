@@ -202,6 +202,10 @@ price source. They hold public data only, so they have no workspace. See
 [ADR 0056](adr/0056-what-to-buy-raw.md), [ADR 0057](adr/0057-the-gain-of-a-ten.md) and
 [ADR 0058](adr/0058-estimates-until-checked.md).
 
+`market_signals` holds how each card stood in the last ranking of its market, and `market_records` the first ranking
+of every month, which is never changed. Both are public data without a workspace. See
+[ADR 0068](adr/0068-a-ranking-that-was-tested.md).
+
 `saved_filters` holds the filters of a list under a name, as they stand in its address.
 `message_destinations` holds where a user gets alerts outside the application, with the address
 encrypted. See [ADR 0027](adr/0027-messages-outside-the-application.md).

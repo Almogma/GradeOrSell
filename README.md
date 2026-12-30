@@ -75,6 +75,7 @@ To change it, start with [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents start
 | [Recommendations](docs/RECOMMENDATIONS.md) | The rules behind grade, hold or sell |
 | [Grading economics](docs/GRADING_ECONOMICS.md) | Formulas with a worked example |
 | [What to buy](docs/BUYING.md) | How RAW cards worth buying are found |
+| [Market intelligence](docs/research/TCG_MARKET_INTELLIGENCE_BRAIN.md) | How cards are ranked for a budget, and how that was tested |
 | [Market analysis](docs/MARKET_ANALYSIS.md) | Ranges, volatility, unusual sales and confidence |
 | **Change it** | |
 | [Way of working](docs/WORKFLOW.md) | Epics, stories, branches, labels and versions |

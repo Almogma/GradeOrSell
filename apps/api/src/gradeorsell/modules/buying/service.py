@@ -110,8 +110,7 @@ def search(
     if not is_available(settings):
         return Picks([], 0)
     today = utcnow().date()
-    rates = currencies.latest(session)
-    costs = _costs(grading.usual_costs(session, actor, PSA.currency), rates)
+    costs = usual_costs(session, actor)
     query = (
         select(MarketCard)
         .join(MarketCard.product)
@@ -133,7 +132,7 @@ def search(
                 PriceProduct.set_name.icontains(word, autoescape=True),
             )
         )
-    owned = _owned(session, actor)
+    owned = owned_copies(session, actor)
     found = [
         pick
         for card in session.scalars(query)
@@ -217,7 +216,7 @@ def progress(session: Session) -> Progress:
 
 
 @dataclass(frozen=True)
-class _Costs:
+class UsualDollars:
     """The user's usual costs, in dollars."""
 
     fee: Decimal | None
@@ -230,7 +229,11 @@ class _Costs:
         return replace(self.others, grading=self.others.grading + fee)
 
 
-def _costs(usual: UsualCosts, rates: Rates) -> _Costs:
+def usual_costs(session: Session, actor: Actor) -> UsualDollars:
+    return _costs(grading.usual_costs(session, actor, PSA.currency), currencies.latest(session))
+
+
+def _costs(usual: UsualCosts, rates: Rates) -> UsualDollars:
     def dollars(amount: Decimal) -> Decimal:
         converted = rates.convert(amount, usual.currency, PSA.currency)
         if converted is None:
@@ -239,7 +242,7 @@ def _costs(usual: UsualCosts, rates: Rates) -> _Costs:
 
     # Of another company only the costs around the grading count here: the prices are PSA's.
     is_own = usual.fees == "own" and usual.company == PSA.company
-    return _Costs(
+    return UsualDollars(
         fee=dollars(usual.grading_fee) if is_own and usual.grading_fee is not None else None,
         has_bulk=usual.has_bulk,
         others=Costs(
@@ -258,7 +261,8 @@ def dollar_rate(session: Session, currency: Currency) -> Decimal:
     return rate
 
 
-def _owned(session: Session, actor: Actor) -> Mapping[UUID, int]:
+def owned_copies(session: Session, actor: Actor) -> Mapping[UUID, int]:
+    """Ungraded copies that the user has, by product."""
     rows = session.execute(
         select(PriceMatch.product_id, func.count())
         .select_from(OwnedCard)
@@ -284,7 +288,9 @@ def _order(pick: Pick, sort: Sort) -> tuple[Decimal, Decimal, UUID]:
     return -value, -offer.gain, pick.product.id
 
 
-def _pick(found: MarketCard, costs: _Costs, plan: Terms, today: date, owned: int) -> Pick | None:
+def _pick(
+    found: MarketCard, costs: UsualDollars, plan: Terms, today: date, owned: int
+) -> Pick | None:
     product = found.product
     if product.amount is None:
         return None

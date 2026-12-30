@@ -1313,6 +1313,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/market-intelligence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Market Intelligence
+         * @description What a budget can buy by the signals that held in the backtest, and how the market stands.
+         */
+        get: operations["get_market_intelligence_api_v1_market_intelligence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchases/missing": {
         parameters: {
             query?: never;
@@ -2658,6 +2678,24 @@ export interface components {
              */
             summary_hour?: number;
         };
+        /** Amounts */
+        Amounts: {
+            /**
+             * Low
+             * @example -12.5
+             */
+            low: string;
+            /**
+             * Middle
+             * @example -12.5
+             */
+            middle: string;
+            /**
+             * High
+             * @example -12.5
+             */
+            high: string;
+        };
         /** AssessmentOut */
         AssessmentOut: {
             /** Method */
@@ -2773,6 +2811,22 @@ export interface components {
              * @example 0.7726
              */
             cushion: string;
+        };
+        /** BasketRow */
+        BasketRow: {
+            /** Ids */
+            ids: string[];
+            /**
+             * Cost
+             * @example -12.5
+             */
+            cost: string;
+            /**
+             * Left
+             * @example -12.5
+             */
+            left: string;
+            net: components["schemas"]["Amounts"];
         };
         /** Body_import_results_api_v1_submissions_imports_post */
         Body_import_results_api_v1_submissions_imports_post: {
@@ -4019,6 +4073,16 @@ export interface components {
             /** Sensitivity */
             sensitivity: components["schemas"]["SensitivityResult"][];
         };
+        /** GradingRow */
+        GradingRow: {
+            printing: components["schemas"]["RankedPrinting"];
+            /**
+             * Price
+             * @example -12.5
+             */
+            price: string;
+            graded: components["schemas"]["IfGraded"];
+        };
         /**
          * GrowthOut
          * @description What the last level adds for each `step`, or part of it, of a value over `above`.
@@ -4039,6 +4103,45 @@ export interface components {
              * @example 129.90
              */
             fee: string;
+        };
+        /**
+         * IfGraded
+         * @description If a copy is bought raw at the market price and gets graded, at today's prices.
+         */
+        IfGraded: {
+            /**
+             * Ten
+             * @example -12.5
+             */
+            ten: string;
+            /** Sales */
+            sales: number;
+            /** Caution */
+            caution: ("estimate" | "unsure" | "too_new" | "flood") | null;
+            /**
+             * If Ten
+             * @example -12.5
+             */
+            if_ten: string;
+            /** If Nine */
+            if_nine: string | null;
+            /** If Lower */
+            if_lower: string | null;
+            /** Average */
+            average: string | null;
+            /** Average Rate */
+            average_rate: string | null;
+            /**
+             * Paid
+             * @example -12.5
+             */
+            paid: string;
+            /** Chance */
+            chance: string | null;
+            /** Needed */
+            needed: string | null;
+            /** Url */
+            url: string;
         };
         /** ImageOut */
         ImageOut: {
@@ -4428,6 +4531,70 @@ export interface components {
             /** Ranges */
             ranges: components["schemas"]["PriceRange"][];
         };
+        /** MarketIntelligence */
+        MarketIntelligence: {
+            /** Is On */
+            is_on: boolean;
+            /** Ranked On */
+            ranked_on: string | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /**
+             * Budget
+             * @example -12.5
+             */
+            budget: string;
+            /**
+             * Dearest
+             * @example -12.5
+             */
+            dearest: string;
+            /**
+             * Cheapest
+             * @example -12.5
+             */
+            cheapest: string;
+            /** Markets */
+            markets: components["schemas"]["MarketRow"][];
+            basket: components["schemas"]["BasketRow"];
+            /** Chosen */
+            chosen: components["schemas"]["OpportunityRow"][];
+            /** Opportunities */
+            opportunities: components["schemas"]["OpportunityRow"][];
+            /** Fitting */
+            fitting: number;
+            /** Grading */
+            grading: components["schemas"]["GradingRow"][];
+            /** Week */
+            week: components["schemas"]["MoverRow"][];
+            /** Month */
+            month: components["schemas"]["MoverRow"][];
+            /** Fallen */
+            fallen: components["schemas"]["MoverRow"][];
+            /** Records */
+            records: components["schemas"]["RecordRow"][];
+        };
+        /** MarketRow */
+        MarketRow: {
+            /** Game */
+            game: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id";
+            /** Ranked */
+            ranked: number;
+            /** Week */
+            week: string | null;
+            /** Month */
+            month: string | null;
+            /** Worth */
+            worth: number;
+        };
         /** Messages */
         Messages: {
             /** Email Ready */
@@ -4531,6 +4698,25 @@ export interface components {
              * @example 0.7726
              */
             fraction: string;
+        };
+        /** MoverRow */
+        MoverRow: {
+            printing: components["schemas"]["RankedPrinting"];
+            /**
+             * Price
+             * @example -12.5
+             */
+            price: string;
+            /**
+             * Change
+             * @example 0.7726
+             */
+            change: string;
+            /**
+             * Score
+             * @example 0.7726
+             */
+            score: string;
         };
         /** MoversOut */
         MoversOut: {
@@ -4762,6 +4948,59 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** OpportunityRow */
+        OpportunityRow: {
+            printing: components["schemas"]["RankedPrinting"];
+            /**
+             * Score
+             * @example 0.7726
+             */
+            score: string;
+            /** Parts */
+            parts: {
+                [key: string]: number;
+            };
+            /** Unknown */
+            unknown: ("offers" | "breadth" | "character" | "comparables")[];
+            /** Character */
+            character: string;
+            /** Others */
+            others: number;
+            /** Character Change */
+            character_change: string | null;
+            /** Comparable */
+            comparable: string | null;
+            /** Peers */
+            peers: number;
+            /**
+             * Price
+             * @example -12.5
+             */
+            price: string;
+            /** Lowest Offer */
+            lowest_offer: string | null;
+            /** Week Change */
+            week_change: string | null;
+            /** Month Change */
+            month_change: string | null;
+            /**
+             * Pay
+             * @example -12.5
+             */
+            pay: string;
+            /**
+             * Cost
+             * @example -12.5
+             */
+            cost: string;
+            change: components["schemas"]["Shares"];
+            net: components["schemas"]["Amounts"];
+            /** Owned */
+            owned: number;
+            graded: components["schemas"]["IfGraded"] | null;
+            /** History */
+            history: components["schemas"]["PastPrice"][];
+        };
         /**
          * OutcomeOut
          * @description What was found on a copy, and the copy as it is now, with its official grade.
@@ -4916,6 +5155,19 @@ export interface components {
             filled: number;
             /** Wanted */
             wanted: number;
+        };
+        /** PastPrice */
+        PastPrice: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Value
+             * @example -12.5
+             */
+            value: string;
         };
         /** PastSaleImport */
         PastSaleImport: {
@@ -5443,6 +5695,39 @@ export interface components {
              */
             created_at: string;
         };
+        /** RankedPrinting */
+        RankedPrinting: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /** Number */
+            number: string;
+            /** Set Name */
+            set_name: string;
+            /** Game */
+            game: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id";
+            /** Rarity */
+            rarity: string;
+            /** Finish */
+            finish: string;
+            /** Picture Url */
+            picture_url: string;
+            /** Large Picture Url */
+            large_picture_url: string;
+            /** Url */
+            url: string;
+        };
         /** RarityOut */
         RarityOut: {
             /** Code */
@@ -5488,6 +5773,26 @@ export interface components {
             fraction: string | null;
             /** Days */
             days: number | null;
+        };
+        /** RecordRow */
+        RecordRow: {
+            /**
+             * Ranked On
+             * Format: date
+             */
+            ranked_on: string;
+            /** Cards */
+            cards: number;
+            /**
+             * High
+             * @example 0.7726
+             */
+            high: string;
+            /**
+             * All
+             * @example 0.7726
+             */
+            all: string;
         };
         /** RecoveryCodes */
         RecoveryCodes: {
@@ -6074,6 +6379,27 @@ export interface components {
              * @default
              */
             source?: string;
+        };
+        /**
+         * Shares
+         * @description Past results of cards that stood as high, as parts of the price. No forecast of one card.
+         */
+        Shares: {
+            /**
+             * Low
+             * @example 0.7726
+             */
+            low: string;
+            /**
+             * Middle
+             * @example 0.7726
+             */
+            middle: string;
+            /**
+             * High
+             * @example 0.7726
+             */
+            high: string;
         };
         /**
          * SharesOut
@@ -9570,6 +9896,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SaleOffer"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_market_intelligence_api_v1_market_intelligence_get: {
+        parameters: {
+            query?: {
+                budget?: number | string;
+                risk?: "conservative" | "balanced" | "aggressive";
+                weeks?: "13" | "26" | "52";
+                game?: string | null;
+                language?: ("en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketIntelligence"];
                 };
             };
             /** @description Client Error */

@@ -144,7 +144,46 @@ def compare_tens(session: Session, workspace_id: UUID, tens: Mapping[UUID, Decim
         known.other_ten = said[known.product_id]
 
 
-def of_products(
+def set_print_known(
+    session: Session, workspace_id: UUID, variant_id: UUID, *, is_known: bool
+) -> None:
+    """Whether a person said which sales are of this printing."""
+    session.execute(
+        update(PriceMatch)
+        .where(PriceMatch.workspace_id == workspace_id, PriceMatch.variant_id == variant_id)
+        .values(is_print_known=is_known)
+    )
+
+
+def of_printings(
+    session: Session, workspace_id: UUID, products: Mapping[UUID, PriceProduct | None]
+) -> dict[UUID, list[GradedValue]]:
+    """By printing, given with its product.
+
+    When its print is known, a median of both prints says nothing about it.
+    """
+    given = _of_products(session, products.values())
+    mixed = {ours for ours, found in given.items() if any(item.mixes_prints for item in found)}
+    asked = {ours for ours, item in products.items() if item and item.id in mixed}
+    known = set(
+        session.scalars(
+            select(PriceMatch.variant_id).where(
+                PriceMatch.workspace_id == workspace_id,
+                one_of(PriceMatch.variant_id, asked),
+                PriceMatch.is_print_known,
+            )
+        )
+        if asked
+        else ()
+    )
+    return {
+        variant_id: given[item.id]
+        for variant_id, item in products.items()
+        if item and item.id in given and variant_id not in known
+    }
+
+
+def _of_products(
     session: Session, products: Iterable[PriceProduct | None]
 ) -> dict[UUID, list[GradedValue]]:
     """By our product. Nothing from a source that is turned off."""

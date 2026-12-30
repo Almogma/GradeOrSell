@@ -31,7 +31,7 @@ from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
 from gradeorsell.modules.pricing import medians
 from gradeorsell.modules.pricing.graded_values import GradedValue, choose
-from gradeorsell.modules.pricing.models import PriceProduct
+from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 from gradeorsell.modules.pricing.sale_values import Bucket, Summary, summarize
 from test_cards import NAMI, URL, add, make_collection
 from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401
@@ -197,6 +197,30 @@ def test_medians_fill_the_list_by_themselves(
     assert prices(ada)["counts"] == {"unknown": 2}
 
 
+def list_the_set(*varieties: str) -> None:
+    """What the list of the set says of the only card, and what follows from it."""
+    with session_scope() as session:
+        [workspace_id] = workspace_ids(session)
+        bind_workspace(session, workspace_id)
+        card = session.scalars(select(CardVariant)).one()
+        entries = tuple(
+            Listed(
+                external_id=variety,
+                title="Nami",
+                set_name="Romance Dawn",
+                number="016",
+                variety=variety,
+                language="en",
+                sales=9,
+                url="https://assetra.co/comps/x",
+            )
+            for variety in varieties
+        )
+        own_set = service.own_set(card)
+        set_lists.store(session, own_set, set_lists.Found("rd", entries), utcnow())
+    collect._decide(workspace_id)
+
+
 def test_a_median_of_two_prints_is_not_sure(
     source: Medians,
     ada: TestClient,
@@ -207,26 +231,7 @@ def test_a_median_of_two_prints_is_not_sure(
     collect_medians.collect(get_redis())
 
     def doubts_with(*varieties: str) -> list[str]:
-        with session_scope() as session:
-            [workspace_id] = workspace_ids(session)
-            bind_workspace(session, workspace_id)
-            card = session.scalars(select(CardVariant)).one()
-            entries = tuple(
-                Listed(
-                    external_id=variety,
-                    title="Nami",
-                    set_name="Romance Dawn",
-                    number="016",
-                    variety=variety,
-                    language="en",
-                    sales=9,
-                    url="https://assetra.co/comps/x",
-                )
-                for variety in varieties
-            )
-            own_set = service.own_set(card)
-            set_lists.store(session, own_set, set_lists.Found("rd", entries), utcnow())
-        collect._decide(workspace_id)
+        list_the_set(*varieties)
         [row] = prices(ada)["items"]
         doubts: list[str] = row["prices"][0]["confidence"]["doubts"]
         return doubts
@@ -237,6 +242,35 @@ def test_a_median_of_two_prints_is_not_sure(
     assert graded["confidence"]["doubts"] == ["two_prints"]
     # The corrected print of another artwork says nothing about this one.
     assert doubts_with("", "Alternate Art-Errata") == []
+
+
+def test_a_median_of_two_prints_ends_when_the_owner_names_the_print(
+    source: Medians,
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    publish(PLAIN)
+    [card_id] = add(ada, make_collection(ada)).json()
+    collect_medians.collect(get_redis())
+    list_the_set("", "Errata")
+    assert prices(ada)["counts"] == {"may_pay": 1}
+
+    address = f"{URL}/{card_id}/graded-sales"
+    assert ada.put(address, json={"external_id": "Errata"}).status_code == 200
+    assert ada.get(f"{URL}/{card_id}/grading").json()["graded"] == []
+    assert ada.get(f"{URL}/{card_id}/advice").json()["advice"]["top_value"] is None
+    assert prices(ada)["counts"] == {"unknown": 1}
+    # The sales of that print count.
+    for amount in ("90", "100", "110"):
+        assert ada.post(f"{URL}/{card_id}/sales", json=sale(amount)).is_success
+    [graded] = ada.get(f"{URL}/{card_id}/grading").json()["graded"]
+    assert (graded["value"], graded["source"]) == ("100", "")
+    # Neither of them: then nobody knows, as before.
+    assert ada.put(address, json={"external_id": None}).status_code == 200
+    with session_scope() as session:
+        [workspace_id] = workspace_ids(session)
+        bind_workspace(session, workspace_id)
+        assert session.scalars(select(PriceMatch.is_print_known)).all() == [False]
 
 
 def test_a_median_that_another_source_denies_is_not_sure(

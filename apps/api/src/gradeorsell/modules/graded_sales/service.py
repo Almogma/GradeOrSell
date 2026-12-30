@@ -445,6 +445,7 @@ def choose(session: Session, actor: Actor, variant: CardVariant, external_id: st
         checked_at=None if chosen else link.checked_at,
         graded=None,
     )
+    medians.set_print_known(session, actor.workspace_id, variant.id, is_known=chosen is not None)
     audit.record(
         session,
         "sales.matched",

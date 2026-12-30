@@ -25,6 +25,8 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Changed
 
+- Of a card that was printed twice, you can say which print yours is: the first or the corrected one.
+  Its graded prices then come only from sales of that print, and a median of both no longer counts.
 - The page of cards that wait for a choice of version begins with the dearest. Each version says only
   what tells it from the others, what the source thinks a PSA 10 of it is worth and how many were
   graded, and one press is enough. An answer can be changed on the spot. Of a card that was printed

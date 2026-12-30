@@ -214,7 +214,9 @@ def _assess(
         product,
         summaries,
         currencies.latest(session),
-        given=medians.of_products(session, [product]).get(product.id, ()) if product else (),
+        given=medians.of_printings(session, actor.workspace_id, {card.variant_id: product}).get(
+            card.variant_id, ()
+        ),
         acquisition_cost=acquisition_cost,
         is_saved=is_saved,
     )
@@ -230,7 +232,11 @@ def assess_many(
     scenarios = saved_scenarios(session, actor, {card_id for card_id, _ in cards})
     usual = new_scenario(usual_costs(session, actor, currency))
     matches = pricing.matches(session, actor, list({variant_id for _, variant_id in cards}))
-    given = medians.of_products(session, (product for _, product in matches.values()))
+    given = medians.of_printings(
+        session,
+        actor.workspace_id,
+        {variant_id: product for variant_id, (_, product) in matches.items()},
+    )
     summaries = sales.all_summaries(session, actor, utcnow().date())
     rates = currencies.latest(session)
     shared: dict[UUID, Assessment] = {}
@@ -246,7 +252,7 @@ def assess_many(
             product,
             summaries.get(variant_id, ()),
             rates,
-            given=given.get(product.id, ()) if product else (),
+            given=given.get(variant_id, ()),
             is_saved=own is not None,
         )
         if own is None:

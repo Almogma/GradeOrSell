@@ -53,6 +53,41 @@ jobs:
         # fixes it yet. Remove the exception when one does.
         run: uv export --locked --no-emit-project --format requirements-txt -o /tmp/requirements.txt -q && uv run pip-audit -r /tmp/requirements.txt --disable-pip --ignore-vuln CVE-2026-137940
 
+  # An update of a server that has data: see apps/api/tests/upgrade.py. It takes as long as all
+  # tests of the older version, and ends at once when no migration is new.
+  upgrade:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: gos_owner
+          POSTGRES_PASSWORD: owner
+          POSTGRES_DB: gos_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U gos_owner" --health-interval 3s --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
+        with:
+          working-directory: apps/api
+      - run: uv sync --locked
+      - name: Create the application role
+        run: psql postgresql://gos_owner:owner@localhost/gos_test -v ON_ERROR_STOP=1 -v app_password=app -f ../../infrastructure/docker/postgres/roles.sql
+      - run: uv run python tests/upgrade.py f2b446d
+        env:
+          BASE: ${{ github.base_ref }}
+
   # The way it runs on a Windows computer without Docker: see docs/LOCAL.md.
   local:
     runs-on: windows-latest

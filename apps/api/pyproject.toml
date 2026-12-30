@@ -64,6 +64,7 @@ extend-immutable-calls = ["fastapi.Depends"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "S105", "S106"]
 "tests/conftest.py" = ["E402"]
+"tests/upgrade.py" = ["T20"]
 "src/gradeorsell/cli.py" = ["T20"]
 # Hebrew letters that look like Latin ones.
 "src/gradeorsell/modules/importing/interpreting.py" = ["RUF001"]

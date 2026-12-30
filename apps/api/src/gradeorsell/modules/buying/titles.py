@@ -25,6 +25,11 @@ TOO_CHEAP = Decimal("0.6")
 _GRADED = re.compile(
     r"\b(?:psa|bgs|beckett|cgc|sgc|graded|slab(?:bed)?)(?![a-z])|\b(?:tag|ace|ars) ?(?:10|[1-9])\b"
 )
+_TEN = re.compile(r"\bpsa ?(?:(?:gem|mint|mt|grade[d]?) ?)*10(?!\d)")
+_OTHER_GRADE = re.compile(
+    r"\b(?:bgs|beckett|cgc|sgc)(?![a-z])|\b(?:tag|ace|ars) ?(?:10|[1-9])\b|"
+    r"\bpsa ?(?:(?:mint|mt|nm|grade[d]?) ?)*[1-9](?!\d)"
+)
 _NOT_THE_CARD = re.compile(
     r"\b(?:proxy|proxies|custom|replica|reprint|fake|orica|fan ?art|fan ?made|novelty|metal|"
     r"digital|code card|sleeves?|playmat|poster card|sticker|keychain|acrylic|toploader|"
@@ -137,17 +142,29 @@ def words_of(printing: Printing) -> str:
 
 
 def doubts_of(
-    title: str, printing: Printing, *, country: str = "", share_of_market: Decimal | None = None
+    title: str,
+    printing: Printing,
+    *,
+    country: str = "",
+    share_of_market: Decimal | None = None,
+    is_ten: bool = False,
 ) -> tuple[Doubt, ...] | None:
-    """None: it is something else. Empty: nothing speaks against it."""
+    """None: it is something else. Empty: nothing speaks against it.
+
+    `is_ten`: a PSA 10 is wanted, and no raw copy. `share_of_market` is of its own price then.
+    Titles of these repeat the label, which has the set and "#037" instead of "OP12-037".
+    """
     said = _plain(title)
-    if any(pattern.search(said) for pattern in (_GRADED, _SEVERAL)):
+    if is_ten:
+        # Its 10 is no number of a card.
+        said = " ".join(_TEN.sub(" ", said).split())
+    if any(found.search(said) for found in (_OTHER_GRADE if is_ten else _GRADED, _SEVERAL)):
         return None
     # "Binder Set" can be where a promotional card is from.
     if set(_NOT_THE_CARD.findall(said)) - set(_NOT_THE_CARD.findall(_plain(printing.detail))):
         return None
     doubts: list[Doubt | None] = []
-    for check in (_number, _version, _language):
+    for check in (_number_on_slab if is_ten else _number, _version, _language):
         found = check(said, printing)
         if found is False:
             return None
@@ -181,6 +198,20 @@ def _number(said: str, printing: Printing) -> _Verdict:
             return None if counted == {"/".join(map(_bare, own.split("/")))} else False
         return "number" if _has_number(said, first) else False
     return None if _has_number(said, first) else False
+
+
+def _number_on_slab(said: str, printing: Printing) -> _Verdict:
+    own = _plain(printing.number).replace(" ", "")
+    if _CODED.search(said) or _COUNTED.search(said):
+        return _number(said, printing)
+    coded = _CODED.fullmatch(own)
+    number = _bare(coded[3] if coded else own.partition("/")[0])
+    is_there = re.search(rf"(?<![a-z0-9])0*{re.escape(number)}(?![a-z0-9])", said)
+    return None if is_there else "number"
+
+
+def says_ten(title: str) -> bool:
+    return _TEN.search(_plain(title)) is not None
 
 
 def _bare(number: str) -> str:

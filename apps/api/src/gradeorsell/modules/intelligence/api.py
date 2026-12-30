@@ -10,6 +10,8 @@ from gradeorsell.api_deps import Config, CurrentActor, Db
 from gradeorsell.core.money import Currency, Ratio, Result
 from gradeorsell.modules.buying import service as buying
 from gradeorsell.modules.buying.demand import Demand, Pace
+from gradeorsell.modules.buying.ready import ReadyWarning
+from gradeorsell.modules.buying.ready_offers import Ready
 from gradeorsell.modules.buying.rules import Caution, Offer
 from gradeorsell.modules.buying.service import Pick
 from gradeorsell.modules.catalog.naming import split_name
@@ -84,7 +86,51 @@ class IfGraded(BaseModel):
     send, so it is no chance of one copy."""
     needed: Ratio | None
     """The chance at which nothing is won or lost."""
+    ten_dollars: Result
+    most_ready: Result
+    """The highest price of a copy that has a 10 already, at which selling it again at the price of
+    recent sales loses nothing."""
+    most_ready_dollars: Result
+    """The same for a search at a marketplace in dollars."""
+    own_ten: Result | None
+    """What a 10 costs on average by grading raw copies until one gets it and selling the others.
+    Null: the grades are not known."""
     url: str
+
+
+class ReadyRow(BaseModel):
+    """A copy that has its PSA 10 and is for sale for less than others paid."""
+
+    printing: RankedPrinting
+    title: str
+    """In the words of the seller."""
+    marketplace: str
+    url: str
+    checked_at: datetime
+    """When the source last saw it for sale."""
+    price: Result
+    """An asking price."""
+    paid: Result
+    """With shipping and import tax."""
+    saved: Result
+    """Against the same card at the price of recent sales, bought in the same way."""
+    saving: Ratio
+    if_resold: Result
+    """What selling it again at that price leaves. Mostly below zero."""
+    warnings: list[ReadyWarning]
+    owned: int
+    """Ungraded copies that the user has."""
+    raw: Result
+    graded: IfGraded
+
+
+class ReadyOffers(BaseModel):
+    offers: list[ReadyRow]
+    seen: int
+    """Offers of known cards, at any price."""
+    waiting: int
+    """Of these, how many wait until the sales of their card are looked up."""
+    seen_at: datetime | None
 
 
 class Sales(BaseModel):
@@ -208,6 +254,9 @@ class MarketIntelligence(BaseModel):
     fitting: int
     """How many meet the risk and the budget. Not all of them are listed."""
     grading: list[GradingRow]
+    ready: ReadyOffers
+    has_offers: bool
+    """Whether eBay can be asked what is for sale."""
     week: list[MoverRow]
     month: list[MoverRow]
     fallen: list[MoverRow]
@@ -281,6 +330,13 @@ def get_market_intelligence(
             )
             for pick in found.grading
         ],
+        ready=ReadyOffers(
+            offers=[_ready(one, rate) for one in found.ready.offers],
+            seen=found.ready.seen,
+            waiting=found.ready.waiting,
+            seen_at=found.ready.seen_at,
+        ),
+        has_offers=settings.has_ebay,
         week=[_mover(item, rate) for item in found.week],
         month=[_mover(item, rate) for item in found.month],
         fallen=[_mover(item, rate) for item in found.fallen],
@@ -330,7 +386,31 @@ def _graded(pick: Pick, rate: Decimal) -> IfGraded:
         paid=offer.paid * rate,
         chance=average.odds.ten if average else None,
         needed=average.needed if average else None,
+        ten_dollars=pick.ten.value,
+        most_ready=offer.most_ready * rate,
+        most_ready_dollars=offer.most_ready,
+        own_ten=average.own_ten * rate if average and average.own_ten is not None else None,
         url=pick.url,
+    )
+
+
+def _ready(one: Ready, rate: Decimal) -> ReadyRow:
+    offer, bargain = one.offer, one.bargain
+    return ReadyRow(
+        printing=_printing(one.pick.product),
+        title=offer.title,
+        marketplace=offer.marketplace,
+        url=offer.url,
+        checked_at=offer.checked_at,
+        price=offer.amount * rate,
+        paid=bargain.paid * rate,
+        saved=bargain.saved * rate,
+        saving=bargain.saving,
+        if_resold=bargain.if_resold * rate,
+        warnings=list(bargain.warnings),
+        owned=one.pick.owned,
+        raw=one.pick.card.price * rate,
+        graded=_graded(one.pick, rate),
     )
 
 

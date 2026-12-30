@@ -108,6 +108,10 @@ class Gains:
     paid: Decimal
     """For the card with shipping and tax, and for grading it."""
     if_ten: Decimal
+    resale: Decimal
+    """What a sale of a 10 leaves after its costs. Nothing that was paid is taken off."""
+    most_ready: Decimal
+    """The highest price of a copy that has its 10 already, at which such a sale loses nothing."""
 
 
 @dataclass(frozen=True)
@@ -127,6 +131,12 @@ class Offer(Gains):
     """The chance of a 10 at which nothing is won or lost. None: a 10 does not pay either."""
     cushion: Decimal
     """How far the price of a 10 can fall until nothing is won. Negative: it loses already."""
+
+    @property
+    def own_ten(self) -> Decimal | None:
+        """What a 10 costs on average when copies are graded until one gets it, and the others are
+        sold. A ready one for less is the better way. None: nothing gets a 10."""
+        return self.resale - self.profit / self.odds.ten if self.odds.ten else None
 
 
 def careful_price(sales: Sequence[Sold], today: date, *, enough: int) -> Price | None:
@@ -163,20 +173,26 @@ def odds_of(graded: Graded, share_of_rate: Decimal) -> Odds:
 
 def left(value: Decimal, costs: Costs, upcharge: Upcharge) -> Decimal:
     """Of a sale at this price, before what was paid."""
-    sold = value * (ONE - costs.selling_rate) - costs.selling_fixed
-    return max(sold, ZERO) - upcharge(value)
+    return resale_of(value, costs) - upcharge(value)
+
+
+def resale_of(value: Decimal, costs: Costs) -> Decimal:
+    return max(value * (ONE - costs.selling_rate) - costs.selling_fixed, ZERO)
 
 
 def estimate(price: Decimal, ten: Decimal, costs: Costs, upcharge: Upcharge, plan: Terms) -> Gains:
     """What a 10 at this price brings, for a card whose sales nobody has looked at yet."""
     ten_left = left(ten, costs, upcharge)
     paid = plan.landed(price) + costs.grading
+    resale = resale_of(ten, costs)
     return Gains(
         caution="estimate",
         gain=(ten_left - paid) / paid,
         most=plan.price_for(ten_left / (ONE + plan.least_gain) - costs.grading),
         paid=paid,
         if_ten=ten_left - paid,
+        resale=resale,
+        most_ready=plan.price_for(resale),
     )
 
 
@@ -214,6 +230,8 @@ def judge(card: Card, costs: Costs, upcharge: Upcharge, plan: Terms, today: date
         rate=profit / paid,
         paid=paid,
         if_ten=of_ten.if_ten,
+        resale=of_ten.resale,
+        most_ready=of_ten.most_ready,
         if_nine=nine_left - paid,
         if_lower=lower_left - paid,
         needed=needed,

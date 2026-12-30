@@ -1,6 +1,6 @@
 """Raw cards that bring a chosen gain when they get a PSA 10, whether or not the user has them."""
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
@@ -147,6 +147,16 @@ def search(
     ]
     shown = [pick for pick in able if wanted.with_unsure or pick.offer.caution != "unsure"]
     return Picks(sorted(shown, key=lambda pick: _order(pick, wanted.sort)), len(able) - len(shown))
+
+
+def picks_of(
+    session: Session, actor: Actor, cards: Iterable[MarketCard], plan: Terms
+) -> dict[UUID, Pick]:
+    """What is known about these printings, by product."""
+    today, costs = utcnow().date(), usual_costs(session, actor)
+    owned = owned_copies(session, actor)
+    found = (_pick(card, costs, plan, today, owned.get(card.product_id, 0)) for card in cards)
+    return {pick.product.id: pick for pick in found if pick}
 
 
 @dataclass(frozen=True)

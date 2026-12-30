@@ -371,6 +371,8 @@ class Source:
         self.populations = [population("CGC", 5, 5), population("PSA", 80, 15, 5)]
         self.counts: dict[str, int] = {}
         """Sales in 90 days, by grade."""
+        self.for_sale: list[dict[str, Any]] = []
+        """Open offers. The same answer for every game and language."""
         self.months = 0
         """Sales of a PSA 10 in each month of the last year."""
         self.history_grade = "10"
@@ -387,6 +389,8 @@ class Source:
         if self.refusal:
             return self.refusal
         if request.url.path == "/.well-known/search":
+            if request.url.params["type"] == "live":
+                return httpx2.Response(200, json={"listings": self.for_sale, "next_page": None})
             kind = "sets" if request.url.params["type"] == "sets" else "cards"
             return httpx2.Response(200, json={kind: getattr(self, kind)})
         if request.url.path == "/sets":

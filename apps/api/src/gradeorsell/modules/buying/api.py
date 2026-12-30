@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, cast
+from typing import Annotated, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Query
@@ -274,8 +274,9 @@ def list_offers(
     db: Db,
     redis: RedisClient,
     settings: Config,
+    grade: Literal["raw", "10"] = "raw",
 ) -> list[SaleOffer]:
-    """Raw copies of this card at eBay now. Nothing of it is kept or used in a calculation."""
+    """Copies of this card at eBay now, raw or with a PSA 10. Nothing of it is kept or counted."""
     enforce(redis, OFFERS_PER_USER, str(actor.user.id))
     return [
         SaleOffer(
@@ -290,7 +291,7 @@ def list_offers(
             is_exact=offer.is_exact,
             doubts=list(offer.doubts),
         )
-        for offer in offers.of_card(db, redis, settings, product_id)
+        for offer in offers.of_card(db, redis, settings, product_id, is_ten=grade == "10")
     ]
 
 

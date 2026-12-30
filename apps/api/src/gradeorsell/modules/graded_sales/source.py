@@ -2,7 +2,7 @@
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Literal, Protocol, Self, get_args
 
@@ -95,6 +95,25 @@ class Known:
 
 
 @dataclass(frozen=True)
+class ForSale:
+    """A PSA 10 that somebody offers at a fixed price. An asking price, and never a sale."""
+
+    key: str
+    """Of the offer, at the source."""
+    external_id: str
+    """Of the printing, as in `Listed`. The source reads it off the title, and is wrong at times."""
+    title: str
+    """In the words of the seller."""
+    amount: Decimal
+    """In dollars, with what the marketplace adds for the buyer, without shipping and tax."""
+    marketplace: str
+    url: str
+    """Where it can be bought."""
+    checked_at: datetime
+    """When the source last saw it for sale."""
+
+
+@dataclass(frozen=True)
 class Allowance:
     """Requests that may be made. A few less than a source allows, for counting that differs."""
 
@@ -159,6 +178,11 @@ class SalesSource(Protocol):
 
     def about(self, entry: Listed) -> Known:
         """The newest sales of an entry that has an address."""
+        ...
+
+    def tens_for_sale(self, game: str, language: str, page: int) -> tuple[list[ForSale], bool]:
+        """PSA 10 for sale below their usual price, the cheapest against it first, and whether more
+        pages follow. A source that knows no offers answers with an empty list."""
         ...
 
 

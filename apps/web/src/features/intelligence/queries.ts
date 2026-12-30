@@ -6,6 +6,8 @@ import { toQuery, type Choices } from "./choices";
 
 export type Found = components["schemas"]["MarketIntelligence"];
 export type Opportunity = components["schemas"]["OpportunityRow"];
+export type Graded = components["schemas"]["IfGraded"];
+export type Ready = components["schemas"]["ReadyRow"];
 export type Mover = components["schemas"]["MoverRow"];
 export type Printing = components["schemas"]["RankedPrinting"];
 

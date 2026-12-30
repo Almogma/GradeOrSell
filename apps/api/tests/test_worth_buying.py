@@ -206,7 +206,7 @@ def market(
     source.populations = [population("PSA", 80, 15, 5)]
     yield source
     with owner_engine.begin() as connection:
-        connection.execute(text("TRUNCATE market_cards, market_sets"))
+        connection.execute(text("TRUNCATE market_cards, market_sets, market_offers"))
 
 
 @pytest.fixture

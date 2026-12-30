@@ -7,7 +7,7 @@ deleted as a whole. See ADR 0037 and https://assetra.co/search.md.
 
 import re
 from collections.abc import Iterable, Mapping
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Self
 from urllib.parse import urlsplit
@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from gradeorsell.modules.graded_sales.source import (
     GRADES,
     Allowance,
+    ForSale,
     Grade,
     Known,
     KnownSet,
@@ -191,6 +192,38 @@ class Assetra:
             new_tens=new_tens,
         )
 
+    def tens_for_sale(self, game: str, language: str, page: int) -> tuple[list[ForSale], bool]:
+        """Twenty at a time, of those that they find cheap against sales."""
+        answer = self._json(
+            "/.well-known/search",
+            {
+                "type": "live",
+                "format": "buy_now",
+                "brand": _BRANDS[game],
+                "language": _NAMES[language],
+                "grader": "PSA",
+                "grade": "10",
+                "deal": "true",
+                "sort": "delta_low",
+                "page": str(page),
+                "output": "json",
+            },
+        )
+        found = [
+            ForSale(
+                key=str(item["listing_id"]),
+                external_id=item["card_url"].rsplit("-", 1)[-1],
+                title=item["title"] or "",
+                amount=Decimal(str(item["price_with_premium_usd"])),
+                marketplace=item["marketplace"] or "",
+                url=item["listing_url"],
+                checked_at=datetime.fromisoformat(item["last_checked_at"]),
+            )
+            for item in answer["listings"]
+            if _is_offer(item)
+        ]
+        return found, answer["next_page"] is not None
+
     def _json(self, path: str, params: Mapping[str, str]) -> dict[str, Any]:
         found = self._client.json(path, params=params)
         if not isinstance(found, dict):
@@ -239,6 +272,20 @@ def _foil_of(url: str) -> str:
     """Old sets have two foils of a number without a word for either, except in the address."""
     found = _FOIL_IN_ADDRESS.search(url)
     return found[1].replace("-", " ").title() if found else ""
+
+
+def _is_offer(item: Mapping[str, Any]) -> bool:
+    """One ordinary card at a fixed price, whose printing is known."""
+    return bool(
+        item["price_type"] == "asking_price"
+        and item["grade"] == "PSA 10"
+        and item["price_with_premium_usd"]
+        and item["last_checked_at"]
+        and not item["whole_lot"]
+        and not item["warnings"]
+        and _is_card(item["card_url"] or "")
+        and (item["listing_url"] or "").startswith("https://")
+    )
 
 
 def _counts(sale: Mapping[str, Any], grade: Grade) -> bool:

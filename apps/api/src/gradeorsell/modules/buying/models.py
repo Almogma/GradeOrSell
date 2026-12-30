@@ -47,3 +47,24 @@ class MarketCard(Base):
     checked_at: Mapped[datetime | None]
 
     product: Mapped[PriceProduct] = relationship()
+
+
+class MarketOffer(Base):
+    """A PSA 10 of such a printing that is for sale. An asking price, and never a sale."""
+
+    __tablename__ = "market_offers"
+
+    # The number of the offer at the source of graded sales.
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    product_id: Mapped[UUID] = mapped_column(
+        ForeignKey("price_products.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str]
+    # In dollars, with what the marketplace adds, without shipping and tax.
+    amount: Mapped[Decimal] = mapped_column(Numeric(19, 4))
+    marketplace: Mapped[str] = mapped_column(String(80))
+    url: Mapped[str]
+    checked_at: Mapped[datetime]
+    """By the source."""
+    seen_at: Mapped[datetime]
+    """By us."""

@@ -16,9 +16,9 @@ export function soldSearchUrl(card: Searched, grade: SoldGrade): string {
   return searchUrl(card, grade, { LH_Sold: "1", LH_Complete: "1", _sop: "13" });
 }
 
-/** eBay's own page with ungraded copies on sale up to a price in dollars, the cheapest first. */
-export function offerSearchUrl(card: Searched, most: number): string {
-  return searchUrl(card, null, { _udhi: String(Math.floor(most)), _sop: "15" });
+/** eBay's own page with copies on sale up to a price in dollars, the cheapest first. */
+export function offerSearchUrl(card: Searched, most: number, grade: SoldGrade = null): string {
+  return searchUrl(card, grade, { _udhi: String(Math.floor(most)), _sop: "15" });
 }
 
 function searchUrl(card: Searched, grade: SoldGrade, limits: Record<string, string>): string {

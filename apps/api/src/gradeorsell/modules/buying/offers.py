@@ -1,23 +1,28 @@
 """What is for sale at eBay now of one card of the list. Asked when a user opens it, never kept."""
 
-from collections.abc import Iterable
+from collections import defaultdict
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
 
 from redis import Redis
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, contains_eager
 
+from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
 from gradeorsell.core.errors import NotFoundError
+from gradeorsell.modules.buying import facts
 from gradeorsell.modules.buying.collect import PROMO_SETS
 from gradeorsell.modules.buying.models import MarketCard
+from gradeorsell.modules.buying.rules import ENOUGH_TENS, careful_price
 from gradeorsell.modules.buying.titles import (
     ABOUT_THE_COPY,
     Doubt,
     Printing,
     doubts_of,
+    says_ten,
     version_words,
     words_of,
 )
@@ -48,26 +53,34 @@ class CardOffer:
 
 
 def of_card(
-    session: Session, redis: Redis, settings: Settings, product_id: UUID
+    session: Session, redis: Redis, settings: Settings, product_id: UUID, *, is_ten: bool = False
 ) -> list[CardOffer]:
-    """The very printing first, of it those that nothing speaks against, then the cheapest."""
-    product = session.scalar(
-        select(PriceProduct).join(MarketCard).where(PriceProduct.id == product_id)
+    """The very printing first, of it those that nothing speaks against, then the cheapest.
+
+    `is_ten`: copies that have a PSA 10 already, and no raw ones.
+    """
+    card = session.scalar(
+        select(MarketCard)
+        .join(MarketCard.product)
+        .options(contains_eager(MarketCard.product))
+        .where(MarketCard.product_id == product_id)
     )
-    if product is None or not product.amount:
+    price = _usual_price(card, is_ten=is_ten) if card else None
+    if card is None or not price:
         raise NotFoundError
-    price = product.amount
-    printing = _printing(session, product)
+    product = card.product
+    printing = described_all(session, [product])[product.id]
     offers = [
         CardOffer(offered, doubts)
-        for offered in _asked(redis, settings, printing, price)
-        if not offered.is_graded
+        for offered in _asked(redis, settings, printing, price, " PSA 10" if is_ten else "")
+        if (says_ten(offered.found.title) if is_ten else not offered.is_graded)
         and (
             doubts := doubts_of(
                 offered.found.title,
                 printing,
                 country=offered.country,
                 share_of_market=_share(offered, price),
+                is_ten=is_ten,
             )
         )
         is not None
@@ -80,7 +93,7 @@ def of_card(
 
 
 def _asked(
-    redis: Redis, settings: Settings, printing: Printing, price: Decimal
+    redis: Redis, settings: Settings, printing: Printing, price: Decimal, grade: str
 ) -> Iterable[Offered]:
     """Each offer once.
 
@@ -98,7 +111,7 @@ def _asked(
             country=DELIVERED_TO,
         )
 
-    words = words_of(printing)
+    words = words_of(printing) + grade
     found = ask(words)
     if len(found) >= MOST_OFFERS:
         for version in version_words(printing):
@@ -107,26 +120,41 @@ def _asked(
     return {offered.found.url.partition("?")[0]: offered for offered in found}.values()
 
 
+def _usual_price(card: MarketCard, *, is_ten: bool) -> Decimal | None:
+    """Of a 10 by its sales, or by the source's estimate while these are not looked up."""
+    if not is_ten:
+        return card.product.amount
+    sold = facts.from_store(card.facts).sold.get("10", ()) if card.facts else ()
+    found = careful_price(sold, utcnow().date(), enough=ENOUGH_TENS)
+    return found.value if found else card.ten_estimate
+
+
 def _share(offered: Offered, price: Decimal) -> Decimal | None:
     """A bid says nothing yet about the price in the end."""
     found = offered.found
     return found.amount / price if found.kind == "asking" and found.currency == "USD" else None
 
 
-def _printing(session: Session, product: PriceProduct) -> Printing:
-    printing = described(product)
-    others = session.scalars(
+def described_all(session: Session, products: Collection[PriceProduct]) -> dict[UUID, Printing]:
+    """In the words that a title is compared with."""
+    others: dict[tuple[str, str, str], list[PriceProduct]] = defaultdict(list)
+    for other in session.scalars(
         select(PriceProduct).where(
-            PriceProduct.provider == product.provider,
-            PriceProduct.game_slug == product.game_slug,
-            PriceProduct.language == product.language,
-            PriceProduct.number == product.number,
-            PriceProduct.set_name != product.set_name,
+            PriceProduct.number.in_({product.number for product in products})
         )
-    )
-    return described(
-        product, has_twin=any(described(other).version == printing.version for other in others)
-    )
+    ):
+        others[other.game_slug, other.language, other.number].append(other)
+
+    def has_twin(product: PriceProduct) -> bool:
+        version = described(product).version
+        return any(
+            other.provider == product.provider
+            and other.set_name != product.set_name
+            and described(other).version == version
+            for other in others[product.game_slug, product.language, product.number]
+        )
+
+    return {product.id: described(product, has_twin=has_twin(product)) for product in products}
 
 
 def described(product: PriceProduct, *, has_twin: bool = False) -> Printing:

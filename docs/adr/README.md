@@ -74,3 +74,4 @@ a new one says that it replaces it, and the old one links to the new.
 | [0065](0065-past-results-beside-the-collection.md) | Past results stand beside the collection |
 | [0066](0066-the-print-that-its-owner-names.md) | The print of a card is the one that its owner names |
 | [0067](0067-sources-that-can-be-replaced.md) | Sources that can be replaced |
+| [0068](0068-a-ranking-that-was-tested.md) | A ranking that was tested, and no forecast |

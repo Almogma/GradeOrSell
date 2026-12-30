@@ -1,0 +1,106 @@
+import { expect, test } from "@playwright/test";
+import { expectAccessible, expectNoSidewaysScroll, failOnPageErrors, register } from "./helpers";
+
+failOnPageErrors(test);
+
+const printing = {
+  id: "0",
+  name: "Test Captain",
+  version: "Alternate Art",
+  number: "T9-001",
+  set_name: "Test set",
+  game: "one-piece",
+  language: "en",
+  rarity: "SEC",
+  finish: "Foil",
+  picture_url: "",
+  large_picture_url: "",
+  url: "https://example.com/card",
+};
+const captain = {
+  printing,
+  score: "97.4",
+  parts: { offers: 95, breadth: 80, character: 20, comparables: 50 },
+  unknown: ["comparables"],
+  character: "test captain",
+  others: 12,
+  character_change: "-0.11",
+  comparable: null,
+  peers: 1,
+  price: "60",
+  lowest_offer: "59",
+  week_change: "0",
+  month_change: "-0.08",
+  pay: "60",
+  cost: "65",
+  change: { low: "-0.2", middle: "0.4", high: "1.5" },
+  net: { low: "-23.36", middle: "7.87", high: "65" },
+  owned: 0,
+  graded: null,
+  history: [
+    { at: "2026-01-01T20:00:00Z", value: "50" },
+    { at: "2026-06-01T20:00:00Z", value: "60" },
+  ],
+};
+
+// Which cards stand high comes from outside prices, so the answers are made up here.
+test("a budget buys cards, or stays", async ({ page }) => {
+  await page.route("**/api/v1/market-intelligence?*", async (route) => {
+    const answer = await (await route.fetch()).json();
+    const query = new URL(route.request().url()).searchParams;
+    const cards = query.get("weeks") === "52" ? [captain] : [];
+    await route.fulfill({
+      json: {
+        ...answer,
+        is_on: true,
+        ranked_on: "2026-12-30",
+        markets: [
+          { game: "one-piece", language: "en", ranked: 700, week: "0", month: "-0.09", worth: 40 },
+        ],
+        basket: {
+          ids: cards.map((card) => card.printing.id),
+          cost: cards.length ? "65" : "0",
+          left: String(Number(query.get("budget")) - (cards.length ? 65 : 0)),
+          net: cards.length ? captain.net : { low: "0", middle: "0", high: "0" },
+        },
+        chosen: cards,
+        opportunities: cards,
+        fitting: cards.length,
+        month: [{ printing, price: "60", change: "0.4", score: "97" }],
+        records: [{ ranked_on: "2026-11-01", cards: 700, high: "0.05", all: "0.02" }],
+      },
+    });
+  });
+  await register(page);
+  await page.goto("/market-intelligence");
+  const main = page.getByRole("main");
+  const basket = main.getByRole("region", { name: "What the budget buys" });
+  await expect(basket).toContainText("Kept$435.00");
+  await expect(main).toContainText("Nov 1, 2026");
+
+  await basket.getByRole("button", { name: "Why Test Captain" }).click();
+  await expect(basket).toContainText("the cheapest offer is $59.00");
+  await expect(basket).toContainText("Other cards of the character did worse than most.");
+  await expect(basket).toContainText("Not known, and counted as average: Price against its like.");
+  await expect(basket).toContainText("nothing is said about grading");
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+
+  // An amount of one's own, a usual one, and what is no amount.
+  const budget = page.getByLabel("Budget, in USD");
+  await budget.fill("137,50");
+  await expect(page).toHaveURL(/budget=137\.5/);
+  await expect(basket).toContainText("Kept$72.50");
+  await budget.fill("0");
+  await expect(main).toContainText("Enter an amount from 1");
+  await page.getByRole("button", { name: "$1,000", exact: true }).click();
+  await expect(basket).toContainText("Kept$935.00");
+  await expect(budget).toHaveValue("1000");
+  await page.getByRole("slider", { name: "Budget slider" }).fill("0");
+  await expect(page).toHaveURL(/budget=10(&|$)/);
+
+  await page.getByRole("button", { name: "3 months" }).click();
+  await expect(basket).toContainText("Keep the money");
+  await expect(main.getByRole("region", { name: /^Best opportunities/ })).toHaveCount(0);
+  await expectAccessible(page);
+});

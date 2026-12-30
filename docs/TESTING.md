@@ -48,6 +48,7 @@ The browser tests are in `apps/web/e2e`, the others in `apps/api/tests`. All pag
 | Recommendations, their history, comparing | `app`, `lists`, `features`, `details` | `test_recommendations`, `test_economics` | Whether a recommendation turns out well |
 | Grading calculator and fees | `app`, `details` | `test_grading`, `test_fees` | A change of PSA's price list |
 | What to grade, what to sell, what to buy | `app`, `lists` | `test_worth_grading`, `test_worth_selling`, `test_worth_buying`, `test_promos`, `test_offers` | Offers from eBay itself |
+| Market intelligence and what a budget buys | `market`, `pages` | `test_market_signals`, `test_market_intelligence` | Whether it holds from now on: the page itself keeps that record |
 | Offer to copy into eBay | `app`, `details` | `test_listing` | That eBay's form takes it |
 | Submissions and their results | `app`, `features` | `test_submissions` | |
 | Past PSA results from a file | `app`, `pages` | `test_result_imports` | Whether PSA's own report has columns that are understood |

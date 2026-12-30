@@ -2639,6 +2639,49 @@ export interface components {
             /** Password Links */
             password_links: boolean;
         };
+        /**
+         * Average
+         * @description Over all grades and many copies, after all costs.
+         */
+        Average: {
+            /**
+             * Profit
+             * @example -12.5
+             */
+            profit: string;
+            /**
+             * Rate
+             * @example 0.7726
+             */
+            rate: string;
+            /**
+             * If Nine
+             * @example -12.5
+             */
+            if_nine: string;
+            /**
+             * If Lower
+             * @example -12.5
+             */
+            if_lower: string;
+            /**
+             * Chance
+             * @example 0.7726
+             */
+            chance: string;
+            /**
+             * Ten Rate
+             * @example 0.7726
+             */
+            ten_rate: string;
+            /** Needed */
+            needed: string | null;
+            /**
+             * Cushion
+             * @example 0.7726
+             */
+            cushion: string;
+        };
         /** Body_import_sales_api_v1_sales_imports_post */
         Body_import_sales_api_v1_sales_imports_post: {
             /**
@@ -2748,7 +2791,7 @@ export interface components {
             /** Owned */
             owned: number;
             /** Caution */
-            caution: ("unsure" | "too_new" | "flood") | null;
+            caution: ("estimate" | "unsure" | "too_new" | "flood") | null;
             /**
              * Price
              * @example -12.5
@@ -2774,16 +2817,7 @@ export interface components {
              * @example 0.7726
              */
             gain: string;
-            /**
-             * Profit
-             * @example -12.5
-             */
-            profit: string;
-            /**
-             * Rate
-             * @example 0.7726
-             */
-            rate: string;
+            average: components["schemas"]["Average"] | null;
             ten: components["schemas"]["GradedPrice"];
             nine: components["schemas"]["GradedPrice"] | null;
             /**
@@ -2791,46 +2825,16 @@ export interface components {
              * @example -12.5
              */
             if_ten: string;
-            /**
-             * If Nine
-             * @example -12.5
-             */
-            if_nine: string;
-            /**
-             * If Lower
-             * @example -12.5
-             */
-            if_lower: string;
-            /**
-             * Chance
-             * @example 0.7726
-             */
-            chance: string;
-            /**
-             * Ten Rate
-             * @example 0.7726
-             */
-            ten_rate: string;
             /** Graded */
             graded: number;
-            /** Needed */
-            needed: string | null;
-            /**
-             * Cushion
-             * @example 0.7726
-             */
-            cushion: string;
             /** Quarter */
             quarter: number | null;
             /** Growth */
             growth: string | null;
             /** Released On */
             released_on: string | null;
-            /**
-             * Checked At
-             * Format: date-time
-             */
-            checked_at: string;
+            /** Checked At */
+            checked_at: string | null;
         };
         /** Candidates */
         Candidates: {

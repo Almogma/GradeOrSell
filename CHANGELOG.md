@@ -28,7 +28,8 @@
 - The collection can be filtered and sorted by the profit in percent at PSA 9 and PSA 10.
 - A page “What to buy”: RAW cards of One Piece and Pokémon from the last six years, also ones you do not
   own, by the profit that a PSA 10 brings. A scale chooses how much, from 50% to 500%.
-  Each has the picture of its exact version, which opens as large as the screen.
+  Each has the picture of its exact version, which opens as large as the screen. Cards whose sales
+  were not checked yet are there with an estimate, marked as one.
 - A page “What to sell”: the RAW cards to think of selling, what one sale leaves after the fees, and why.
 - An eBay listing for each RAW card: a title, a description and a price in dollars to copy, or the
   reason why no price is suggested.

@@ -3,7 +3,8 @@
 `GET /worth-buying` answers one question for every printing it knows, whether or not it is in a
 collection: **what does a raw copy bring when it gets a PSA 10?** The user moves a scale from 50% to
 500%. The rules are `modules/buying/rules.py`, the reasons are in
-[ADR 0056](adr/0056-what-to-buy-raw.md) and [ADR 0057](adr/0057-the-gain-of-a-ten.md).
+[ADR 0056](adr/0056-what-to-buy-raw.md), [ADR 0057](adr/0057-the-gain-of-a-ten.md) and
+[ADR 0058](adr/0058-estimates-until-checked.md).
 
 ## The formula
 
@@ -70,11 +71,17 @@ It is an average over many copies. Single cards lose money, and nothing here pre
 One Piece and Pokémon, sets of the last six years that are out for 60 days, raw copies from $3 up
 without a highest price. The raw prices come with the daily prices, so the gain follows them at once.
 
-The background work runs every hour. It reads PSA's list of a whole set at Assetra, about 60
-printings a request, with an estimate of a PSA 10 for each. Only printings that would bring 40% by
-that estimate are then asked about one by one, the most promising first. A set is read again after 14
-days, a card after 7. It uses at most 75 requests an hour and 300 a day; the rest is kept for the
-cards that users own. The first pass takes about a week.
+The background work runs every hour. First it reads PSA's list of whole sets at Assetra, about 60
+printings a request, with the source's estimate of a PSA 10 for each. A card is in the list from then
+on, marked as an estimate and without an average. The requests that are left go to single printings
+that would bring 40% by that estimate, the most promising first. Their sales and grades replace the
+estimate. A set is read again after 14 days, a card after 7. It uses at most 75 requests an hour and
+300 a day; the rest is kept for the cards that users own. All sets take some days, and checking all
+of their cards about a week more.
+
+The estimate was compared on 2026-12-30 with the price of 360 cards whose sales are sure: half of the
+estimates are within -1% and +9%, 90% within -11% and +35%. Of 157 cards that bring 50%, it missed one.
+Of 203 that it named, 47 brought less, so it finds cards and does not decide about them.
 
 A set is found at the source by its name, and a Japanese one also by its code, because its name is
 translated in more than one way. Not covered: promotional cards that are in no set, sets that the

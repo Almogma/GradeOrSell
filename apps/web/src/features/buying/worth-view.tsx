@@ -160,9 +160,7 @@ export function WorthBuyingView() {
           {rows.length === 0 ? (
             <Empty
               icon={SearchX}
-              title={
-                !found.data.is_on ? t("off") : t(found.data.progress.checked ? "empty" : "soon")
-              }
+              title={!found.data.is_on ? t("off") : t(found.data.progress.sets ? "empty" : "soon")}
             >
               {found.data.unsure > 0 && (
                 <Button variant="secondary" onClick={() => show({ kind: "unsure" })}>
@@ -205,7 +203,7 @@ function Row({ row, currency }: { row: BuyRow; currency: string }) {
   const language = useLanguageName();
   const money = useMoney();
   const percent = usePercent();
-  const { caution } = row;
+  const { caution, average } = row;
   // A gain that something speaks against does not get the colour of one.
   const isUnsure = caution !== null;
   // The calculation then counts a 9 as the raw price at most.
@@ -272,7 +270,10 @@ function Row({ row, currency }: { row: BuyRow; currency: string }) {
         >
           <bdi>{money(row.ten.value, currency)}</bdi>
         </Figure>
-        <Figure label="PSA 9" note={<Delta amount={Number(row.if_nine)} currency={currency} />}>
+        <Figure
+          label="PSA 9"
+          note={average && <Delta amount={Number(average.if_nine)} currency={currency} />}
+        >
           <bdi className={isNineDoubtful ? "text-muted" : undefined}>
             {row.nine ? money(row.nine.value, currency) : t("notKnown")}
           </bdi>
@@ -280,15 +281,17 @@ function Row({ row, currency }: { row: BuyRow; currency: string }) {
         <Figure
           label={t("average")}
           note={
-            <Delta
-              amount={Number(row.profit)}
-              fraction={Number(row.rate)}
-              currency={currency}
-              isUnsure={isUnsure}
-            />
+            average && (
+              <Delta
+                amount={Number(average.profit)}
+                fraction={Number(average.rate)}
+                currency={currency}
+                isUnsure={isUnsure}
+              />
+            )
           }
         >
-          {t("chance", { chance: percent(row.chance) })}
+          {average ? t("chance", { chance: percent(average.chance) }) : t("notKnown")}
         </Figure>
         <Figure label={t("most")}>
           <bdi>{Number(row.most) > 0 ? money(row.most, currency) : t("noPrice")}</bdi>
@@ -298,8 +301,10 @@ function Row({ row, currency }: { row: BuyRow; currency: string }) {
         {caution && <Badge tone="warn">{t(caution)}</Badge>}
         <ul className="mt-1 grid gap-0.5 text-xs text-muted">
           {caution && <li>{t(`why_${caution}`, { growth: percent(row.growth ?? "0") })}</li>}
-          <li>{t("rate", { rate: percent(row.ten_rate), count: row.graded })}</li>
-          {Number(row.needed) > 0 && <li>{t("needed", { needed: percent(row.needed ?? "0") })}</li>}
+          {average && <li>{t("rate", { rate: percent(average.ten_rate), count: row.graded })}</li>}
+          {Number(average?.needed) > 0 && (
+            <li>{t("needed", { needed: percent(average?.needed ?? "0") })}</li>
+          )}
           {isNineDoubtful && <li>{t("doubtfulNine")}</li>}
           {row.quarter !== null && <li>{t("quarter", { count: row.quarter })}</li>}
         </ul>

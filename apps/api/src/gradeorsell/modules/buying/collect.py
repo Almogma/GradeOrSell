@@ -48,8 +48,6 @@ LEAST_PROMISE = Decimal("0.4")
 """A bit less than the smallest gain that the page offers, because it is an estimate."""
 FEWEST = 5
 """Printings at such prices that make reading a set worth it."""
-MOST_SETS = 5
-"""In one run, which is about half of its requests. The rest is for single printings."""
 READ_AGAIN = timedelta(days=14)
 ASK_AGAIN = timedelta(days=7)
 SETTLED = timedelta(days=60)
@@ -65,12 +63,15 @@ def collect(redis: Redis) -> str:
         return run(source, service.budget_for_buying(redis))
 
 
-def run(source: Assetra, budget: Budget, *, most_sets: int = MOST_SETS) -> str:
-    """Every answer is saved on its own, so it can stop anywhere."""
+def run(source: Assetra, budget: Budget) -> str:
+    """Every answer is saved on its own, so it can stop anywhere.
+
+    Sets come first: one request shows about sixty printings with an estimate.
+    """
     sets = cards = failures = 0
     try:
         for wanted in sets_to_read(utcnow()):
-            if sets >= most_sets or failures >= MOST_FAILURES:
+            if failures >= MOST_FAILURES:
                 break
             try:
                 found = service.read_list(source, budget, wanted)
@@ -80,6 +81,9 @@ def run(source: Assetra, budget: Budget, *, most_sets: int = MOST_SETS) -> str:
             except SourceUnavailableError as error:
                 log.warning("market_set_failed", card_set=wanted.name, error=str(error))
                 failures += 1
+            except SpentError:
+                # Too few are left for a whole list, and often enough for some printings.
+                break
         for product_id, entry in cards_to_ask(utcnow()):
             if failures >= MOST_FAILURES:
                 break
@@ -93,7 +97,7 @@ def run(source: Assetra, budget: Budget, *, most_sets: int = MOST_SETS) -> str:
             _save(product_id, facts.to_store(known), utcnow())
             cards += 1
     except SpentError:
-        # The next hour goes on. A list is only begun when all of it can be read.
+        # The next hour goes on.
         pass
     if failures >= MOST_FAILURES or (failures and not sets and not cards):
         raise SourceUnavailableError("the source does not answer")

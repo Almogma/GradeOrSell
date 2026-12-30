@@ -1130,18 +1130,20 @@ test("see at once which cards are worth grading", async ({ page }) => {
       most_dollars: "67.64",
       paid: "90",
       gain: "2",
-      profit: "44.55",
-      rate: "0.495",
+      average: {
+        profit: "44.55",
+        rate: "0.495",
+        if_nine: "-67.5",
+        if_lower: "-67.5",
+        chance: "0.3",
+        ten_rate: "0.5",
+        needed: "0.2",
+        cushion: "0.5",
+      },
       ten: price,
       nine: null,
       if_ten: "180",
-      if_nine: "-67.5",
-      if_lower: "-67.5",
-      chance: "0.3",
-      ten_rate: "0.5",
       graded: 100,
-      needed: "0.2",
-      cushion: "0.5",
       quarter: 40,
       growth: "0.05",
       released_on: null,
@@ -1150,7 +1152,13 @@ test("see at once which cards are worth grading", async ({ page }) => {
     // It brings 200%, so it is gone at more than that.
     const least = Number(new URL(route.request().url()).searchParams.get("least_gain"));
     const items =
-      least <= 2 ? [item, { ...item, id: "1", name: "Test Flood", caution: "flood" }] : [];
+      least <= 2
+        ? [
+            item,
+            { ...item, id: "1", name: "Test Flood", caution: "flood" },
+            { ...item, id: "2", name: "Test Guess", caution: "estimate", average: null },
+          ]
+        : [];
     const progress = { ...answer.progress, sets: 1, checked: 1 };
     await route.fulfill({
       json: { ...answer, is_on: true, items, total: items.length, progress },
@@ -1164,6 +1172,7 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expectAccessible(page);
   await scale.fill("200");
   await expect(page.getByRole("main")).toContainText("Supply is growing fast");
+  await expect(page.getByRole("main")).toContainText("Its sales are still to be checked.");
   const bargain = page.getByRole("listitem").filter({ hasText: "Test Bargain" });
   await expect(bargain).toContainText("Pay up to$67.64");
   await expect(bargain.getByRole("link", { name: "Find on eBay" })).toHaveAttribute(

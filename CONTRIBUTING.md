@@ -46,8 +46,8 @@ cd ../web && pnpm api:types
 
 ## Conventions
 
-- Work on a branch and open a pull request. Commit subjects are imperative:
-  "Add card import preview".
+- Issues, branches, labels, pull requests and versions follow [WORKFLOW.md](docs/WORKFLOW.md).
+  Commit subjects are imperative: "Add card import preview".
 - Follow the module rules in [ARCHITECTURE.md](docs/ARCHITECTURE.md#code-structure).
 - A new private table needs `workspace_id`, a row-level security policy in its
   migration, and an isolation test. A test fails if a table has neither a policy nor

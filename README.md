@@ -40,6 +40,7 @@ You need [uv](https://docs.astral.sh/uv/) and Node.js 26. See
 
 | Document | Contents |
 | --- | --- |
+| [Way of working](docs/WORKFLOW.md) | Epics, stories, branches, labels and versions |
 | [Architecture](docs/ARCHITECTURE.md) | Structure, rules, market data and matching design |
 | [Database](docs/DATABASE.md) | Schema and conventions |
 | [Grading economics](docs/GRADING_ECONOMICS.md) | Formulas with a worked example |

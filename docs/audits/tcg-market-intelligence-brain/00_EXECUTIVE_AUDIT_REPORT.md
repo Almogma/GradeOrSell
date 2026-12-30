@@ -11,7 +11,7 @@ owner's twelve questions in [15](15_FINAL_PRODUCTION_READINESS_VERDICT.md), the 
 | Audited commit | `8dd7d1516d9e9607755c1b8e110aff735bf855bc` |
 | Branch of the audit | `audit/tcg-market-intelligence-brain` |
 | Day of the prices | 2026-12-29; outside sources 2026-12-30 |
-| Not audited | The live server, and `ae773e0` (demand by counted sales), which was merged during the audit |
+| Not audited | The live server, and `ae773e0` (demand by counted sales) and `8c49d68` (ready PSA 10 copies), both merged during the audit |
 | Changed in the application | Nothing. This branch adds documents, one dataset and one test file |
 
 ## In one page

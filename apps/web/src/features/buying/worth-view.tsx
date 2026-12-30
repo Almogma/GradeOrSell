@@ -397,7 +397,7 @@ function Method({ found: { plan, own, currency } }: { found: Found }) {
                 })
               : t("ownTooFew", { results: own.results, needed: own.needed })}{" "}
             {own.without_rate > 0 && t("ownWithoutRate", { count: own.without_rate })}{" "}
-            <Link href="/submissions" className="text-action hover:underline">
+            <Link href="/submissions" className="text-action underline">
               {t("ownLink")}
             </Link>
           </p>

@@ -216,6 +216,9 @@ export function OpportunityItem({
               </dl>
             )}
           </Block>
+          <Block title={t("wanted")}>
+            <Wanted card={card} />
+          </Block>
           <Block title={t("history")}>
             <PriceLine card={card} currency={currency} rankedOn={rankedOn} />
           </Block>
@@ -259,6 +262,32 @@ function Why({ card, currency }: { card: Opportunity; currency: string }) {
         ))}
       </ul>
     </Block>
+  );
+}
+
+/** How often graded copies of the card, and of its character, are sold. */
+function Wanted({ card: { sales, following } }: { card: Opportunity }) {
+  const t = useTranslations("intelligence");
+  const percent = usePercent();
+  return (
+    <div className="grid gap-1">
+      <p>{sales ? t(`wanted_${sales.pace}`, { count: sales.quarter }) : t("wantedUnknown")}</p>
+      {sales?.recent != null && sales.before != null && (
+        <p>{t("wantedMonths", { recent: sales.recent, before: sales.before })}</p>
+      )}
+      {following && (
+        <p>
+          {t("wantedCharacter", {
+            name: following.name,
+            count: following.sales.quarter,
+            cards: following.cards,
+          })}{" "}
+          {following.change !== null &&
+            t("wantedCharacterChange", { change: percent(following.change, true) })}
+        </p>
+      )}
+      {(sales || following) && <p className="text-xs text-muted">{t("wantedNote")}</p>}
+    </div>
   );
 }
 

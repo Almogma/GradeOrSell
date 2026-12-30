@@ -4,7 +4,7 @@ A set's list already says what a PSA 10 of each printing is worth, about sixty i
 Only those that would bring enough with a 10 are asked about one by one.
 """
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from itertools import chain, zip_longest
@@ -62,32 +62,33 @@ GRADING = PSA.levels[0].fee + SENDING + RETURN_SHIPPING
 """The least that grading costs. It only decides what is asked about, and no result."""
 
 
-def collect(redis: Redis) -> str:
+def collect(redis: Redis, wanted: Sequence[UUID] = ()) -> str:
     kind = service.source_in_use()
     if kind is None:
         return "no source is on"
     with kind() as source:
-        return run(source, service.budget_for_buying(redis, kind))
+        return run(source, service.budget_for_buying(redis, kind), wanted)
 
 
-def run(source: SalesSource, budget: Budget) -> str:
+def run(source: SalesSource, budget: Budget, wanted: Sequence[UUID] = ()) -> str:
     """Every answer is saved on its own, so it can stop anywhere.
 
-    Sets come first: one request shows about sixty printings with an estimate.
+    Sets come first: one request shows about sixty printings with an estimate. `wanted` are
+    products that other pages want to know the sales of, the most important first.
     """
     sets = cards = failures = 0
     _forget_reading_of_others(source.key)
     try:
-        for wanted in sets_to_read(utcnow()):
+        for named in chain(sets_to_read(utcnow()), sets_of(wanted, utcnow())):
             if failures >= MOST_FAILURES:
                 break
             try:
-                found = service.read_list(source, budget, wanted)
-                store_set(source.key, wanted, found, utcnow())
+                found = service.read_list(source, budget, named)
+                store_set(source.key, named, found, utcnow())
                 # One that the source does not have cost a single request.
                 sets += found.key is not None
             except SourceUnavailableError as error:
-                log.warning("market_set_failed", card_set=wanted.name, error=str(error))
+                log.warning("market_set_failed", card_set=named.name, error=str(error))
                 failures += 1
             except SpentError:
                 # Too few are left for a whole list, and often enough for some printings.
@@ -97,7 +98,7 @@ def run(source: SalesSource, budget: Budget) -> str:
             sets += packs
             failures += failed
         link_owned_promos(source.key)
-        for product_id, entry in cards_to_ask(utcnow()):
+        for product_id, entry in _in_turn(cards_to_ask(utcnow()), cards_of(wanted, utcnow())):
             if failures >= MOST_FAILURES:
                 break
             try:
@@ -117,6 +118,11 @@ def run(source: SalesSource, budget: Budget) -> str:
     return f"{sets} sets, {cards} cards"
 
 
+def _in_turn(*lists: Iterable[tuple[UUID, Listed]]) -> Iterable[tuple[UUID, Listed]]:
+    """One of each at a time, so that no list waits for the end of another. Each card once."""
+    return dict(filter(None, chain.from_iterable(zip_longest(*lists)))).items()
+
+
 def _forget_reading_of_others(provider: str) -> None:
     """When another source takes over, it reads every set again. Until then the list stays."""
     with session_scope() as session:
@@ -128,13 +134,23 @@ def _forget_reading_of_others(provider: str) -> None:
 def sets_to_read(now: datetime) -> list[NamedSet]:
     """One of each game in turn, the newest sets first: these are traded the most."""
     by_kind: dict[tuple[str, str], list[NamedSet]] = {}
-    for found in _due(now, PriceProduct.set_name.not_in(PROMO_SETS), fewest=FEWEST):
+    is_a_set = PriceProduct.set_name.not_in(PROMO_SETS)
+    for found in _due(now, *looked_at(now.date()), is_a_set, fewest=FEWEST):
         by_kind.setdefault((found.game, found.language), []).append(found)
     in_turn = chain.from_iterable(zip_longest(*(by_kind[kind] for kind in sorted(by_kind))))
     return [found for found in in_turn if found]
 
 
-def _due(now: datetime, kind: ColumnElement[bool], *, fewest: int) -> list[NamedSet]:
+def sets_of(products: Collection[UUID], now: datetime) -> list[NamedSet]:
+    """The sets of these products that were not read lately. They can be older than the others."""
+    if not products:
+        return []
+    return _due(
+        now, PriceProduct.id.in_(products), PriceProduct.set_name.not_in(PROMO_SETS), fewest=1
+    )
+
+
+def _due(now: datetime, *kind: ColumnElement[bool], fewest: int) -> list[NamedSet]:
     known, source = MarketSet, service.source_in_use()
     with session_scope() as session:
         rows = session.execute(
@@ -146,8 +162,7 @@ def _due(now: datetime, kind: ColumnElement[bool], *, fewest: int) -> list[Named
                 & (known.set_name == PriceProduct.set_name),
             )
             .where(
-                *looked_at(now.date()),
-                kind,
+                *kind,
                 or_(known.read_at.is_(None), known.read_at < now - READ_AGAIN),
             )
             .group_by(
@@ -254,7 +269,7 @@ def _read_promos(source: SalesSource, budget: Budget) -> tuple[int, int]:
 def promo_sets_to_read(now: datetime) -> list[NamedSet]:
     """Those whose packs were not all read in the last weeks."""
     return sorted(
-        _due(now, PriceProduct.set_name.in_(PROMO_SETS), fewest=1),
+        _due(now, *looked_at(now.date()), PriceProduct.set_name.in_(PROMO_SETS), fewest=1),
         key=lambda found: (found.game, found.language),
     )
 
@@ -456,6 +471,26 @@ def cards_to_ask(now: datetime) -> list[tuple[UUID, Listed]]:
     ]
     able.sort(key=lambda item: (item[0].checked_at is not None, -item[1], item[0].product_id))
     return [(card.product_id, Listed(**card.entry)) for card, _ in able]
+
+
+def cards_of(products: Sequence[UUID], now: datetime) -> list[tuple[UUID, Listed]]:
+    """Of these, in their order, those whose sales nobody asked about in the last week."""
+    if not products:
+        return []
+    source = service.source_in_use()
+    with session_scope() as session:
+        cards = {
+            card.product_id: Listed(**card.entry)
+            for card in session.scalars(
+                select(MarketCard).where(
+                    MarketCard.product_id.in_(products),
+                    MarketCard.provider == (source.key if source else ""),
+                    or_(MarketCard.checked_at.is_(None), MarketCard.checked_at < now - ASK_AGAIN),
+                )
+            )
+        }
+    # Without an address nobody has sold it.
+    return [(key, cards[key]) for key in products if key in cards and cards[key].url]
 
 
 def _save(product_id: UUID, answer: dict[str, object], now: datetime) -> None:

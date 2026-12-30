@@ -20,6 +20,7 @@ from gradeorsell.modules.graded_sales.source import (
     KnownSet,
     Limits,
     Listed,
+    Month,
     Sold,
 )
 from gradeorsell.modules.grading.worth import Graded
@@ -54,6 +55,9 @@ class Assetra:
     limits = Limits(
         whole=Allowance(190, 580), for_people=Allowance(40, 80), for_buying=Allowance(75, 300)
     )
+    # Seen in the weekly sales of random cards: hardly any before, and level from here on. Only a
+    # few famous cards go back further. See docs/research/DEMAND.md.
+    complete_since = date(2026, 6, 1)
 
     def __init__(self, client: PoliteClient | None = None) -> None:
         # They allow 60 requests a minute.
@@ -178,7 +182,14 @@ class Assetra:
                     for sale in group["sales"]
                     if _counts(sale, grade)
                 ]
-        return Known(sold, _graded(answer.get("populations") or []), since, quarter, new_tens)
+        return Known(
+            sold=sold,
+            graded=_graded(answer.get("populations") or []),
+            since=since,
+            quarter=quarter,
+            months=_months(answer.get("value_history") or {}),
+            new_tens=new_tens,
+        )
 
     def _json(self, path: str, params: Mapping[str, str]) -> dict[str, Any]:
         found = self._client.json(path, params=params)
@@ -191,6 +202,17 @@ def _estimate(item: Mapping[str, Any]) -> str:
     """Only of a PSA 10. For other cards they estimate another grade."""
     is_ten = item.get("estimated_value_grade") == "PSA 10"
     return str(item.get("estimated_value_usd") or "") if is_ten else ""
+
+
+def _months(history: Mapping[str, Any]) -> tuple[Month, ...]:
+    """Of a PSA 10. For cards that sell more in another grade, they show that one."""
+    if (history.get("grader"), history.get("grade")) != ("PSA", "10"):
+        return ()
+    return tuple(
+        Month(item["month"], Decimal(str(item["value_usd"])), int(item["sales"] or 0))
+        for item in history["months"]
+        if item["value_usd"]
+    )
 
 
 def _added(change: Mapping[str, Any] | None) -> int | None:

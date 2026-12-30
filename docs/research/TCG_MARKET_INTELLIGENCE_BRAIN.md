@@ -11,6 +11,7 @@ say. Written 2026-12-30, before the code was. The decision is [ADR 0068](../adr/
 | [Grading intelligence](GRADING_INTELLIGENCE_MODEL.md) | What a graded copy brings, and what is not known |
 | [Portfolio optimisation](PORTFOLIO_OPTIMIZATION.md) | How a budget is divided |
 | [Data sources and reliability](DATA_SOURCES_AND_RELIABILITY.md) | What may be used, and what each source is worth |
+| [Demand and popularity](DEMAND.md) | How much a card is wanted, and from which source |
 | [Agent architecture](AGENT_ARCHITECTURE.md) | Who does the work, and why no language model decides |
 | [Implementation roadmap](IMPLEMENTATION_ROADMAP.md) | What is built, what waits, and for what |
 | [Deployment and operations](DEPLOYMENT_AND_OPERATIONS.md) | How it runs, costs and is watched |
@@ -56,6 +57,7 @@ is what is shown.
 | What may come of it? | Range of past results of cards that stood as high | In use, no forecast |
 | What to buy with this money? | Whole cards within limits, or keep the money | In use |
 | Is grading worth it? | The rules of [What to buy](../BUYING.md) | In use, not backtested |
+| Does anybody want it? | Counted sales of graded copies, by card and character ([demand](DEMAND.md)) | In use, not in the score |
 | What will the price be? | Nothing | Tested and refused |
 | Will it rise before others notice? | Nothing | Tested and refused |
 | Does it hold from now on? | The first ranking of each month against later prices | Collecting |

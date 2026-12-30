@@ -28,6 +28,8 @@ its test. The rest of this page is for a source that is gone.
    through `PoliteClient`. Its terms and limits stand there too.
 2. Add its line in the registry. Outside of these two places no code names a source, which
    `tests/test_architecture.py` checks.
+   A source of graded sales also says since when its counts are complete (`complete_since`): nothing
+   compares with a month before that.
 3. Test it with an invented answer in the shape that the real one has.
 4. Add it to `scripts/connect.sh`, `scripts/install-server.sh`, `scripts/local/place.py`,
    [DEPLOYMENT.md](DEPLOYMENT.md#prices) and, if it asks for a link, `apps/web/src/lib/price-sources.ts`.

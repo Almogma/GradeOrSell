@@ -9,7 +9,15 @@ const LOW = 40;
 const TAXED = 1.12;
 
 export type Against =
-  "falling" | "narrow" | "crowded" | "character" | "dear" | "unknown" | "taxed" | "grading_loses";
+  | "falling"
+  | "narrow"
+  | "crowded"
+  | "character"
+  | "dear"
+  | "unknown"
+  | "taxed"
+  | "grading_loses"
+  | "unsold";
 
 export function reasonsFor({ parts: scores, unknown }: Opportunity): Part[] {
   return parts
@@ -19,7 +27,7 @@ export function reasonsFor({ parts: scores, unknown }: Opportunity): Part[] {
 
 /** What speaks against a card, from its own numbers. The risks of all cards are said once. */
 export function reasonsAgainst(card: Opportunity): Against[] {
-  const { parts: scores, unknown, month_change, cost, pay, graded } = card;
+  const { parts: scores, unknown, month_change, cost, pay, graded, sales } = card;
   const isLow = (part: Part) => !unknown.includes(part) && (scores[part] ?? 100) < LOW;
   const found: [Against, boolean][] = [
     ["falling", Number(month_change ?? 0) <= -0.05],
@@ -30,6 +38,7 @@ export function reasonsAgainst(card: Opportunity): Against[] {
     ["unknown", unknown.length > 0],
     ["taxed", Number(cost) / Number(pay) > TAXED && Number(cost) > 75],
     ["grading_loses", graded?.average != null && Number(graded.average) < 0],
+    ["unsold", sales?.pace === "hardly"],
   ];
   return found.filter(([, holds]) => holds).map(([reason]) => reason);
 }

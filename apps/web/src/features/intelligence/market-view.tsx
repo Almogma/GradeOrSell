@@ -11,6 +11,7 @@ import { Delta } from "@/components/ui/delta";
 import { Empty } from "@/components/ui/empty";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
+import { Meter } from "@/components/ui/meter";
 import { Panel } from "@/components/ui/panel";
 import { Stat, StatStrip } from "@/components/ui/stat";
 import { UsualCostsButton } from "@/features/advice/usual-costs-button";
@@ -78,6 +79,7 @@ export function MarketView() {
             />
             <Movers title={t("fallenMonth")} movers={data.fallen} currency={data.currency} />
           </div>
+          <Characters found={data} />
           <Method found={data} />
         </div>
       )}
@@ -332,6 +334,50 @@ function Movers({
             </li>
           ))}
         </ul>
+      )}
+    </Panel>
+  );
+}
+
+/** What people really buy: counted sales of graded copies, by character. */
+function Characters({ found: { characters, counted } }: { found: Found }) {
+  const t = useTranslations("intelligence");
+  const most = Math.max(...characters.map((one) => one.sales.quarter), 1);
+  return (
+    <Panel title={t("characters")} note={t("charactersNote", { count: counted })} flush>
+      {characters.length === 0 ? (
+        <p className="px-4 pb-4 text-sm text-muted">{t("charactersNone")}</p>
+      ) : (
+        <>
+          <ol className="@container border-t border-line text-sm">
+            {characters.map((one) => (
+              <li
+                key={one.game + one.name}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 border-b border-line px-4 py-2.5 @min-[40rem]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_7rem_11rem]"
+              >
+                <p className="min-w-0">
+                  <bdi className="font-medium wrap-anywhere">{one.name}</bdi>{" "}
+                  <span className="text-xs text-muted">
+                    {t(one.game === "pokemon" ? "pokemon" : "onePiece")} ·{" "}
+                    {t("charactersOf", { count: one.cards })}
+                  </span>
+                </p>
+                <Meter share={one.sales.quarter / most} className="hidden @min-[40rem]:block" />
+                <p className="text-end tabular-nums">
+                  {t("charactersSales", { count: one.sales.quarter })}
+                </p>
+                <p className="col-span-2 text-xs text-muted @min-[40rem]:col-span-1 @min-[40rem]:text-end">
+                  {one.change !== null && (
+                    <>
+                      <Delta fraction={Number(one.change)} /> {t("againstGame")}
+                    </>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ol>
+          <p className="px-4 py-3 text-xs text-pretty text-muted">{t("charactersWhy")}</p>
+        </>
       )}
     </Panel>
   );

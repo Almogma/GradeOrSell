@@ -1,7 +1,7 @@
 """Another source of graded sales takes over. Every source, sale and price is invented."""
 
 from collections.abc import Collection, Iterator
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Self
 
@@ -34,6 +34,7 @@ class Newcomer:
     key = "newcomer"
     name = "The newcomer"
     limits = Limits(Allowance(20, 50), Allowance(5, 5), Allowance(5, 5))
+    complete_since = date(2026, 1, 1)
 
     def __enter__(self) -> Self:
         return self

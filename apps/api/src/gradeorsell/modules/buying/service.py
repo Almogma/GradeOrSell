@@ -15,6 +15,7 @@ from gradeorsell.core.config import Settings
 from gradeorsell.core.errors import AppError
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.buying import collect, facts
+from gradeorsell.modules.buying.demand import Demand, demand_of
 from gradeorsell.modules.buying.facts import Facts
 from gradeorsell.modules.buying.models import MarketCard, MarketSet
 from gradeorsell.modules.buying.own_share import OwnShare, own_share
@@ -32,7 +33,7 @@ from gradeorsell.modules.buying.rules import (
 )
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies.service import Rates
-from gradeorsell.modules.graded_sales.service import is_on
+from gradeorsell.modules.graded_sales.service import is_on, source_in_use
 from gradeorsell.modules.grading import service as grading
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.fees import PSA, charge_for
@@ -182,6 +183,34 @@ def dropped(
         for pick, offer in sure
         if (before := earlier.get(pick.product.id, {}).get(days)) and before > offer.most
     ]
+
+
+@dataclass(frozen=True)
+class Counted:
+    """A printing whose graded sales somebody counted."""
+
+    product: PriceProduct
+    demand: Demand
+
+
+def counted(session: Session) -> list[Counted]:
+    """Also those of older sets, which `search` leaves out."""
+    source = source_in_use()
+    if source is None:
+        return []
+    today = utcnow().date()
+    found = []
+    for card in session.scalars(
+        select(MarketCard)
+        .join(MarketCard.product)
+        .options(contains_eager(MarketCard.product))
+        .where(MarketCard.facts.is_not(None), MarketCard.provider == source.key)
+    ):
+        known = facts.from_store(card.facts or {})
+        demand = demand_of(known.quarter, known.months, today, source.complete_since)
+        if demand:
+            found.append(Counted(card.product, demand))
+    return found
 
 
 def usual_terms(session: Session, actor: Actor, least_gain: Decimal) -> Terms:

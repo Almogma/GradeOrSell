@@ -1057,6 +1057,8 @@ test("show what each product looks like", async ({ page }) => {
 });
 
 test("see at once which cards are worth grading", async ({ page }) => {
+  // It goes through six pages, which takes a slow computer more than the usual half minute.
+  test.setTimeout(60_000);
   await register(page);
   await page.evaluate(async () => {
     const send = async (path: string, body: object) => {

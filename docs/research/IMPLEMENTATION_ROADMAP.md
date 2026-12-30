@@ -18,7 +18,7 @@
 | Popularity by searches, sales of raw copies | Needs a source |
 | Written research reports | Not built, see [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md) |
 | Watchlist and alerts for a ranked card | Not built. Alerts for What to buy exist ([ADR 0061](../adr/0061-an-alert-when-a-card-falls-to-its-price.md)) |
-| Best PSA 10 to buy already graded | Not built: no past prices, so nothing could be said about it |
+| PSA 10 to buy already graded | Ready: offers below real sales. **No ranking and no forecast** ([BUYING_GRADED.md](BUYING_GRADED.md)) |
 
 No part uses invented data.
 

@@ -171,6 +171,8 @@ def test_what_was_asked_lately_is_not_asked_again(asked: Source) -> None:
         wanted = service.to_look_up(session)
     first = collect.collect(get_redis(), wanted)
     assert first.endswith(f"{len(wanted)} cards")
+    # Cards are known now, so what is for sale is looked at once.
+    assert collect.collect(get_redis(), wanted) == "0 sets, 0 cards"
     count = len(asked.asked)
     assert collect.collect(get_redis(), wanted) == "0 sets, 0 cards"
     assert len(asked.asked) == count

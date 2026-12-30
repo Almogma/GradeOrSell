@@ -8,7 +8,7 @@ and replaced.
 | Source | Gives | Trust | Limits |
 | --- | --- | --- | --- |
 | [TCGCSV](https://tcgcsv.com/faq), a daily copy of TCGplayer's lists | Market price, lowest offer, release, rarity, archive since 2024-02-08 | Good for the level, slow for changes | No number of sales, no conditions. Run by one person: ask slowly, no more than one file at a time |
-| Assetra and OnePrice, for graded copies | Recent PSA sales, population | Checked against each other | Few requests a day. Sales are counted fully since June 2026 ([demand](DEMAND.md)) |
+| Assetra and OnePrice, for graded copies | Recent PSA sales, population | Checked against each other | Few requests a day. Sales are counted fully since June 2026 ([demand](DEMAND.md)). Assetra also lists copies for sale: asking prices, compared with sales and never counted as one |
 | The user's own sales and grades | What really happened to them | Best | Few |
 
 TCGplayer's [market price](https://help.tcgplayer.com/hc/en-us/articles/222376867) comes from recent sales there. The

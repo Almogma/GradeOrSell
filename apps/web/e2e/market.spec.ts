@@ -138,6 +138,7 @@ test("a budget buys cards, or stays", async ({ page }) => {
   const tens = main.getByRole("region", { name: "Ready PSA 10 below recent sales" });
   await expect(tens).toContainText("$118.00 (33%)");
   await expect(tens).toContainText("The newest sales are lower than those before.");
+  await expect(tens).toContainText("a cheap copy can get cheaper");
   await expect(tens.getByRole("link", { name: "Open at Test shop" })).toHaveAttribute(
     "href",
     "https://example.com/offer",

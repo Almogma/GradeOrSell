@@ -227,7 +227,8 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    [research](research/TCG_MARKET_INTELLIGENCE_BRAIN.md)).
    *Accept:* the ranking is tested on past prices at what a buyer can pay; a budget may stay unspent;
    every card says what speaks against it; nothing forecasts a price. Demand is counted sales
-   of graded copies ([ADR 0069](adr/0069-demand-is-counted-sales.md)) and stays out of the score.
+   of graded copies ([ADR 0069](adr/0069-demand-is-counted-sales.md)) and stays out of the score. A PSA 10
+   for sale is shown when it costs less than others paid ([ADR 0070](adr/0070-graded-copies-below-real-sales.md)).
 
 Security and the separation of accounts are reviewed on their own.
 

@@ -27,6 +27,7 @@ export function ReadyTens({ ready, currency }: { ready: Found["ready"]; currency
         {offers.length === 0 && <p className="text-sm">{t("readyNone", { count: seen })}</p>}
         {waiting > 0 && <p>{t("readyWaiting", { count: waiting })}</p>}
         {offers.length > 0 && <p>{t("readyCheck")}</p>}
+        <p>{t("readyFell")}</p>
       </div>
     </Panel>
   );

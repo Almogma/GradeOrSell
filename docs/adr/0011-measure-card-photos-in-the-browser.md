@@ -44,6 +44,11 @@ lines often do not show, and there is no validated data linking photos to grades
   uses it only when the first is unsure, because it takes longer.
 - Edges are followed at full resolution first, then averaged along the edge, then in smaller
   copies of the photo. Noise and patterned foil hid the edge of about one card in five before.
+- When a side is hardly visible, as that of a clear sleeve is, the card is looked for inside it.
+  On 704 photos this moved 13 outlines, 5 of them in phone photos, all closer to the card. In
+  hard cases it seldom helps: on 132 photos of cards sold mostly in cases and slabs, 17 of 41
+  outlines without a warning were off from the set's own outlines. Take a card out of its
+  case to scan it.
 - A light card on a light surface, or a card in a sleeve or hard case, can still be outlined
   wrongly. Proportions and missing rounded corners reveal most of these, and the scanner then
   asks the person to check. A side moves outwards to a bold edge only where the corner is not

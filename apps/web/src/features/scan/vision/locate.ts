@@ -76,6 +76,7 @@ export class CardOutlineLocator implements CardLocator {
     }
     if (this.fullResolution) {
       quad = moveOffPrintedFrame(photo, quad, format);
+      quad = moveIntoSleeve(photo, quad, format);
       if (
         shapeError(photo, quad, format) > SUSPICIOUS_SHAPE ||
         sidesOnPrintedFrame(photo, quad, format).length > 0
@@ -208,6 +209,9 @@ const BOLD_STEP = 45;
 /** The proportions are this far off when one side follows the frame of a usual border. */
 const SUSPICIOUS_SHAPE = 0.025;
 
+/** On average, the edge of a clear sleeve hardly changes the colour of the surface. */
+const SLEEVE_STEP = 10;
+
 type SideChoice = { line: SideLine; cost: number };
 
 /**
@@ -246,6 +250,44 @@ function moveOffPrintedFrame(photo: Raster, found: Quad, format: CardFormat): Qu
       shapeError(photo, quad, format) +
       sides.reduce((sum, side) => sum + side.cost, 0) +
       0.01 * sidesOnPrintedFrame(photo, quad, format).length;
+    if (cost < least) [best, least] = [quad, cost];
+  }
+  return best;
+}
+
+/** How far inside the edge of a sleeve or a hard case the card can be. */
+const SLEEVE_TO_CARD_MM = [
+  [0.8, 4],
+  [2.5, 8],
+] as const;
+
+/**
+ * Looks inside sides that are faint, as those of a clear sleeve are, for the bold edge of the
+ * card itself. A printed frame is bold too, but unlike a card it has no rounded corners.
+ */
+export function moveIntoSleeve(photo: Raster, found: Quad, format: CardFormat): Quad {
+  const pxPerMm = sideLengths(found)[0] / format.widthMm;
+  const choices = sidesOf(found).map((line) => {
+    const step = stepAcross(photo, line, pxPerMm);
+    const options: SideChoice[] = [{ line, cost: 0 }];
+    for (const [near, far] of SLEEVE_TO_CARD_MM) {
+      const start = moveLine(line, (-(near + far) / 2) * pxPerMm);
+      const edge = snapSide(photo, start, ((far - near) / 2) * pxPerMm, FAINT_STEP, 0.3 * pxPerMm);
+      if (!edge || edge.support < 0.8) continue;
+      const inner = stepAcross(photo, edge.line, pxPerMm);
+      if (inner <= BOLD_STEP || inner < 2 * step) continue;
+      // The edge of a white border on a light table is faint too, but not this faint. There, the
+      // proportions must get clearly better.
+      options.push({ line: edge.line, cost: step < SLEEVE_STEP ? -0.008 : 0.002 });
+    }
+    return options;
+  });
+  let best = found;
+  let least = shapeError(photo, found, format);
+  for (const sides of combinations(choices)) {
+    const quad = cornersOf(sides.map((side) => side.line));
+    if (!quad || filledCorners(photo, quad, format).some(Boolean)) continue;
+    const cost = shapeError(photo, quad, format) + sides.reduce((sum, side) => sum + side.cost, 0);
     if (cost < least) [best, least] = [quad, cost];
   }
   return best;

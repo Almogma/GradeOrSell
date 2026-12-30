@@ -335,6 +335,7 @@ function Row({ row, currency, hasOffers }: { row: BuyRow; currency: string; hasO
               id={row.id}
               most={Number(row.most_dollars)}
               allUrl={offerSearchUrl(card, Number(row.most_dollars))}
+              soldUrl={soldSearchUrl(card, null)}
             />
           )}
         </div>

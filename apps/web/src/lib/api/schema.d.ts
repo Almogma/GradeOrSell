@@ -2800,6 +2800,8 @@ export interface components {
             rarity: string;
             /** Finish */
             finish: string;
+            /** Version Words */
+            version_words: string[];
             /** Picture Url */
             picture_url: string;
             /** Large Picture Url */
@@ -5482,6 +5484,8 @@ export interface components {
             country: string;
             /** At */
             at: string | null;
+            /** Is Exact */
+            is_exact: boolean;
             /** Doubts */
             doubts: ("version" | "set" | "language" | "number" | "name" | "condition" | "cheap")[];
         };

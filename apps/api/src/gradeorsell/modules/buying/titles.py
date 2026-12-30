@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
 
+from gradeorsell.modules.graded_sales.promos import occasion_of
+
 Doubt = Literal["version", "set", "language", "number", "name", "condition", "cheap"]
 """What to look at before paying: what the title leaves open, or that the price is too good."""
 
@@ -63,6 +65,10 @@ _OTHER_PRINT = re.compile(
     r"serial(?:ized)?|autographe?d?|signed|errata|box topper|jolly roger|tournament|"
     r"store events?|event packs?|anniversary|illustration box|treasure cup)\b"
 )
+_RANKS = re.compile(r"\b(?:finalist|champion|participa(?:nt|tion)|top ?\d+)\b")
+_ANY_PROMO = frozenset({"stamp", "stamped"})
+"""Said of all kinds of promotional cards."""
+_VOLUME = re.compile(r"vol\d+")
 _FOILS = {
     "master": re.compile(r"\bmaster ?ball\b"),
     "poke": re.compile(r"\b(?:poke|monster) ?ball\b"),
@@ -89,6 +95,8 @@ class Printing:
     """Whether another artwork can have the same number: see `catalog/games.py`."""
     has_twin: bool = False
     """Whether another set has a card with this number and artwork."""
+    is_promo: bool = False
+    """Given out somewhere. The detail says where, and so tells it from the others."""
 
     @property
     def version(self) -> str:
@@ -111,7 +119,10 @@ def doubts_of(
 ) -> tuple[Doubt, ...] | None:
     """None: it is something else. Empty: nothing speaks against it."""
     said = _plain(title)
-    if any(pattern.search(said) for pattern in (_GRADED, _NOT_THE_CARD, _SEVERAL)):
+    if any(pattern.search(said) for pattern in (_GRADED, _SEVERAL)):
+        return None
+    # "Binder Set" can be where a promotional card is from.
+    if set(_NOT_THE_CARD.findall(said)) - set(_NOT_THE_CARD.findall(_plain(printing.detail))):
         return None
     doubts: list[Doubt | None] = []
     for check in (_number, _version, _language):
@@ -175,6 +186,8 @@ def _version(said: str, printing: Printing) -> _Verdict:
         return "version"
     if not printing.shares_number:
         return None
+    if printing.is_promo:
+        return _occasion(said, printing)
     if _OTHER_PRINT.search(said) and not _OTHER_PRINT.search(ours):
         return False
     named = {version for version, words in _SAYS.items() if words.search(said)}
@@ -184,6 +197,18 @@ def _version(said: str, printing: Printing) -> _Verdict:
         return False
     is_told = own in named or not own
     return None if is_told and not printing.detail else "version"
+
+
+def _occasion(said: str, printing: Printing) -> _Verdict:
+    """The same card was given out many times, and one of them costs a hundred times another."""
+    ours, theirs = occasion_of(printing.detail), occasion_of(said)
+    told = occasion_of(*_OTHER_PRINT.findall(said), *_RANKS.findall(said)) - _ANY_PROMO
+    if (told & theirs) - ours:
+        return False
+    volumes = {word for word in theirs if _VOLUME.fullmatch(word)}
+    if volumes - ours:
+        return False
+    return None if ours and ours <= theirs else "version"
 
 
 def _language(said: str, printing: Printing) -> _Verdict:

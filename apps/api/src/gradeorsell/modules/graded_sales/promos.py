@@ -29,8 +29,8 @@ _SPELLINGS = (
     (re.compile(r"\bround ?1 promo(?:tion)?\b"), "round 1"),
 )
 _SAYS_NOTHING = frozenset(
-    {"a", "and", "cards", "exclusive", "for", "game", "no", "of", "one", "pack", "piece"}
-    | {"promo", "promos", "set", "the", "ver", "x"}
+    {"a", "and", "cards", "exclusive", "for", "game", "no", "of", "one", "pack", "packs"}
+    | {"piece", "promo", "promos", "set", "the", "ver", "x"}
 )
 _YEAR = re.compile(r"20\d\d")
 _VOLUME = re.compile(r"vol\d+")

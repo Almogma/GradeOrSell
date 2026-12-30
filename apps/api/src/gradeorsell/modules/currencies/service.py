@@ -8,10 +8,10 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from gradeorsell.core.money import storable
 from gradeorsell.modules.currencies.models import ExchangeRate
 
 EURO = "EUR"
-STORED = Decimal("0.0001")
 _ONE = Decimal(1)
 # There are no rates on weekends and holidays. The last one before them counts.
 LONGEST_GAP = timedelta(days=7)
@@ -31,7 +31,7 @@ class Rates:
         wanted, given = self._rate(target), self._rate(source)
         if self.day is None or wanted is None or given is None:
             return None
-        return (amount * wanted / given).quantize(STORED)
+        return storable(amount * wanted / given)
 
     def _rate(self, currency: str) -> Decimal | None:
         return self.per_euro.get(currency, _ONE if currency == EURO else None)

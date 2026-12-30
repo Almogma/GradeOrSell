@@ -15,6 +15,7 @@ from conftest import Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
 from gradeorsell.core.db import bind_workspace, session_scope
+from gradeorsell.core.money import plain
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.catalog.models import CardVariant
 from gradeorsell.modules.graded_sales import (
@@ -82,7 +83,7 @@ def test_which_value_counts(
     expected: tuple[str, str] | None,
 ) -> None:
     found = choose(ours, theirs, None if raw is None else Decimal(raw)).get(TEN)
-    assert (found and (str(found.value), found.source)) == expected
+    assert (found and (plain(found.value), found.source)) == expected
 
 
 class Medians:
@@ -121,6 +122,19 @@ def source(
     yield answers
     with owner_engine.begin() as connection:
         connection.execute(text("TRUNCATE graded_medians"))
+
+
+def test_a_median_with_many_decimals_does_not_stop_the_list(
+    source: Medians,
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    source.prices["PSA 10"] = {"price": 199.98999999999998, "sales": 12, "days": 30}
+    publish(PLAIN)
+    add(ada, make_collection(ada))
+    collect_medians.collect(get_redis())
+    [row] = prices(ada)["items"]
+    assert row["prices"][0]["value"] == "199.99"
 
 
 @pytest.fixture

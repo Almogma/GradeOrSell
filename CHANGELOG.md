@@ -126,6 +126,8 @@
 
 ### Fixed
 
+- Grading opportunities, graded prices and other lists open again when the median of two sales has more
+  than four decimals. One such price stopped the whole list.
 - While the server restarts after an update, pages wait and ask again for about a minute instead of
   showing an error, and then say that the server is not ready.
 - A PSA price that mixes the first and the corrected print of a card says so and no longer counts as

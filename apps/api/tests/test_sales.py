@@ -56,6 +56,18 @@ def test_three_recent_sales_make_a_value() -> None:
     assert (three.average, still_two.average) == (Decimal(40), None)
 
 
+def test_a_value_between_two_sales_has_no_more_decimals_than_an_amount(ada: TestClient) -> None:
+    """Sources convert prices from other currencies. One of these stopped every list."""
+    card = own(ada)
+    for amount in ("300", "310.0001", "320.5302", "330"):
+        assert ada.post(f"{card}/sales", json=sale(amount)).status_code == 201
+    [summary] = ada.get(f"{card}/sales").json()["summaries"]
+    assert summary["value"] == "315.2652"
+    for page in ("graded-prices", "worth-grading", "opportunities", "portfolio"):
+        response = ada.get(f"/api/v1/{page}")
+        assert response.status_code == 200, (page, response.text)
+
+
 def test_only_equal_things_are_compared() -> None:
     others = [
         TEN,

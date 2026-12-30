@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from statistics import mean, median
 
+from gradeorsell.core.money import storable
 from gradeorsell.modules.pricing import analysis
 
 # Fewer sales than this say too little for a value.
@@ -73,7 +74,7 @@ def summarize(sales: Iterable[tuple[Bucket, date, Decimal]], today: date) -> lis
         summaries.append(
             Summary(
                 bucket=bucket,
-                value=median(recent) if is_enough else None,
+                value=storable(median(recent)) if is_enough else None,
                 recent=len(recent),
                 low=min(amounts),
                 high=max(amounts),

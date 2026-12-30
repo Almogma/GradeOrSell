@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import one_of
+from gradeorsell.core.money import storable
 from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.pricing.graded_values import GradedValue
@@ -132,7 +133,7 @@ def of_products(
         ours: [
             GradedValue(
                 grade=Decimal(grade),
-                value=Decimal(item["value"]),
+                value=storable(Decimal(item["value"])),
                 currency=row.currency,
                 sales=item["sales"],
                 days=item["days"],

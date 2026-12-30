@@ -4,7 +4,7 @@ import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-qu
 import { Direction } from "radix-ui";
 import { useState, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/toast";
-import { ApiError } from "@/lib/api/error";
+import { ApiError, shouldRetry } from "@/lib/api/error";
 
 function createQueryClient() {
   return new QueryClient({
@@ -18,8 +18,7 @@ function createQueryClient() {
     defaultOptions: {
       queries: {
         staleTime: 30_000,
-        retry: (failures, error) =>
-          failures < 2 && !(error instanceof ApiError && error.status < 500),
+        retry: shouldRetry,
       },
     },
   });

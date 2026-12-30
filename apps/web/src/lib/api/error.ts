@@ -89,13 +89,28 @@ export class ApiError extends Error {
   }
 }
 
+/** What the proxy answers while the application behind it restarts, such as after an update. */
+const NOT_READY = new Set([502, 503, 504]);
+
 export function toApiError(status: number, body: unknown): ApiError {
   const error = (body as Partial<components["schemas"]["ErrorResponse"]> | undefined)?.error;
-  const key = error && isKnown(error.code) ? error.code : "unknown";
+  const fallback = !error && NOT_READY.has(status) ? "service_unavailable" : "unknown";
+  const key = error && isKnown(error.code) ? error.code : fallback;
   return new ApiError(status, key, error?.fields?.map((item) => item.field) ?? [], error?.context);
 }
 
 /** Anything that is not an API answer means the request never got one. */
 export function errorKey(error: unknown): ErrorKey {
   return error instanceof ApiError ? error.key : "network";
+}
+
+const RETRIES = 2;
+/** With the growing pauses between them about a minute, which is longer than a restart takes. */
+const RETRIES_WHILE_RESTARTING = 6;
+
+/** Whether to ask again for something that was only read. */
+export function shouldRetry(failures: number, error: unknown): boolean {
+  if (!(error instanceof ApiError)) return failures < RETRIES;
+  if (error.status < 500) return false;
+  return failures < (NOT_READY.has(error.status) ? RETRIES_WHILE_RESTARTING : RETRIES);
 }

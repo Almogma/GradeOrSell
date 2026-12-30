@@ -23,6 +23,15 @@ class Return:
     """The same for the grade that came back, at its value and not at a sale."""
 
 
+@dataclass(frozen=True)
+class Returned:
+    """A grade that came back, beside how often the company gives a 10 to this printing."""
+
+    is_ten: bool
+    rate: Decimal | None
+    """None: not known, or of too few copies to say anything."""
+
+
 def usable(scenario: Scenario | None, company: str, currency: str) -> Scenario | None:
     """Values for another company or currency say nothing about this submission."""
     if scenario is None or (scenario.company, scenario.currency) != (company, currency):

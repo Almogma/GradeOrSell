@@ -70,4 +70,5 @@ a new one says that it replaces it, and the old one links to the new.
 | [0061](0061-an-alert-when-a-card-falls-to-its-price.md) | An alert when a card falls to its price |
 | [0062](0062-promos-by-their-occasion.md) | Tell promotional cards apart by their whole occasion |
 | [0063](0063-japanese-decks-and-promos.md) | Japanese starter decks have a price, single promos do not |
-| [0064](0064-the-print-that-its-owner-names.md) | The print of a card is the one that its owner names |
+| [0064](0064-own-results-for-the-chance-of-a-ten.md) | Own results for the chance of a 10 |
+| [0066](0066-the-print-that-its-owner-names.md) | The print of a card is the one that its owner names |

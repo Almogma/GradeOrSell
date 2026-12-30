@@ -50,6 +50,7 @@ The browser tests are in `apps/web/e2e`, the others in `apps/api/tests`. All pag
 | What to grade, what to sell, what to buy | `app`, `lists` | `test_worth_grading`, `test_worth_selling`, `test_worth_buying`, `test_promos`, `test_offers` | Offers from eBay itself |
 | Offer to copy into eBay | `app`, `details` | `test_listing` | That eBay's form takes it |
 | Submissions and their results | `app`, `features` | `test_submissions` | |
+| The chance of a PSA 10 by own results | `app` | `test_own_share` | Whether own results predict cards bought by photo |
 | Sold cards and profit | `app` | `test_selling` | |
 | Games, sets and checklists | `app`, `details` | `test_games`, `test_checklists` | |
 | Scan: centering, corners, saving, results | `scan`, `features` | `test_inspection` | A real camera, its light and focus, and real cards |

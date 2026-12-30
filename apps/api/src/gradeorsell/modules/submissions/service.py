@@ -4,7 +4,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Literal, cast
+from typing import Any, Literal, cast
 from uuid import UUID
 
 from sqlalchemy import and_, func, select
@@ -17,9 +17,12 @@ from gradeorsell.core.money import Currency
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
 from gradeorsell.modules.currencies import service as currencies
+from gradeorsell.modules.graded_sales.models import SaleLink
 from gradeorsell.modules.grading import service as grading
+from gradeorsell.modules.grading.fees import PSA
 from gradeorsell.modules.grading.scenario import Scenario
 from gradeorsell.modules.grading.service import NotGradableError
+from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.models import OwnedCard, ever_held_by
@@ -32,6 +35,7 @@ from gradeorsell.modules.submissions.models import Submission, SubmissionItem
 from gradeorsell.modules.submissions.returns import (
     Candidate,
     Return,
+    Returned,
     gain_if,
     plan,
     return_of,
@@ -498,6 +502,33 @@ def own_results(session: Session, actor: Actor) -> list[Record]:
         .group_by(Submission.company, Game.name, CardSet.name, CardVariant.rarity)
     )
     return [Record(*row) for row in rows]
+
+
+def returned_by_psa(session: Session, actor: Actor) -> list[Returned]:
+    """Every card that came back from PSA with a number, also those that are sold by now."""
+    rows = session.execute(
+        select(SubmissionItem.grade, SaleLink.graded)
+        .join(Submission, Submission.id == SubmissionItem.submission_id)
+        .outerjoin(
+            SaleLink,
+            and_(
+                SaleLink.workspace_id == SubmissionItem.workspace_id,
+                SaleLink.variant_id == SubmissionItem.variant_id,
+            ),
+        )
+        .where(
+            SubmissionItem.workspace_id == actor.workspace_id,
+            SubmissionItem.outcome == "graded",
+            SubmissionItem.grade.is_not(None),
+            Submission.company == PSA.company,
+        )
+    )
+    return [Returned(grade == 10, _rate_of_tens(graded)) for grade, graded in rows]
+
+
+def _rate_of_tens(stored: Mapping[str, Any] | None) -> Decimal | None:
+    graded = Graded(**stored) if stored else None
+    return graded.shares[0] if graded and graded.is_enough else None
 
 
 def _audit(

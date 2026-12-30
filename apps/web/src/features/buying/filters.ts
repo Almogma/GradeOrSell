@@ -20,7 +20,8 @@ export type BuyFilters = {
   gain: number;
   kind: (typeof kinds)[number] | "";
   budget: (typeof budgets)[number] | "";
-  share: (typeof shares)[number];
+  /** Empty: by the user's own results, or as assumed while there are too few. */
+  share: (typeof shares)[number] | "";
   sort: (typeof sorts)[number];
   page: number;
 };
@@ -31,7 +32,7 @@ export const noFilters: BuyFilters = {
   gain: scale.min,
   kind: "",
   budget: "",
-  share: "0.6",
+  share: "",
   sort: "average",
   page: 1,
 };
@@ -47,7 +48,7 @@ export function parseFilters(params: Pick<URLSearchParams, "get">): BuyFilters {
     gain: Number.isInteger(gain) && gain >= scale.min && gain <= scale.max ? gain : noFilters.gain,
     kind: one("kind", kinds, ""),
     budget: one("budget", budgets, ""),
-    share: one("share", shares, noFilters.share),
+    share: one("share", shares, ""),
     sort: one("sort", sorts, noFilters.sort),
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
@@ -65,10 +66,10 @@ export function toQuery(filters: BuyFilters): Query {
   const { q, game, gain, kind, budget, share, sort, page } = filters;
   return {
     sort,
-    share_of_rate: share,
     least_gain: String(gain / 100),
     limit: PAGE_SIZE,
     offset: (page - 1) * PAGE_SIZE,
+    ...(share && { share_of_rate: share }),
     ...(q && { q }),
     ...(game && { game }),
     ...(kind === "average" && { pays_on_average: true }),

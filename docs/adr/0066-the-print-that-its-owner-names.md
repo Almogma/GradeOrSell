@@ -1,4 +1,4 @@
-# 0064: The print of a card is the one that its owner names
+# 0066: The print of a card is the one that its owner names
 
 Status: accepted, 2026-12-30. Adds to [ADR 0053](0053-a-median-of-two-prints-is-not-sure.md).
 

@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, SearchX } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -122,6 +123,13 @@ export function WorthBuyingView() {
           isActive={filters.share !== noFilters.share}
           onChange={(event) => show({ share: event.target.value as BuyFilters["share"] })}
         >
+          <option value="">
+            {found.data
+              ? t(isOwn(found.data.own) ? "shareOwn" : "shareAssumed", {
+                  share: percent(found.data.own.share),
+                })
+              : t("shareUsual")}
+          </option>
           {shares.map((share) => (
             <option key={share} value={share}>
               {t("shareOf", { share: percent(share) })}
@@ -192,6 +200,8 @@ export function WorthBuyingView() {
     </>
   );
 }
+
+const isOwn = (own: Found["own"]) => own.results >= own.needed;
 
 function usePercent() {
   const format = useFormatter();
@@ -359,10 +369,11 @@ function Out({ href, children }: { href: string; children: ReactNode }) {
 }
 
 /** What the numbers assume, and what to look at before paying. */
-function Method({ found: { plan, currency } }: { found: Found }) {
+function Method({ found: { plan, own, currency } }: { found: Found }) {
   const t = useTranslations("worthBuying");
   const money = useMoney();
   const percent = usePercent();
+  const format = useFormatter();
   return (
     <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
       <Panel title={t("check")}>
@@ -376,6 +387,20 @@ function Method({ found: { plan, currency } }: { found: Found }) {
         <div className="grid gap-2 text-sm text-muted">
           <p>{t("howGain", { least: percent(plan.least_gain) })}</p>
           <p>{t("howChance", { share: percent(plan.share_of_rate) })}</p>
+          <p>
+            {isOwn(own)
+              ? t(own.is_used ? "ownUsed" : "ownNotUsed", {
+                  results: own.results,
+                  tens: own.tens,
+                  expected: format.number(Number(own.expected), { maximumFractionDigits: 1 }),
+                  share: percent(own.share),
+                })
+              : t("ownTooFew", { results: own.results, needed: own.needed })}{" "}
+            {own.without_rate > 0 && t("ownWithoutRate", { count: own.without_rate })}{" "}
+            <Link href="/submissions" className="text-action underline">
+              {t("ownLink")}
+            </Link>
+          </p>
           <p>{t("howPrices")}</p>
           <p>
             {t("howCosts", {

@@ -16,10 +16,10 @@ What a user or an administrator notices, newest first, in the form of
 - A page whose data could not be loaded keeps its title, says so, and offers to try again. Many
   places had no way on but to reload.
 - The page of a card with sales no longer scrolls sideways on a phone in Hebrew.
-- Offers of eBay on “What to buy”: anniversary prints, printed binder pages, sets of two cards and more
-  words for other languages are no longer shown as the card itself.
 - A new password chosen through the link in an email is refused when it is the own email address or name,
   as it is everywhere else. The link then still works.
+- Offers of eBay on “What to buy”: anniversary prints, printed binder pages, sets of two cards and more
+  words for other languages are no longer shown as the card itself.
 
 ## 0.1.0 (2026-12-30)
 

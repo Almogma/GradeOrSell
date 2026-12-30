@@ -18,6 +18,7 @@ What a user or an administrator notices, newest first, in the form of
 - The page of a card with sales no longer scrolls sideways on a phone in Hebrew.
 - Offers of eBay on “What to buy”: anniversary prints, printed binder pages, sets of two cards and more
   words for other languages are no longer shown as the card itself.
+- The error log holds the kind of an error and the place in the code, and nothing else.
 
 ## 0.1.0 (2026-12-30)
 

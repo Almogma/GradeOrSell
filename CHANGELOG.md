@@ -17,6 +17,11 @@ What a user or an administrator notices, newest first, in the form of
 - An alert when a raw card falls to a price that pays with a PSA 10, also for cards that you do not
   own. You choose the profit, and only prices that rest on enough sales are told.
 
+### Changed
+
+- Of a card that was printed twice, you can say which print yours is: the first or the corrected one.
+  Its graded prices then come only from sales of that print, and a median of both no longer counts.
+
 ### Fixed
 
 - A page whose data could not be loaded keeps its title, says so, and offers to try again. Many

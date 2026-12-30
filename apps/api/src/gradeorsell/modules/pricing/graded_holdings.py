@@ -75,12 +75,12 @@ def _valued(
         return
     rates = currencies.latest(session)
     summaries = sales.all_summaries(session, actor, utcnow().date())
-    given = medians.of_products(session, [row[3] for row in rows])
-    for variant_id, company, grade, product, copies in rows:
+    given = medians.of_printings(session, actor.workspace_id, {row[0]: row[3] for row in rows})
+    for variant_id, company, grade, _, copies in rows:
         own = sales.in_currency(summaries.get(variant_id, []), currency, rates)
         others = (
-            medians.in_currency(given.get(product.id, []), currency, rates)
-            if product and company == MEDIANS_ARE_OF
+            medians.in_currency(given.get(variant_id, []), currency, rates)
+            if company == MEDIANS_ARE_OF
             else []
         )
         found = graded_values.choose(

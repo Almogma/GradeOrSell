@@ -152,6 +152,9 @@ class PriceMatch(Base):
     )
     # A person decided. The matching job leaves it alone.
     is_manual: Mapped[bool] = mapped_column(default=False)
+    # A person said which graded sales are of it, so also which print it is: the first or the
+    # corrected one. The product is one for both.
+    is_print_known: Mapped[bool] = mapped_column(default=False, server_default="false")
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 
     product: Mapped[PriceProduct | None] = relationship()

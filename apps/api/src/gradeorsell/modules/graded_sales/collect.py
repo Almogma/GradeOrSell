@@ -65,6 +65,8 @@ def collect(redis: Redis) -> str:
             with suppress(SpentError):
                 failures += _read_lists(source, budget, workspace_id)
             _decide(workspace_id)
+        with session_scope() as session:
+            medians.count_sales(session, utcnow())
         waiting = {workspace_id: _due(workspace_id) for workspace_id in workspaces}
         while any(waiting.values()) and asked < MOST_PER_RUN and failures < MOST_FAILURES:
             for workspace_id, variants in waiting.items():

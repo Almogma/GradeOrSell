@@ -3,7 +3,7 @@
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -18,12 +18,15 @@ from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.pricing.graded_values import TEN, GradedValue, Medians, SoldRaw
 from gradeorsell.modules.pricing.models import GradedMedian, PriceMatch, PriceProduct
+from gradeorsell.modules.pricing.sale_values import NEWEST
 from gradeorsell.modules.pricing.service import is_current
 
 _LISTED_BY = "tcgcsv"
 """This source keeps TCGplayer's ids, with the finish behind them."""
 _FINISHES = ("Normal", "Foil")
 """Those of the game that has medians."""
+STILL_COUNTS = timedelta(days=30)
+"""Since the source was asked. Then its sales are no longer of late."""
 
 
 def product_id_of(product: PriceProduct) -> str | None:
@@ -194,6 +197,40 @@ def of_ungraded(session: Session, products: Iterable[PriceProduct | None]) -> di
         for ours, row in known.items()
         if row.ungraded and listed[row.product_id] == 1
     }
+
+
+def count_sales(session: Session, now: datetime) -> None:
+    """Keep beside each price what raw copies sold for, so that it can count instead.
+
+    Where one price stands for two prints of a card, it only says that the price is in doubt.
+    """
+    kept = session.scalars(select(PriceProduct).where(PriceProduct.sold.is_not(None))).all()
+    asked = session.execute(
+        select(GradedMedian.product_id, GradedMedian.mixes_prints).where(
+            GradedMedian.ungraded.is_not(None),
+            GradedMedian.seen_at >= now - STILL_COUNTS,
+        )
+    )
+    mixed = {row.product_id: row.mixes_prints for row in asked}
+    products = {
+        item.id: item
+        for item in session.scalars(
+            select(PriceProduct).where(
+                PriceProduct.provider == _LISTED_BY,
+                one_of(
+                    PriceProduct.external_id,
+                    {f"{product_id}:{finish}" for product_id in mixed for finish in _FINISHES},
+                ),
+            )
+        )
+    }
+    sold = of_ungraded(session, products.values())
+    for item in {**{item.id: item for item in kept}, **products}.values():
+        found = sold.get(item.id)
+        counts = found and found.days <= NEWEST.days and found.currency == item.currency
+        value = found.value if found and counts else None
+        item.sold = value
+        item.sold_mixes_prints = value is not None and mixed.get(product_id_of(item) or "", False)
 
 
 def _known(session: Session, products: Iterable[PriceProduct | None]) -> dict[UUID, GradedMedian]:

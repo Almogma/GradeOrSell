@@ -5,11 +5,13 @@ How GradeOrSell decides between grading, holding and selling an ungraded card. T
 [GRADING_ECONOMICS.md](GRADING_ECONOMICS.md).
 
 These are fixed rules, not a prediction. The odds are the user's own. Every answer carries
-the version of the method, and this page describes version **5**.
+the version of the method, and this page describes version **6**.
 
 ## Inputs
 
-- Raw value: the user's own, else the estimate, else the median of recorded sales.
+- Raw value: the user's own, else the estimate, else the median of recorded sales. An estimate more
+  than 15% above what raw copies sold for lately gives way to these sales
+  ([ADR 0060](adr/0060-raw-cards-count-by-their-sales.md)).
 - Costs: of the card's own scenario, else the usual costs.
 - Values by grade: the user's own, else the median of recorded sales of the last 90 days, else a
   source's median, else that of recorded sales of the last year
@@ -50,8 +52,8 @@ odds.
 
 **Watch the price** replaces any advice to grade or sell when the estimate moved at least
 25% in 30 days, or was not confirmed by its source for more than 14 days. It also replaces the
-advice to sell raw when the estimate is more than 15% above what the raw card sold for lately
-([ADR 0059](adr/0059-a-price-needs-a-second-source.md)).
+advice to sell raw when the estimate is far above the sales and these cannot count: they may be of
+another print, or are less than half of it.
 
 ## Scores
 

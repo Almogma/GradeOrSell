@@ -14,8 +14,6 @@ LEAST_OF_RAW = Decimal("0.6")
 
 SOURCES_DIFFER = Decimal("1.15")
 """Two sources that are this far apart cannot both be right."""
-ABOVE_SALES = Decimal("1.15")
-"""An estimate can lag behind a falling price. Less than this is the usual distance."""
 
 
 @dataclass(frozen=True)
@@ -61,10 +59,6 @@ class SoldRaw:
     sales: int
     days: int
     source: str
-
-    def contradicts(self, estimate: Decimal) -> bool:
-        """Whether the estimate, in the same currency, is clearly more than people paid lately."""
-        return self.days <= NEWEST.days and estimate > self.value * ABOVE_SALES
 
 
 @dataclass(frozen=True)

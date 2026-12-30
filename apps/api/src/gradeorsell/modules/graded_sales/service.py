@@ -131,8 +131,8 @@ def prepare(session: Session, actor: Actor, variant: CardVariant) -> Question:
         is_manual=bool(link and link.is_manual and link.entry),
         was_decided=bool(link and link.is_manual),
         raw_value=(
-            (product.amount, product.currency)
-            if product and product.amount and product.currency
+            (product.value, product.currency)
+            if product and product.value and product.currency
             else None
         ),
         listed=tuple(set_lists.entries_of(known)) if known else None,

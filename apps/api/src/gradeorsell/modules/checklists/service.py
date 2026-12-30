@@ -280,7 +280,7 @@ def checklist(
             Printing(
                 name=", ".join(filter(None, (name.artwork, name.detail))),
                 finish=product.finish,
-                amount=product.amount,
+                amount=product.value,
                 currency=product.currency,
                 url=product.url,
                 picture_url=product.picture_url,

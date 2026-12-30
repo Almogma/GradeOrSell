@@ -103,7 +103,7 @@ def _copies(
             OwnedCard.grade_label,
             CardDefinition.name,
             CardAcquisition,
-            PriceProduct.amount,
+            PriceProduct.value,
             PriceProduct.currency,
         )
         .join(OwnedCard.variant)

@@ -3252,6 +3252,11 @@ export interface components {
              * @example 129.90
              */
             amount: string;
+            /**
+             * Value
+             * @example 129.90
+             */
+            value: string;
             /** Currency */
             currency: string;
             /**
@@ -5189,6 +5194,8 @@ export interface components {
             };
             /** Amount */
             amount: string | null;
+            /** Value */
+            value: string | null;
             /** Low */
             low: string | null;
             /** Currency */
@@ -5326,7 +5333,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "raw_value_missing" | "costs_missing" | "top_value_missing" | "top_value_unsure" | "graded_values_missing" | "odds_missing" | "major_defect" | "top_grade_does_not_pay" | "grading_gains" | "grading_loses" | "risk_outweighs_gain" | "chance_of_loss" | "selling_costs_more" | "price_rising" | "price_falling" | "price_unstable" | "price_stale" | "price_frozen" | "price_above_sales";
+            code: "raw_value_missing" | "costs_missing" | "top_value_missing" | "top_value_unsure" | "graded_values_missing" | "odds_missing" | "major_defect" | "top_grade_does_not_pay" | "grading_gains" | "grading_loses" | "risk_outweighs_gain" | "chance_of_loss" | "selling_costs_more" | "price_rising" | "price_falling" | "price_unstable" | "price_stale" | "price_frozen" | "price_above_sales" | "counted_by_sales";
             /** Amount */
             amount: string | null;
             /** Fraction */

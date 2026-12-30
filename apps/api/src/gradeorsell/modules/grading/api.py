@@ -6,7 +6,7 @@ from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict
 
 from gradeorsell.api_deps import CurrentActor, Db
-from gradeorsell.core.money import Amount, Currency, Ratio, Result
+from gradeorsell.core.money import Amount, Calculated, Currency, Ratio, Result
 from gradeorsell.modules.grading import service
 from gradeorsell.modules.grading.economics import BreakEven, Factor, Status
 from gradeorsell.modules.grading.fees import PSA
@@ -69,7 +69,7 @@ class SensitivityResult(_FromResult):
 
 
 class RawEstimate(BaseModel):
-    amount: Amount
+    amount: Calculated
     """In the scenario's currency."""
     seen_at: datetime
 
@@ -78,7 +78,7 @@ class ChargeOut(_FromResult):
     """The level of the price list that is used, in the scenario's currency."""
 
     level: str
-    amount: Amount
+    amount: Calculated
 
 
 class LevelOut(_FromResult):
@@ -116,7 +116,7 @@ class GradedValueOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     grade: Grade
-    value: Amount
+    value: Calculated
     sales: int
     days: int
     """How far back they go."""
@@ -132,15 +132,15 @@ class GradingAssessment(BaseModel):
     """Null also when its currency cannot be converted."""
     rate_day: date | None
     """The day of the exchange rates, when values were converted with them."""
-    raw_value: Amount | None
+    raw_value: Calculated | None
     sales: list[SaleSummary]
     """Recorded sales that stand in for values that are not filled in."""
     graded: list[GradedValueOut]
     """What each grade sells for, which stands in for values that are not filled in."""
-    acquisition_cost: Amount | None
+    acquisition_cost: Calculated | None
     fee: ChargeOut | None
     """For the raw value. Null when the user's own amount counts."""
-    upcharges: list[Amount]
+    upcharges: list[Calculated]
     """What was added for each of the scenario's outcomes, in their order."""
     result: EvaluationResult | None
     """Null until the grading fee is filled in."""

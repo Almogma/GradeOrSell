@@ -356,8 +356,9 @@ def test_a_forgotten_password(ada: TestClient, client: TestClient, mailbox: _Mai
     new = {"new_password": "a brand new password"}
     assert client.post(reset, json={"token": first, "new_password": "short"}).status_code == 422
     # A refused password does not use up the link.
-    weak = client.post(reset, json={"token": first, "new_password": "password1234"})
-    assert weak.json()["error"]["code"] == "weak_password"
+    for easy in ("password1234", "ada@example.com"):
+        weak = client.post(reset, json={"token": first, "new_password": easy})
+        assert weak.json()["error"]["code"] == "weak_password"
     assert client.post(reset, json={"token": first, **new}).status_code == 204
     notice = mailbox.mails[-1]
     assert (notice["to"], notice["subject"]) == (

@@ -9,6 +9,7 @@ from alembic import command
 from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
 from sqlalchemy import Engine, text
+from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 
 from conftest import ALEMBIC, PASSWORD, Register
@@ -121,6 +122,39 @@ def test_unexpected_errors_hide_their_details(
     response = client.get("/api/v1/auth/options")
     assert response.status_code == 500
     assert "secret detail" not in response.text
+
+
+def test_the_error_log_holds_no_values(
+    settings: Settings,
+    new_client: Callable[[], TestClient],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def explode(session: Session, *_: object, **typed: object) -> None:
+        secret = f"{typed} and more"
+        nested = [ValueError(f"inner kind\n{secret}")]
+        try:
+            session.execute(text("SELECT CAST(:typed AS text), 1/0"), {"typed": secret})
+        except DataError as error:
+            raise ExceptionGroup(f"outer kind\n{secret}", nested) from error
+
+    monkeypatch.setattr("gradeorsell.modules.identity.service.register", explode)
+    registration = {"email": "ada@example.com", "password": PASSWORD, "display_name": "Ada"}
+    for settings.log_json in (True, False):
+        capsys.readouterr()
+        client = new_client()
+        client.cookies.set(settings.session_cookie_name, "the-session-of-ada")
+        answer = client.post("/api/v1/auth/register", json=registration)
+        assert answer.status_code == 500
+        logged = capsys.readouterr().out
+        assert "unhandled_error" in logged
+        assert "test_platform.py" in logged
+        assert "the-session-of-ada" not in logged
+        if settings.log_json:
+            for kind in ("DivisionByZero", "outer kind", "inner kind"):
+                assert kind in logged
+            assert PASSWORD not in logged
+            assert "ada@example.com" not in logged
 
 
 def test_health(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

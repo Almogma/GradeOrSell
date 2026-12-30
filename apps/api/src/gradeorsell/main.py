@@ -11,6 +11,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException
 
 from gradeorsell import models  # noqa: F401
@@ -108,6 +109,14 @@ def _validation_error(_: Request, error: Exception) -> JSONResponse:
     return _error(422, "invalid_input", "Some values are not valid.", fields)
 
 
+def _unstorable(_: Request, error: Exception) -> JSONResponse:
+    """The database refused a value, such as a text with a zero character or a number too large."""
+    assert isinstance(error, DataError)  # noqa: S101
+    # Only the kind, because the message can repeat the value. Many of these mean a missing check.
+    log.warning("unstorable_input", kind=type(error.orig).__name__)
+    return _error(422, "invalid_input", "Some values are not valid.")
+
+
 def _http_error(_: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, HTTPException)  # noqa: S101
     code = "not_found" if error.status_code == 404 else "http_error"
@@ -162,6 +171,7 @@ def create_app() -> FastAPI:
     )
     app.add_exception_handler(AppError, _app_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(DataError, _unstorable)
     app.add_exception_handler(HTTPException, _http_error)
     app.add_exception_handler(Exception, _unexpected_error)
     app.add_middleware(SameOriginMiddleware, origins=settings.origins)

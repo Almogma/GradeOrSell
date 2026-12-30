@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import CurrentActor, Db
-from gradeorsell.core.money import Amount, Currency, Ratio, Result
+from gradeorsell.core.money import Amount, Calculated, Currency, Ratio, Result
 from gradeorsell.modules.grading.api import ExpectedResult
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
@@ -46,10 +46,10 @@ class AdviceOut(_FromResult):
     """The opportunity score. Null as long as there is no expected result."""
     scores: ScoresOut
     raw_net: Result | None
-    grading_cost: Amount | None
+    grading_cost: Calculated | None
     needed_top_value: Result | None
     """What the top grade must sell for to bring as much as selling raw."""
-    top_value: Amount | None
+    top_value: Calculated | None
     upside: Result | None
     downside: Result | None
     expectation: ExpectedResult | None
@@ -59,7 +59,7 @@ class CardAdvice(BaseModel):
     method: str
     """The version of the rules in docs/RECOMMENDATIONS.md."""
     currency: Currency
-    raw_value: Amount | None
+    raw_value: Calculated | None
     is_own_scenario: bool
     """False: the usual costs were used, without odds."""
     advice: AdviceOut

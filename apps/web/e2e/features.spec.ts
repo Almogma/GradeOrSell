@@ -8,7 +8,7 @@ import {
   password,
   register,
 } from "./helpers";
-import { fillUntidily, send } from "./untidy-collection";
+import { fillUntidily, send, startImport } from "./untidy-collection";
 
 failOnPageErrors(test);
 test.describe.configure({ mode: "parallel" });
@@ -682,4 +682,81 @@ test("read how the recommendation for a card changed", async ({ page }) => {
   await expect(main.getByText("Monitor the price")).toBeVisible();
   await expect(main.getByText("RAW $100.50")).toBeVisible();
   await expectNoSidewaysScroll(page);
+});
+
+test("change how a file is read, and throw the import away", async ({ page }) => {
+  await register(page);
+  await startImport(page);
+  const main = page.getByRole("main");
+  const add = main.getByRole("button", { name: /^(Add|Nothing)/ });
+  await expect(add).toHaveText("Add 3 items");
+  const currency = main.getByLabel("Currency of the costs");
+  await currency.selectOption("JPY");
+  await expect(currency).toBeEnabled();
+  await expect(currency).toHaveValue("JPY");
+  const zero = main.getByLabel("A cost of 0 means unknown");
+  const before = await zero.isChecked();
+  await zero.click();
+  await expect(zero).toBeEnabled();
+  await expect(zero).toBeChecked({ checked: !before });
+  await main.getByLabel("Language when a row does not say").selectOption("ja");
+  await expect(main.getByText(/Japanese/).first()).toBeVisible();
+  await main.getByText("Columns", { exact: true }).click();
+  // Without a quantity, every row is one card.
+  await main.getByLabel("Quantity", { exact: true }).selectOption("");
+  await expect(add).toHaveText("Add 2 items");
+  await page.reload();
+  await expect(add).toHaveText("Add 2 items");
+  await expect(currency).toHaveValue("JPY");
+  await expectNoSidewaysScroll(page);
+  await main.getByRole("button", { name: "Discard" }).click();
+  await expect(page).toHaveURL("/import");
+  await expect(main.getByText("Not saved yet")).toHaveCount(0);
+  expect(await send<Schemas["CardPage"]>(page, "GET", "/cards?limit=1")).toMatchObject({
+    total: 0,
+  });
+});
+
+test("take a card out of a submission, and delete the submission", async ({ page }) => {
+  const { ids } = await filled(page);
+  await page.goto(`/submissions/${ids.submission}`);
+  const main = page.getByRole("main");
+  const drop = main.getByRole("button", { name: /^Take .*Luffy.* out$/ });
+  await drop.click();
+  await expect(drop).toBeHidden();
+  await expect(main.getByText(/no cards/)).toBeVisible();
+  await main.getByRole("button", { name: "Delete submission" }).click();
+  const sure = page.getByRole("dialog", { name: "Delete" });
+  await expect(sure).toContainText("The cards stay in your collection.");
+  await sure.getByRole("button", { name: "Delete submission" }).click();
+  await expect(page).toHaveURL("/submissions");
+  await expect(main.getByRole("link", { name: "January" })).toHaveCount(0);
+  await page.goto(`/cards/${ids.main}`);
+  await expect(main.getByRole("heading", { level: 1 })).toContainText("Luffy");
+});
+
+test("say what is needed before a card can be added, and why a camera does not start", async ({
+  page,
+}) => {
+  await register(page);
+  await page.goto("/cards/new");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "Create" })).toHaveAttribute("href", "/");
+  await expect(main.getByRole("textbox")).toHaveCount(0);
+
+  await page.goto("/scan");
+  for (const [name, text] of [
+    ["NotAllowedError", "The camera is blocked for this site."],
+    ["NotFoundError", "No camera was found on this device."],
+    ["AbortError", "The camera did not start."],
+  ] as const) {
+    await page.evaluate((name) => {
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("", name));
+    }, name);
+    await main.getByRole("button", { name: "Open camera" }).first().click();
+    const camera = page.getByRole("dialog");
+    await expect(camera.getByRole("alert")).toContainText(text);
+    await page.keyboard.press("Escape");
+    await expect(camera).toBeHidden();
+  }
 });

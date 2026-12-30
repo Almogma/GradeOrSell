@@ -140,9 +140,16 @@ jobs:
       # Every browser test creates its own account.
       GOS_REGISTRATION_MODE: open
       GOS_REGISTRATIONS_PER_HOUR: 1000
+      # Of a server that is gone after this job.
+      E2E_ADMIN_EMAIL: admin@example.com
+      E2E_ADMIN_PASSWORD: correct horse battery
     steps:
       - uses: actions/checkout@v7
       - run: docker compose up --build --detach --wait --wait-timeout 180
+      - name: Create an administrator
+        run: |
+          echo "$E2E_ADMIN_PASSWORD" | docker compose exec -T api \
+            python -m gradeorsell.cli create-user "$E2E_ADMIN_EMAIL" --name Admin --admin
       - uses: actions/setup-node@v7
         with:
           node-version: 26

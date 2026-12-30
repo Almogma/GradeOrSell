@@ -5,7 +5,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
-      icon: "/icons/192.png",
+      icon: "/icons/192-v2.png",
       badge: "/icons/badge.png",
       dir: "auto",
       data: { url },

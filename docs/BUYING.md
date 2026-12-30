@@ -20,7 +20,7 @@ Most copies get no 10, so each card also says what is left with a 9 and what it 
 
 ```
 average    =  p10 x left(PSA 10)  +  p9 x left(PSA 9)  +  p<9 x left(half the raw price)  -  paid
-p10        =  PSA's share of tens for this printing  x  60%
+p10        =  PSA's share of tens for this printing  x  share
 ```
 
 The list starts with the best average among the cards that bring the gain. It can be sorted by the
@@ -29,7 +29,7 @@ gain or by the money, and can leave out cards that do not pay on average.
 | Symbol | Meaning | Start |
 | --- | --- | --- |
 | `G` | Grading: fee, both ways and other costs | The user's usual costs |
-| 60% | How much of PSA's rate a copy bought unseen is given | An assumption, see below |
+| share | How much of PSA's rate a copy bought unseen is given | 60%, or by own results, see below |
 | shipping | From the seller, per card | $5, an estimate |
 | tax | On orders above a limit | 18% above $75 |
 
@@ -58,12 +58,28 @@ A card whose price is not sure is left out until it is asked for. The page says 
 
 - **60% of PSA's rate.** People send their best copies, and a copy for sale was often passed over.
   Nobody publishes how much that costs, so the number is a judgement and can be changed on the page.
-  A user's own results should replace it.
+  Own results replace it, see below.
 - **Half the raw price below a 9**, 90 days for a new set and 15% growth are judgements as well.
 - **Tax is Israel's**, because sending is estimated from there too: 18% VAT above $75 for an order.
   The limit was read on 2026-12-29 at
   [a tax adviser's page](https://cpa-dray.com/en/blog/vat-on-parcels-israel/); the rate is not on it.
 - The raw price is TCGplayer's market price for a near mint copy. It is an estimate.
+
+### Own results
+
+Recorded submissions to PSA say how the user's own cards did
+([ADR 0064](adr/0064-own-results-for-the-chance-of-a-ten.md)):
+
+```
+share  =  (tens + 10 x 60%) / (tens expected at PSA's rates + 10),  at most 100%
+```
+
+`tens expected` adds up PSA's share of tens of each card that came back, as it is known today, so a
+card that is hard to get in a 10 does not count against the user. Below 20 results the 60% counts
+alone. From there on, the assumption weighs as much as ten expected tens: 20 results on cards with an
+even chance move the share half way to what they say, and 200 nearly all the way. A result counts when
+PSA graded at least 30 copies of the printing and the source of graded sales knows it. The page says
+how many count, how many do not, and which share is used. A share that is chosen on the page wins.
 
 It is an average over many copies. Single cards lose money, and nothing here predicts a price.
 

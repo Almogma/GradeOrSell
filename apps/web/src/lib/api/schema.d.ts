@@ -4711,6 +4711,32 @@ export interface components {
             /** Tens */
             tens: number;
         };
+        /**
+         * OwnResults
+         * @description What the user's own grades from PSA say about the chance of a 10.
+         */
+        OwnResults: {
+            /** Is Used */
+            is_used: boolean;
+            /** Results */
+            results: number;
+            /** Needed */
+            needed: number;
+            /** Without Rate */
+            without_rate: number;
+            /** Tens */
+            tens: number;
+            /**
+             * Expected
+             * @example -12.5
+             */
+            expected: string;
+            /**
+             * Share
+             * @example 0.7726
+             */
+            share: string;
+        };
         /** OwnedSet */
         OwnedSet: {
             /** Name */
@@ -6563,6 +6589,7 @@ export interface components {
              */
             currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
             plan: components["schemas"]["Assumptions"];
+            own: components["schemas"]["OwnResults"];
             progress: components["schemas"]["SearchProgress"];
         };
         /** WorthGrading */
@@ -9343,7 +9370,7 @@ export interface operations {
                 with_unsure?: boolean;
                 pays_on_average?: boolean;
                 max_price?: string | null;
-                share_of_rate?: string;
+                share_of_rate?: string | null;
                 least_gain?: number | string;
                 shipping?: string | null;
                 tax_rate?: string;

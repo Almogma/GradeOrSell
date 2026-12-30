@@ -17,6 +17,7 @@ from gradeorsell.core.money import Currency
 from gradeorsell.modules.buying import collect, facts
 from gradeorsell.modules.buying.facts import Facts
 from gradeorsell.modules.buying.models import MarketCard, MarketSet
+from gradeorsell.modules.buying.own_share import OwnShare, own_share
 from gradeorsell.modules.buying.rules import (
     ENOUGH_NINES,
     ENOUGH_TENS,
@@ -41,6 +42,7 @@ from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.pricing import history
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
+from gradeorsell.modules.submissions import service as submissions
 
 Sort = Literal["average", "gain", "profit"]
 
@@ -169,7 +171,9 @@ def dropped(
     here because the search has just found it, or because a 10 rose, did not become cheaper.
     All amounts are in dollars.
     """
-    found = search(session, actor, settings, Wanted(), usual_terms(least_gain)).picks
+    found = search(
+        session, actor, settings, Wanted(), usual_terms(session, actor, least_gain)
+    ).picks
     sure = [(pick, pick.offer) for pick in found if isinstance(pick.offer, Offer)]
     sure = [(pick, offer) for pick, offer in sure if offer.caution is None]
     earlier = history.earlier_prices(session, [pick.product for pick, _ in sure], [days], now)
@@ -180,8 +184,19 @@ def dropped(
     ]
 
 
-def usual_terms(least_gain: Decimal) -> Terms:
-    return Terms(least_gain=least_gain, shipping=SHIPPING, tax_rate=TAX_RATE, tax_from=TAX_FROM)
+def usual_terms(session: Session, actor: Actor, least_gain: Decimal) -> Terms:
+    return Terms(
+        share_of_rate=share_of(session, actor).share,
+        least_gain=least_gain,
+        shipping=SHIPPING,
+        tax_rate=TAX_RATE,
+        tax_from=TAX_FROM,
+    )
+
+
+def share_of(session: Session, actor: Actor) -> OwnShare:
+    """How much of PSA's rate of tens to give a copy: by the user's results, or as assumed."""
+    return own_share(submissions.returned_by_psa(session, actor))
 
 
 def is_available(settings: Settings) -> bool:

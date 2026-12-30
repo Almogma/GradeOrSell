@@ -92,7 +92,7 @@ export function QuickChoice({ cardId, game, result, onChosen }: Props) {
               href="https://en.onepiece-cardgame.com/rules/errata_card/"
               target="_blank"
               rel="noreferrer"
-              className="text-action hover:underline"
+              className="text-action underline"
             >
               {t("printList")}
             </a>

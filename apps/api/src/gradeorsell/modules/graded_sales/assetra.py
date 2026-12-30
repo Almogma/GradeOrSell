@@ -9,15 +9,16 @@ import re
 from collections.abc import Iterable, Mapping
 from datetime import date
 from decimal import Decimal
-from types import TracebackType
 from typing import Any, Self
 from urllib.parse import urlsplit
 
 from gradeorsell.modules.graded_sales.source import (
     GRADES,
+    Allowance,
     Grade,
     Known,
     KnownSet,
+    Limits,
     Listed,
     Sold,
 )
@@ -49,6 +50,10 @@ _FOIL_IN_ADDRESS = re.compile(r"-no-[^/]*?-(reverse-holo|holo)-\d+$")
 class Assetra:
     key = "assetra"
     name = "Assetra"
+    # They allow 200 and 600.
+    limits = Limits(
+        whole=Allowance(190, 580), for_people=Allowance(40, 80), for_buying=Allowance(75, 300)
+    )
 
     def __init__(self, client: PoliteClient | None = None) -> None:
         # They allow 60 requests a minute.
@@ -58,13 +63,8 @@ class Assetra:
         self._client.__enter__()
         return self
 
-    def __exit__(
-        self,
-        kind: type[BaseException] | None,
-        error: BaseException | None,
-        trace: TracebackType | None,
-    ) -> None:
-        self._client.__exit__(kind, error, trace)
+    def __exit__(self, *error: object) -> None:
+        self._client.close()
 
     def search(self, words: str) -> list[Listed]:
         answer = self._json(

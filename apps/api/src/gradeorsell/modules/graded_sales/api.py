@@ -12,10 +12,10 @@ from gradeorsell.core.errors import NotFoundError
 from gradeorsell.core.money import Calculated, Currency, Ratio, Result
 from gradeorsell.core.rate_limit import Limit, enforce
 from gradeorsell.modules.graded_sales import collect, population, prices, service, worth_list
-from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.matching import Print, print_of
 from gradeorsell.modules.graded_sales.models import SaleLink
 from gradeorsell.modules.graded_sales.prices import Sort, State, StateGroup, Why
+from gradeorsell.modules.graded_sales.registry import name_of
 from gradeorsell.modules.graded_sales.source import Listed
 from gradeorsell.modules.grading.worth import Graded, Verdict
 from gradeorsell.modules.identity.service import Actor
@@ -29,6 +29,12 @@ from gradeorsell.modules.recommendations import service as recommendations
 router = APIRouter(tags=["graded sales"])
 
 CHECKS_PER_USER = Limit("graded-sales-user", 30, 3600)
+
+
+def _source_name() -> str:
+    """Empty while none is on."""
+    source = service.source_in_use()
+    return source.name if source else ""
 
 
 class EntryOut(BaseModel):
@@ -81,7 +87,7 @@ class CollectedOut(BaseModel):
     def of(cls, link: SaleLink | None) -> "CollectedOut":
         if link is None:
             return cls(
-                source=Assetra.name,
+                source=_source_name(),
                 status="new",
                 doubt="",
                 entry=None,
@@ -93,7 +99,7 @@ class CollectedOut(BaseModel):
         known = [*([entry] if entry else []), *candidates]
         return cls.model_validate(
             {
-                "source": Assetra.name,
+                "source": name_of(link.provider),
                 "status": link.status,
                 "doubt": link.doubt,
                 "entry": entry and EntryOut.of(entry, known),
@@ -284,7 +290,7 @@ def get_graded_sales(
     cards = inventory.get_many(db, actor, [card_id for card_id, _ in waiting])
     return GradedSales.model_construct(
         is_on=service.is_on(settings),
-        source=Assetra.name,
+        source=_source_name(),
         progress=ProgressOut.model_validate(collect.progress(db, actor)),
         waiting=[
             Undecided.model_construct(card=card, result=CollectedOut.of(link))

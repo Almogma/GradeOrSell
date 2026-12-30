@@ -84,6 +84,7 @@ To change it, start with [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents start
 | [API](docs/API.md) | Conventions and errors |
 | [Design system](docs/DESIGN_SYSTEM.md) | Colours, type, components and rules of the interface |
 | [Testing](docs/TESTING.md) | What is tested feature by feature, and what is not |
+| [Sources](docs/SOURCES.md) | What happens when a source of prices fails, and how to replace one |
 | [Standing review](docs/REVIEW.md) | How all code is read again, a part every night |
 | [Roadmap](docs/ROADMAP.md) | What was built, acceptance criteria, risks |
 

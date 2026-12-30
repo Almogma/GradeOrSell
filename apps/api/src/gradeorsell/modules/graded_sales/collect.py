@@ -18,11 +18,10 @@ from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.catalog.models import CardDefinition, CardVariant
 from gradeorsell.modules.graded_sales import service, set_lists
-from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.models import SaleLink
 from gradeorsell.modules.graded_sales.set_lists import OwnSet
-from gradeorsell.modules.graded_sales.source import GRADES
+from gradeorsell.modules.graded_sales.source import GRADES, SalesSource
 from gradeorsell.modules.identity.service import Actor, owner_of, workspace_ids
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.inventory.service import CardFilter
@@ -60,8 +59,11 @@ def collect(redis: Redis) -> str:
     with session_scope() as session:
         workspaces = workspace_ids(session)
     asked = added = failures = 0
-    budget = service.budget_of(redis, is_background=True)
-    with Assetra() as source:
+    kind = service.source_in_use()
+    if kind is None:
+        return "no source is on"
+    budget = service.budget_of(redis, kind, is_background=True)
+    with kind() as source:
         for workspace_id in workspaces:
             with suppress(SpentError):
                 failures += _read_lists(source, budget, workspace_id)
@@ -93,20 +95,22 @@ def _summary(asked: int, added: int) -> str:
     return f"{asked} printings, {added} new sales"
 
 
-def _collect_one(source: Assetra, budget: Budget, workspace_id: UUID, variant_id: UUID) -> int:
+def _collect_one(source: SalesSource, budget: Budget, workspace_id: UUID, variant_id: UUID) -> int:
     with session_scope() as session:
         bind_workspace(session, workspace_id)
         variant = session.get(CardVariant, variant_id)
         if variant is None:
             return 0
-        question = service.prepare(session, owner_of(session, workspace_id), variant)
+        question = service.prepare(session, source.key, owner_of(session, workspace_id), variant)
     answer = service.ask(source, budget, question)
     with session_scope() as session:
         bind_workspace(session, workspace_id)
-        return service.save(session, owner_of(session, workspace_id), question, answer, utcnow())
+        return service.save(
+            session, source.key, owner_of(session, workspace_id), question, answer, utcnow()
+        )
 
 
-def _read_lists(source: Assetra, budget: Budget, workspace_id: UUID) -> int:
+def _read_lists(source: SalesSource, budget: Budget, workspace_id: UUID) -> int:
     """Return how many could not be read."""
     with session_scope() as session:
         bind_workspace(session, workspace_id)
@@ -123,17 +127,20 @@ def _read_lists(source: Assetra, budget: Budget, workspace_id: UUID) -> int:
             continue
         with session_scope() as session:
             bind_workspace(session, workspace_id)
-            set_lists.store(session, own, found, utcnow())
+            set_lists.store(session, source.key, own, found, utcnow())
     return failures
 
 
 def _decide(workspace_id: UUID) -> None:
+    source = service.source_in_use()
+    if source is None:
+        return
     with session_scope() as session:
         bind_workspace(session, workspace_id)
         actor = owner_of(session, workspace_id)
         links = _links(session, actor)
         for own, variants in _by_set(session, actor).items():
-            if known := set_lists.of(session, own):
+            if known := set_lists.of(session, source.key, own):
                 service.decide(session, actor, known, variants, links)
                 service.mark_prints(session, actor, known, variants)
                 service.compare_tens(session, actor, known, variants)
@@ -151,7 +158,7 @@ def due(session: Session, actor: Actor, now: datetime) -> list[UUID]:
     never: list[UUID] = []
     again: list[tuple[datetime, UUID]] = []
     links = _links(session, actor)
-    read_times = set_lists.read_times(session)
+    read_times = _read_times(session)
     # Their list answers all of them soon. Searching each one now would be a waste.
     later = {
         variant.id
@@ -183,8 +190,15 @@ def due(session: Session, actor: Actor, now: datetime) -> list[UUID]:
     ]
 
 
+def _read_times(session: Session) -> dict[tuple[UUID, str], datetime]:
+    source = service.source_in_use()
+    return set_lists.read_times(session, source.key) if source else {}
+
+
 def _links(session: Session, actor: Actor) -> dict[UUID, SaleLink]:
-    rows = session.scalars(select(SaleLink).where(SaleLink.workspace_id == actor.workspace_id))
+    rows = session.scalars(
+        select(SaleLink).where(SaleLink.workspace_id == actor.workspace_id, service.is_in_use())
+    )
     return {link.variant_id: link for link in rows}
 
 
@@ -209,14 +223,15 @@ def _needs_list(
     read_at = read_times.get((own.id, own.language))
     return (
         len(variants) >= WORTH_A_LIST
-        and Assetra.has_lists_of(own.game, own.language)
+        and (source := service.source_in_use()) is not None
+        and source.has_lists_of(own.game, own.language)
         and (read_at is None or now - read_at >= set_lists.FRESH)
     )
 
 
 def _lists_to_read(session: Session, actor: Actor, now: datetime) -> list[OwnSet]:
     """First the sets with the most useful printings."""
-    read_times = set_lists.read_times(session)
+    read_times = _read_times(session)
     own_sets = {
         variant.id: own
         for own, variants in _by_set(session, actor).items()
@@ -326,7 +341,7 @@ def progress(session: Session, actor: Actor) -> Progress:
     rows = session.execute(
         select(SaleLink.status, func.count())
         .join(owned, owned.c.variant_id == SaleLink.variant_id)
-        .where(SaleLink.workspace_id == actor.workspace_id)
+        .where(SaleLink.workspace_id == actor.workspace_id, service.is_in_use())
         .group_by(SaleLink.status)
     )
     counts = {row[0]: row[1] for row in rows}
@@ -352,7 +367,11 @@ def waiting_for_choice(
     rows = session.execute(
         select(first.c.id, SaleLink)
         .join(first, first.c.variant_id == SaleLink.variant_id)
-        .where(SaleLink.workspace_id == actor.workspace_id, SaleLink.status == "review")
+        .where(
+            SaleLink.workspace_id == actor.workspace_id,
+            SaleLink.status == "review",
+            service.is_in_use(),
+        )
         .order_by(SaleLink.variant_id)
     ).all()
     if not limit or not rows:

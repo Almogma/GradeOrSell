@@ -43,7 +43,7 @@ The browser tests are in `apps/web/e2e`, the others in `apps/api/tests`. All pag
 | Purchase prices, several bought together | `app`, `details` | `test_purchases` | |
 | Prices of RAW cards and which product fits | `app` | `test_pricing`, `test_matching`, `test_cardmarket`, `test_price_updates`, `test_plausible` | That today's files of the sources still have the shape of the examples, and that a price is right |
 | Sales, from a file and by hand | `app`, `features` | `test_sales`, `test_sale_imports` | |
-| PSA 9 and PSA 10 sales, population, choosing the entry | `app`, `features`, `details` | `test_graded_sales`, `test_graded_prices` | The live source, as for prices |
+| PSA 9 and PSA 10 sales, population, choosing the entry | `app`, `features`, `details` | `test_graded_sales`, `test_graded_prices`, `test_graded_registry` | The live source, as for prices |
 | Market of a card, charts | `app`, `details` | `test_analysis` | |
 | Recommendations, their history, comparing | `app`, `lists`, `features`, `details` | `test_recommendations`, `test_economics` | Whether a recommendation turns out well |
 | Grading calculator and fees | `app`, `details` | `test_grading`, `test_fees` | A change of PSA's price list |

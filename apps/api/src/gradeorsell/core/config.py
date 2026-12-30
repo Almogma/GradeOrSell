@@ -10,7 +10,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEVELOPMENT_KEY = "development-only"
 _SHORTEST_KEY = 32
-GRADED_SOURCES = {"assetra", "oneprice"}
 
 
 class Environment(StrEnum):
@@ -159,8 +158,6 @@ class Settings(BaseSettings):
     def refuse_unsafe_deployment(self) -> Self:
         if any(origin.endswith("/") for origin in self.origins):
             raise ValueError("GOS_PUBLIC_ORIGIN and GOS_OTHER_ORIGIN must not end with a slash")
-        if unknown := set(self.enabled_graded_sources) - GRADED_SOURCES:
-            raise ValueError(f"GOS_GRADED_SALES does not know {', '.join(sorted(unknown))}")
         if bool(self.smtp_host) != bool(self.email_from):
             raise ValueError("GOS_SMTP_HOST and GOS_EMAIL_FROM belong together")
         if self.is_deployed:

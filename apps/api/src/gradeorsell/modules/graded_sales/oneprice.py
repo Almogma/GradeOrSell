@@ -6,7 +6,6 @@ It knows cards by their id at TCGplayer, so nothing has to be matched by name. I
 
 from collections.abc import Collection, Mapping
 from decimal import Decimal
-from types import TracebackType
 from typing import Any, Self
 
 from gradeorsell.modules.graded_sales.source import GRADES
@@ -20,7 +19,9 @@ class OnePrice:
     name = "OnePrice"
     game, language, currency = "one-piece", "en", "USD"
     per_call = 50
-    """Cards that count as one call. Without a key they allow 50 calls a day."""
+    """Cards that count as one call."""
+    calls_per_day = 45
+    """Without a key they allow 50."""
 
     def __init__(self, client: PoliteClient | None = None) -> None:
         self._client = client or PoliteClient("https://oneprice.io", pause=1.5, attempts=2)
@@ -29,13 +30,8 @@ class OnePrice:
         self._client.__enter__()
         return self
 
-    def __exit__(
-        self,
-        kind: type[BaseException] | None,
-        error: BaseException | None,
-        trace: TracebackType | None,
-    ) -> None:
-        self._client.__exit__(kind, error, trace)
+    def __exit__(self, *error: object) -> None:
+        self._client.close()
 
     def medians(self, product_ids: Collection[str]) -> dict[str, Medians]:
         """For each that was asked for, also when nothing is known about it."""

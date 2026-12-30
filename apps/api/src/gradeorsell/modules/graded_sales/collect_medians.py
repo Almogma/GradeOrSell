@@ -6,9 +6,11 @@ from itertools import batched
 from redis import Redis
 
 from gradeorsell.core.clock import utcnow
+from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
-from gradeorsell.modules.graded_sales.oneprice import OnePrice
+from gradeorsell.modules.graded_sales.registry import median_source
+from gradeorsell.modules.graded_sales.source import MedianSource
 from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.marketplaces.client import AskedToWaitError
 from gradeorsell.modules.marketplaces.plausible import (
@@ -20,16 +22,18 @@ from gradeorsell.modules.pricing import medians
 JOB = "graded_sales.medians"
 SILENT_AFTER = timedelta(hours=26)
 ASK_AGAIN = timedelta(days=3)
-PER_DAY = 45
-"""Calls. The source allows 50."""
 
 
 def collect(redis: Redis) -> str:
-    wanted = _due()
-    budget = Budget(redis, OnePrice.key, per_hour=PER_DAY, per_day=PER_DAY)
+    kind = median_source(get_settings())
+    if kind is None:
+        return "no source is on"
+    wanted = _due(kind)
+    calls = kind.calls_per_day
+    budget = Budget(redis, kind.key, per_hour=calls, per_day=calls)
     asked = priced = 0
-    with OnePrice() as source:
-        for product_ids in batched(wanted, OnePrice.per_call, strict=False):
+    with kind() as source:
+        for product_ids in batched(wanted, kind.per_call, strict=False):
             try:
                 budget.spend(utcnow())
                 found = source.medians(product_ids)
@@ -39,10 +43,10 @@ def collect(redis: Redis) -> str:
                 budget.wait(error.seconds)
                 break
             with session_scope() as session:
-                had = medians.count_priced(session, OnePrice.key, product_ids)
+                had = medians.count_priced(session, kind.key, product_ids)
                 if has_lost_most(had, sum(bool(item.graded) for item in found.values())):
-                    raise ImplausibleAnswerError(f"{OnePrice.key}: most prices are gone")
-                medians.store(session, OnePrice.key, found, OnePrice.currency, utcnow())
+                    raise ImplausibleAnswerError(f"{kind.key}: most prices are gone")
+                medians.store(session, kind.key, found, kind.currency, utcnow())
             asked += len(found)
             priced += sum(bool(item.graded) for item in found.values())
     with session_scope() as session:
@@ -50,16 +54,16 @@ def collect(redis: Redis) -> str:
     return f"{asked} cards, {priced} with a price"
 
 
-def _due() -> list[str]:
+def _due(kind: type[MedianSource]) -> list[str]:
     """The ones that were never asked for first, then those that wait the longest."""
     owned: set[str] = set()
     with session_scope() as session:
         workspaces = workspace_ids(session)
-        seen = medians.seen(session, OnePrice.key)
+        seen = medians.seen(session, kind.key)
     for workspace_id in workspaces:
         with session_scope() as session:
             bind_workspace(session, workspace_id)
-            owned |= medians.owned_products(session, workspace_id, OnePrice.game, OnePrice.language)
+            owned |= medians.owned_products(session, workspace_id, kind.game, kind.language)
     now = utcnow()
     never = sorted(owned - seen.keys())
     again = sorted(

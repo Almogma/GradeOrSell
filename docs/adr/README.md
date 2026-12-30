@@ -73,3 +73,4 @@ a new one says that it replaces it, and the old one links to the new.
 | [0064](0064-own-results-for-the-chance-of-a-ten.md) | Own results for the chance of a 10 |
 | [0065](0065-past-results-beside-the-collection.md) | Past results stand beside the collection |
 | [0066](0066-the-print-that-its-owner-names.md) | The print of a card is the one that its owner names |
+| [0067](0067-sources-that-can-be-replaced.md) | Sources that can be replaced |

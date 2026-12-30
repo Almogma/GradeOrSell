@@ -18,6 +18,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
+from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.modules.buying import facts
 from gradeorsell.modules.buying.models import MarketCard, MarketSet
@@ -25,23 +26,21 @@ from gradeorsell.modules.buying.rules import promise
 from gradeorsell.modules.catalog.games import BY_SLUG
 from gradeorsell.modules.catalog.naming import is_artwork
 from gradeorsell.modules.graded_sales import matching, promos, service
-from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.set_lists import Found, NamedSet
-from gradeorsell.modules.graded_sales.source import KnownSet, Listed
+from gradeorsell.modules.graded_sales.source import KnownSet, Listed, SalesSource
 from gradeorsell.modules.grading.fees import PSA
 from gradeorsell.modules.grading.scenario import RETURN_SHIPPING, SELLING_RATE, SENDING
 from gradeorsell.modules.identity.service import owner_of, workspace_ids
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
+from gradeorsell.modules.marketplaces.registry import near_mint_source
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 
 log = structlog.get_logger("gradeorsell.buying")
 
 JOB = "buying.collect"
-SOURCE = "tcgcsv"
-"""Its prices are for near mint copies, and its names tell the versions of a card apart."""
 GAMES = "one-piece", "pokemon"
 PROMO_SETS = tuple(name for game in GAMES if (name := BY_SLUG[game].promo_set))
 """No sets, but cards of a hundred occasions. The grading company has a list for each."""
@@ -64,23 +63,27 @@ GRADING = PSA.levels[0].fee + SENDING + RETURN_SHIPPING
 
 
 def collect(redis: Redis) -> str:
-    with Assetra() as source:
-        return run(source, service.budget_for_buying(redis))
+    kind = service.source_in_use()
+    if kind is None:
+        return "no source is on"
+    with kind() as source:
+        return run(source, service.budget_for_buying(redis, kind))
 
 
-def run(source: Assetra, budget: Budget) -> str:
+def run(source: SalesSource, budget: Budget) -> str:
     """Every answer is saved on its own, so it can stop anywhere.
 
     Sets come first: one request shows about sixty printings with an estimate.
     """
     sets = cards = failures = 0
+    _forget_reading_of_others(source.key)
     try:
         for wanted in sets_to_read(utcnow()):
             if failures >= MOST_FAILURES:
                 break
             try:
                 found = service.read_list(source, budget, wanted)
-                store_set(wanted, found, utcnow())
+                store_set(source.key, wanted, found, utcnow())
                 # One that the source does not have cost a single request.
                 sets += found.key is not None
             except SourceUnavailableError as error:
@@ -93,7 +96,7 @@ def run(source: Assetra, budget: Budget) -> str:
             packs, failed = _read_promos(source, budget)
             sets += packs
             failures += failed
-        link_owned_promos()
+        link_owned_promos(source.key)
         for product_id, entry in cards_to_ask(utcnow()):
             if failures >= MOST_FAILURES:
                 break
@@ -114,6 +117,14 @@ def run(source: Assetra, budget: Budget) -> str:
     return f"{sets} sets, {cards} cards"
 
 
+def _forget_reading_of_others(provider: str) -> None:
+    """When another source takes over, it reads every set again. Until then the list stays."""
+    with session_scope() as session:
+        providers = set(session.scalars(select(MarketCard.provider).distinct()))
+        if providers and provider not in providers:
+            session.execute(delete(MarketSet))
+
+
 def sets_to_read(now: datetime) -> list[NamedSet]:
     """One of each game in turn, the newest sets first: these are traded the most."""
     by_kind: dict[tuple[str, str], list[NamedSet]] = {}
@@ -124,7 +135,7 @@ def sets_to_read(now: datetime) -> list[NamedSet]:
 
 
 def _due(now: datetime, kind: ColumnElement[bool], *, fewest: int) -> list[NamedSet]:
-    known = MarketSet
+    known, source = MarketSet, service.source_in_use()
     with session_scope() as session:
         rows = session.execute(
             select(PriceProduct.game_slug, PriceProduct.language, PriceProduct.set_name)
@@ -156,14 +167,19 @@ def _due(now: datetime, kind: ColumnElement[bool], *, fewest: int) -> list[Named
     return [
         NamedSet(language, name, game)
         for game, language, name in rows
-        if Assetra.has_lists_of(game, language)
+        if source and source.has_lists_of(game, language)
     ]
+
+
+def _price_source() -> str:
+    """Empty when none is on that has such prices. No product has that."""
+    return near_mint_source(get_settings()) or ""
 
 
 def looked_at(today: date) -> tuple[ColumnElement[bool], ...]:
     """The raw printings that this is about, whether or not they were found at the source."""
     return (
-        PriceProduct.provider == SOURCE,
+        PriceProduct.provider == _price_source(),
         PriceProduct.kind == "card",
         PriceProduct.number != "",
         PriceProduct.game_slug.in_(GAMES),
@@ -175,7 +191,7 @@ def looked_at(today: date) -> tuple[ColumnElement[bool], ...]:
     )
 
 
-def store_set(wanted: NamedSet, found: Found, now: datetime) -> None:
+def store_set(provider: str, wanted: NamedSet, found: Found, now: datetime) -> None:
     """Keep the printings that are surely one entry. The others are never guessed."""
     with session_scope() as session:
         products = session.scalars(select(PriceProduct).where(*_of_set(wanted))).all()
@@ -187,7 +203,7 @@ def store_set(wanted: NamedSet, found: Found, now: datetime) -> None:
             _mark_read(session, wanted, found.key, now)
             return
         session.execute(delete(MarketCard).where(MarketCard.product_id.in_(gone)))
-        _store_cards(session, entries)
+        _store_cards(session, provider, entries)
         _mark_read(session, wanted, found.key, now)
 
 
@@ -201,7 +217,7 @@ def _mark_read(session: Session, wanted: NamedSet, external_key: str | None, now
     )
 
 
-def _read_promos(source: Assetra, budget: Budget) -> tuple[int, int]:
+def _read_promos(source: SalesSource, budget: Budget) -> tuple[int, int]:
     """The packs in which promotional cards were given out. Return how many were read, and failed.
 
     Each pack is saved on its own, so the next hour goes on where the budget ended.
@@ -221,7 +237,7 @@ def _read_promos(source: Assetra, budget: Budget) -> tuple[int, int]:
                     if failed >= MOST_FAILURES:
                         return read, failed
                     continue
-                store_pack(wanted, pack, found, utcnow())
+                store_pack(source.key, wanted, pack, found, utcnow())
                 read += 1
             if is_complete:
                 with session_scope() as session:
@@ -266,7 +282,9 @@ def _packs_to_read(
     return sorted(due, key=lambda pack: (pack.key in read_at, -pack.year, pack.name))
 
 
-def store_pack(wanted: NamedSet, pack: KnownSet, found: Found, now: datetime) -> None:
+def store_pack(
+    provider: str, wanted: NamedSet, pack: KnownSet, found: Found, now: datetime
+) -> None:
     """Like `store_set`, for some of the cards of a set."""
     with session_scope() as session:
         products = session.scalars(select(PriceProduct).where(*_of_set(wanted))).all()
@@ -282,12 +300,12 @@ def store_pack(wanted: NamedSet, pack: KnownSet, found: Found, now: datetime) ->
             if card.entry["set_name"] == pack.name and card.product_id not in entries
         ]
         session.execute(delete(MarketCard).where(MarketCard.product_id.in_(gone)))
-        _store_cards(session, entries)
+        _store_cards(session, provider, entries)
         name = f"{wanted.name}: {pack.name}"
         _mark_read(session, NamedSet(wanted.language, name, wanted.game), pack.key, now)
 
 
-def link_owned_promos() -> None:
+def link_owned_promos(provider: str) -> None:
     """An owned promotional card is what its product is. So nobody has to search for it again."""
     with session_scope() as session:
         workspaces = workspace_ids(session)
@@ -301,6 +319,7 @@ def link_owned_promos() -> None:
                 .where(
                     PriceMatch.workspace_id == workspace_id,
                     pricing.is_current(),
+                    MarketCard.provider == provider,
                     PriceMatch.variant_id.in_(
                         select(OwnedCard.variant_id).where(held_by(workspace_id))
                     ),
@@ -308,12 +327,12 @@ def link_owned_promos() -> None:
                 )
             )
             entries = {variant_id: Listed(**entry) for variant_id, entry in rows}
-            service.link_known(session, owner_of(session, workspace_id), entries)
+            service.link_known(session, provider, owner_of(session, workspace_id), entries)
 
 
 def _of_set(wanted: NamedSet) -> tuple[ColumnElement[bool], ...]:
     return (
-        PriceProduct.provider == SOURCE,
+        PriceProduct.provider == _price_source(),
         PriceProduct.kind == "card",
         PriceProduct.game_slug == wanted.game,
         PriceProduct.language == wanted.language,
@@ -374,18 +393,18 @@ def _wanted(product: PriceProduct) -> matching.Wanted:
     )
 
 
-def _store_cards(session: Session, entries: dict[UUID, Listed]) -> None:
+def _store_cards(session: Session, provider: str, entries: dict[UUID, Listed]) -> None:
     if not entries:
         return
     before = {
-        card.product_id: card.entry["external_id"]
+        card.product_id: (card.provider, card.entry["external_id"])
         for card in session.scalars(select(MarketCard).where(MarketCard.product_id.in_(entries)))
     }
     # The answers were about another card.
     changed = [
         product_id
         for product_id, entry in entries.items()
-        if before.get(product_id, entry.external_id) != entry.external_id
+        if before.get(product_id, (provider, entry.external_id)) != (provider, entry.external_id)
     ]
     session.execute(delete(MarketCard).where(MarketCard.product_id.in_(changed)))
     new = insert(MarketCard)
@@ -397,7 +416,7 @@ def _store_cards(session: Session, entries: dict[UUID, Listed]) -> None:
         [
             {
                 "product_id": product_id,
-                "provider": Assetra.key,
+                "provider": provider,
                 "entry": facts.entry_to_store(entry),
                 "ten_estimate": _amount(entry.ten_estimate),
             }
@@ -415,6 +434,8 @@ def _amount(text: str) -> Decimal | None:
 
 def cards_to_ask(now: datetime) -> list[tuple[UUID, Listed]]:
     """The most promising ones first, then again those whose answers are a week old."""
+    source = service.source_in_use()
+    provider = source.key if source else ""
     with session_scope() as session:
         rows = session.execute(
             select(MarketCard, PriceProduct.amount)
@@ -422,6 +443,7 @@ def cards_to_ask(now: datetime) -> list[tuple[UUID, Listed]]:
             .where(
                 *looked_at(now.date()),
                 MarketCard.ten_estimate.is_not(None),
+                MarketCard.provider == provider,
                 or_(MarketCard.checked_at.is_(None), MarketCard.checked_at < now - ASK_AGAIN),
             )
         ).all()

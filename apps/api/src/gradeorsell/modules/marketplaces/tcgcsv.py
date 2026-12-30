@@ -20,6 +20,7 @@ from gradeorsell.modules.catalog.games import Trait
 from gradeorsell.modules.marketplaces.client import NotThereError, PoliteClient
 from gradeorsell.modules.marketplaces.pictures import picture_address
 from gradeorsell.modules.marketplaces.provider import (
+    Catalog,
     ListedProduct,
     PastPrices,
     ProviderRights,
@@ -77,6 +78,7 @@ class TcgCsvProvider:
     rights = ProviderRights(may_show_to_others=False)
     is_near_mint = True
     is_low_for_ebay = False
+    catalog: Catalog = "tcgplayer"
 
     def __init__(self, client: Callable[[], PoliteClient] = _default_client) -> None:
         self._client = client

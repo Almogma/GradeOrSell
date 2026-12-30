@@ -25,8 +25,9 @@ from gradeorsell.modules.buying.rules import (
     judge,
     odds_of,
 )
-from gradeorsell.modules.graded_sales import service as graded_sales
 from gradeorsell.modules.graded_sales import set_lists
+from gradeorsell.modules.graded_sales.assetra import Assetra
+from gradeorsell.modules.graded_sales.source import Allowance
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
@@ -271,7 +272,7 @@ def test_what_is_left_of_an_hour_goes_to_single_cards(
     monkeypatch.setattr(collect, "READ_AGAIN", timedelta(0))
     monkeypatch.setattr(collect, "ASK_AGAIN", timedelta(0))
     # Too few for a whole list.
-    monkeypatch.setattr(graded_sales, "FOR_BUYING", (10, 300))
+    monkeypatch.setattr(Assetra, "limits", replace(Assetra.limits, for_buying=Allowance(10, 300)))
     assert collect.collect(get_redis()) == "0 sets, 1 cards"
 
 
@@ -440,7 +441,7 @@ def test_an_owned_promotional_card_takes_the_entry_of_its_product(
     # A person says otherwise, and that stays.
     response = ada.put(f"{URL}/{card_id}/graded-sales", json={"external_id": None})
     assert response.status_code == 200
-    collect.link_owned_promos()
+    collect.link_owned_promos("assetra")
     assert link()["status"] == "none"
 
 
@@ -456,7 +457,7 @@ def test_packs_that_are_left_are_read_the_next_hour(
     with monkeypatch.context() as patch:
         # For the names of the sets and one pack.
         patch.setattr(set_lists, "MOST_PAGES", 5)
-        patch.setattr(graded_sales, "FOR_BUYING", (6, 300))
+        patch.setattr(Assetra, "limits", replace(Assetra.limits, for_buying=Allowance(6, 300)))
         patch.setattr(collect, "cards_to_ask", lambda _: [])
         assert collect.collect(get_redis()) == "1 sets, 0 cards"
     assert listed(ada)["progress"]["sets_waiting"] == 1

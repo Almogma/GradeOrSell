@@ -7,7 +7,7 @@ needed, `ask` talks to the source, and `save` writes the answer.
 from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from statistics import median
 from uuid import UUID
@@ -15,22 +15,30 @@ from uuid import UUID
 import structlog
 from redis import Redis
 from redis.exceptions import RedisError
-from sqlalchemy import delete
+from sqlalchemy import ColumnElement, delete, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.config import Settings
+from gradeorsell.core.config import Settings, get_settings
 from gradeorsell.core.errors import AppError, NotFoundError, ServiceUnavailableError
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.games import BY_SLUG
 from gradeorsell.modules.catalog.models import CardVariant
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.graded_sales import matching, population, set_lists
-from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.models import SaleLink, SetList
-from gradeorsell.modules.graded_sales.source import Grade, Known, KnownSet, Listed, Sold
+from gradeorsell.modules.graded_sales.registry import SALES, sales_source
+from gradeorsell.modules.graded_sales.source import (
+    Allowance,
+    Grade,
+    Known,
+    KnownSet,
+    Listed,
+    SalesSource,
+    Sold,
+)
 from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.marketplaces.client import AskedToWaitError, SourceUnavailableError
@@ -41,12 +49,6 @@ from gradeorsell.modules.pricing.sale_values import ENOUGH_SALES, RECENT, Bucket
 
 log = structlog.get_logger("gradeorsell.graded_sales")
 
-PER_HOUR, PER_DAY = 190, 580
-"""Assetra allows 200 and 600. A few are left for counting that differs."""
-FOR_PEOPLE = 40, 80
-"""Of these, what the background work leaves for somebody who presses a button."""
-FOR_BUYING = 75, 300
-"""Of the background work, what looks for cards to buy. The rest is for the cards of users."""
 MOST_CANDIDATES = 8
 
 
@@ -91,38 +93,57 @@ class Answer:
     since: Mapping[Grade, date] = field(default_factory=dict)
 
 
-def budget_of(redis: Redis, *, is_background: bool) -> Budget:
-    whole = Budget(redis, Assetra.key, per_hour=PER_HOUR, per_day=PER_DAY)
+def budget_of(redis: Redis, source: type[SalesSource], *, is_background: bool) -> Budget:
+    whole = _budget(redis, source.key, source.limits.whole)
     if not is_background:
         return whole
-    hour, day = (
-        limit - kept - buying
-        for limit, kept, buying in zip((PER_HOUR, PER_DAY), FOR_PEOPLE, FOR_BUYING, strict=True)
-    )
-    return Budget(redis, f"{Assetra.key}-owned", per_hour=hour, per_day=day, within=whole)
+    return _budget(redis, f"{source.key}-owned", source.limits.for_owned, whole)
 
 
-def budget_for_buying(redis: Redis) -> Budget:
-    hour, day = FOR_BUYING
-    whole = budget_of(redis, is_background=False)
-    return Budget(redis, f"{Assetra.key}-buying", per_hour=hour, per_day=day, within=whole)
+def budget_for_buying(redis: Redis, source: type[SalesSource]) -> Budget:
+    whole = budget_of(redis, source, is_background=False)
+    return _budget(redis, f"{source.key}-buying", source.limits.for_buying, whole)
+
+
+def _budget(redis: Redis, name: str, allowed: Allowance, within: Budget | None = None) -> Budget:
+    return Budget(redis, name, per_hour=allowed.per_hour, per_day=allowed.per_day, within=within)
 
 
 def is_on(settings: Settings) -> bool:
-    return Assetra.key in settings.enabled_graded_sources
+    return sales_source(settings) is not None
+
+
+def source_in_use() -> type[SalesSource] | None:
+    return sales_source(get_settings())
+
+
+def is_in_use() -> ColumnElement[bool]:
+    """Links to the source that is on. What another one called a printing does not help it.
+
+    While none is on, all of them.
+    """
+    source = source_in_use()
+    return SaleLink.provider == source.key if source else true()
 
 
 def link_of(session: Session, workspace_id: UUID, variant_id: UUID) -> SaleLink | None:
     return session.get(SaleLink, (workspace_id, variant_id), populate_existing=True)
 
 
-def prepare(session: Session, actor: Actor, variant: CardVariant) -> Question:
+def _own_link(
+    session: Session, workspace_id: UUID, variant_id: UUID, provider: str
+) -> SaleLink | None:
+    link = link_of(session, workspace_id, variant_id)
+    return link if link and link.provider == provider else None
+
+
+def prepare(session: Session, provider: str, actor: Actor, variant: CardVariant) -> Question:
     printing = variant.definition
     if printing.kind != "card":
         raise NotCollectedError
-    link = link_of(session, actor.workspace_id, variant.id)
+    link = _own_link(session, actor.workspace_id, variant.id, provider)
     entry = Listed(**link.entry) if link and link.entry else None
-    known = None if entry else set_lists.of(session, own_set(variant))
+    known = None if entry else set_lists.of(session, provider, own_set(variant))
     _, product = pricing.matches(session, actor, [variant.id]).get(variant.id, (None, None))
     return Question(
         variant_id=variant.id,
@@ -199,6 +220,7 @@ def decide(
             continue
         _store(
             session,
+            known.provider,
             actor,
             variant.id,
             status=status,
@@ -211,13 +233,15 @@ def decide(
         )
 
 
-def link_known(session: Session, actor: Actor, entries: Mapping[UUID, Listed]) -> None:
+def link_known(
+    session: Session, provider: str, actor: Actor, entries: Mapping[UUID, Listed]
+) -> None:
     """Printings whose entry is sure already, by printing. It costs no request.
 
     What a person decided stays, and so does the question about an entry that sells for too little.
     """
     for variant_id, entry in entries.items():
-        link = link_of(session, actor.workspace_id, variant_id)
+        link = _own_link(session, actor.workspace_id, variant_id, provider)
         if link and (link.is_manual or link.doubt):
             continue
         if link and link.entry:
@@ -227,6 +251,7 @@ def link_known(session: Session, actor: Actor, entries: Mapping[UUID, Listed]) -
             population.forget(session, actor.workspace_id, variant_id)
         _store(
             session,
+            provider,
             actor,
             variant_id,
             status="automatic",
@@ -264,7 +289,7 @@ def compare_tens(
     medians.compare_tens(session, actor.workspace_id, tens)
 
 
-def ask(source: Assetra, budget: Budget, question: Question) -> Answer:
+def ask(source: SalesSource, budget: Budget, question: Question) -> Answer:
     """None to three requests."""
     with _translated(budget):
         match = matching.Match(question.entry)
@@ -281,27 +306,27 @@ def ask(source: Assetra, budget: Budget, question: Question) -> Answer:
         return Answer(match, known.sold, known.graded, known.since)
 
 
-def ask_about(source: Assetra, budget: Budget, entry: Listed) -> Known:
+def ask_about(source: SalesSource, budget: Budget, entry: Listed) -> Known:
     """What is known about an entry, in one request."""
     with _translated(budget):
         budget.spend(utcnow())
         return source.about(entry)
 
 
-def read_list(source: Assetra, budget: Budget, own: set_lists.NamedSet) -> set_lists.Found:
+def read_list(source: SalesSource, budget: Budget, own: set_lists.NamedSet) -> set_lists.Found:
     """Two requests and more. None is made when there are too few left for all of them."""
     with _translated(budget):
         return set_lists.read(source, budget, own)
 
 
-def read_directory(source: Assetra, budget: Budget, game: str, language: str) -> list[KnownSet]:
+def read_directory(source: SalesSource, budget: Budget, game: str, language: str) -> list[KnownSet]:
     """The names of all sets of a game, in a few requests."""
     with _translated(budget):
         return set_lists.directory(source, budget, game, language)
 
 
 def read_known_list(
-    source: Assetra, budget: Budget, known: KnownSet, language: str
+    source: SalesSource, budget: Budget, known: KnownSet, language: str
 ) -> set_lists.Found:
     """The same as `read_list`, for a set whose key is known."""
     with _translated(budget):
@@ -320,7 +345,7 @@ def _translated(budget: Budget) -> Iterator[None]:
         raise SourceUnavailableError(type(error).__name__) from error
 
 
-def _search(source: Assetra, budget: Budget, wanted: matching.Wanted) -> matching.Match:
+def _search(source: SalesSource, budget: Budget, wanted: matching.Wanted) -> matching.Match:
     if not wanted.number:
         return matching.Match(None)
     match = matching.Match(None)
@@ -333,9 +358,11 @@ def _search(source: Assetra, budget: Budget, wanted: matching.Wanted) -> matchin
     return match
 
 
-def save(session: Session, actor: Actor, question: Question, answer: Answer, now: datetime) -> int:
+def save(
+    session: Session, provider: str, actor: Actor, question: Question, answer: Answer, now: datetime
+) -> int:
     """Return how many sales were new."""
-    before = link_of(session, actor.workspace_id, question.variant_id)
+    before = _own_link(session, actor.workspace_id, question.variant_id, provider)
     if bool(before and before.is_manual) != question.was_decided:
         # A person decided while we asked.
         return 0
@@ -349,6 +376,7 @@ def save(session: Session, actor: Actor, question: Question, answer: Answer, now
     status = "automatic" if match.chosen else "review" if match.candidates else "none"
     _store(
         session,
+        provider,
         actor,
         question.variant_id,
         status="confirmed" if match.chosen and question.is_manual else status,
@@ -360,32 +388,43 @@ def save(session: Session, actor: Actor, question: Question, answer: Answer, now
         checked_at=now,
         graded=(asdict(answer.graded) if answer.graded else {}) if match.chosen else None,
     )
-    if match.chosen != (Listed(**before.entry) if before and before.entry else None):
+    if before and match.chosen != (Listed(**before.entry) if before.entry else None):
         population.forget(session, actor.workspace_id, question.variant_id)
     if match.chosen is None:
-        sales.remove_collected(session, actor.workspace_id, Assetra.key, question.variant_id)
+        sales.remove_collected(session, actor.workspace_id, provider, question.variant_id)
         return 0
     if answer.graded:
         population.keep(session, actor.workspace_id, question.variant_id, answer.graded, now.date())
     if before and before.entry and before.checked_at is None:
         # Asked afresh, so what an earlier answer said does not count any more.
-        sales.remove_collected(session, actor.workspace_id, Assetra.key, question.variant_id)
+        sales.remove_collected(session, actor.workspace_id, provider, question.variant_id)
     for grade, day in answer.since.items():
         # The source takes sales back: unpaid, an altered copy, or a price that cannot be right.
         sales.withdraw_collected(
             session,
             actor.workspace_id,
             question.variant_id,
-            Assetra.key,
+            provider,
             Decimal(grade),
             after=day,
             known={sale.url for sale in answer.sold.get(grade, [])},
         )
+        for other in SALES.keys() - {provider}:
+            # The same sales, as another source told them before this one took over.
+            sales.withdraw_collected(
+                session,
+                actor.workspace_id,
+                question.variant_id,
+                other,
+                Decimal(grade),
+                after=day - timedelta(days=1),
+                known=(),
+            )
     return sales.add_collected(
         session,
         actor.workspace_id,
         question.variant_id,
-        Assetra.key,
+        provider,
         [
             SaleDetails(
                 kind="completed_sale",
@@ -404,10 +443,13 @@ def save(session: Session, actor: Actor, question: Question, answer: Answer, now
 def refresh(session: Session, redis: Redis, actor: Actor, variant: CardVariant) -> None:
     """Ask now, for somebody who waits."""
     actor.require_editor()
-    wanted = prepare(session, actor, variant)
+    kind = source_in_use()
+    if kind is None:
+        raise NotCollectedError
+    wanted = prepare(session, kind.key, actor, variant)
     try:
-        with Assetra() as source:
-            budget = budget_of(redis, is_background=False)
+        with kind() as source:
+            budget = budget_of(redis, kind, is_background=False)
             answer = ask(source, budget, wanted)
     except SpentError as error:
         raise SalesSourceQuotaError from error
@@ -416,7 +458,7 @@ def refresh(session: Session, redis: Redis, actor: Actor, variant: CardVariant) 
         raise SalesSourceFailedError from error
     except RedisError as error:
         raise ServiceUnavailableError from error
-    save(session, actor, wanted, answer, utcnow())
+    save(session, kind.key, actor, wanted, answer, utcnow())
 
 
 def choose(session: Session, actor: Actor, variant: CardVariant, external_id: str | None) -> None:
@@ -434,6 +476,7 @@ def choose(session: Session, actor: Actor, variant: CardVariant, external_id: st
         population.forget(session, actor.workspace_id, variant.id)
     _store(
         session,
+        link.provider,
         actor,
         variant.id,
         status="confirmed" if chosen else "none",
@@ -459,7 +502,7 @@ def choose(session: Session, actor: Actor, variant: CardVariant, external_id: st
 def purge(session: Session, workspace_id: UUID) -> int:
     """Remove everything that was collected for one workspace."""
     session.execute(delete(SaleLink).where(SaleLink.workspace_id == workspace_id))
-    return sales.remove_collected(session, workspace_id, Assetra.key)
+    return sum(sales.remove_collected(session, workspace_id, key) for key in SALES)
 
 
 def _is_too_cheap(session: Session, question: Question, answer: Answer, now: datetime) -> bool:
@@ -473,6 +516,7 @@ def _is_too_cheap(session: Session, question: Question, answer: Answer, now: dat
 
 def _store(
     session: Session,
+    provider: str,
     actor: Actor,
     variant_id: UUID,
     *,
@@ -481,7 +525,7 @@ def _store(
     **values: object,
 ) -> None:
     """`candidates=None` leaves the known ones."""
-    values |= {"provider": Assetra.key, "entry": entry and asdict(entry)}
+    values |= {"provider": provider, "entry": entry and asdict(entry)}
     if candidates is not None:
         values["candidates"] = [asdict(item) for item in candidates[:MOST_CANDIDATES]]
     session.execute(

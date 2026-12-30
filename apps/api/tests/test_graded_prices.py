@@ -26,6 +26,7 @@ from gradeorsell.modules.graded_sales import (
     set_lists,
 )
 from gradeorsell.modules.graded_sales.collect import purge
+from gradeorsell.modules.graded_sales.registry import check_graded_sources
 from gradeorsell.modules.graded_sales.source import Listed
 from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
@@ -217,7 +218,7 @@ def list_the_set(*varieties: str) -> None:
             for variety in varieties
         )
         own_set = service.own_set(card)
-        set_lists.store(session, own_set, set_lists.Found("rd", entries), utcnow())
+        set_lists.store(session, "assetra", own_set, set_lists.Found("rd", entries), utcnow())
     collect._decide(workspace_id)
 
 
@@ -301,7 +302,7 @@ def test_a_median_that_another_source_denies_is_not_sure(
                 ten_estimate=estimate,
             )
             found = set_lists.Found("rd", (entry,))
-            set_lists.store(session, service.own_set(card), found, utcnow())
+            set_lists.store(session, "assetra", service.own_set(card), found, utcnow())
         collect._decide(workspace_id)
         [again, _] = prices(ada)["items"][0]["prices"]
         doubts: list[str] = again["confidence"]["doubts"]
@@ -500,8 +501,8 @@ def test_the_list_says_what_is_missing_and_what_pays(
 
 
 def test_an_unknown_source_is_refused() -> None:
-    with pytest.raises(ValueError, match="does not know ebay"):
-        Settings(graded_sales="assetra,ebay")
+    with pytest.raises(RuntimeError, match="does not know ebay"):
+        check_graded_sources(Settings(graded_sales="assetra,ebay"))
 
 
 @pytest.mark.parametrize(

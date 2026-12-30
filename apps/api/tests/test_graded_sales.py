@@ -14,7 +14,7 @@ from sqlalchemy import Engine, text
 from conftest import Register
 from gradeorsell.core.config import RegistrationMode, Settings
 from gradeorsell.core.redis import get_redis
-from gradeorsell.modules.graded_sales import assetra, matching, service, set_lists
+from gradeorsell.modules.graded_sales import assetra, matching, set_lists
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.collect import collect, purge
 from gradeorsell.modules.graded_sales.matching import (
@@ -738,7 +738,11 @@ def test_a_set_that_the_source_does_not_name(
 def test_a_list_is_not_begun_without_enough_requests_for_all_of_it(
     source: Source, ada: TestClient, five: list[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(service, "PER_HOUR", 40 + set_lists.MOST_PAGES)
+    limits = assetra.Assetra.limits
+    hour = limits.for_people.per_hour + limits.for_buying.per_hour + set_lists.MOST_PAGES
+    monkeypatch.setattr(
+        assetra.Assetra, "limits", replace(limits, whole=replace(limits.whole, per_hour=hour))
+    )
     assert collect(get_redis()) == "0 printings, 0 new sales"
     assert source.asked == []
     assert set(states(ada, five)) == {"new"}

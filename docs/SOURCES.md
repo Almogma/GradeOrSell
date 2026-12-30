@@ -1,0 +1,53 @@
+# Replacing a source of prices
+
+The application lives on free sources that can change, start to cost money or stop. This page says what
+notices that, and what to do. Whether a source may be used at all is decided before: see
+[ARCHITECTURE.md](ARCHITECTURE.md#marketplace-provider-interface). A new one needs the owner's yes.
+
+| What it gives | Contract | Built | Registry | Setting |
+| --- | --- | --- | --- | --- |
+| Prices of raw cards and sealed products, set lists, pictures | `PriceProvider` in `marketplaces/provider.py` | `tcgcsv`, `cardmarket` | `marketplaces/registry.py` | `GOS_PRICE_PROVIDERS` |
+| Completed sales of graded cards, how many were graded | `SalesSource` in `graded_sales/source.py` | `assetra` | `SALES` in `graded_sales/registry.py` | `GOS_GRADED_SALES` |
+| Medians of graded and raw sales, by product | `MedianSource` in `graded_sales/source.py` | `oneprice` | `MEDIANS` in `graded_sales/registry.py` | `GOS_GRADED_SALES` |
+| Exchange rates | None: one file, `currencies/sync.py` | The European Central Bank's | | `GOS_EXCHANGE_RATES` |
+
+## When a source fails
+
+- Each source is asked on its own, so the others go on.
+- An answer that cannot be right is refused: see `marketplaces/plausible.py`. The last good prices stay.
+- The page “System” shows the source as failing at once, and as late after some days. Users get an alert when
+  prices of raw cards are three days old.
+- Nothing is deleted. Only the commands `purge-prices` and `purge-graded-sales` do that.
+
+First look at what the source says now. If only its format changed, correct its file and the examples in
+its test. The rest of this page is for a source that is gone.
+
+## A new source
+
+1. Write a file for it beside the others that keeps to the contract. It does nothing but ask and translate,
+   through `PoliteClient`. Its terms and limits stand there too.
+2. Add its line in the registry. Outside of these two places no code names a source, which
+   `tests/test_architecture.py` checks.
+3. Test it with an invented answer in the shape that the real one has.
+4. Add it to `scripts/connect.sh`, `scripts/install-server.sh`, `scripts/local/place.py`,
+   [DEPLOYMENT.md](DEPLOYMENT.md#prices) and, if it asks for a link, `apps/web/src/lib/price-sources.ts`.
+5. Put its key first in the setting. The first source that covers a card gives its price, and the first of
+   each kind of graded source is the one that is asked.
+
+## What to know about each kind
+
+**Prices of raw cards.** Cards are matched to the new source by themselves, by set, number, name and
+artwork. The history of a price belongs to the old source, so the new one starts its own.
+
+- `catalog = "tcgplayer"` says that the external ids are TCGplayer's product number, a colon and the finish.
+  Medians need that, because they are asked for by this number. Without such a source they stop.
+- `is_near_mint = True` is needed for “What to buy”.
+- Browsers load pictures only from the places in `marketplaces/pictures.py` and `apps/web/src/proxy.ts`.
+- The alert for cards to buy names TCGplayer in its text: `messaging/texts.py`, and `worthThePrice` in the web
+  application's messages.
+
+**Completed sales.** What the old source called a card does not help the new one, so every card is looked up
+again, within its limits: with 2,000 cards that can take days. Until then the sales that are here count.
+For the days that both report, the old source's sales give way, so that none counts twice.
+“What to buy” is read again set by set too. The line under PSA's counts names the source: `popSource` in
+the messages.

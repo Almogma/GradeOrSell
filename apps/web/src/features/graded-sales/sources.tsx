@@ -1,13 +1,10 @@
 import { useTranslations } from "next-intl";
+import { priceSources } from "@/lib/price-sources";
 
-/** Who took a median. They ask for a link where their prices show. */
-const sources: Record<string, { name: string; url: string }> = {
-  oneprice: { name: "OnePrice", url: "https://oneprice.io" },
-};
-
+/** Who took a median. */
 export function Attribution({ keys }: { keys: Iterable<string> }) {
   const t = useTranslations("gradedPrices");
-  const shown = [...new Set(keys)].map((key) => sources[key]).filter((source) => !!source);
+  const shown = [...new Set(keys)].map((key) => priceSources[key]).filter((source) => !!source);
   if (shown.length === 0) return null;
   return (
     <p className="mt-3 flex flex-wrap gap-x-4 text-sm text-muted">

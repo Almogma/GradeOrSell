@@ -15,10 +15,9 @@ from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.modules.graded_sales import matching
-from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.budget import Budget
 from gradeorsell.modules.graded_sales.models import SetList
-from gradeorsell.modules.graded_sales.source import KnownSet, Listed
+from gradeorsell.modules.graded_sales.source import KnownSet, Listed, SalesSource
 from gradeorsell.modules.marketplaces.plausible import has_lost_most
 
 log = structlog.get_logger("gradeorsell.graded_sales")
@@ -51,7 +50,7 @@ class Found:
     entries: tuple[Listed, ...] = ()
 
 
-def read(source: Assetra, budget: Budget, own: NamedSet) -> Found:
+def read(source: SalesSource, budget: Budget, own: NamedSet) -> Found:
     budget.require(1 + MOST_PAGES, utcnow())
     budget.spend(utcnow())
     offered = source.sets(matching.short_set(own.name), own.game, own.language)
@@ -63,13 +62,13 @@ def read(source: Assetra, budget: Budget, own: NamedSet) -> Found:
     return _all_entries(source, budget, named[0], own.language)
 
 
-def read_known(source: Assetra, budget: Budget, known: KnownSet, language: str) -> Found:
+def read_known(source: SalesSource, budget: Budget, known: KnownSet, language: str) -> Found:
     """One whose key is known already."""
     budget.require(MOST_PAGES, utcnow())
     return _all_entries(source, budget, known, language)
 
 
-def directory(source: Assetra, budget: Budget, game: str, language: str) -> list[KnownSet]:
+def directory(source: SalesSource, budget: Budget, game: str, language: str) -> list[KnownSet]:
     """All sets that the source has of a game."""
     budget.require(MOST_PAGES, utcnow())
     found: list[KnownSet] = []
@@ -82,7 +81,7 @@ def directory(source: Assetra, budget: Budget, game: str, language: str) -> list
     return found
 
 
-def _all_entries(source: Assetra, budget: Budget, known: KnownSet, language: str) -> Found:
+def _all_entries(source: SalesSource, budget: Budget, known: KnownSet, language: str) -> Found:
     entries: list[Listed] = []
     for page in range(1, MOST_PAGES + 1):
         budget.spend(utcnow())
@@ -93,19 +92,19 @@ def _all_entries(source: Assetra, budget: Budget, known: KnownSet, language: str
     return Found(None)
 
 
-def store(session: Session, own: OwnSet, found: Found, now: datetime) -> None:
+def store(session: Session, provider: str, own: OwnSet, found: Found, now: datetime) -> None:
     """A list that lost most of its entries is not a better one. Then the one before stays."""
     before = session.get(SetList, (own.id, own.language), populate_existing=True)
     if (
         before
-        and before.external_key == found.key
+        and (before.provider, before.external_key) == (provider, found.key)
         and has_lost_most(len(before.entries), len(found.entries))
     ):
         log.warning("graded_set_list_shrank", card_set=str(own.id), entries=len(found.entries))
         before.read_at = now
         return
     values = {
-        "provider": Assetra.key,
+        "provider": provider,
         "external_key": found.key,
         "entries": [asdict(entry) for entry in found.entries],
         "read_at": now,
@@ -117,16 +116,20 @@ def store(session: Session, own: OwnSet, found: Found, now: datetime) -> None:
     )
 
 
-def read_times(session: Session) -> dict[tuple[UUID, str], datetime]:
+def read_times(session: Session, provider: str) -> dict[tuple[UUID, str], datetime]:
     """When each list was read, also when nothing was found."""
-    rows = session.execute(select(SetList.card_set_id, SetList.language, SetList.read_at))
+    rows = session.execute(
+        select(SetList.card_set_id, SetList.language, SetList.read_at).where(
+            SetList.provider == provider
+        )
+    )
     return {(set_id, language): read_at for set_id, language, read_at in rows}
 
 
-def of(session: Session, own: OwnSet) -> SetList | None:
+def of(session: Session, provider: str, own: OwnSet) -> SetList | None:
     """The list, when the source has one."""
     known = session.get(SetList, (own.id, own.language))
-    return known if known and known.external_key else None
+    return known if known and known.external_key and known.provider == provider else None
 
 
 def entries_of(known: SetList) -> list[Listed]:

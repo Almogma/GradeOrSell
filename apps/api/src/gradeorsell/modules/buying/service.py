@@ -39,6 +39,7 @@ from gradeorsell.modules.grading.fees import PSA, charge_for
 from gradeorsell.modules.grading.scenario import UsualCosts
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
+from gradeorsell.modules.marketplaces.registry import near_mint_source
 from gradeorsell.modules.pricing import history
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
@@ -200,7 +201,7 @@ def share_of(session: Session, actor: Actor) -> OwnShare:
 
 
 def is_available(settings: Settings) -> bool:
-    return is_on(settings) and collect.SOURCE in pricing.current_sources()
+    return is_on(settings) and near_mint_source(settings) is not None
 
 
 def progress(session: Session) -> Progress:

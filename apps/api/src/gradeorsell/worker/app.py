@@ -22,7 +22,7 @@ from gradeorsell.modules.currencies import sync as currencies
 from gradeorsell.modules.daily_summary import service as daily_summary
 from gradeorsell.modules.graded_sales import collect as graded_sales
 from gradeorsell.modules.graded_sales import collect_medians
-from gradeorsell.modules.graded_sales.oneprice import OnePrice
+from gradeorsell.modules.graded_sales.registry import median_source
 from gradeorsell.modules.graded_sales.service import is_on as collects_graded_sales
 from gradeorsell.modules.identity import notices, password_links
 from gradeorsell.modules.identity.service import purge_expired_sessions, workspace_ids
@@ -248,7 +248,7 @@ def look_for_cards_to_buy(hour: str | None = None) -> None:
 
 @app.task(name=collect_medians.JOB)
 def collect_graded_medians(hour: str | None = None) -> None:
-    if OnePrice.key in get_settings().enabled_graded_sources:
+    if median_source(get_settings()):
         run_once(
             collect_medians.JOB,
             hour or utcnow().strftime("%Y-%m-%dT%H"),

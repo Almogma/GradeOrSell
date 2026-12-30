@@ -10,8 +10,13 @@ from gradeorsell.core.config import Settings
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies import sync as rates_sync
 from gradeorsell.modules.graded_sales import collect, collect_medians
-from gradeorsell.modules.graded_sales.assetra import Assetra
-from gradeorsell.modules.graded_sales.oneprice import OnePrice
+from gradeorsell.modules.graded_sales.registry import (
+    MEDIANS,
+    SALES,
+    median_source,
+    sales_source,
+)
+from gradeorsell.modules.graded_sales.source import MedianSource, SalesSource
 from gradeorsell.modules.integrations.rules import State, state_of
 from gradeorsell.modules.marketplaces.provider import HasPastPrices, PriceProvider
 from gradeorsell.modules.marketplaces.registry import PROVIDERS
@@ -46,9 +51,22 @@ def sources(session: Session, settings: Settings, now: datetime) -> list[Source]
     prices = [_prices(session, settings, create(), now) for create in PROVIDERS.values()]
     return [
         *prices,
-        _graded_sales(session, settings, Assetra, collect.JOB, collect.SILENT_AFTER, now),
-        _graded_sales(
-            session, settings, OnePrice, collect_medians.JOB, collect_medians.SILENT_AFTER, now
+        *(
+            _graded_sales(
+                session, source, sales_source(settings), collect.JOB, collect.SILENT_AFTER, now
+            )
+            for source in SALES.values()
+        ),
+        *(
+            _graded_sales(
+                session,
+                source,
+                median_source(settings),
+                collect_medians.JOB,
+                collect_medians.SILENT_AFTER,
+                now,
+            )
+            for source in MEDIANS.values()
         ),
         _exchange_rates(session, settings, now),
     ]
@@ -81,20 +99,22 @@ def _prices(session: Session, settings: Settings, provider: PriceProvider, now: 
 
 def _graded_sales(
     session: Session,
-    settings: Settings,
-    source: type[Assetra] | type[OnePrice],
+    source: type[SalesSource] | type[MedianSource],
+    in_use: type[SalesSource] | type[MedianSource] | None,
     job: str,
     silent_after: timedelta,
     now: datetime,
 ) -> Source:
-    errors = system.current_errors(session, job)
-    delivered_at = system.last_success(session, job)
+    # The runs do not say whose they were. They are of the source that is on, or was.
+    is_mine = in_use is None or in_use.key == source.key
+    errors = system.current_errors(session, job) if is_mine else []
+    delivered_at = system.last_success(session, job) if is_mine else None
     return Source(
         key=source.key,
         name=source.name,
         kind="graded_sales",
         state=state_of(
-            is_enabled=source.key in settings.enabled_graded_sources,
+            is_enabled=in_use is not None and in_use.key == source.key,
             has_failed=bool(errors),
             delivered_at=delivered_at,
             silent_after=silent_after,

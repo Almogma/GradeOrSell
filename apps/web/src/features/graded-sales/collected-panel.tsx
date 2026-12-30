@@ -53,10 +53,15 @@ export function CollectedPanel({ cardId }: { cardId: string }) {
   );
 }
 
-function State({ result: { status, doubt, checked_at } }: { result: CollectedSales }) {
+function State({ result: { status, doubt, entry, checked_at } }: { result: CollectedSales }) {
   const t = useTranslations("gradedSales");
   const format = useFormatter();
-  const text = status === "review" && doubt ? "state_doubt" : (`state_${status}` as const);
+  const isWaiting = entry && !checked_at;
+  const text = isWaiting
+    ? "state_waiting"
+    : status === "review" && doubt
+      ? "state_doubt"
+      : (`state_${status}` as const);
   return (
     <p className="text-xs text-muted">
       {t(text)}

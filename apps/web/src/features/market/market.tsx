@@ -18,9 +18,9 @@ import { Segmented } from "@/components/ui/segmented";
 import { useMoney } from "@/features/cards/describe";
 import { soldSearchUrl, type SoldGrade } from "@/features/cards/ebay";
 import { cardPrice, cardSales, cardTarget } from "@/features/cards/queries";
-import { cardPopulation, cardWorth } from "@/features/graded-sales/queries";
+import { cardPopulation, cardWorth, collectedSales } from "@/features/graded-sales/queries";
 import { Attribution } from "@/features/graded-sales/sources";
-import type { Card } from "@/lib/api/client";
+import type { Card, CollectedSales } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { GradeRail } from "./grade-rail";
 import {
@@ -67,7 +67,7 @@ export function Market({ item }: { item: Card }) {
           {view === "raw" ? <Raw item={item} /> : <Graded item={item} view={view} />}
         </div>
         {!isSealed && (
-          <MarketFacts cardId={item.id} className="border-line p-4 max-xl:border-t xl:border-s" />
+          <MarketFacts item={item} className="border-line p-4 max-xl:border-t xl:border-s" />
         )}
       </div>
     </section>
@@ -115,6 +115,12 @@ function Raw({ item }: { item: Card }) {
   );
 }
 
+/** Sales that are not there yet are not the same as no sales. */
+function whyNoSales(collected: CollectedSales | null | undefined) {
+  if (collected?.status === "review") return "noGraded_choose";
+  return collected?.entry && !collected.checked_at ? "noGraded_waiting" : "noGraded";
+}
+
 function Graded({ item, view }: { item: Card; view: "graded" | "pop" }) {
   const t = useTranslations("market");
   const format = useFormatter();
@@ -124,6 +130,7 @@ function Graded({ item, view }: { item: Card; view: "graded" | "pop" }) {
   const sales = useQuery(cardSales(item.id));
   const population = useQuery(cardPopulation(item.id));
   const worth = useQuery({ ...cardWorth(item.id), enabled: isRaw });
+  const collected = useQuery(collectedSales(item.id)).data?.result;
   const error = sales.error ?? population.error ?? worth.error;
   if (error) return <LoadError error={error} />;
   if (!sales.data || !population.data || (isRaw && !worth.data)) {
@@ -163,7 +170,7 @@ function Graded({ item, view }: { item: Card; view: "graded" | "pop" }) {
           text={(amount) => money(String(amount), currency) ?? ""}
           currency={currency}
           label={(range) => t("gradedLabel", range)}
-          empty={t("noGraded")}
+          empty={t(whyNoSales(collected))}
           note={series.length > 0 ? t("gradedNote") : undefined}
           links={links}
         />

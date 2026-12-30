@@ -5,6 +5,7 @@ from collections.abc import Collection, Iterable, Mapping
 from dataclasses import replace
 from datetime import datetime, timedelta
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, func, select, update
@@ -17,7 +18,7 @@ from gradeorsell.core.money import storable
 from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.marketplaces.registry import with_product_ids_of
-from gradeorsell.modules.pricing.graded_values import TEN, GradedValue, Medians, SoldRaw
+from gradeorsell.modules.pricing.graded_values import DEAR, TEN, GradedValue, Medians, SoldRaw
 from gradeorsell.modules.pricing.models import GradedMedian, PriceMatch, PriceProduct
 from gradeorsell.modules.pricing.sale_values import NEWEST
 from gradeorsell.modules.pricing.service import is_current
@@ -201,21 +202,26 @@ def _of_products(
 ) -> dict[UUID, list[GradedValue]]:
     """By our product. Nothing from a source that is turned off."""
     return {
-        ours: [
-            GradedValue(
-                grade=Decimal(grade),
-                value=storable(Decimal(item["value"])),
-                currency=row.currency,
-                sales=item["sales"],
-                days=item["days"],
-                source=row.provider,
-                mixes_prints=row.mixes_prints,
-                other=row.other_ten if Decimal(grade) == TEN else None,
-            )
-            for grade, item in row.grades.items()
-        ]
+        ours: [_value(row, Decimal(grade), item) for grade, item in row.grades.items()]
         for ours, row in _known(session, products).items()
     }
+
+
+def _value(row: GradedMedian, grade: Decimal, item: Mapping[str, Any]) -> GradedValue:
+    """Its source and our limit for a dear card are both in dollars."""
+    value = storable(Decimal(item["value"]))
+    other = row.other_ten if grade == TEN else None
+    return GradedValue(
+        grade=grade,
+        value=value,
+        currency=row.currency,
+        sales=item["sales"],
+        days=item["days"],
+        source=row.provider,
+        mixes_prints=row.mixes_prints,
+        other=other,
+        is_alone=other is None and value >= DEAR,
+    )
 
 
 def of_ungraded(session: Session, products: Iterable[PriceProduct | None]) -> dict[UUID, SoldRaw]:

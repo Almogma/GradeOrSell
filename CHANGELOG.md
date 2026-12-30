@@ -36,6 +36,10 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Fixed
 
+- A PSA 10 or PSA 9 price from $50 that only one source gives is shown as not sure, until a second one
+  confirms it. It does not count in the value of graded cards before that.
+- The page of a card says when its single sales have not been read yet. It said that there were no
+  recent sales, while the table beside it counted them.
 - When one source of prices does not answer, the others are still asked, and the page “System” shows the
   one that is silent. An answer that cannot be right, such as files without prices, no longer replaces
   good prices.

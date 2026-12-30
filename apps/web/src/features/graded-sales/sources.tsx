@@ -1,6 +1,8 @@
 import { useTranslations } from "next-intl";
 import { priceSources } from "@/lib/price-sources";
 
+export const nameOfSource = (key: string) => priceSources[key]?.name ?? key;
+
 /** Who took a median. */
 export function Attribution({ keys }: { keys: Iterable<string> }) {
   const t = useTranslations("gradedPrices");

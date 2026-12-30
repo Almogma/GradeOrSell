@@ -18,6 +18,8 @@ What a user or an administrator notices, newest first, in the form of
 - The page of a card with sales no longer scrolls sideways on a phone in Hebrew.
 - Offers of eBay on “What to buy”: anniversary prints, printed binder pages, sets of two cards and more
   words for other languages are no longer shown as the card itself.
+- “On eBay now” lists only offers whose title says that they are exactly this version, and asks eBay for
+  the version by its own words. Others are behind a button. New: a link to raw copies sold on eBay.
 
 ## 0.1.0 (2026-12-30)
 

@@ -1181,11 +1181,15 @@ test("see at once which cards are worth grading", async ({ page }) => {
     currency: "USD",
     country: "US",
     at: null,
+    is_exact: true,
     doubts: [],
   };
   await page.route("**/api/v1/worth-buying/*/offers", (route) =>
     route.fulfill({
-      json: [asked, { ...asked, title: "Test Bargain T9-001", doubts: ["version"] }],
+      json: [
+        asked,
+        { ...asked, title: "Test Bargain T9-001", is_exact: false, doubts: ["version"] },
+      ],
     }),
   );
   await page.goto("/worth-buying");
@@ -1208,6 +1212,9 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await bargain.getByRole("button", { name: "On eBay now" }).click();
   const offers = bargain.getByRole("region", { name: "On eBay now" });
   await expect(offers).toContainText("up to your highest price");
+  // Another version is not taken for this one.
+  await expect(offers.getByRole("listitem")).toHaveCount(1);
+  await offers.getByRole("button", { name: "1 more that may be another version" }).click();
   await expect(offers).toContainText("Check: the title does not say which version");
   await bargain.getByRole("button", { name: "Enlarge the picture of Test Bargain" }).click();
   await expect(page.getByRole("dialog", { name: "Test Bargain" })).toBeVisible();

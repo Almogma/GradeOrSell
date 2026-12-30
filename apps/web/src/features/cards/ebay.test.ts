@@ -24,6 +24,12 @@ describe("the search for sold items", () => {
     expect(searched(card, null)).toBe("Monkey D Luffy OP01-003 -PSA -BGS -CGC -SGC");
   });
 
+  it("names the version in any of the words that sellers have for it", () => {
+    expect(searched({ ...card, version_words: ["TR", "treasure"] }, null)).toBe(
+      "Monkey D Luffy OP01-003 (TR,treasure) -PSA -BGS -CGC -SGC",
+    );
+  });
+
   it("says when the card is Japanese", () => {
     expect(searched({ ...card, language: "ja" }, { company: "PSA", grade: "9" })).toBe(
       'Monkey D Luffy OP01-003 Japanese "PSA 9"',

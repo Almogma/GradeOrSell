@@ -9078,6 +9078,13 @@
             "type": "string",
             "title": "Finish"
           },
+          "version_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Version Words"
+          },
           "picture_url": {
             "type": "string",
             "title": "Picture Url"
@@ -9245,6 +9252,7 @@
           "language",
           "rarity",
           "finish",
+          "version_words",
           "picture_url",
           "large_picture_url",
           "url",
@@ -16598,6 +16606,10 @@
             ],
             "title": "At"
           },
+          "is_exact": {
+            "type": "boolean",
+            "title": "Is Exact"
+          },
           "doubts": {
             "items": {
               "type": "string",
@@ -16625,6 +16637,7 @@
           "currency",
           "country",
           "at",
+          "is_exact",
           "doubts"
         ],
         "title": "SaleOffer",

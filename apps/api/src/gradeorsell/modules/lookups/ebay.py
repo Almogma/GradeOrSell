@@ -23,7 +23,9 @@ from gradeorsell.modules.marketplaces.client import PoliteClient
 
 _HOST = "https://api.ebay.com"
 _SCOPE = f"{_HOST}/oauth/api_scope"
-_MOST, _MOST_OFFERS = 50, 200
+_MOST = 50
+MOST_OFFERS = 200
+"""In one answer. eBay allows no more."""
 # Collectible card games, and in it the single cards.
 _ALL_CATEGORIES, _SINGLE_CARDS = "2536", "183454"
 _GRADED = "2750"
@@ -92,7 +94,7 @@ class EbayListings(_Ebay):
                 "filter": "buyingOptions:{FIXED_PRICE|AUCTION},"
                 f"price:[{least:.2f}..{most:.2f}],priceCurrency:USD,deliveryCountry:{country}",
                 "sort": "price",
-                "limit": str(_MOST_OFFERS),
+                "limit": str(MOST_OFFERS),
             },
         )
         return [

@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 
 from gradeorsell.core.config import Settings
 from gradeorsell.core.redis import get_redis
-from gradeorsell.modules.buying import collect
-from gradeorsell.modules.buying.titles import Printing, doubts_of, words_of
+from gradeorsell.modules.buying import collect, offers
+from gradeorsell.modules.buying.titles import Printing, doubts_of, version_words, words_of
 from test_graded_sales import Source, source  # noqa: F401
 from test_lookups import ANSWERS, asked, keys  # noqa: F401
 from test_pricing import publish  # noqa: F401
@@ -48,6 +48,16 @@ MAGIKARP = Printing(
     finish="Holofoil",
     shares_number=False,
 )
+TREASURE = Printing(
+    **{
+        **vars(LUFFY),
+        "number": "OP07-109",
+        "set_name": "OP08: Two Legends",
+        "artwork": "",
+        "detail": "TR",
+    }
+)
+JOLLY = Printing(**{**vars(LUFFY), "detail": "Jolly Roger Foil", "artwork": ""})
 BALL = Printing(**{**vars(MAGIKARP), "language": "ja", "detail": "Master Ball Pattern"})
 LILLIE = Printing(
     **{**vars(MAGIKARP), "name": "Lillie's Determination", "number": "091/063", "language": "ja"}
@@ -69,6 +79,13 @@ LILLIE = Printing(
         (LUFFY, "Luffy OP13-118 alt art signed", None),
         (LUFFY, "Luffy OP13-118 alt art 3rd Anniversary Set English", None),
         (LUFFY, "Luffy OP13-118 alt art OP-13Japanese", None),
+        (TREASURE, "Monkey.D.Luffy OP07-109 Super Rare Card Game English", ("version",)),
+        (TREASURE, "Monkey.D.Luffy OP07-109 Alt Art SR English", ("version",)),
+        (TREASURE, "Monkey.D.Luffy (TR) OP07-109 Two Legends", ()),
+        (TREASURE, "Luffy OP07-109 Treasure Rare OP08 NM", ()),
+        (TREASURE, "Luffy OP07-109 SP", None),
+        (JOLLY, "Luffy OP13-118 Jolly Roger Foil", ()),
+        (JOLLY, "Luffy OP13-118 Foil", ("version",)),
         (PLAIN, "Luffy OP13-118 SEC", ()),
         (PLAIN, "Luffy OP13-118 SEC AA", None),
         (KAIDO, "Kaido OP04-044 Alt Art", ("set",)),
@@ -119,11 +136,17 @@ def test_searches_use_the_words_that_every_seller_writes() -> None:
     assert words_of(LILLIE) == "determination 091/063"
 
 
+def test_words_that_tell_a_version_from_the_others() -> None:
+    assert version_words(TREASURE) == ("TR", "treasure")
+    assert "masterball" in version_words(BALL)
+    assert version_words(PLAIN) == version_words(MAGIKARP) == ()
+
+
 def item(title: str, value: str, **change: Any) -> dict[str, Any]:
     return {
         "title": title,
         "price": {"value": value, "currency": "USD"},
-        "itemWebUrl": "https://example.com/1",
+        "itemWebUrl": f"https://example.com/{title}{value}{len(change)}?found=1",
         "buyingOptions": ["FIXED_PRICE"],
         "conditionId": "4000",
         "itemLocation": {"country": "US"},
@@ -164,12 +187,12 @@ def test_offers_of_one_card(
     assert listed(ada)["has_offers"] is True
     answer = ada.get(f"/api/v1/worth-buying/{product}/offers")
     assert answer.headers["cache-control"] == "no-store"
-    found = [(row["kind"], row["amount"], row["doubts"]) for row in answer.json()]
+    found = [(row["kind"], row["amount"], row["is_exact"], row["doubts"]) for row in answer.json()]
     assert found == [
-        ("auction", "7", []),
-        ("asking", "19", []),
-        ("asking", "6", ["cheap"]),
-        ("asking", "17", ["version"]),
+        ("auction", "7", True, []),
+        ("asking", "19", True, []),
+        ("asking", "6", True, ["cheap"]),
+        ("asking", "17", False, ["version"]),
     ]
     # Pictures come from eBay's own place alone.
     assert [bool(row["picture_url"]) for row in answer.json()] == [True, False, True, True]
@@ -177,6 +200,25 @@ def test_offers_of_one_card(
     assert (params["q"], params["sort"], params["category_ids"]) == ("OP01-016", "price", "183454")
     assert "price:[5.00..200.00],priceCurrency:USD,deliveryCountry:IL" in params["filter"]
     assert get_redis().keys("gos:lookup:ebay:*") == []
+
+
+def test_the_version_is_asked_for_when_cheaper_ones_fill_the_answer(
+    keys: Settings,  # noqa: F811
+    asked: list[httpx2.Request],  # noqa: F811
+    product: str,
+    ada: TestClient,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    items = [item("Nami OP01-016", f"{value}.00") for value in (6, 7)]
+    items.append(item("Nami OP01-016 parallel", "19.00"))
+    monkeypatch.setitem(ANSWERS, SEARCH, {"itemSummaries": items})
+    monkeypatch.setattr(offers, "MOST_OFFERS", 3)
+    answer = ada.get(f"/api/v1/worth-buying/{product}/offers").json()
+    # Found by several words, and listed once.
+    assert [row["amount"] for row in answer] == ["19", "6", "7"]
+    searched = [words for request in asked if (words := request.url.params.get("q"))]
+    assert searched[0] == "OP01-016"
+    assert searched[1:] == [f"OP01-016 {word}" for word in ("alternate", "alt", "parallel", "AA")]
 
 
 def test_offers_need_a_key_and_a_card_of_the_list(

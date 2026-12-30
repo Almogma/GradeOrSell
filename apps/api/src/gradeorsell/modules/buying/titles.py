@@ -14,6 +14,9 @@ from typing import Literal
 Doubt = Literal["version", "set", "language", "number", "name", "condition", "cheap"]
 """What to look at before paying: what the title leaves open, or that the price is too good."""
 
+ABOUT_THE_COPY: frozenset[Doubt] = frozenset({"condition", "cheap"})
+"""The other doubts mean that it can be another card."""
+
 TOO_CHEAP = Decimal("0.6")
 """Of the market price. Such an offer is often another card, a damaged one or a fake."""
 
@@ -51,7 +54,7 @@ _ENGLISH_PLACES = frozenset({"", "US", "CA", "GB", "AU", "NZ", "IE", "IL"})
 """Sellers elsewhere often forget to say that a card is in their own language."""
 
 _VERSIONS = {
-    "manga": r"manga|super (?:alt(?:ernate)?|parallel)",
+    "manga": r"manga|comic parallel|super (?:alt(?:ernate)?|parallel)",
     "wanted": r"wanted",
     "sp": r"sp|special (?:alt(?:ernate)? )?(?:art|parallel|card|rare)",
     "treasure": r"tr|treasure(?: rare)?",
@@ -68,6 +71,18 @@ _FOILS = {
     "poke": re.compile(r"\b(?:poke|monster) ?ball\b"),
     "reverse": re.compile(r"\b(?:reverse|rev|rh)\b"),
 }
+_WRITTEN = {
+    "manga": ("manga", "super", "comic"),
+    "wanted": ("wanted",),
+    "sp": ("SP", "special"),
+    "treasure": ("TR", "treasure"),
+    "alternate": ("alternate", "alt", "parallel", "AA"),
+    "master": ("master", "masterball"),
+    "poke": ("poke", "pokeball", "monster"),
+    "reverse": ("reverse", "rev"),
+}
+"""What sellers write for a version. One of these words is in nearly every title of it."""
+_SAYS_LITTLE = frozenset({"foil", "holo", "pattern", "poster", "art", "card", "rare", "version"})
 _CODE = re.compile(r"\b(op|eb|prb|st)[ -]?(\d{2})\b")
 _CODED = re.compile(r"\b(op|eb|prb|st)[ -]?(\d{2})[ -]?(\d{3})\b")
 _COUNTED = re.compile(r"\b([a-z]{0,3}\d{1,3}) ?/ ?([a-z]{0,3}\d{2,3})\b")
@@ -95,6 +110,13 @@ class Printing:
         """The rarest of the words that describe the artwork."""
         said = _plain(f"{self.artwork} {self.detail}")
         return next((version for version, words in _SAYS.items() if words.search(said)), "")
+
+
+def version_words(printing: Printing) -> tuple[str, ...]:
+    """What sellers write to tell this version from the others. Empty for the ordinary one."""
+    return _WRITTEN.get(_foil(_foils(_plain(f"{printing.finish} {printing.detail}")))) or (
+        _WRITTEN.get(printing.version, ()) if printing.shares_number else ()
+    )
 
 
 def words_of(printing: Printing) -> str:
@@ -163,12 +185,7 @@ def _has_number(said: str, number: str) -> bool:
 
 def _version(said: str, printing: Printing) -> _Verdict:
     ours = _plain(f"{printing.finish} {printing.detail}")
-    foils = {foil for foil, words in _FOILS.items() if words.search(ours)}
-    their_foils = {foil for foil, words in _FOILS.items() if words.search(said)}
-    # "Master Ball Reverse Holo" is the ball.
-    foil, their_foil = (
-        next((name for name in _FOILS if name in found), "") for found in (foils, their_foils)
-    )
+    foil, their_foil = _foil(_foils(ours)), _foil(_foils(said))
     if their_foil and their_foil != foil:
         return False
     if foil and not their_foil:
@@ -183,7 +200,23 @@ def _version(said: str, printing: Printing) -> _Verdict:
     if named - {own, "alternate"} or (named and not own):
         return False
     is_told = own in named or not own
-    return None if is_told and not printing.detail else "version"
+    return None if is_told and _tells(said, printing.detail, own) else "version"
+
+
+def _tells(said: str, detail: str, version: str) -> bool:
+    """Whether the title has each word of what else is special about the printing."""
+    words = set(re.findall(r"[a-z0-9]{2,}", _plain(detail))) - _SAYS_LITTLE
+    known = _SAYS[version] if version else None
+    return all(word in said.split() or (known and known.fullmatch(word)) for word in words)
+
+
+def _foils(text: str) -> set[str]:
+    return {foil for foil, words in _FOILS.items() if words.search(text)}
+
+
+def _foil(found: set[str]) -> str:
+    """ "Master Ball Reverse Holo" is the ball."""
+    return next((name for name in _FOILS if name in found), "")
 
 
 def _language(said: str, printing: Printing) -> _Verdict:

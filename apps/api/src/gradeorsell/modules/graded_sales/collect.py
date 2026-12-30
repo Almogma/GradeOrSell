@@ -9,7 +9,7 @@ from uuid import UUID
 
 import structlog
 from redis import Redis
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session, joinedload
 
@@ -30,6 +30,7 @@ from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 from gradeorsell.modules.pricing import medians
 from gradeorsell.modules.recommendations import service as recommendations
 from gradeorsell.modules.recommendations.service import Opportunity, Wanted
+from gradeorsell.modules.submissions.models import SubmissionItem
 
 log = structlog.get_logger("gradeorsell.graded_sales")
 
@@ -192,7 +193,7 @@ def _by_set(session: Session, actor: Actor) -> dict[OwnSet, list[CardVariant]]:
     found: dict[OwnSet, list[CardVariant]] = {}
     for variant in session.scalars(
         select(CardVariant)
-        .where(CardVariant.id.in_(_printings(actor)))
+        .where(or_(CardVariant.id.in_(_printings(actor)), CardVariant.id.in_(_returned(actor))))
         .options(joinedload(CardVariant.definition).joinedload(CardDefinition.card_set))
     ):
         found.setdefault(service.own_set(variant), []).append(variant)
@@ -244,7 +245,10 @@ def _in_order(session: Session, actor: Actor) -> tuple[list[UUID], set[UUID]]:
     numbered = set(session.scalars(_printings(actor)).all())
     ungraded = [item.variant_id for item in sorted(found, key=_usefulness)]
     dear = {item.variant_id for item in found if _worth(item) >= DEAR}
-    return [item for item in dict.fromkeys([*graded, *ungraded]) if item in numbered], dear
+    returned = session.scalars(_returned(actor)).all()
+    numbered.update(returned)
+    order = dict.fromkeys([*graded, *ungraded, *returned])
+    return [item for item in order if item in numbered], dear
 
 
 def _worth(item: Opportunity) -> Decimal:
@@ -277,6 +281,33 @@ def _printings(actor: Actor) -> Select[UUID]:
             CardDefinition.number != "",
         )
         .group_by(OwnedCard.variant_id)
+    )
+
+
+def _returned(actor: Actor) -> Select[UUID]:
+    """With a grade in a submission, and never asked about: mostly cards that are sold by now.
+
+    How often PSA gives them a 10 is needed to judge the user's own results. Once is enough.
+    """
+    return (
+        select(SubmissionItem.variant_id)
+        .join(CardVariant, CardVariant.id == SubmissionItem.variant_id)
+        .join(CardVariant.definition)
+        .outerjoin(
+            SaleLink,
+            and_(
+                SaleLink.workspace_id == SubmissionItem.workspace_id,
+                SaleLink.variant_id == SubmissionItem.variant_id,
+            ),
+        )
+        .where(
+            SubmissionItem.workspace_id == actor.workspace_id,
+            SubmissionItem.outcome == "graded",
+            SaleLink.checked_at.is_(None),
+            CardDefinition.kind == "card",
+            CardDefinition.number != "",
+        )
+        .group_by(SubmissionItem.variant_id)
     )
 
 

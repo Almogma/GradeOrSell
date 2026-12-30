@@ -5604,6 +5604,115 @@
         }
       }
     },
+    "/api/v1/submissions/imports/template": {
+      "get": {
+        "tags": [
+          "submissions"
+        ],
+        "summary": "Get Results Template",
+        "description": "A spreadsheet with every printing of a card in the collection, to fill in grades.",
+        "operationId": "get_results_template_api_v1_submissions_imports_template_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/imports/preview": {
+      "post": {
+        "tags": [
+          "submissions"
+        ],
+        "summary": "Preview Results",
+        "description": "Read a file with grades from PSA and say what recording it would do. Saves nothing.",
+        "operationId": "preview_results_api_v1_submissions_imports_preview_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_results_api_v1_submissions_imports_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultsPreview"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/imports": {
+      "post": {
+        "tags": [
+          "submissions"
+        ],
+        "summary": "Import Results",
+        "description": "Record the new results as one submission. `expected` is the number that was shown.",
+        "operationId": "import_results_api_v1_submissions_imports_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_results_api_v1_submissions_imports_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultsImported"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/submissions": {
       "get": {
         "tags": [
@@ -8872,6 +8981,27 @@
         "title": "Average",
         "description": "Over all grades and many copies, after all costs."
       },
+      "Body_import_results_api_v1_submissions_imports_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "expected": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "expected"
+        ],
+        "title": "Body_import_results_api_v1_submissions_imports_post"
+      },
       "Body_import_sales_api_v1_sales_imports_post": {
         "properties": {
           "file": {
@@ -8897,6 +9027,21 @@
           "expected"
         ],
         "title": "Body_import_sales_api_v1_sales_imports_post"
+      },
+      "Body_preview_results_api_v1_submissions_imports_preview_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_results_api_v1_submissions_imports_preview_post"
       },
       "Body_preview_sales_api_v1_sales_imports_preview_post": {
         "properties": {
@@ -12787,6 +12932,14 @@
               }
             ]
           },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
           "outcome": {
             "type": "string",
             "enum": [
@@ -12865,6 +13018,8 @@
         "required": [
           "id",
           "card",
+          "name",
+          "number",
           "outcome",
           "grade",
           "grade_label",
@@ -16603,6 +16758,115 @@
         "title": "ResultOut",
         "description": "In the user's currency, each amount at the rate of its own day."
       },
+      "ResultProblem": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "issues": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "unknown_card",
+                    "unclear_card"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "no_certification",
+                    "bad_certification",
+                    "other_company",
+                    "no_grade",
+                    "unknown_grade",
+                    "other_grade",
+                    "sealed"
+                  ]
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "issues",
+          "description"
+        ],
+        "title": "ResultProblem"
+      },
+      "ResultSample": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "set_name": {
+            "type": "string",
+            "title": "Set Name"
+          },
+          "artwork": {
+            "type": "string",
+            "title": "Artwork"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "grade_label": {
+            "type": "string",
+            "title": "Grade Label"
+          },
+          "certification_number": {
+            "type": "string",
+            "title": "Certification Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "name",
+          "number",
+          "set_name",
+          "artwork",
+          "detail",
+          "grade",
+          "grade_label",
+          "certification_number"
+        ],
+        "title": "ResultSample"
+      },
       "Results": {
         "properties": {
           "results": {
@@ -16620,6 +16884,74 @@
           "results"
         ],
         "title": "Results"
+      },
+      "ResultsImported": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Submission Id"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submission_id",
+          "added"
+        ],
+        "title": "ResultsImported"
+      },
+      "ResultsPreview": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "tens": {
+            "type": "integer",
+            "title": "Tens"
+          },
+          "present": {
+            "type": "integer",
+            "title": "Present"
+          },
+          "empty": {
+            "type": "integer",
+            "title": "Empty"
+          },
+          "problems": {
+            "type": "integer",
+            "title": "Problems"
+          },
+          "problem_rows": {
+            "items": {
+              "$ref": "#/components/schemas/ResultProblem"
+            },
+            "type": "array",
+            "title": "Problem Rows"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/ResultSample"
+            },
+            "type": "array",
+            "title": "Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "tens",
+          "present",
+          "empty",
+          "problems",
+          "problem_rows",
+          "samples"
+        ],
+        "title": "ResultsPreview"
       },
       "RunInput": {
         "properties": {
@@ -18675,6 +19007,10 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "is_imported": {
+            "type": "boolean",
+            "title": "Is Imported"
+          },
           "totals": {
             "$ref": "#/components/schemas/Totals"
           }
@@ -18687,6 +19023,7 @@
           "status",
           "id",
           "created_at",
+          "is_imported",
           "totals"
         ],
         "title": "SubmissionOut"

@@ -71,6 +71,7 @@ export function SubmissionDetails({ id }: { id: string }) {
         intro={
           <>
             <bdi>{submission.company}</bdi> · {t("cards", { count: items.length })}
+            {submission.is_imported && <> · {t("imported")}</>}
           </>
         }
         crumbs={[{ href: "/submissions", label: t("title") }]}
@@ -82,7 +83,7 @@ export function SubmissionDetails({ id }: { id: string }) {
         }
       />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <Steps status={submission.status} />
+        {!submission.is_imported && <Steps status={submission.status} />}
         {items.length > 0 && <Totals submission={submission} />}
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="grid gap-4">
@@ -145,9 +146,10 @@ function Items({ page: { submission, items } }: { page: SubmissionPage }) {
   return (
     <Panel
       title={t("itemsTitle")}
-      {...(!isPlanning && { note: t("resultsHint") })}
+      {...(!isPlanning && { note: t(submission.is_imported ? "importedHint" : "resultsHint") })}
       actions={
-        !isPlanning && (
+        !isPlanning &&
+        !submission.is_imported && (
           <Button
             disabled={changed.length === 0}
             busy={record.isPending}
@@ -162,7 +164,7 @@ function Items({ page: { submission, items } }: { page: SubmissionPage }) {
       <ul className="divide-y divide-line">
         {items.map((item) => {
           const row = rows[item.id] ?? toRow(item);
-          const name = item.card?.card.name ?? t("removedCard");
+          const { name } = item;
           return (
             <li
               key={item.id}
@@ -178,16 +180,16 @@ function Items({ page: { submission, items } }: { page: SubmissionPage }) {
                     <bdi>{name}</bdi>
                   </Link>
                 ) : (
-                  <span className="text-base text-muted">{name}</span>
+                  <bdi className="text-base wrap-anywhere">{name}</bdi>
                 )}{" "}
-                {item.card && (
-                  <>
-                    <bdi className="text-muted">{item.card.card.number}</bdi>
-                    <span className="block text-xs wrap-anywhere text-muted">
-                      <bdi>{setLabel(item.card.card)}</bdi>
-                    </span>
-                  </>
-                )}
+                <bdi className="text-muted">{item.number}</bdi>
+                <span className="block text-xs wrap-anywhere text-muted">
+                  {item.card ? (
+                    <bdi>{setLabel(item.card.card)}</bdi>
+                  ) : (
+                    t(submission.is_imported ? "notInCollection" : "removedCard")
+                  )}
+                </span>
                 <span className="flex flex-wrap gap-x-3 text-xs text-muted">
                   {item.expected_gain ? (
                     <span>
@@ -199,7 +201,7 @@ function Items({ page: { submission, items } }: { page: SubmissionPage }) {
                       />
                     </span>
                   ) : (
-                    t("noExpectation")
+                    !submission.is_imported && t("noExpectation")
                   )}
                   {item.actual_gain && (
                     <span>
@@ -213,7 +215,14 @@ function Items({ page: { submission, items } }: { page: SubmissionPage }) {
                   )}
                 </span>
               </div>
-              {isPlanning ? (
+              {submission.is_imported ? (
+                <p className="text-end text-sm">
+                  <bdi className="font-semibold">
+                    {[item.grade, item.grade_label].filter(Boolean).join(" ")}
+                  </bdi>
+                  <bdi className="block text-xs text-muted">{item.certification_number}</bdi>
+                </p>
+              ) : isPlanning ? (
                 <Button
                   variant="quiet"
                   size="icon"

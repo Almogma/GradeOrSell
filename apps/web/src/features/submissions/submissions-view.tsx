@@ -1,13 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PackageCheck, Plus } from "lucide-react";
+import { FileUp, PackageCheck, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Delta } from "@/components/ui/delta";
 import { Dialog } from "@/components/ui/dialog";
 import { Empty } from "@/components/ui/empty";
@@ -46,10 +46,16 @@ export function SubmissionsView({ defaultCurrency }: { defaultCurrency: string }
         title={t("title")}
         intro={t("intro")}
         actions={
-          <Button onClick={() => setCreating(true)}>
-            <Plus size={16} aria-hidden="true" />
-            {t("new")}
-          </Button>
+          <>
+            <ButtonLink href="/submissions/import" variant="secondary">
+              <FileUp size={16} aria-hidden="true" />
+              {t("import")}
+            </ButtonLink>
+            <Button onClick={() => setCreating(true)}>
+              <Plus size={16} aria-hidden="true" />
+              {t("new")}
+            </Button>
+          </>
         }
       />
       {found.isPending && <Skeleton className="h-40" />}

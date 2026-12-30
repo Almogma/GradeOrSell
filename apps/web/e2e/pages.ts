@@ -35,6 +35,7 @@ export const appPages: Record<string, (known: Known) => string> = {
   sold: () => "/sold",
   submissions: () => "/submissions",
   "submissions/[id]": ({ submission }) => `/submissions/${submission}`,
+  "submissions/import": () => "/submissions/import",
   "worth-buying": () => "/worth-buying",
   "worth-grading": () => "/worth-grading",
   "worth-selling": () => "/worth-selling",

@@ -4,7 +4,7 @@
 > Supervisor: MD-01 was raised from P1 to P0, see [13](13_CRITICAL_FINDINGS.md). MD-03 found 0 checked cards partly because the lab holds no raw medians from OnePrice; for Pokémon it is 0 by design.
 
 Prices of 2026-12-29, outside sources of 2026-12-30. Scripts and raw answers: `evidence/marketdata/`.
-Sample with sources: `golden/market_sample.csv`.
+Sample with sources: `golden/market_sample.json`.
 
 ## Verdict
 The app copies its sources correctly: identity, language and printing hold everywhere I looked. The prices themselves
@@ -58,7 +58,7 @@ Intervals are 95% (Wilson).
 **A second pass changed the rules after I had seen results.** I looked at each gross mismatch by hand and read 20
 PriceCharting pages whose stored copy is of 2026-11-15 or later. This proved three references wrong and they were
 dropped (Dewgong H6, Mewtwo EX 163, Jozu Championship 2023). Two were replaced by PriceCharting (Kingdra H14, Venusaur
-EX 141) and five unmatched cards were added. The first pass is kept in the CSV: 99 verified, 58% off, 35% gross. The
+EX 141) and five unmatched cards were added. The first pass is kept in the sample: 99 verified, 58% off, 35% gross. The
 second pass hardly differs: 101 verified, 57% off, 34% gross.
 
 **101 of 186 verified.** The other 85: no safe match at TCGdex or Cardmarket for the rest of Pokémon, mostly old

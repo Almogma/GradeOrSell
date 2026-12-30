@@ -4,7 +4,7 @@
 the audit says it must not do; they are marked as known defects.**
 
 [golden.json](golden/golden.json) holds 19 raw printings and 11 printings with PSA sales, all real, of 2026-12-29 and
-2026-12-30. [market_sample.csv](golden/market_sample.csv) holds the larger sample of report
+2026-12-30. [market_sample.json](golden/market_sample.json) holds the larger sample of report
 [01](01_MARKET_DATA_INTEGRITY_AUDIT.md): 186 raw cards and 171 graded prices with source, day and link. The test is
 `apps/api/tests/test_golden_dataset.py` and runs with every change.
 

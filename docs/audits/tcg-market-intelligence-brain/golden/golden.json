@@ -5,7 +5,7 @@
   "sources": {
    "prices": "TCGplayer market price and lowest offer, by https://tcgcsv.com",
    "graded": "Sales by https://assetra.co",
-   "outside": "Cardmarket, OnePrice (https://oneprice.io) and PriceCharting, see market_sample.csv"
+   "outside": "Cardmarket, OnePrice (https://oneprice.io) and PriceCharting, see market_sample.json"
   },
   "assumptions": {
    "shipping": "5",

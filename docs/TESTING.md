@@ -50,6 +50,7 @@ The browser tests are in `apps/web/e2e`, the others in `apps/api/tests`. All pag
 | What to grade, what to sell, what to buy | `app`, `lists` | `test_worth_grading`, `test_worth_selling`, `test_worth_buying`, `test_promos`, `test_offers` | Offers from eBay itself |
 | Offer to copy into eBay | `app`, `details` | `test_listing` | That eBay's form takes it |
 | Submissions and their results | `app`, `features` | `test_submissions` | |
+| Past PSA results from a file | `app`, `pages` | `test_result_imports` | Whether PSA's own report has columns that are understood |
 | The chance of a PSA 10 by own results | `app` | `test_own_share` | Whether own results predict cards bought by photo |
 | Sold cards and profit | `app` | `test_selling` | |
 | Games, sets and checklists | `app`, `details` | `test_games`, `test_checklists` | |

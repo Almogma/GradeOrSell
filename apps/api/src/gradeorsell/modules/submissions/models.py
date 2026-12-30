@@ -50,6 +50,8 @@ class Submission(Base):
     # Everything that was paid for the whole submission. Null means not known yet.
     actual_cost: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))
     notes: Mapped[str] = mapped_column(String(4000), default="")
+    # Results of the past from a file. They stand beside the collection and never change it.
+    is_imported: Mapped[bool] = mapped_column(default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 

@@ -33,6 +33,7 @@ from gradeorsell.modules.grading.api import router as grading_router
 from gradeorsell.modules.identity.api import router as identity_router
 from gradeorsell.modules.identity.two_factor_api import router as two_factor_router
 from gradeorsell.modules.importing.api import router as imports_router
+from gradeorsell.modules.importing.results_api import router as result_imports_router
 from gradeorsell.modules.importing.sales_api import router as sale_imports_router
 from gradeorsell.modules.inspection.api import router as inspection_router
 from gradeorsell.modules.integrations.api import router as integrations_router
@@ -204,6 +205,7 @@ def create_app() -> FastAPI:
         selling_router,
         worth_selling_router,
         listing_router,
+        result_imports_router,
         submissions_router,
         alerts_router,
         target_router,

@@ -307,7 +307,9 @@
     "already_sold": "A card was already sold.",
     "in_submission": "A card is in a grading submission. Take it out, or enter its result first.",
     "cost_known": "What one of these cards cost is already known. Reload the list and choose again.",
-    "no_value_to_split": "One of these cards has no known value. Divide the total equally, or leave it out."
+    "no_value_to_split": "One of these cards has no known value. Divide the total equally, or leave it out.",
+    "no_grade_column": "This file needs a column “Grade” and a column “Certification number”.",
+    "submission_imported": "These results come from a file. Delete the submission and import the corrected file."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",
@@ -996,7 +998,11 @@
     "actualNote": "By the value of the grade, not a sale",
     "saved": "Submission saved",
     "resultsSaved": "Results saved",
-    "progress": "Progress"
+    "progress": "Progress",
+    "import": "Import PSA results",
+    "imported": "from a file",
+    "importedHint": "Results of the past from a file. They change no card of the collection. To correct them, delete the submission and import the corrected file.",
+    "notInCollection": "This graded copy is not in the collection"
   },
   "scan": {
     "title": "Scan a card",
@@ -1251,6 +1257,31 @@
     "bad_link": "The link must start with https://.",
     "too_long": "A value in this row is too long.",
     "link_conflict": "This link is already recorded with other details. Nothing was changed."
+  },
+  "resultImports": {
+    "title": "Import PSA results",
+    "intro": "Record the grades that PSA gave your cards in the past, from a CSV or XLSX file. You see what will be recorded before anything is saved.",
+    "columns": "The file needs two columns: “Certification number” and “Grade”. A graded card that is in your collection with its certification number is found by it. For any other card, add “Set”, “Number” and “Name”. Your collection does not change.",
+    "template": "Download a file with your cards to fill in",
+    "templateNote": "One line for each printing. Fill in the certification number and the grade, and copy a line for another copy.",
+    "tens": "PSA 10 among them",
+    "present": "Recorded already",
+    "refused": "Left out",
+    "refusedNote": "These rows will not be recorded. You can correct them in the file and choose it again. A result that is recorded already is never counted twice.",
+    "save": "{count, plural, =0 {Nothing to record} one {Record # result} other {Record # results}}",
+    "otherFile": "Choose another file",
+    "back": "Submissions"
+  },
+  "resultIssues": {
+    "unknown_card": "This card was not found in your collection.",
+    "unclear_card": "It is not clear which printing this is. Copy its line from the file you downloaded.",
+    "no_certification": "The certification number is missing.",
+    "bad_certification": "A certification number has only digits.",
+    "other_company": "This grade is not from PSA.",
+    "no_grade": "The grade is missing.",
+    "unknown_grade": "The grade could not be understood.",
+    "other_grade": "The copy with this number has another grade in your collection.",
+    "sealed": "This is a sealed product."
   },
   "assistant": {
     "title": "Assistant",

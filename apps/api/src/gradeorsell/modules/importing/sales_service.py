@@ -19,11 +19,11 @@ from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVari
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.importing.exporting import cell_of
 from gradeorsell.modules.importing.models import SaleImport
+from gradeorsell.modules.importing.printings import OwnedPrinting
 from gradeorsell.modules.importing.reading import read_lines
 from gradeorsell.modules.importing.sales_reading import (
     HEADERS,
     SALE_FIELDS,
-    OwnedPrinting,
     RecordedSale,
     SaleField,
     SaleRow,

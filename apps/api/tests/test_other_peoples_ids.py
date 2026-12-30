@@ -7,8 +7,7 @@ import json
 from collections.abc import Callable
 from io import BytesIO
 from typing import Any
-from uuid import uuid4
-from uuid import UUID
+from uuid import UUID, uuid4
 from zipfile import ZipFile
 
 import pytest

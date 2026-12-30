@@ -55,6 +55,8 @@ def get_engine() -> Engine:
         settings.database_url.get_secret_value(),
         pool_size=settings.database_pool_size,
         pool_pre_ping=True,
+        # An error otherwise repeats the values of the statement, which are someone's data.
+        hide_parameters=True,
         connect_args={"connect_timeout": 5, "options": "-c timezone=utc"},
     )
 

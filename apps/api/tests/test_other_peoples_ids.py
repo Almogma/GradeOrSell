@@ -62,16 +62,19 @@ def ok(response: Any) -> Any:
     return response.json() if response.content else None
 
 
-def watch(browser: TestClient) -> str:
-    """The first card of the market is watched by both, each with their own."""
-    [found] = ok(browser.get(f"{V1}/watchlist/cards", params={"q": "public"}))
+def watch(browser: TestClient, words: str) -> str:
+    """A card of the market. Two people can watch the same one, each with their own price."""
+    found = ok(browser.get(f"{V1}/watchlist/cards", params={"q": words}))[0]
     wanted = {"grade": "raw", "direction": "below", "amount": "1"}
     ok(browser.post(f"{V1}/watchlist", json=wanted | {"product_id": found["printing"]["id"]}))
     return str(ok(browser.get(f"{V1}/watchlist"))["items"][0]["id"])
 
 
-def fill(browser: TestClient) -> Ids:
-    """One of everything. The names are those of the parameters in the routes."""
+def fill(browser: TestClient, *, of_market: str = "public") -> Ids:
+    """One of everything. The names are those of the parameters in the routes.
+
+    `of_market` finds a card that the price source has.
+    """
     collection = make_collection(browser)
     [card] = ok(
         browser.post(
@@ -108,7 +111,7 @@ def fill(browser: TestClient) -> Ids:
         "sold_id": sold,
         "purchase_id": ok(browser.post(f"{V1}/purchases", json=together)),
         "conversation_id": asked["conversation_id"],
-        "watch_id": watch(browser),
+        "watch_id": watch(browser, of_market),
         "session_id": ok(browser.get(f"{V1}/me/sessions"))[0]["id"],
     }
 

@@ -71,7 +71,7 @@ def test_any_card_can_be_found_with_its_prices(nami: str, ada: TestClient) -> No
     # Nobody asked about the plain one, so its sales are not known.
     assert plain["ten"] is None
     assert found(ada, "100% nami") == []
-    assert ada.get(f"{LIST}/cards", params={"q": " a "}).status_code == 422
+    assert ada.get(f"{LIST}/cards", params={"q": " a "}).json() == []
 
 
 def test_a_raw_card_is_told_once_when_it_falls(

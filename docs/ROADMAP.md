@@ -229,6 +229,7 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    every card says what speaks against it; nothing forecasts a price. Demand is counted sales
    of graded copies ([ADR 0069](adr/0069-demand-is-counted-sales.md)) and stays out of the score. A PSA 10
    for sale is shown when it costs less than others paid ([ADR 0070](adr/0070-graded-copies-below-real-sales.md)).
+   Any card, raw or with a PSA 10, can be watched for a price ([ADR 0071](adr/0071-prices-that-a-user-waits-for.md)).
 
 Security and the separation of accounts are reviewed on their own.
 

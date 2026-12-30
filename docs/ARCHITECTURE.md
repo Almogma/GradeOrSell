@@ -95,6 +95,7 @@ Rules. The first four are checked by `tests/test_architecture.py`:
 | `saved_filters` | Names for the filters of a list |
 | `graded_sales` | Finds a printing at the sources of PSA 9 and 10 prices, collects them in the background, and lists what they mean for each card |
 | `buying` | Looks through whole sets for raw cards worth buying, and says the most to pay ([BUYING.md](BUYING.md)) |
+| `watchlist` | Prices that a user waits for, of cards that need not be owned ([ADR 0071](adr/0071-prices-that-a-user-waits-for.md)) |
 | `intelligence` | Ranks the cards of a market by signals that held on past prices, and says what a budget can buy ([research](research/TCG_MARKET_INTELLIGENCE_BRAIN.md)) |
 | `assistant` | Answers from the user's records through read-only lookups |
 | `integrations`, `system` | State of each outside source, coverage, health, jobs, storage |

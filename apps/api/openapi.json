@@ -4982,17 +4982,17 @@
           "watchlist"
         ],
         "summary": "Search Cards",
-        "description": "Cards of the market, whether or not they are in the collection.",
+        "description": "Cards of the market, whether or not they are in the collection. None for a single letter.",
         "operationId": "search_cards_api_v1_watchlist_cards_get",
         "parameters": [
           {
             "name": "q",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
-              "minLength": 2,
               "maxLength": 100,
+              "default": "",
               "title": "Q"
             }
           }

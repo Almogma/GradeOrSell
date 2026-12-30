@@ -28,6 +28,8 @@ from gradeorsell.modules.watchlist.models import Watch
 MOST = 100
 """Of one user. The sales of each graded one are looked up every day."""
 FOUND = 20
+SHORTEST = 2
+"""One letter fits thousands of cards."""
 OLD_SALES = timedelta(days=10)
 """Sales that were read longer ago say nothing about the price of today."""
 
@@ -135,6 +137,8 @@ def remove(session: Session, actor: Actor, watch_id: UUID) -> None:
 
 def search(session: Session, settings: Settings, words: str, currency: Currency) -> list[Listed]:
     """Cards of the market by name, number or set, the dearest first."""
+    if len(words.strip()) < SHORTEST:
+        return []
     query = select(PriceProduct).where(*_of_market(settings), PriceProduct.amount.is_not(None))
     for word in words.split():
         query = query.where(

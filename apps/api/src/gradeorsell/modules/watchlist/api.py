@@ -3,7 +3,7 @@ from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Query, status
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 
 from gradeorsell.api_deps import Config, CurrentActor, Db
 from gradeorsell.core.money import Amount, Currency
@@ -78,14 +78,12 @@ def watch(body: NewWatch, actor: CurrentActor, db: Db, settings: Config) -> None
 
 @router.get("/cards")
 def search_cards(
-    q: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=2), Query(max_length=100)
-    ],
     actor: CurrentActor,
     db: Db,
     settings: Config,
+    q: Annotated[str, Query(max_length=100)] = "",
 ) -> list[MarketCardOut]:
-    """Cards of the market, whether or not they are in the collection."""
+    """Cards of the market, whether or not they are in the collection. None for a single letter."""
     currency = cast(Currency, actor.user.preferences.currency)
     return [
         MarketCardOut(printing=printing_of(found.product), raw=_now(found.raw), ten=_now(found.ten))

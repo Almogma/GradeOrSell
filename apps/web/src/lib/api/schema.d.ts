@@ -1363,7 +1363,7 @@ export interface paths {
         };
         /**
          * Search Cards
-         * @description Cards of the market, whether or not they are in the collection.
+         * @description Cards of the market, whether or not they are in the collection. None for a single letter.
          */
         get: operations["search_cards_api_v1_watchlist_cards_get"];
         put?: never;
@@ -10329,8 +10329,8 @@ export interface operations {
     };
     search_cards_api_v1_watchlist_cards_get: {
         parameters: {
-            query: {
-                q: string;
+            query?: {
+                q?: string;
             };
             header?: never;
             path?: never;

@@ -63,6 +63,10 @@ def collect(redis: Redis) -> str:
     if kind is None:
         return "no source is on"
     budget = service.budget_of(redis, kind, is_background=True)
+    for workspace_id in workspaces:
+        with session_scope() as session:
+            bind_workspace(session, workspace_id)
+            service.restore_choices(session, kind.key, owner_of(session, workspace_id))
     with kind() as source:
         for workspace_id in workspaces:
             with suppress(SpentError):

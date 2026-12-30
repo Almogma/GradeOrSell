@@ -8,7 +8,7 @@ from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVari
 from gradeorsell.modules.collections.models import Collection
 from gradeorsell.modules.currencies.models import ExchangeRate
 from gradeorsell.modules.daily_summary.models import DailySummary
-from gradeorsell.modules.graded_sales.models import PopulationDay, SaleLink, SetList
+from gradeorsell.modules.graded_sales.models import PopulationDay, SaleChoice, SaleLink, SetList
 from gradeorsell.modules.grading.models import GradingCosts, GradingScenario
 from gradeorsell.modules.identity.models import (
     User,
@@ -27,6 +27,7 @@ from gradeorsell.modules.price_updates.models import UpdatePlan
 from gradeorsell.modules.pricing.models import (
     DismissedSale,
     GradedMedian,
+    PriceChoice,
     PriceMatch,
     PriceProduct,
     PriceSnapshot,
@@ -72,12 +73,14 @@ __all__ = [
     "Plan",
     "PopulationDay",
     "PriceCheck",
+    "PriceChoice",
     "PriceMatch",
     "PriceProduct",
     "PriceSnapshot",
     "Purchase",
     "PurchaseShare",
     "Sale",
+    "SaleChoice",
     "SaleImport",
     "SaleLink",
     "SavedFilter",

@@ -19,6 +19,8 @@ have replaced good prices.
   sales with different links, and they would count twice.
 - **A link belongs to the source that it was made with.** After a change every card is looked up again.
   Sales of the old source stay for the time before those of the new one.
+- **A person's choice is kept for each source** (`price_choices`, `sale_choices`). It counts again when that
+  source is used again, so trying another one costs nobody their work.
 - **An answer is compared with what it replaces**, from 20 prices on. It is refused when most prices are gone or
   most moved five times or more. A person can accept it by a command.
 

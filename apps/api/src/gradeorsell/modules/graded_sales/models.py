@@ -44,6 +44,22 @@ class SaleLink(Base):
     checked_at: Mapped[datetime | None]
 
 
+class SaleChoice(Base):
+    """What a person chose at one source. The link follows it whenever that source is in use."""
+
+    __tablename__ = "sale_choices"
+
+    workspace_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True
+    )
+    variant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("card_variants.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    provider: Mapped[str] = mapped_column(String(20), primary_key=True)
+    # Null: none of its entries is this printing.
+    entry: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+
+
 class PopulationDay(Base):
     """What `graded` of a link was on a day. It starts with the first answer about a printing."""
 

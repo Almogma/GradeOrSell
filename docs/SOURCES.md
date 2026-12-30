@@ -31,13 +31,18 @@ its test. The rest of this page is for a source that is gone.
 3. Test it with an invented answer in the shape that the real one has.
 4. Add it to `scripts/connect.sh`, `scripts/install-server.sh`, `scripts/local/place.py`,
    [DEPLOYMENT.md](DEPLOYMENT.md#prices) and, if it asks for a link, `apps/web/src/lib/price-sources.ts`.
-5. Put its key first in the setting. The first source that covers a card gives its price, and the first of
+5. Compare a source of raw prices before it is used:
+   `gos exec api python -m gradeorsell.cli compare-prices <key>`. It fetches the prices without showing them
+   to anybody, and says how many of the owned cards would gain or lose a price and how far both are apart.
+   Many prices that are more than two times apart mean that cards are matched wrongly.
+6. Put its key first in the setting. The first source that covers a card gives its price, and the first of
    each kind of graded source is the one that is asked.
 
 ## What to know about each kind
 
 **Prices of raw cards.** Cards are matched to the new source by themselves, by set, number, name and
-artwork. The history of a price belongs to the old source, so the new one starts its own.
+artwork. What a person chose is kept for each source and counts again when that source is back. While the old source
+stays on behind the new one, cards that a person matched there stay there. The history of a price belongs to the old source, so the new one starts its own.
 
 - `catalog = "tcgplayer"` says that the external ids are TCGplayer's product number, a colon and the finish.
   Medians need that, because they are asked for by this number. Without such a source they stop.

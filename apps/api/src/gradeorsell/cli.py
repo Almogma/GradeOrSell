@@ -10,15 +10,17 @@ from pydantic import SecretStr
 
 from gradeorsell import models  # noqa: F401
 from gradeorsell.core.config import DEVELOPMENT_KEY, get_settings
-from gradeorsell.core.db import session_scope
+from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.core.errors import AppError
 from gradeorsell.core.storage import BucketStorage, FileStorage, copy_missing
 from gradeorsell.main import create_app
 from gradeorsell.modules.buying import collect as buying
+from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.graded_sales import collect as graded_sales
 from gradeorsell.modules.identity import service, two_factor
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
 from gradeorsell.modules.messaging import service as messaging
+from gradeorsell.modules.pricing import comparing
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.history import fill
 from gradeorsell.modules.pricing.sync import match_all_workspaces, sync
@@ -47,6 +49,22 @@ def _settle_in() -> None:
         raise SystemExit("Its secrets were encrypted with another key.") from error
 
 
+def _compare(key: str, *, is_stored: bool) -> None:
+    """Numbers only, because the cards are private. Nobody sees the source before it is on."""
+    provider = PROVIDERS[key]()
+    if not is_stored:
+        for part in provider.parts():
+            print(f"{provider.name}, part {part}: {sync(provider, part)}", flush=True)
+    found: list[comparing.Pair] = []
+    with session_scope() as session:
+        workspaces, rates = service.workspace_ids(session), currencies.latest(session)
+    for workspace_id in workspaces:
+        with session_scope() as session:
+            bind_workspace(session, workspace_id)
+            found += comparing.pairs(session, workspace_id, provider, rates)
+    print(comparing.describe(comparing.summarize(found)))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="gradeorsell")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -72,6 +90,12 @@ def main() -> None:
     history.add_argument("--days", type=int, default=100, help="at most this many files")
     purge = commands.add_parser("purge-prices", help="delete everything from one price source")
     purge.add_argument("provider", choices=sorted(PROVIDERS))
+    compare = commands.add_parser(
+        "compare-prices",
+        help="fetch a source that may be off, and compare it with the prices in use",
+    )
+    compare.add_argument("provider", choices=sorted(PROVIDERS))
+    compare.add_argument("--stored", action="store_true", help="without fetching it again")
     commands.add_parser(
         "purge-graded-sales", help="delete all sales that were collected from a source"
     )
@@ -97,6 +121,9 @@ def main() -> None:
                     flush=True,
                 )
         print(f"Matched the cards of {match_all_workspaces()} users.")
+        return
+    if args.command == "compare-prices":
+        _compare(args.provider, is_stored=args.stored)
         return
     if args.command == "fill-price-history":
         for provider in enabled_providers(get_settings()):

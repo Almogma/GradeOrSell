@@ -123,6 +123,8 @@ asked again with each round. When a look at the source shows that the prices are
 Past prices from TCGCSV follow by themselves over the next hours. `fill-price-history` instead of
 `sync-prices` fetches them at once. They need about 300 MB in the database.
 
+How to replace a source, and compare another one before: [SOURCES.md](SOURCES.md).
+
 To remove everything from a source, turn it off and run
 `gos exec api python -m gradeorsell.cli purge-prices tcgcsv`.
 

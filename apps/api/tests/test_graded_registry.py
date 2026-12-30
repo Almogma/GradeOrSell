@@ -116,6 +116,27 @@ def test_another_source_takes_over(
 
 
 @pytest.mark.usefixtures("newcomer")
+def test_a_choice_counts_again_when_its_source_is_back(
+    source: Source,  # noqa: F811
+    ada: TestClient,  # noqa: F811
+    nami: str,  # noqa: F811
+    settings: Settings,
+) -> None:
+    def result() -> tuple[str, str, str]:
+        found = ada.get(f"{URL}/{nami}/graded-sales").json()["result"]
+        return found["source"], found["status"], found["entry"]["external_id"]
+
+    collect(get_redis())
+    ada.put(f"{URL}/{nami}/graded-sales", json={"external_id": "8"})
+    settings.graded_sales = "newcomer"
+    collect(get_redis())
+    assert result() == ("The newcomer", "automatic", "n-1")
+    settings.graded_sales = "assetra"
+    collect(get_redis())
+    assert result() == ("Assetra", "confirmed", "8")
+
+
+@pytest.mark.usefixtures("newcomer")
 def test_the_first_that_is_on_is_used(settings: Settings) -> None:
     settings.graded_sales = ""
     assert registry.sales_source(settings) is None

@@ -31,7 +31,7 @@ from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 from gradeorsell.modules.marketplaces.provider import ListedProduct
-from test_cards import NAMI, add, make_collection
+from test_cards import NAMI, URL, add, make_collection
 from test_graded_sales import Source, population, sold, source  # noqa: F401
 from test_pricing import PARALLEL, PLAIN, Sync, picture, publish, usd  # noqa: F401
 
@@ -416,6 +416,32 @@ def test_promotional_cards_are_found_in_the_packs_they_came_in(
     asked = len(promos.asked)
     assert collect.collect(get_redis()) == "0 sets, 0 cards"
     assert len(promos.asked) == asked
+
+
+def test_an_owned_promotional_card_takes_the_entry_of_its_product(
+    promos: Source, ada: TestClient, settings: Settings
+) -> None:
+    settings.graded_sales = "assetra"
+    card = NAMI | {
+        "set_name": "One Piece Promotion Cards",
+        "set_code": "OP-PR",
+        "detail": "Event Pack Vol. 4",
+        "artwork": "Standard",
+    }
+    [card_id] = add(ada, make_collection(ada), card).json()
+    assert ada.get(f"{URL}/{card_id}/price").json()["status"] == "automatic"
+    collect.collect(get_redis())
+
+    def link() -> Any:
+        return ada.get(f"{URL}/{card_id}/graded-sales").json()["result"]
+
+    assert (link()["status"], link()["entry"]["external_id"]) == ("automatic", "21")
+
+    # A person says otherwise, and that stays.
+    response = ada.put(f"{URL}/{card_id}/graded-sales", json={"external_id": None})
+    assert response.status_code == 200
+    collect.link_owned_promos()
+    assert link()["status"] == "none"
 
 
 def test_a_new_pack_is_a_warning(promos: Source, ada: TestClient) -> None:

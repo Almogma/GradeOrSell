@@ -4,10 +4,11 @@ A set's list already says what a PSA 10 of each printing is worth, about sixty i
 Only those that would bring enough with a 10 are asked about one by one.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from itertools import chain, zip_longest
+from typing import Any
 from uuid import UUID
 
 import structlog
@@ -23,11 +24,11 @@ from gradeorsell.modules.buying.models import MarketCard, MarketSet
 from gradeorsell.modules.buying.rules import promise
 from gradeorsell.modules.catalog.games import BY_SLUG
 from gradeorsell.modules.catalog.naming import is_artwork
-from gradeorsell.modules.graded_sales import matching, service
+from gradeorsell.modules.graded_sales import matching, promos, service
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.set_lists import Found, NamedSet
-from gradeorsell.modules.graded_sales.source import Listed
+from gradeorsell.modules.graded_sales.source import KnownSet, Listed
 from gradeorsell.modules.grading.fees import PSA
 from gradeorsell.modules.grading.scenario import RETURN_SHIPPING, SELLING_RATE, SENDING
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
@@ -40,6 +41,8 @@ JOB = "buying.collect"
 SOURCE = "tcgcsv"
 """Its prices are for near mint copies, and its names tell the versions of a card apart."""
 GAMES = "one-piece", "pokemon"
+PROMO_SETS = tuple(name for game in GAMES if (name := BY_SLUG[game].promo_set))
+"""No sets, but cards of a hundred occasions. The grading company has a list for each."""
 YEARS = 6
 """Sets that came out in this time are looked through."""
 LEAST_PRICE = Decimal(3)
@@ -84,6 +87,10 @@ def run(source: Assetra, budget: Budget) -> str:
             except SpentError:
                 # Too few are left for a whole list, and often enough for some printings.
                 break
+        if failures < MOST_FAILURES:
+            packs, failed = _read_promos(source, budget)
+            sets += packs
+            failures += failed
         for product_id, entry in cards_to_ask(utcnow()):
             if failures >= MOST_FAILURES:
                 break
@@ -106,6 +113,14 @@ def run(source: Assetra, budget: Budget) -> str:
 
 def sets_to_read(now: datetime) -> list[NamedSet]:
     """One of each game in turn, the newest sets first: these are traded the most."""
+    by_kind: dict[tuple[str, str], list[NamedSet]] = {}
+    for found in _due(now, PriceProduct.set_name.not_in(PROMO_SETS), fewest=FEWEST):
+        by_kind.setdefault((found.game, found.language), []).append(found)
+    in_turn = chain.from_iterable(zip_longest(*(by_kind[kind] for kind in sorted(by_kind))))
+    return [found for found in in_turn if found]
+
+
+def _due(now: datetime, kind: ColumnElement[bool], *, fewest: int) -> list[NamedSet]:
     known = MarketSet
     with session_scope() as session:
         rows = session.execute(
@@ -118,6 +133,7 @@ def sets_to_read(now: datetime) -> list[NamedSet]:
             )
             .where(
                 *looked_at(now.date()),
+                kind,
                 or_(known.read_at.is_(None), known.read_at < now - READ_AGAIN),
             )
             .group_by(
@@ -126,7 +142,7 @@ def sets_to_read(now: datetime) -> list[NamedSet]:
                 PriceProduct.set_name,
                 known.read_at,
             )
-            .having(func.count() >= FEWEST)
+            .having(func.count() >= fewest)
             # What was never read comes before what is read again.
             .order_by(
                 known.read_at.asc().nulls_first(),
@@ -134,12 +150,11 @@ def sets_to_read(now: datetime) -> list[NamedSet]:
                 PriceProduct.set_name,
             )
         ).all()
-    by_kind: dict[tuple[str, str], list[NamedSet]] = {}
-    for game, language, name in rows:
-        if Assetra.has_lists_of(game, language):
-            by_kind.setdefault((game, language), []).append(NamedSet(language, name, game))
-    in_turn = chain.from_iterable(zip_longest(*(by_kind[kind] for kind in sorted(by_kind))))
-    return [found for found in in_turn if found]
+    return [
+        NamedSet(language, name, game)
+        for game, language, name in rows
+        if Assetra.has_lists_of(game, language)
+    ]
 
 
 def looked_at(today: date) -> tuple[ColumnElement[bool], ...]:
@@ -160,30 +175,133 @@ def looked_at(today: date) -> tuple[ColumnElement[bool], ...]:
 def store_set(wanted: NamedSet, found: Found, now: datetime) -> None:
     """Keep the printings that are surely one entry. The others are never guessed."""
     with session_scope() as session:
-        products = session.scalars(
-            select(PriceProduct).where(
-                PriceProduct.provider == SOURCE,
-                PriceProduct.kind == "card",
-                PriceProduct.game_slug == wanted.game,
-                PriceProduct.language == wanted.language,
-                PriceProduct.set_name == wanted.name,
-            )
-        ).all()
+        products = session.scalars(select(PriceProduct).where(*_of_set(wanted))).all()
         entries = matches(products, found.entries)
         gone = [product.id for product in products if product.id not in entries]
         session.execute(delete(MarketCard).where(MarketCard.product_id.in_(gone)))
         _store_cards(session, entries)
-        values = {"external_key": found.key, "read_at": now}
-        key = {
-            "game_slug": wanted.game,
-            "language": wanted.language,
-            "set_name": wanted.name,
+        _mark_read(session, wanted, found.key, now)
+
+
+def _mark_read(session: Session, wanted: NamedSet, external_key: str | None, now: datetime) -> None:
+    values = {"external_key": external_key, "read_at": now}
+    key = {"game_slug": wanted.game, "language": wanted.language, "set_name": wanted.name}
+    session.execute(
+        insert(MarketSet)
+        .values(**key, **values)
+        .on_conflict_do_update(index_elements=list(key), set_=values)
+    )
+
+
+def _read_promos(source: Assetra, budget: Budget) -> tuple[int, int]:
+    """The packs in which promotional cards were given out. Return how many were read, and failed.
+
+    Each pack is saved on its own, so the next hour goes on where the budget ended.
+    """
+    read = failed = 0
+    try:
+        for wanted in promo_sets_to_read(utcnow()):
+            directory = service.read_directory(source, budget, wanted.game, wanted.language)
+            is_complete = True
+            for pack in _packs_to_read(wanted, directory, utcnow()):
+                try:
+                    found = service.read_known_list(source, budget, pack, wanted.language)
+                except SourceUnavailableError as error:
+                    log.warning("market_pack_failed", pack=pack.name, error=str(error))
+                    failed += 1
+                    is_complete = False
+                    if failed >= MOST_FAILURES:
+                        return read, failed
+                    continue
+                store_pack(wanted, pack, found, utcnow())
+                read += 1
+            if is_complete:
+                with session_scope() as session:
+                    _mark_read(session, wanted, None, utcnow())
+    except SourceUnavailableError as error:
+        log.warning("market_directory_failed", error=str(error))
+        failed += 1
+    except SpentError:
+        # What is left may do for some printings.
+        pass
+    return read, failed
+
+
+def promo_sets_to_read(now: datetime) -> list[NamedSet]:
+    """Those whose packs were not all read in the last weeks."""
+    return sorted(
+        _due(now, PriceProduct.set_name.in_(PROMO_SETS), fewest=1),
+        key=lambda found: (found.game, found.language),
+    )
+
+
+def _packs_to_read(
+    wanted: NamedSet, directory: Iterable[KnownSet], now: datetime
+) -> list[KnownSet]:
+    """The packs that can have a card worth looking at, what was never read first."""
+    with session_scope() as session:
+        products = session.scalars(
+            select(PriceProduct).where(*looked_at(now.date()), *_of_set(wanted))
+        ).all()
+        read_at = {
+            row.external_key: row.read_at
+            for row in session.scalars(
+                select(MarketSet).where(
+                    MarketSet.game_slug == wanted.game, MarketSet.language == wanted.language
+                )
+            )
         }
-        session.execute(
-            insert(MarketSet)
-            .values(**key, **values)
-            .on_conflict_do_update(index_elements=list(key), set_=values)
-        )
+        packs = promos.packs_for([_promo(product) for product in products], directory)
+    due = [
+        pack for pack in packs if pack.key not in read_at or read_at[pack.key] < now - READ_AGAIN
+    ]
+    return sorted(due, key=lambda pack: (pack.key in read_at, -pack.year, pack.name))
+
+
+def store_pack(wanted: NamedSet, pack: KnownSet, found: Found, now: datetime) -> None:
+    """Like `store_set`, for some of the cards of a set."""
+    with session_scope() as session:
+        products = session.scalars(select(PriceProduct).where(*_of_set(wanted))).all()
+        entries = promos.match([_promo(product) for product in products], pack, found.entries)
+        # An entry that is no longer sure. Those of other packs are not on this list.
+        gone = [
+            card.product_id
+            for card in session.scalars(
+                select(MarketCard).where(
+                    MarketCard.product_id.in_([product.id for product in products])
+                )
+            )
+            if card.entry["set_name"] == pack.name and card.product_id not in entries
+        ]
+        session.execute(delete(MarketCard).where(MarketCard.product_id.in_(gone)))
+        _store_cards(session, entries)
+        name = f"{wanted.name}: {pack.name}"
+        _mark_read(session, NamedSet(wanted.language, name, wanted.game), pack.key, now)
+
+
+def _of_set(wanted: NamedSet) -> tuple[ColumnElement[bool], ...]:
+    return (
+        PriceProduct.provider == SOURCE,
+        PriceProduct.kind == "card",
+        PriceProduct.game_slug == wanted.game,
+        PriceProduct.language == wanted.language,
+        PriceProduct.set_name == wanted.name,
+    )
+
+
+def _promo(product: PriceProduct) -> promos.Promo[UUID]:
+    printing = pricing.listed_printing(product)
+    return promos.Promo(
+        product.id, printing.name, printing.number, promos.occasion_of(*sorted(printing.details))
+    )
+
+
+def released_on(product: PriceProduct, entry: Mapping[str, Any]) -> date | None:
+    """The price source has one day for all promotional cards, which is that of the first."""
+    if product.set_name not in PROMO_SETS:
+        return product.released_on
+    day = entry.get("released_on")
+    return date.fromisoformat(day) if day else None
 
 
 def matches(products: Iterable[PriceProduct], listed: Sequence[Listed]) -> dict[UUID, Listed]:

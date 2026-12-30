@@ -182,8 +182,8 @@ def find(wanted: Wanted, listed: Sequence[Listed]) -> Match:
         entry
         for entry in listed
         if _language_of(entry) == wanted.language
-        and _is_number(wanted.number, entry.number)
-        and _is_name(wanted.name, entry.title)
+        and is_number(wanted.number, entry.number)
+        and is_name(wanted.name, entry.title)
     ]
     in_set = [entry for entry in possible if _is_set(wanted, entry)]
     ours = _version_of(wanted)
@@ -231,8 +231,8 @@ def _of_version(ours: "_Version | None", wanted: Wanted, listed: Sequence[Listed
     return [
         entry
         for entry in listed
-        if _is_number(wanted.number, entry.number)
-        and _is_name(wanted.name, entry.title)
+        if is_number(wanted.number, entry.number)
+        and is_name(wanted.name, entry.title)
         and (
             ours is None
             or _is_same_version(
@@ -269,7 +269,7 @@ def has_code_of(ours: str, key: str) -> bool:
 def _own_words(set_name: str) -> list[str]:
     return [
         word
-        for word in _set_words(set_name).split()
+        for word in set_words(set_name).split()
         if word not in _SET_NOISE and word not in _LANGUAGES and not _SET_LETTERS.fullmatch(word)
     ]
 
@@ -383,7 +383,7 @@ def _language_of(entry: Listed) -> str:
     return entry.language
 
 
-def _is_number(ours: str, theirs: str) -> bool:
+def is_number(ours: str, theirs: str) -> bool:
     own, their = _letters(ours.split("/")[0]), _letters(theirs.split("/")[0])
     if not own or not their:
         return False
@@ -396,7 +396,7 @@ def _is_number(ours: str, theirs: str) -> bool:
     return last.isdigit() and int(last) == int(their)
 
 
-def _is_name(ours: str, theirs: str) -> bool:
+def is_name(ours: str, theirs: str) -> bool:
     own, their = _letters(ours), _letters(re.sub(r"[δΔ]", "", theirs))
     for word, usual in _SPELLINGS.items():
         their = their.replace(word, usual)
@@ -411,12 +411,12 @@ def _is_name(ours: str, theirs: str) -> bool:
 
 
 def _is_set(wanted: Wanted, entry: Listed) -> bool:
-    theirs = " ".join(word for word in _set_words(entry.set_name).split() if word not in _LANGUAGES)
+    theirs = " ".join(word for word in set_words(entry.set_name).split() if word not in _LANGUAGES)
     prefix, dash, last = wanted.number.partition("-")
     code = _letters(prefix) if dash and last else ""
     if code and _letters(entry.number) != _letters(wanted.number) and code not in theirs.split():
         return False
-    ours = _set_words(short_set(wanted.set_name)).split()
+    ours = set_words(short_set(wanted.set_name)).split()
     if not wanted.shares_number and (promos := _PROMOS.match(" ".join(ours))):
         code = _PROMO_CODES.get(promos[1].replace(" and ", " "), "")
         return bool(code) and re.search(rf"\b{code} black star promos?$", theirs) is not None
@@ -438,7 +438,7 @@ def short_set(name: str) -> str:
     return _GALLERY.sub("", _OUR_PREFIX.sub("", name))
 
 
-def _set_words(name: str) -> str:
+def set_words(name: str) -> str:
     letters = unicodedata.normalize("NFKD", normalize(name).replace("'", ""))
     plain = re.sub(r"[^a-z0-9]+", " ", re.sub(r"[\u0300-\u036f]", "", letters))
     return " ".join(re.sub(r"\bcard\b", " ", plain).split())

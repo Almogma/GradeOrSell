@@ -30,7 +30,7 @@ from gradeorsell.modules.graded_sales import matching, population, set_lists
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.models import SaleLink, SetList
-from gradeorsell.modules.graded_sales.source import Grade, Known, Listed, Sold
+from gradeorsell.modules.graded_sales.source import Grade, Known, KnownSet, Listed, Sold
 from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.marketplaces.client import AskedToWaitError, SourceUnavailableError
@@ -263,6 +263,20 @@ def read_list(source: Assetra, budget: Budget, own: set_lists.NamedSet) -> set_l
     """Two requests and more. None is made when there are too few left for all of them."""
     with _translated(budget):
         return set_lists.read(source, budget, own)
+
+
+def read_directory(source: Assetra, budget: Budget, game: str, language: str) -> list[KnownSet]:
+    """The names of all sets of a game, in a few requests."""
+    with _translated(budget):
+        return set_lists.directory(source, budget, game, language)
+
+
+def read_known_list(
+    source: Assetra, budget: Budget, known: KnownSet, language: str
+) -> set_lists.Found:
+    """The same as `read_list`, for a set whose key is known."""
+    with _translated(budget):
+        return set_lists.read_known(source, budget, known, language)
 
 
 @contextmanager

@@ -358,11 +358,14 @@ class Source:
             ],
             "9": [sold(40, 9, slab="PSA 9"), sold(41, 9, slab="PSA 9.5")],
         }
-        self.sets = [
+        self.sets: list[dict[str, Any]] = [
             {"set_key": "romance-dawn", "name": "One Piece Romance Dawn"},
             {"set_key": "romance-dawn-pack", "name": "One Piece Romance Dawn Pack"},
         ]
         self.pages: list[list[dict[str, Any]]] = [[]]
+        self.lists: dict[str, list[dict[str, Any]]] = {}
+        """Of single sets, by key. The others have `pages`."""
+        self.released: str | None = None
         self.populations = [population("CGC", 5, 5), population("PSA", 80, 15, 5)]
         self.asked: list[httpx2.Request] = []
         self.refusal: httpx2.Response | None = None
@@ -379,6 +382,12 @@ class Source:
         if request.url.path == "/.well-known/search":
             kind = "sets" if request.url.params["type"] == "sets" else "cards"
             return httpx2.Response(200, json={kind: getattr(self, kind)})
+        if request.url.path == "/sets":
+            return httpx2.Response(200, json={"sets": self.sets, "next_page": None})
+        if (key := request.url.path.removeprefix("/sets/")) in self.lists:
+            about = {"release_date": self.released}
+            answer = {"set": about, "specs": self.lists[key], "next_page": None}
+            return httpx2.Response(200, json=answer)
         if request.url.path.startswith("/sets/"):
             page = int(request.url.params["page"])
             more = f"page={page + 1}" if page < len(self.pages) else None

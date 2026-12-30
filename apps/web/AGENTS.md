@@ -1,3 +1,14 @@
+# The web application
+
+- Build from `src/components/ui` and the tokens. [DESIGN_SYSTEM.md](../../docs/DESIGN_SYSTEM.md) has the
+  rules for new interface work.
+- Calculations are in `.ts` files with a test beside them. Components only show the result.
+- Text goes into both `src/messages/en.json` and `src/messages/he.json`. Hebrew runs right to left, so look at
+  a new page in both languages, at 390 and 1440 px.
+- A new page goes into `e2e/pages.ts` and `src/features/shell/places.ts`, a new list into
+  `e2e/lists.spec.ts`.
+- What failed to load is shown with `LoadError`, below the title of the page.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

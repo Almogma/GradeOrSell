@@ -1,5 +1,10 @@
 # Contributing
 
+One person owns this project, and coding agents do much of the work. Instructions for agents are in
+[AGENTS.md](AGENTS.md). Report a fault or an idea as an
+[issue](https://github.com/Almogma/GradeOrSell/issues/new/choose), and a vulnerability as
+[SECURITY.md](SECURITY.md) says. Open an issue before a pull request.
+
 ## Setup
 
 ```sh
@@ -34,6 +39,7 @@ CI runs all of these.
 | Where | Command |
 | --- | --- |
 | `apps/api` | `uv run ruff format . && uv run ruff check . && uv run mypy && uv run pytest` |
+| Documents | `python3 scripts/check_docs.py` |
 | `apps/web` | `pnpm lint && pnpm typecheck && pnpm test` |
 | `apps/web` | `pnpm e2e`, against `GOS_REGISTRATION_MODE=open GOS_REGISTRATIONS_PER_HOUR=1000 docker compose up --build` |
 
@@ -46,7 +52,7 @@ echo "$E2E_ADMIN_PASSWORD" | docker compose exec -T api \
   python -m gradeorsell.cli create-user "$E2E_ADMIN_EMAIL" --name Admin --admin
 ```
 
-After changing the API:
+### After changing the API
 
 ```sh
 cd apps/api && uv run python -m gradeorsell.cli export-openapi > openapi.json
@@ -68,5 +74,6 @@ cd ../web && pnpm api:types
 - Market data in tests must be obviously invented and live in test fixtures.
 - Interface text goes in both `messages/en.json` and `messages/he.json`. Use logical
   classes (`ms-`, `pe-`, `text-start`), not left and right.
-- Record a decision that is costly to reverse as an ADR.
+- Record a decision that is costly to reverse as an [ADR](docs/adr/README.md).
+- What a user notices goes into [CHANGELOG.md](CHANGELOG.md) under "Unreleased".
 - Never commit secrets, collection files or database dumps.

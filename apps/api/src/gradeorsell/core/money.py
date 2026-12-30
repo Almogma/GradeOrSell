@@ -15,6 +15,14 @@ def _refuse_numbers(value: Any) -> Any:
     return value
 
 
+_SMALLEST = Decimal("0.0001")
+
+
+def storable(amount: Decimal) -> Decimal:
+    """With the decimals that an amount can have here. The median of two prices can have more."""
+    return amount.quantize(_SMALLEST)
+
+
 def plain(amount: Decimal) -> str:
     """129.9000 becomes 129.9, never 1.299E+2."""
     text = format(amount, "f")

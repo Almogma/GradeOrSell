@@ -9,11 +9,13 @@ from pydantic import BaseModel, Field
 from gradeorsell.api_deps import Config, CurrentActor, Db
 from gradeorsell.core.money import Currency, Ratio, Result
 from gradeorsell.modules.buying import service as buying
+from gradeorsell.modules.buying.demand import Demand, Pace
 from gradeorsell.modules.buying.rules import Caution, Offer
 from gradeorsell.modules.buying.service import Pick
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.intelligence import service
 from gradeorsell.modules.intelligence.basket import Risk
+from gradeorsell.modules.intelligence.characters import Following
 from gradeorsell.modules.intelligence.outlook import DEAREST, Range
 from gradeorsell.modules.intelligence.signals import RANKED, Part
 from gradeorsell.modules.inventory.api import Language
@@ -85,6 +87,31 @@ class IfGraded(BaseModel):
     url: str
 
 
+class Sales(BaseModel):
+    """Counted sales of copies with a PSA 9 or 10. Nobody counts those of raw copies."""
+
+    quarter: int
+    """In 90 days, by all sellers together."""
+    pace: Pace
+    recent: int | None
+    """Of a PSA 10 in the last three whole months. Null: not counted by month."""
+    before: int | None
+    """In the three months before them."""
+
+
+class FollowingRow(BaseModel):
+    """How much the graded cards of a character sell."""
+
+    name: str
+    game: str
+    cards: int
+    """Whose sales are known. The character has more."""
+    sales: Sales
+    change: Ratio | None
+    """Of its sales in three months, against those of all known cards of the game. Null: too few
+    sales to say, or the source did not count long enough."""
+
+
 class OpportunityRow(BaseModel):
     printing: RankedPrinting
     score: Ratio
@@ -115,6 +142,10 @@ class OpportunityRow(BaseModel):
     """What cards like it left after buying and selling."""
     owned: int
     graded: IfGraded | None
+    sales: Sales | None
+    """Null: not asked about yet."""
+    following: FollowingRow | None
+    """Null: the sales of too few cards of its character are known."""
     history: list[PastPrice]
     """Of a year. Each price holds until the next one."""
 
@@ -183,6 +214,10 @@ class MarketIntelligence(BaseModel):
     """The most in a month."""
     records: list[RecordRow]
     """How earlier rankings of this app turned out. Empty in the first month."""
+    characters: list[FollowingRow]
+    """Whose graded cards sell the most."""
+    counted: int
+    """Cards whose sales are known."""
 
 
 class MarketQuery(BaseModel):
@@ -253,6 +288,8 @@ def get_market_intelligence(
             RecordRow(ranked_on=item.ranked_on, cards=item.cards, high=item.high, all=item.all)
             for item in found.records
         ],
+        characters=[_following(one) for one in found.characters],
+        counted=found.counted,
     )
 
 
@@ -297,6 +334,26 @@ def _graded(pick: Pick, rate: Decimal) -> IfGraded:
     )
 
 
+def _sales(demand: Demand) -> Sales:
+    turnover = demand.turnover
+    return Sales(
+        quarter=demand.quarter,
+        pace=demand.pace,
+        recent=turnover.recent if turnover else None,
+        before=turnover.before if turnover else None,
+    )
+
+
+def _following(one: Following) -> FollowingRow:
+    return FollowingRow(
+        name=one.name,
+        game=one.character[0],
+        cards=one.cards,
+        sales=_sales(one.demand),
+        change=None if one.change is None else Decimal(str(one.change)),
+    )
+
+
 def _opportunity(item: service.Found, found: service.Intelligence, rate: Decimal) -> OpportunityRow:
     signal, facts, product = item.signal, item.signal.facts, item.product
     others, comparable = facts["character_change"], facts["comparable"]
@@ -324,6 +381,8 @@ def _opportunity(item: service.Found, found: service.Intelligence, rate: Decimal
         net=_amounts(item.appraisal.net, rate),
         owned=item.owned,
         graded=_graded(item.graded, rate) if item.graded else None,
+        sales=_sales(item.demand) if item.demand else None,
+        following=_following(item.following) if item.following else None,
         history=[
             PastPrice(at=at, value=value * rate) for at, value in found.history.get(product.id, [])
         ],

@@ -11,6 +11,8 @@ What a user or an administrator notices, newest first, in the form of
 - “Market and budget”: what an amount of your choice can buy raw, spread over several cards, with what speaks for
   and against each one. The ranking was tested on three years of past prices, and the page keeps a record of
   how it does from now on. It forecasts no prices, and says when the money is better kept.
+- “Market and budget” shows how much a card is wanted: how many graded copies of it and of its character were
+  sold in three months, and which characters sell the most. The list fills over some days.
 - “What to buy” takes the chance of a PSA 10 from your own recorded PSA results, once there are 20 of
   them. Until then it assumes 60% of PSA's rate as before, and says so.
 - Past PSA results can be recorded from a CSV or Excel file, under “Submissions”. You see first what will

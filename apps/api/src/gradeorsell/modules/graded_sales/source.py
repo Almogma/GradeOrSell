@@ -68,6 +68,17 @@ class Sold:
 
 
 @dataclass(frozen=True)
+class Month:
+    """What a PSA 10 sold for in a month, by the source's own count."""
+
+    month: str
+    """2026-01"""
+    value: Decimal
+    """In dollars. The source leaves out sales that look wrong, and newer ones count more."""
+    sales: int
+
+
+@dataclass(frozen=True)
 class Known:
     """What one request tells about one printing."""
 
@@ -77,6 +88,8 @@ class Known:
     """The day of the oldest sale in the answer. After it, the answer names every sale."""
     quarter: Mapping[Grade, int] = field(default_factory=dict)
     """How many sales the source knows from the last 90 days. The answer names only ten."""
+    months: tuple[Month, ...] = ()
+    """Of a PSA 10, from the oldest. Empty: not known."""
     new_tens: int | None = None
     """Copies that got a 10 in the last 30 days. None: not known."""
 
@@ -117,6 +130,9 @@ class SalesSource(Protocol):
     key: str
     name: str
     limits: Limits
+    complete_since: date
+    """From this day on it has counted the sales of ordinary cards. Before it, a month with few
+    sales says when the source began, and not that nobody bought."""
 
     def __enter__(self) -> Self: ...
 

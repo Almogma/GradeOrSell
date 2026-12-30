@@ -50,7 +50,7 @@ M     = 0.35 M7 + 0.30 M30 + 0.20 M90 + 0.15 M180
 | Part | Can it be tested? |
 | --- | --- |
 | M momentum, V value, L liquidity, S supply, P popularity, R recovery | Yes, or by a stand-in: a price that keeps changing for liquidity, the character for popularity |
-| D growth of demand | No. No source gives past numbers of sales |
+| D growth of demand | No. Sales of graded copies are counted only since 2026, so they are shown and not scored ([demand](DEMAND.md)) |
 | G grading potential | No. Graded prices are kept since 2026-12-29 |
 
 Without D and G, the other weights were divided by 0.70. The result was good in the first half and not in the second for

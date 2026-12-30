@@ -37,6 +37,14 @@ const captain = {
   net: { low: "-23.36", middle: "7.87", high: "65" },
   owned: 0,
   graded: null,
+  sales: { quarter: 0, pace: "hardly", recent: 1, before: 4 },
+  following: {
+    name: "Test Captain",
+    game: "one-piece",
+    cards: 6,
+    sales: { quarter: 80, pace: "often", recent: 70, before: 50 },
+    change: "0.25",
+  },
   history: [
     { at: "2026-01-01T20:00:00Z", value: "50" },
     { at: "2026-06-01T20:00:00Z", value: "60" },
@@ -65,6 +73,8 @@ test("a budget buys cards, or stays", async ({ page }) => {
         },
         chosen: cards,
         opportunities: cards,
+        characters: [captain.following],
+        counted: 240,
         fitting: cards.length,
         month: [{ printing, price: "60", change: "0.4", score: "97" }],
         records: [{ ranked_on: "2026-11-01", cards: 700, high: "0.05", all: "0.02" }],
@@ -83,6 +93,10 @@ test("a budget buys cards, or stays", async ({ page }) => {
   await expect(basket).toContainText("Other cards of the character did worse than most.");
   await expect(basket).toContainText("Not known, and counted as average: Price against its like.");
   await expect(basket).toContainText("nothing is said about grading");
+  await expect(basket).toContainText("No graded copy of it sold in 90 days.");
+  await expect(basket).toContainText("1 sale in the last three whole months, 4 in the three");
+  await expect(basket).toContainText("80 graded copies of 6 known cards");
+  await expect(main.getByRole("region", { name: /^Whose graded cards/ })).toContainText("80 sales");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 

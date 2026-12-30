@@ -11835,6 +11835,49 @@
         ],
         "title": "FinishedRow"
       },
+      "FollowingRow": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "game": {
+            "type": "string",
+            "title": "Game"
+          },
+          "cards": {
+            "type": "integer",
+            "title": "Cards"
+          },
+          "sales": {
+            "$ref": "#/components/schemas/Sales"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "game",
+          "cards",
+          "sales",
+          "change"
+        ],
+        "title": "FollowingRow",
+        "description": "How much the graded cards of a character sell."
+      },
       "ForgottenPassword": {
         "properties": {
           "email": {
@@ -14090,6 +14133,17 @@
             },
             "type": "array",
             "title": "Records"
+          },
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/FollowingRow"
+            },
+            "type": "array",
+            "title": "Characters"
+          },
+          "counted": {
+            "type": "integer",
+            "title": "Counted"
           }
         },
         "type": "object",
@@ -14109,7 +14163,9 @@
           "week",
           "month",
           "fallen",
-          "records"
+          "records",
+          "characters",
+          "counted"
         ],
         "title": "MarketIntelligence"
       },
@@ -15277,6 +15333,26 @@
               }
             ]
           },
+          "sales": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sales"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "following": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FollowingRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "history": {
             "items": {
               "$ref": "#/components/schemas/PastPrice"
@@ -15306,6 +15382,8 @@
           "net",
           "owned",
           "graded",
+          "sales",
+          "following",
           "history"
         ],
         "title": "OpportunityRow"
@@ -18475,6 +18553,55 @@
           "confidence"
         ],
         "title": "SaleSummary"
+      },
+      "Sales": {
+        "properties": {
+          "quarter": {
+            "type": "integer",
+            "title": "Quarter"
+          },
+          "pace": {
+            "type": "string",
+            "enum": [
+              "often",
+              "steady",
+              "seldom",
+              "hardly"
+            ],
+            "title": "Pace"
+          },
+          "recent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quarter",
+          "pace",
+          "recent",
+          "before"
+        ],
+        "title": "Sales",
+        "description": "Counted sales of copies with a PSA 9 or 10. Nobody counts those of raw copies."
       },
       "SalesOut": {
         "properties": {

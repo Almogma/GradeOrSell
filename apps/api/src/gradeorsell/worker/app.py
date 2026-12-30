@@ -35,6 +35,7 @@ from gradeorsell.modules.identity import notices, password_links
 from gradeorsell.modules.identity.service import purge_expired_sessions, workspace_ids
 from gradeorsell.modules.inspection.service import remove_unclaimed_files
 from gradeorsell.modules.intelligence import ranking
+from gradeorsell.modules.intelligence import service as intelligence
 from gradeorsell.modules.intelligence.signals import METHOD
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
 from gradeorsell.modules.messaging import service as messaging
@@ -269,8 +270,14 @@ def look_for_cards_to_buy(hour: str | None = None) -> None:
         run_once(
             buying.JOB,
             hour or utcnow().strftime("%Y-%m-%dT%H"),
-            lambda _: buying.collect(get_redis()),
+            lambda _: buying.collect(get_redis(), _to_look_up()),
         )
+
+
+def _to_look_up() -> list[UUID]:
+    # In a transaction of its own, because the collecting takes minutes.
+    with session_scope() as session:
+        return intelligence.to_look_up(session)
 
 
 @app.task(name=ranking.JOB)

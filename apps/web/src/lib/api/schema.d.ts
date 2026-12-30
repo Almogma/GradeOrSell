@@ -3812,6 +3812,21 @@ export interface components {
             /** Cells */
             cells: string[];
         };
+        /**
+         * FollowingRow
+         * @description How much the graded cards of a character sell.
+         */
+        FollowingRow: {
+            /** Name */
+            name: string;
+            /** Game */
+            game: string;
+            /** Cards */
+            cards: number;
+            sales: components["schemas"]["Sales"];
+            /** Change */
+            change: string | null;
+        };
         /** ForgottenPassword */
         ForgottenPassword: {
             /**
@@ -4576,6 +4591,10 @@ export interface components {
             fallen: components["schemas"]["MoverRow"][];
             /** Records */
             records: components["schemas"]["RecordRow"][];
+            /** Characters */
+            characters: components["schemas"]["FollowingRow"][];
+            /** Counted */
+            counted: number;
         };
         /** MarketRow */
         MarketRow: {
@@ -4998,6 +5017,8 @@ export interface components {
             /** Owned */
             owned: number;
             graded: components["schemas"]["IfGraded"] | null;
+            sales: components["schemas"]["Sales"] | null;
+            following: components["schemas"]["FollowingRow"] | null;
             /** History */
             history: components["schemas"]["PastPrice"][];
         };
@@ -6103,6 +6124,23 @@ export interface components {
             /** Last Quarter */
             last_quarter: number;
             confidence: components["schemas"]["ConfidenceOut"] | null;
+        };
+        /**
+         * Sales
+         * @description Counted sales of copies with a PSA 9 or 10. Nobody counts those of raw copies.
+         */
+        Sales: {
+            /** Quarter */
+            quarter: number;
+            /**
+             * Pace
+             * @enum {string}
+             */
+            pace: "often" | "steady" | "seldom" | "hardly";
+            /** Recent */
+            recent: number | null;
+            /** Before */
+            before: number | null;
         };
         /**
          * SalesOut

@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 from conftest import Register
+from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import RegistrationMode, Settings
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.graded_sales import assetra, matching, set_lists
@@ -368,6 +369,11 @@ class Source:
         """Of single sets, by key. The others have `pages`."""
         self.released: str | None = None
         self.populations = [population("CGC", 5, 5), population("PSA", 80, 15, 5)]
+        self.counts: dict[str, int] = {}
+        """Sales in 90 days, by grade."""
+        self.months = 0
+        """Sales of a PSA 10 in each month of the last year."""
+        self.history_grade = "10"
         self.asked: list[httpx2.Request] = []
         self.refusal: httpx2.Response | None = None
 
@@ -393,13 +399,31 @@ class Source:
             page = int(request.url.params["page"])
             more = f"page={page + 1}" if page < len(self.pages) else None
             return httpx2.Response(200, json={"specs": self.pages[page - 1], "next_page": more})
-        groups = [{"label": f"PSA {grade}", "sales": found} for grade, found in self.sales.items()]
+        groups: list[dict[str, Any]] = [
+            {
+                "label": f"PSA {grade}",
+                "sales": self.sales.get(grade, []),
+                "sales_by_days": {"90": self.counts.get(grade, 0)},
+            }
+            for grade in {**self.sales, **self.counts}
+        ]
+        today = utcnow().date()
+        history = [
+            {"month": f"{month // 12:04}-{month % 12 + 1:02}", "value_usd": 9.5, "sales": count}
+            for month in range(today.year * 12 + today.month - 13, today.year * 12 + today.month)
+            if (count := self.months)
+        ]
         return httpx2.Response(
             200,
             json={
                 "currency": "USD",
                 "sales_by_grade": groups,
                 "populations": self.populations,
+                "value_history": {
+                    "grader": "PSA",
+                    "grade": self.history_grade,
+                    "months": history,
+                },
             },
         )
 

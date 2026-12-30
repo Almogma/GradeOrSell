@@ -86,6 +86,7 @@ While developing, browse it at `/api/docs`.
 | `GET /worth-selling` | Raw cards for which something speaks for selling now, what a sale leaves, and why |
 | `GET /cards/{id}/listing` | An offer of one raw card to copy into eBay: title, description, price, and what speaks against the price |
 | `GET /worth-buying` | Raw cards by what a PSA 10 brings, owned or not, with the most to pay for each ([BUYING.md](BUYING.md)) |
+| `GET /worth-buying/{id}/offers` | Raw copies of such a card at eBay now, with what each title leaves open. Never kept |
 | `GET /cards/{id}/advice` | The advice for one card, with its reasons |
 | `GET, PUT /grading-costs` | What grading and selling usually cost |
 | `GET /grading-costs/price-list` | The grading company's levels, with source and date |

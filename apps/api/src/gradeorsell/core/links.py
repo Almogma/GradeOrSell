@@ -25,6 +25,14 @@ def issue(redis: Redis, purpose: Purpose, subject: str, *, seconds: int) -> str:
     return token
 
 
+def look_up(redis: Redis, purpose: Purpose, token: str) -> str | None:
+    """What the link stands for. It keeps working."""
+    try:
+        return cast(str | None, redis.get(_key(purpose, token)))
+    except RedisError as error:
+        raise ServiceUnavailableError from error
+
+
 def redeem(redis: Redis, purpose: Purpose, token: str) -> str | None:
     """What the link stands for, once. None when it is unknown, used or expired."""
     try:

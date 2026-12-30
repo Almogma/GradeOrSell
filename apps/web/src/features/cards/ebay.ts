@@ -3,7 +3,10 @@ import type { CardInfo } from "@/lib/api/client";
 /** What to look for: a graded card, or null for one that no company graded. */
 export type SoldGrade = { company: string; grade: string } | null;
 
-type Searched = Pick<CardInfo, "kind" | "name" | "number" | "set_name" | "language">;
+type Searched = Pick<CardInfo, "kind" | "name" | "number" | "set_name" | "language"> & {
+  /** What sellers write for this version. One of them is enough. */
+  version_words?: string[];
+};
 
 /**
  * eBay's own page with sold items, newest first. The user reads it there. Nothing is collected
@@ -27,6 +30,7 @@ function searchUrl(card: Searched, grade: SoldGrade, limits: Record<string, stri
       : [
           name,
           card.number,
+          card.version_words?.length ? `(${card.version_words.join(",")})` : "",
           card.language === "ja" ? "Japanese" : "",
           grade ? `"${grade.company} ${grade.grade}"` : "-PSA -BGS -CGC -SGC",
         ];

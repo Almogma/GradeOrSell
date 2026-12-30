@@ -18,7 +18,7 @@ from gradeorsell.modules.buying.rules import (
     Price,
     Terms,
 )
-from gradeorsell.modules.buying.titles import Doubt
+from gradeorsell.modules.buying.titles import Doubt, version_words
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.grading.scenario import Fraction
 from gradeorsell.modules.inventory.api import Language
@@ -68,6 +68,8 @@ class BuyRow(BaseModel):
     language: Language
     rarity: str
     finish: str
+    version_words: list[str]
+    """What sellers write for this version, any of them. Empty for the ordinary one."""
     picture_url: str
     """Of exactly this version. Empty: the price source has none."""
     large_picture_url: str
@@ -156,6 +158,8 @@ class SaleOffer(BaseModel):
     country: str
     at: datetime | None
     """When an auction ends."""
+    is_exact: bool
+    """The title says that it is this very printing."""
     doubts: list[Doubt]
     """What the title leaves open. Empty: it says that it is this very card."""
 
@@ -254,6 +258,7 @@ def list_offers(
             currency=offer.offered.found.currency,
             country=offer.offered.country,
             at=offer.offered.found.at,
+            is_exact=offer.is_exact,
             doubts=list(offer.doubts),
         )
         for offer in offers.of_card(db, redis, settings, product_id)
@@ -290,6 +295,7 @@ def _row(pick: service.Pick, per_dollar: Decimal) -> BuyRow:
         language=cast(Language, product.language),
         rarity=product.rarity,
         finish=product.finish,
+        version_words=list(version_words(offers.described(product))),
         picture_url=product.picture_url,
         large_picture_url=larger(product.picture_url),
         url=product.url,

@@ -3,7 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { type ReactNode, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { Picture } from "@/features/cards/picture";
 import type { components } from "@/lib/api/schema";
@@ -12,34 +14,74 @@ import { offersOf } from "./queries";
 type Offer = components["schemas"]["SaleOffer"];
 
 /** What eBay offers of one card at this moment, against the most to pay for it in dollars. */
-export function Offers({ id, most, allUrl }: { id: string; most: number; allUrl: string }) {
+export function Offers({
+  id,
+  most,
+  allUrl,
+  soldUrl,
+}: {
+  id: string;
+  most: number;
+  allUrl: string;
+  soldUrl: string;
+}) {
+  const [showsOthers, setShowsOthers] = useState(false);
   const t = useTranslations("worthBuying");
   const found = useQuery(offersOf(id));
   if (found.isPending) return <Skeleton className="h-24" />;
   if (found.isError)
     return <ErrorNotice error={found.error} onRetry={() => void found.refetch()} />;
+  const exact = found.data.filter((offer) => offer.is_exact);
+  const others = found.data.filter((offer) => !offer.is_exact);
   return (
     <section aria-label={t("offers")} className="rounded-lg bg-raised p-3">
       <p className="text-xs text-muted">{t("offersNote")}</p>
-      {found.data.length === 0 ? (
+      {exact.length === 0 ? (
         <p className="mt-2 text-sm">{t("offersNone")}</p>
       ) : (
-        <ul className="mt-1 divide-y divide-line">
-          {found.data.map((offer, index) => (
-            <Row key={`${offer.url} ${index}`} offer={offer} most={most} />
-          ))}
-        </ul>
+        <Rows offers={exact} most={most} />
       )}
-      <a
-        href={allUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex min-h-control items-center gap-1 text-sm text-action hover:underline lg:min-h-7"
-      >
-        {t("offersAll")}
-        <ExternalLink size={12} aria-hidden="true" />
-      </a>
+      {others.length > 0 && (
+        <div className="mt-2">
+          <Button
+            variant="secondary"
+            aria-expanded={showsOthers}
+            onClick={() => setShowsOthers(!showsOthers)}
+          >
+            {showsOthers ? t("offersHideOthers") : t("offersOthers", { count: others.length })}
+          </Button>
+          {showsOthers && <Rows offers={others} most={most} />}
+        </div>
+      )}
+      <p className="mt-1 flex flex-wrap gap-x-4">
+        <Out href={allUrl}>{t("offersAll")}</Out>
+        <Out href={soldUrl}>{t("offersSold")}</Out>
+      </p>
     </section>
+  );
+}
+
+function Out({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex min-h-control items-center gap-1 text-sm text-action hover:underline lg:min-h-7"
+    >
+      {children}
+      <ExternalLink size={12} aria-hidden="true" />
+    </a>
+  );
+}
+
+function Rows({ offers, most }: { offers: Offer[]; most: number }) {
+  return (
+    <ul className="mt-1 divide-y divide-line">
+      {offers.map((offer, index) => (
+        <Row key={`${offer.url} ${index}`} offer={offer} most={most} />
+      ))}
+    </ul>
   );
 }
 

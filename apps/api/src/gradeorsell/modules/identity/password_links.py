@@ -42,15 +42,17 @@ def send(settings: Settings, redis: Redis, email: str) -> None:
 
 def use(session: Session, redis: Redis, token: str, new: str) -> UUID:
     """Return whose password was replaced."""
-    # First, because the link works only once.
-    require_strong(new)
-    subject = links.redeem(redis, "password", token)
+    subject = links.look_up(redis, "password", token)
     if subject is None:
         raise LinkExpiredError
     user_id, password_then = json.loads(subject)
     user = session.get(User, UUID(user_id))
     # A link from before the last change of the password is worthless, even within its hour.
     if user is None or not user.is_active or hash_token(user.password_hash) != password_then:
+        raise LinkExpiredError
+    # Before the link is used up, because it works only once.
+    require_strong(new, user.email, user.display_name)
+    if links.redeem(redis, "password", token) is None:
         raise LinkExpiredError
     service.set_password(session, user, new)
     return user.id

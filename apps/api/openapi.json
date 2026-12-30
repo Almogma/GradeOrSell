@@ -4769,6 +4769,135 @@
         }
       }
     },
+    "/api/v1/market-intelligence": {
+      "get": {
+        "tags": [
+          "market intelligence"
+        ],
+        "summary": "Get Market Intelligence",
+        "description": "What a budget can buy by the signals that held in the backtest, and how the market stands.",
+        "operationId": "get_market_intelligence_api_v1_market_intelligence_get",
+        "parameters": [
+          {
+            "name": "budget",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1000000.0,
+                  "exclusiveMinimum": 0.0
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "default": "500",
+              "title": "Budget"
+            }
+          },
+          {
+            "name": "risk",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "conservative",
+                "balanced",
+                "aggressive"
+              ],
+              "type": "string",
+              "default": "balanced",
+              "title": "Risk"
+            }
+          },
+          {
+            "name": "weeks",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "13",
+                "26",
+                "52"
+              ],
+              "type": "string",
+              "default": "52",
+              "title": "Weeks"
+            }
+          },
+          {
+            "name": "game",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Game"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "en",
+                    "ja",
+                    "zh-Hans",
+                    "zh-Hant",
+                    "ko",
+                    "fr",
+                    "de",
+                    "it",
+                    "es",
+                    "pt",
+                    "th",
+                    "id"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketIntelligence"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/purchases/missing": {
       "get": {
         "tags": [
@@ -8725,6 +8854,38 @@
         "type": "object",
         "title": "AlertSettings"
       },
+      "Amounts": {
+        "properties": {
+          "low": {
+            "type": "string",
+            "title": "Low",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "middle": {
+            "type": "string",
+            "title": "Middle",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "high": {
+            "type": "string",
+            "title": "High",
+            "examples": [
+              "-12.5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "middle",
+          "high"
+        ],
+        "title": "Amounts"
+      },
       "AssessmentOut": {
         "properties": {
           "method": {
@@ -8980,6 +9141,43 @@
         ],
         "title": "Average",
         "description": "Over all grades and many copies, after all costs."
+      },
+      "BasketRow": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Ids"
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "left": {
+            "type": "string",
+            "title": "Left",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "net": {
+            "$ref": "#/components/schemas/Amounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids",
+          "cost",
+          "left",
+          "net"
+        ],
+        "title": "BasketRow"
       },
       "Body_import_results_api_v1_submissions_imports_post": {
         "properties": {
@@ -12386,6 +12584,30 @@
         ],
         "title": "GradingAssessment"
       },
+      "GradingRow": {
+        "properties": {
+          "printing": {
+            "$ref": "#/components/schemas/RankedPrinting"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "graded": {
+            "$ref": "#/components/schemas/IfGraded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "printing",
+          "price",
+          "graded"
+        ],
+        "title": "GradingRow"
+      },
       "GrowthOut": {
         "properties": {
           "above": {
@@ -12418,6 +12640,157 @@
         ],
         "title": "GrowthOut",
         "description": "What the last level adds for each `step`, or part of it, of a value over `above`."
+      },
+      "IfGraded": {
+        "properties": {
+          "ten": {
+            "type": "string",
+            "title": "Ten",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "caution": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "estimate",
+                  "unsure",
+                  "too_new",
+                  "flood"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caution"
+          },
+          "if_ten": {
+            "type": "string",
+            "title": "If Ten",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "if_nine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "If Nine"
+          },
+          "if_lower": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "If Lower"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "average_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Rate"
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "chance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chance"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ten",
+          "sales",
+          "caution",
+          "if_ten",
+          "if_nine",
+          "if_lower",
+          "average",
+          "average_rate",
+          "paid",
+          "chance",
+          "needed",
+          "url"
+        ],
+        "title": "IfGraded",
+        "description": "If a copy is bought raw at the market price and gets graded, at today's prices."
       },
       "ImageOut": {
         "properties": {
@@ -13602,6 +13975,216 @@
         "title": "MarketAnalysis",
         "description": "What the history of the estimate says. See docs/MARKET_ANALYSIS.md."
       },
+      "MarketIntelligence": {
+        "properties": {
+          "is_on": {
+            "type": "boolean",
+            "title": "Is On"
+          },
+          "ranked_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ranked On"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "budget": {
+            "type": "string",
+            "title": "Budget",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "dearest": {
+            "type": "string",
+            "title": "Dearest",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "cheapest": {
+            "type": "string",
+            "title": "Cheapest",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "markets": {
+            "items": {
+              "$ref": "#/components/schemas/MarketRow"
+            },
+            "type": "array",
+            "title": "Markets"
+          },
+          "basket": {
+            "$ref": "#/components/schemas/BasketRow"
+          },
+          "chosen": {
+            "items": {
+              "$ref": "#/components/schemas/OpportunityRow"
+            },
+            "type": "array",
+            "title": "Chosen"
+          },
+          "opportunities": {
+            "items": {
+              "$ref": "#/components/schemas/OpportunityRow"
+            },
+            "type": "array",
+            "title": "Opportunities"
+          },
+          "fitting": {
+            "type": "integer",
+            "title": "Fitting"
+          },
+          "grading": {
+            "items": {
+              "$ref": "#/components/schemas/GradingRow"
+            },
+            "type": "array",
+            "title": "Grading"
+          },
+          "week": {
+            "items": {
+              "$ref": "#/components/schemas/MoverRow"
+            },
+            "type": "array",
+            "title": "Week"
+          },
+          "month": {
+            "items": {
+              "$ref": "#/components/schemas/MoverRow"
+            },
+            "type": "array",
+            "title": "Month"
+          },
+          "fallen": {
+            "items": {
+              "$ref": "#/components/schemas/MoverRow"
+            },
+            "type": "array",
+            "title": "Fallen"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/RecordRow"
+            },
+            "type": "array",
+            "title": "Records"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_on",
+          "ranked_on",
+          "currency",
+          "budget",
+          "dearest",
+          "cheapest",
+          "markets",
+          "basket",
+          "chosen",
+          "opportunities",
+          "fitting",
+          "grading",
+          "week",
+          "month",
+          "fallen",
+          "records"
+        ],
+        "title": "MarketIntelligence"
+      },
+      "MarketRow": {
+        "properties": {
+          "game": {
+            "type": "string",
+            "title": "Game"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ja",
+              "zh-Hans",
+              "zh-Hant",
+              "ko",
+              "fr",
+              "de",
+              "it",
+              "es",
+              "pt",
+              "th",
+              "id"
+            ],
+            "title": "Language"
+          },
+          "ranked": {
+            "type": "integer",
+            "title": "Ranked"
+          },
+          "week": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "worth": {
+            "type": "integer",
+            "title": "Worth"
+          }
+        },
+        "type": "object",
+        "required": [
+          "game",
+          "language",
+          "ranked",
+          "week",
+          "month",
+          "worth"
+        ],
+        "title": "MarketRow"
+      },
       "Messages": {
         "properties": {
           "email_ready": {
@@ -13844,6 +14427,42 @@
           "fraction"
         ],
         "title": "MoverOut"
+      },
+      "MoverRow": {
+        "properties": {
+          "printing": {
+            "$ref": "#/components/schemas/RankedPrinting"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "change": {
+            "type": "string",
+            "title": "Change",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "score": {
+            "type": "string",
+            "title": "Score",
+            "examples": [
+              "0.7726"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "printing",
+          "price",
+          "change",
+          "score"
+        ],
+        "title": "MoverRow"
       },
       "MoversOut": {
         "properties": {
@@ -14495,6 +15114,202 @@
         ],
         "title": "OpportunityPage"
       },
+      "OpportunityRow": {
+        "properties": {
+          "printing": {
+            "$ref": "#/components/schemas/RankedPrinting"
+          },
+          "score": {
+            "type": "string",
+            "title": "Score",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "parts": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "propertyNames": {
+              "enum": [
+                "offers",
+                "breadth",
+                "character",
+                "comparables"
+              ]
+            },
+            "type": "object",
+            "title": "Parts"
+          },
+          "unknown": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "offers",
+                "breadth",
+                "character",
+                "comparables"
+              ]
+            },
+            "type": "array",
+            "title": "Unknown"
+          },
+          "character": {
+            "type": "string",
+            "title": "Character"
+          },
+          "others": {
+            "type": "integer",
+            "title": "Others"
+          },
+          "character_change": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Change"
+          },
+          "comparable": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparable"
+          },
+          "peers": {
+            "type": "integer",
+            "title": "Peers"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "lowest_offer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Offer"
+          },
+          "week_change": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week Change"
+          },
+          "month_change": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month Change"
+          },
+          "pay": {
+            "type": "string",
+            "title": "Pay",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "change": {
+            "$ref": "#/components/schemas/Shares"
+          },
+          "net": {
+            "$ref": "#/components/schemas/Amounts"
+          },
+          "owned": {
+            "type": "integer",
+            "title": "Owned"
+          },
+          "graded": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IfGraded"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/PastPrice"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "printing",
+          "score",
+          "parts",
+          "unknown",
+          "character",
+          "others",
+          "character_change",
+          "comparable",
+          "peers",
+          "price",
+          "lowest_offer",
+          "week_change",
+          "month_change",
+          "pay",
+          "cost",
+          "change",
+          "net",
+          "owned",
+          "graded",
+          "history"
+        ],
+        "title": "OpportunityRow"
+      },
       "OutcomeOut": {
         "properties": {
           "card": {
@@ -14856,6 +15671,28 @@
           "wanted"
         ],
         "title": "PastDays"
+      },
+      "PastPrice": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "examples": [
+              "-12.5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "value"
+        ],
+        "title": "PastPrice"
       },
       "PastSaleImport": {
         "properties": {
@@ -16417,6 +17254,89 @@
         ],
         "title": "QuestionOut"
       },
+      "RankedPrinting": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "set_name": {
+            "type": "string",
+            "title": "Set Name"
+          },
+          "game": {
+            "type": "string",
+            "title": "Game"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ja",
+              "zh-Hans",
+              "zh-Hant",
+              "ko",
+              "fr",
+              "de",
+              "it",
+              "es",
+              "pt",
+              "th",
+              "id"
+            ],
+            "title": "Language"
+          },
+          "rarity": {
+            "type": "string",
+            "title": "Rarity"
+          },
+          "finish": {
+            "type": "string",
+            "title": "Finish"
+          },
+          "picture_url": {
+            "type": "string",
+            "title": "Picture Url"
+          },
+          "large_picture_url": {
+            "type": "string",
+            "title": "Large Picture Url"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "number",
+          "set_name",
+          "game",
+          "language",
+          "rarity",
+          "finish",
+          "picture_url",
+          "large_picture_url",
+          "url"
+        ],
+        "title": "RankedPrinting"
+      },
       "RarityOut": {
         "properties": {
           "code": {
@@ -16573,6 +17493,41 @@
           "days"
         ],
         "title": "ReasonOut"
+      },
+      "RecordRow": {
+        "properties": {
+          "ranked_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ranked On"
+          },
+          "cards": {
+            "type": "integer",
+            "title": "Cards"
+          },
+          "high": {
+            "type": "string",
+            "title": "High",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "all": {
+            "type": "string",
+            "title": "All",
+            "examples": [
+              "0.7726"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "ranked_on",
+          "cards",
+          "high",
+          "all"
+        ],
+        "title": "RecordRow"
       },
       "RecoveryCodes": {
         "properties": {
@@ -18295,6 +19250,39 @@
         "type": "object",
         "title": "SharedValues",
         "description": "What several copies can have in common. A field that is left out stays as it is.\n\nNull and an empty text take the value away."
+      },
+      "Shares": {
+        "properties": {
+          "low": {
+            "type": "string",
+            "title": "Low",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "middle": {
+            "type": "string",
+            "title": "Middle",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "high": {
+            "type": "string",
+            "title": "High",
+            "examples": [
+              "0.7726"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "middle",
+          "high"
+        ],
+        "title": "Shares",
+        "description": "Past results of cards that stood as high, as parts of the price. No forecast of one card."
       },
       "SharesOut": {
         "properties": {

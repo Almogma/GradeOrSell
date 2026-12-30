@@ -19,6 +19,7 @@ from gradeorsell.modules.identity.models import (
 )
 from gradeorsell.modules.importing.models import ImportJob, ImportRow, SaleImport
 from gradeorsell.modules.inspection.models import AssessedSide, CardImage, ConditionAssessment
+from gradeorsell.modules.intelligence.models import MarketRecord, MarketSignal
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
 from gradeorsell.modules.messaging.models import Destination
 from gradeorsell.modules.notifications.models import Alert, AlertPreferences
@@ -67,7 +68,9 @@ __all__ = [
     "ImportRow",
     "JobRun",
     "MarketCard",
+    "MarketRecord",
     "MarketSet",
+    "MarketSignal",
     "OwnedCard",
     "PastAdvice",
     "Plan",

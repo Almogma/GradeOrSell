@@ -1,0 +1,132 @@
+"""Past weeks as tables, and the signals of the application on each of them."""
+
+import json
+from concurrent.futures import ProcessPoolExecutor
+from datetime import timedelta
+from decimal import Decimal
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from gradeorsell.modules.intelligence.signals import PARTS, Listing, rank
+
+MARKETS = {3: "pokemon en", 68: "one-piece en", 85: "pokemon ja"}
+QUARTER, MONTH = 13, 4
+
+
+class Panel:
+    """Weekly prices. A price that is missing for up to two weeks is the one before it."""
+
+    def __init__(self, directory: Path) -> None:
+        frames = []
+        for file in sorted((directory / "days").glob("*.parquet")):
+            frame = pd.read_parquet(file)
+            frame["day"] = pd.Timestamp(file.stem)
+            frames.append(frame)
+        rows = pd.concat(frames)
+        rows["key"] = rows.pid.astype(str) + ":" + rows.fin
+        cards = _cards(directory / "lists")
+        self.unlisted = 1 - rows.pid.isin(cards.index).mean()
+        cards = cards[(cards.number != "") | (cards.rarity != "")]
+        rows = rows[rows.pid.isin(cards.index)]
+        first = rows.drop_duplicates("key")[["key", "pid", "cat", "fin"]]
+        self.cards = first.join(cards, on="pid").set_index("key")
+        table = {
+            name: rows.pivot_table(index="day", columns="key", values=name, aggfunc="first")
+            for name in ("mkt", "low", "mid")
+        }
+        self.market = table["mkt"].where(table["mkt"] > 0).ffill(limit=2)
+        self.low, self.mid = (
+            table[name].reindex(columns=self.market.columns).ffill(limit=2)
+            for name in ("low", "mid")
+        )
+        self.days = self.market.index
+        assert set(np.diff(self.days)) == {np.timedelta64(timedelta(weeks=1))}
+
+
+def _cards(directory: Path) -> pd.DataFrame:
+    rows = []
+    for category in MARKETS:
+        lists = json.loads((directory / f"{category}.json").read_text())
+        groups = {group["groupId"]: group for group in lists["groups"]}
+        for item in lists["products"]:
+            details = {detail["name"]: detail["value"] for detail in item.get("extendedData", [])}
+            group = groups[item["groupId"]]
+            rows.append(
+                {
+                    "pid": item["productId"],
+                    "name": item["name"],
+                    "set": group["name"],
+                    "released": pd.Timestamp(group["publishedOn"][:10]),
+                    "number": details.get("Number", ""),
+                    "rarity": details.get("Rarity", ""),
+                }
+            )
+    return pd.DataFrame(rows).drop_duplicates("pid").set_index("pid")
+
+
+def _money(value: float) -> Decimal | None:
+    return None if np.isnan(value) or value <= 0 else Decimal(str(round(float(value), 2)))
+
+
+def _ranked(task: tuple[pd.Timestamp, int, pd.DataFrame]) -> pd.DataFrame:
+    day, market, frame = task
+    listings = [
+        Listing(
+            row.Index,
+            row.name,
+            row.set,
+            row.rarity,
+            row.fin,
+            Decimal(str(round(row.price, 2))),
+            _money(row.low),
+            row.released.date(),
+            _money(row.month),
+            _money(row.quarter),
+        )
+        for row in frame.itertuples(name="Row")
+    ]
+    return pd.DataFrame(
+        [
+            {
+                "key": signal.key,
+                "day": day,
+                "market": market,
+                "score": signal.score,
+                "whom": signal.character,
+                "jumped": signal.jumped,
+                "unknown": len(signal.unknown),
+                **signal.parts,
+            }
+            for signal in rank(listings, day.date())
+        ],
+        columns=["key", "day", "market", "score", "whom", "jumped", "unknown", *PARTS],
+    )
+
+
+def signals(panel: Panel, every: int = 2) -> pd.DataFrame:
+    """What the application would have said, with nothing but the prices up to that day."""
+    tasks = []
+    for index in range(26, len(panel.days), every):
+        frame = panel.cards.assign(
+            price=panel.market.iloc[index],
+            low=panel.low.iloc[index],
+            month=panel.market.iloc[index - MONTH],
+            quarter=panel.market.iloc[index - QUARTER],
+        )
+        frame = frame[frame.price >= 5]
+        tasks += [(panel.days[index], cat, part) for cat, part in frame.groupby("cat")]
+    with ProcessPoolExecutor() as pool:
+        found = pd.concat(pool.map(_ranked, tasks), ignore_index=True)
+    return found.merge(panel.cards[["set"]], left_on="key", right_index=True)
+
+
+def at(panel: Panel, table: pd.DataFrame, rows: pd.DataFrame, weeks: int) -> np.ndarray:
+    """The value of each row's card so many weeks after its day. Not a number: not known."""
+    place = panel.days.get_indexer(rows.day) + weeks
+    column = table.columns.get_indexer(rows.key)
+    found = np.full(len(rows), np.nan)
+    inside = (place >= 0) & (place < len(table))
+    found[inside] = table.to_numpy()[place[inside], column[inside]]
+    return found

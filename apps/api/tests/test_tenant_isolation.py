@@ -21,7 +21,9 @@ COLLECTIONS = "/api/v1/collections"
 # Read before the workspace is known, or hold nothing private. See ADR 0002.
 NOT_ISOLATED = {
     "market_cards",
+    "market_records",
     "market_sets",
+    "market_signals",
     "users",
     "plans",
     "two_factor",

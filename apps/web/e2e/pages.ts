@@ -28,6 +28,7 @@ export const appPages: Record<string, (known: Known) => string> = {
   "opportunities/compare": ({ main, doubtful }) =>
     `/opportunities/compare?card=${main}&card=${doubtful}`,
   "price-checks": () => "/price-checks",
+  "market-intelligence": () => "/market-intelligence",
   "purchase-prices": () => "/purchase-prices",
   scan: () => "/scan",
   "scan/grades": () => "/scan/grades",

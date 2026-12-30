@@ -11,6 +11,10 @@ from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.oneprice import OnePrice
 from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.marketplaces.client import AskedToWaitError
+from gradeorsell.modules.marketplaces.plausible import (
+    ImplausibleAnswerError,
+    has_lost_most,
+)
 from gradeorsell.modules.pricing import medians
 
 JOB = "graded_sales.medians"
@@ -35,6 +39,9 @@ def collect(redis: Redis) -> str:
                 budget.wait(error.seconds)
                 break
             with session_scope() as session:
+                had = medians.count_priced(session, OnePrice.key, product_ids)
+                if has_lost_most(had, sum(bool(item.graded) for item in found.values())):
+                    raise ImplausibleAnswerError(f"{OnePrice.key}: most prices are gone")
                 medians.store(session, OnePrice.key, found, OnePrice.currency, utcnow())
             asked += len(found)
             priced += sum(bool(item.graded) for item in found.values())

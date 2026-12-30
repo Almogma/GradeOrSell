@@ -115,6 +115,11 @@ sees its address: see [ADR 0035](adr/0035-product-pictures.md).
 Several sources are separated by a comma: `GOS_PRICE_PROVIDERS=tcgcsv,cardmarket`. A card
 gets its price from the first one that covers its game and language.
 
+If a source does not answer, or its answer cannot be right (most prices are gone, or most moved five
+times or more), the last good prices stay and the page “System” shows the source as failing. It is
+asked again with each round. When a look at the source shows that the prices are right after all:
+`gos exec api python -m gradeorsell.cli sync-prices --trust`.
+
 Past prices from TCGCSV follow by themselves over the next hours. `fill-price-history` instead of
 `sync-prices` fetches them at once. They need about 300 MB in the database.
 

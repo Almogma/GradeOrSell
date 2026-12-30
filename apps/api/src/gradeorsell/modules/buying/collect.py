@@ -181,6 +181,11 @@ def store_set(wanted: NamedSet, found: Found, now: datetime) -> None:
         products = session.scalars(select(PriceProduct).where(*_of_set(wanted))).all()
         entries = matches(products, found.entries)
         gone = [product.id for product in products if product.id not in entries]
+        if found.key and not found.entries:
+            # The set is there and its list is empty. What was found before is better than that.
+            log.warning("market_set_empty", card_set=wanted.name)
+            _mark_read(session, wanted, found.key, now)
+            return
         session.execute(delete(MarketCard).where(MarketCard.product_id.in_(gone)))
         _store_cards(session, entries)
         _mark_read(session, wanted, found.key, now)

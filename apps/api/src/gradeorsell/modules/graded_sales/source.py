@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Literal, get_args
 
 from gradeorsell.modules.grading.worth import Graded
@@ -33,6 +33,13 @@ class Listed:
     """Copies that PSA has graded. 0: not known."""
     ten_estimate: str = ""
     """What the source thinks that a PSA 10 is worth, in dollars. Empty: it does not say."""
+
+    @property
+    def ten_value(self) -> Decimal | None:
+        try:
+            return Decimal(self.ten_estimate) or None
+        except InvalidOperation:
+            return None
 
 
 @dataclass(frozen=True)

@@ -172,7 +172,11 @@ class GradedMedian(Base):
     product_id: Mapped[str] = mapped_column(String(20), primary_key=True)
     # By grade: value, sales, days. Empty: the source has too few sales, or not this product.
     grades: Mapped[dict[str, dict[str, Any]]] = mapped_column(JSONB, server_default="{}")
+    # The same for the ungraded card. Empty: too few sales. Null: not asked for yet.
+    ungraded: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     # The first and the corrected print are one product at TCGplayer, and sell for other prices.
     mixes_prints: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # What the source of sales thinks that a PSA 10 is worth, in dollars. Null: it does not say.
+    other_ten: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))
     currency: Mapped[str] = mapped_column(String(3))
     seen_at: Mapped[datetime]

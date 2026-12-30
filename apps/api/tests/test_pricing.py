@@ -235,6 +235,7 @@ def test_a_product_in_another_language_cannot_be_chosen(ada: TestClient, publish
         "history": [],
         "changes": [],
         "analysis": None,
+        "sold": None,
         "candidates": [],
     }
     product = price_of(ada, english)["product"]["id"]

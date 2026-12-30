@@ -12,7 +12,7 @@ from typing import Literal
 from gradeorsell.modules.grading.economics import Costs, Evaluation, Expectation
 from gradeorsell.modules.pricing.analysis import is_frozen
 
-METHOD = "4"
+METHOD = "5"
 
 ZERO, ONE = Decimal(0), Decimal(1)
 STRONG_RETURN = Decimal("0.5")
@@ -55,6 +55,7 @@ ReasonCode = Literal[
     "price_unstable",
     "price_stale",
     "price_frozen",
+    "price_above_sales",
 ]
 
 
@@ -85,6 +86,8 @@ class Facts:
     evaluation: Evaluation | None
     condition_checked: Decimal | None = None
     """How much of the card its owner has examined, from 0 to 1. None: nothing."""
+    sold_raw: Decimal | None = None
+    """What ungraded copies sold for lately, when the estimate is clearly above it."""
     is_top_value_sure: bool = True
     """False when the sales of the top grade are few, old or far apart."""
     has_major_defect: bool = False
@@ -195,6 +198,9 @@ def _decide(facts: Facts) -> tuple[Category, list[Reason]]:
         item.code in ("price_unstable", "price_stale") for item in market
     ):
         category = "monitor"
+    # Too high a raw value speaks against grading. An advice to grade stands in spite of it.
+    if category == "sell_raw" and facts.sold_raw is not None:
+        category = "monitor"
     seen = {item.code for item in reasons}
     return category, reasons + [item for item in market if item.code not in seen]
 
@@ -237,6 +243,9 @@ def market_reasons(facts: Facts) -> list[Reason]:
     reasons = []
     if facts.top_value is not None and not facts.is_top_value_sure:
         reasons.append(Reason("top_value_unsure"))
+    if facts.raw_value and facts.sold_raw:
+        over = facts.raw_value / facts.sold_raw - 1
+        reasons.append(Reason("price_above_sales", amount=facts.sold_raw, fraction=over))
     return reasons + price_reasons(facts.raw_value, facts.price_age_days, facts.changes)
 
 

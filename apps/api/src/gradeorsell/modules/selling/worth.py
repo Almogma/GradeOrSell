@@ -30,7 +30,12 @@ grade: worth sending. too_little: the sale leaves nothing, or less than was aske
 """
 Signal = Literal["grading_does_not_pay", "price_falling", "near_high", "spare_copy"]
 
-_DOUBTS: tuple[ReasonCode, ...] = ("price_stale", "price_unstable", "price_frozen")
+_DOUBTS: tuple[ReasonCode, ...] = (
+    "price_stale",
+    "price_unstable",
+    "price_frozen",
+    "price_above_sales",
+)
 
 
 @dataclass(frozen=True)

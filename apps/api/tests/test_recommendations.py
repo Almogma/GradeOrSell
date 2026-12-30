@@ -64,6 +64,14 @@ def test_the_worked_example_is_worth_grading() -> None:
     assert advice.score == 57
 
 
+def test_a_raw_value_above_the_sales_stops_only_the_advice_to_sell() -> None:
+    sell = advise(facts(values=("110", "90", "80"), sold_raw=Decimal(80)))
+    assert (sell.category, codes(sell)[-1]) == ("monitor", "price_above_sales")
+    assert sell.reasons[-1].fraction == Decimal("0.25")
+    # At a lower raw value grading would pay even more.
+    assert advise(facts(sold_raw=Decimal(80))).category == "grade"
+
+
 def test_needed_top_value_is_where_both_choices_are_equal() -> None:
     needed = advise(facts()).needed_top_value
     result = evaluate(Decimal(100), [Outcome(Decimal(10), needed, Decimal(1))], COSTS)

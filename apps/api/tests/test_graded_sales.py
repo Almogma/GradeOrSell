@@ -777,6 +777,24 @@ def test_what_comes_first(source: Source, ada: TestClient) -> None:
     assert list(dict.fromkeys(numbers)) == ["OP01-021", "OP01-020"]
 
 
+def test_dear_cards_come_first(
+    source: Source,
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    prices = {"OP01-020": "20", "OP01-021": "60", "OP01-022": "90"}
+    binder = make_collection(ada)
+    for number, price in prices.items():
+        publish(replace(PLAIN, external_id=number, number=number, quote=usd(price)))
+    for number in prices:
+        add(ada, binder, {"number": number})
+    collect(get_redis())
+    numbers = [
+        str(item.url.params["q"]).split()[1] for item in source.asked if item.url.params.get("q")
+    ]
+    assert list(dict.fromkeys(numbers)) == ["OP01-022", "OP01-021", "OP01-020"]
+
+
 def test_it_is_off_unless_chosen_and_not_for_strangers(
     ada: TestClient, collected: Call, settings: Settings
 ) -> None:

@@ -223,6 +223,18 @@ def mark_prints(
         medians.mark_prints(session, actor.workspace_id, variant_ids, are_mixed=are_mixed)
 
 
+def compare_tens(
+    session: Session, actor: Actor, known: SetList, variants: Iterable[CardVariant]
+) -> None:
+    """The list says what a PSA 10 is worth, long before the sales of each card are read."""
+    listed = set_lists.entries_of(known)
+    tens: dict[UUID, Decimal | None] = {}
+    for variant in variants:
+        entry = matching.find_in_list(_wanted(variant), listed).chosen
+        tens[variant.id] = entry.ten_value if entry else None
+    medians.compare_tens(session, actor.workspace_id, tens)
+
+
 def ask(source: Assetra, budget: Budget, question: Question) -> Answer:
     """None to three requests."""
     with _translated(budget):

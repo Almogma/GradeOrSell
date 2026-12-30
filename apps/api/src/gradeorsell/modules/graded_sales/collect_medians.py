@@ -37,7 +37,7 @@ def collect(redis: Redis) -> str:
             with session_scope() as session:
                 medians.store(session, OnePrice.key, found, OnePrice.currency, utcnow())
             asked += len(found)
-            priced += sum(map(bool, found.values()))
+            priced += sum(bool(item.graded) for item in found.values())
     return f"{asked} cards, {priced} with a price"
 
 

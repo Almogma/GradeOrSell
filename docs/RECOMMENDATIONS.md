@@ -5,7 +5,7 @@ How GradeOrSell decides between grading, holding and selling an ungraded card. T
 [GRADING_ECONOMICS.md](GRADING_ECONOMICS.md).
 
 These are fixed rules, not a prediction. The odds are the user's own. Every answer carries
-the version of the method, and this page describes version **4**.
+the version of the method, and this page describes version **5**.
 
 ## Inputs
 
@@ -49,7 +49,9 @@ The rules do not say what the defect does to the grade. They ask for another loo
 odds.
 
 **Watch the price** replaces any advice to grade or sell when the estimate moved at least
-25% in 30 days, or was not confirmed by its source for more than 14 days.
+25% in 30 days, or was not confirmed by its source for more than 14 days. It also replaces the
+advice to sell raw when the estimate is more than 15% above what the raw card sold for lately
+([ADR 0059](adr/0059-a-price-needs-a-second-source.md)).
 
 ## Scores
 

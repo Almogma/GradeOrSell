@@ -40,6 +40,8 @@ export function ValuationPanel({ cardId }: { cardId: string }) {
   const rawSales = grading.data.sales.find(
     (sale) => sale.grading_company === null && sale.condition === "near_mint",
   );
+  const { sold, analysis } = price.data;
+  const isAboveSales = analysis?.confidence.doubts.includes("above_sales");
   const day = (date: string) =>
     format.dateTime(new Date(date), {
       day: "numeric",
@@ -67,7 +69,19 @@ export function ValuationPanel({ cardId }: { cardId: string }) {
       strong: true,
       cell: ({ gross, grade }) =>
         gross !== null ? (
-          <bdi className="text-base font-semibold sm:text-2xl">{money(gross)}</bdi>
+          <>
+            <bdi className="text-base font-semibold sm:text-2xl">{money(gross)}</bdi>
+            {!grade && isAboveSales && sold && (
+              <span className="block text-xs text-warn">
+                {t("soldFor", {
+                  amount: format.number(Number(sold.value), {
+                    style: "currency",
+                    currency: sold.currency,
+                  }),
+                })}
+              </span>
+            )}
+          </>
         ) : grade?.low ? (
           <span className="text-muted">
             <bdi>
@@ -115,12 +129,13 @@ export function ValuationPanel({ cardId }: { cardId: string }) {
       name: t("sales"),
       hint: t("salesHint"),
       cell: ({ grade }) => {
-        const count = grade ? grade.sales : rawSales?.recent;
+        const count = grade ? grade.sales : (rawSales?.recent ?? sold?.sales);
+        const days = grade ? grade.days : rawSales ? null : sold?.days;
         return count ? (
           <>
             {format.number(count)}
-            {grade?.days ? (
-              <span className="text-muted max-sm:hidden"> {t("inDays", { days: grade.days })}</span>
+            {days ? (
+              <span className="text-muted max-sm:hidden"> {t("inDays", { days })}</span>
             ) : null}
           </>
         ) : (

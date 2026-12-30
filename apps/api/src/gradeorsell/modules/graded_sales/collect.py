@@ -43,6 +43,10 @@ WORTH_A_LIST = 5
 """Printings of one set. For fewer, searching each of them costs less."""
 ASK_AGAIN = timedelta(days=7)
 """For new sales of a printing that the source knows."""
+DEAR = Decimal(50)
+"""In dollars, raw or as the top grade. A wrong price costs the most here, so these come first."""
+DEAR_AGAIN = timedelta(days=4)
+"""Often enough to notice a change, and most of a day's requests stay for the other cards."""
 SEARCH_AGAIN = timedelta(days=30)
 """For one that it did not know, or that waits for a person."""
 MOST_FAILURES = 3
@@ -129,6 +133,7 @@ def _decide(workspace_id: UUID) -> None:
             if known := set_lists.of(session, own):
                 service.decide(session, actor, known, variants, links)
                 service.mark_prints(session, actor, known, variants)
+                service.compare_tens(session, actor, known, variants)
 
 
 def _due(workspace_id: UUID) -> list[UUID]:
@@ -138,7 +143,8 @@ def _due(workspace_id: UUID) -> list[UUID]:
 
 
 def due(session: Session, actor: Actor, now: datetime) -> list[UUID]:
-    """The printings to ask about, in order: what was never asked first."""
+    """The printings to ask about, in order: dear ones with old sales, then what was never asked."""
+    dear_again: list[tuple[datetime, UUID]] = []
     never: list[UUID] = []
     again: list[tuple[datetime, UUID]] = []
     links = _links(session, actor)
@@ -150,7 +156,8 @@ def due(session: Session, actor: Actor, now: datetime) -> list[UUID]:
         if _needs_list(own, variants, read_times, now)
         for variant in variants
     }
-    for variant_id in _in_order(session, actor):
+    order, dear = _in_order(session, actor)
+    for variant_id in order:
         link = links.get(variant_id)
         if link and link.is_manual and link.entry is None:
             continue
@@ -161,9 +168,16 @@ def due(session: Session, actor: Actor, now: datetime) -> list[UUID]:
         elif link.entry and (link.graded is None or (link.graded and "grades" not in link.graded)):
             # Asked before the number of copies in each grade was kept.
             never.append(variant_id)
+        elif link.entry and variant_id in dear:
+            if now - link.checked_at >= DEAR_AGAIN:
+                dear_again.append((link.checked_at, variant_id))
         elif now - link.checked_at >= (ASK_AGAIN if link.entry else SEARCH_AGAIN):
             again.append((link.checked_at, variant_id))
-    return [*never, *(variant_id for _, variant_id in sorted(again))]
+    return [
+        *(variant_id for _, variant_id in sorted(dear_again)),
+        *never,
+        *(variant_id for _, variant_id in sorted(again)),
+    ]
 
 
 def _links(session: Session, actor: Actor) -> dict[UUID, SaleLink]:
@@ -209,14 +223,14 @@ def _lists_to_read(session: Session, actor: Actor, now: datetime) -> list[OwnSet
     return list(
         dict.fromkeys(
             own_sets[variant_id]
-            for variant_id in _in_order(session, actor)
+            for variant_id in _in_order(session, actor)[0]
             if variant_id in own_sets
         )
     )
 
 
-def _in_order(session: Session, actor: Actor) -> list[UUID]:
-    """Each owned printing that has a number, once."""
+def _in_order(session: Session, actor: Actor) -> tuple[list[UUID], set[UUID]]:
+    """Each owned printing that has a number, once, and which of them are dear."""
     graded = session.scalars(
         _printings(actor).where(
             OwnedCard.grading_company == "PSA", OwnedCard.grade.in_([Decimal(g) for g in GRADES])
@@ -227,14 +241,22 @@ def _in_order(session: Session, actor: Actor) -> list[UUID]:
     )
     numbered = set(session.scalars(_printings(actor)).all())
     ungraded = [item.variant_id for item in sorted(found, key=_usefulness)]
-    return [item for item in dict.fromkeys([*graded, *ungraded]) if item in numbered]
+    dear = {item.variant_id for item in found if _worth(item) >= DEAR}
+    return [item for item in dict.fromkeys([*graded, *ungraded]) if item in numbered], dear
+
+
+def _worth(item: Opportunity) -> Decimal:
+    return max(item.raw_value or Decimal(0), item.facts.top_value or Decimal(0))
 
 
 def _usefulness(item: Opportunity) -> tuple[int, Decimal, Decimal]:
-    """Cards that pay by a price we have, to see how often PSA gives the grade that it takes.
+    """Dear cards, the dearest first.
 
-    Then those without a price: the smallest rise that makes grading pay, then the dearest card.
+    Then cards that pay by a price we have, to see how often PSA gives the grade that it takes, and
+    those without a price: the smallest rise that makes grading pay, then the dearest card.
     """
+    if (worth := _worth(item)) >= DEAR:
+        return -1, Decimal(0), -worth
     top = item.facts.top_value
     pays = item.advice.upside is not None and item.advice.upside > 0
     needed, raw = item.advice.needed_top_value, item.raw_value or Decimal(0)

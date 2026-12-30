@@ -73,10 +73,10 @@ def test_record_a_file_once_and_take_it_back(ada: TestClient, card: str) -> None
     )
     assert (submission["totals"]["graded"], submission["totals"]["tens"]) == (2, 1)
     assert submission["totals"]["expected_gain"] is None
-    assert {(item["name"], item["grade"], item["card"]) for item in page["items"]} == {
+    assert [(item["name"], item["grade"], item["card"]) for item in page["items"]] == [
         ("Nami", "10", None),
         ("Nami", "8", None),
-    }
+    ]
     # The raw card at home is another copy.
     assert ada.get(f"{URL}/{card}").json() == before
     [game] = [item for item in ada.get(f"{SUBMISSIONS}/own-results").json() if item["by"] == "game"]

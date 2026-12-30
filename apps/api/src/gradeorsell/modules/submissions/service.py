@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import one_of
 from gradeorsell.core.errors import AppError, NotFoundError
+from gradeorsell.core.ids import uuid7
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
@@ -562,6 +563,8 @@ def record_past(
 ) -> Submission:
     """Grades from PSA that came back before they were followed here. No card is changed."""
     actor.require_editor()
+    # The cards are shown in the order of their ids, which is to be that of the file.
+    ids = sorted(uuid7() for _ in results)
     submission = Submission(
         workspace_id=actor.workspace_id,
         name=name,
@@ -571,6 +574,7 @@ def record_past(
         is_imported=True,
         items=[
             SubmissionItem(
+                id=item_id,
                 workspace_id=actor.workspace_id,
                 owned_card_id=result.card_id,
                 variant_id=result.variant_id,
@@ -579,7 +583,7 @@ def record_past(
                 grade_label=result.grade_label,
                 certification_number=result.certification_number,
             )
-            for result in results
+            for item_id, result in zip(ids, results, strict=True)
         ],
     )
     session.add(submission)

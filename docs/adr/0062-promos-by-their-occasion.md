@@ -19,6 +19,9 @@ shows it, has a set for most occasions and one general list, and words the occas
   winner's card on a participant's.
 - **The same on eBay.** Another occasion in the title leaves the offer out. No occasion is a doubt.
 
+- **Owned cards take the same entry** (added with story 167). The product that gives a card its price
+  is the one whose entry is known, so the card needs no search. What a person chose stays.
+
 ## Consequences
 
 - About half of the promotional cards from $3 up are found. The rest are not shown at all.

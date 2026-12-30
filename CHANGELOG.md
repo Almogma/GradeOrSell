@@ -12,6 +12,8 @@ What a user or an administrator notices, newest first, in the form of
   them. Until then it assumes 60% of PSA's rate as before, and says so.
 - Past PSA results can be recorded from a CSV or Excel file, under “Submissions”. You see first what will
   be recorded, no certificate counts twice, the collection does not change, and a file can be taken back.
+- An owned promotional card of One Piece finds its PSA sales by itself, by the occasion it was given
+  out at. Most of them had to be chosen by hand.
 - Prices for Japanese One Piece starter decks (1 to 4 and 9 to 28), their cards, and closed
   promotional products such as the Premium Card Collections.
 - “What to buy” looks for promotional cards of One Piece too, each by the occasion it was given out

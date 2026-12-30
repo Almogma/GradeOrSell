@@ -14,7 +14,7 @@ import { api, unwrap, type NewTarget } from "@/lib/api/client";
 export function PriceTarget({ cardId }: { cardId: string }) {
   const price = useQuery(cardPrice(cardId));
   const { product, converted } = price.data ?? {};
-  const amount = converted?.amount ?? product?.amount;
+  const amount = converted?.value ?? product?.value;
   const currency = converted?.currency ?? product?.currency;
   if (!amount || !currency) return null;
   return <Target cardId={cardId} today={{ amount, currency }} />;

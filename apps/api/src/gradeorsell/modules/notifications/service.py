@@ -134,8 +134,8 @@ def _target_alerts(session: Session, actor: Actor, now: datetime) -> list[Alert]
         session, actor, one_of(OwnedCard.variant_id, waiting)
     ):
         target = waiting[variant_id]
-        amount = product.amount and rates.convert(
-            product.amount, product.currency or "", target.currency
+        amount = product.value and rates.convert(
+            product.value, product.currency or "", target.currency
         )
         direction = cast(Direction, target.direction)
         if not amount or not is_reached(direction, target.amount, amount):

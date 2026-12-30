@@ -126,10 +126,11 @@ def _add_movements(
         before = earlier.get(product.id, {}).get(days) if product else None
         if not product or not product.amount or before is None or item.estimate is None:
             continue
-        converted = rates.convert(before, product.currency or "", wanted)
+        before_now = before * product.counted
+        converted = rates.convert(before_now, product.currency or "", wanted)
         item.movement = Movement.model_construct(
             days=days,
-            before=before if converted is None else converted,
+            before=before_now if converted is None else converted,
             fraction=product.amount / before - 1,
         )
 

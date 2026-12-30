@@ -10383,6 +10383,13 @@
               "129.90"
             ]
           },
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "examples": [
+              "129.90"
+            ]
+          },
           "currency": {
             "type": "string",
             "title": "Currency"
@@ -10396,6 +10403,7 @@
         "type": "object",
         "required": [
           "amount",
+          "value",
           "currency",
           "rate_day"
         ],
@@ -15826,6 +15834,20 @@
             ],
             "title": "Amount"
           },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
           "low": {
             "anyOf": [
               {
@@ -15868,6 +15890,7 @@
           "picture_url",
           "traits",
           "amount",
+          "value",
           "low",
           "currency",
           "seen_at"
@@ -16215,7 +16238,8 @@
               "price_unstable",
               "price_stale",
               "price_frozen",
-              "price_above_sales"
+              "price_above_sales",
+              "counted_by_sales"
             ],
             "title": "Code"
           },

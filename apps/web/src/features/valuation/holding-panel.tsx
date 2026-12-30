@@ -32,7 +32,7 @@ export function HoldingPanel({ item, className }: { item: Card; className?: stri
   const found =
     card.kind === "sealed"
       ? {
-          amount: converted?.amount ?? product?.amount,
+          amount: converted?.value ?? product?.value,
           currency: converted?.currency ?? product?.currency,
           confidence: analysis?.confidence,
         }

@@ -5,13 +5,30 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, String
+from sqlalchemy import (
+    CheckConstraint,
+    ColumnElement,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    and_,
+    case,
+)
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import Base, within_workspace
 from gradeorsell.core.ids import uuid7
+
+ABOVE_SALES = Decimal("1.15")
+"""A price that is this many times what people paid does not count. They did."""
+
+TOO_FAR = Decimal(2)
+"""A price that is more than this many times the sales. One of them is then of another card, and
+nobody knows which, so the price stays and is in doubt."""
 
 
 class PriceProduct(Base):
@@ -47,9 +64,52 @@ class PriceProduct(Base):
     picture_url: Mapped[str] = mapped_column(server_default="")
     # Null when the source has no price for it now.
     amount: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))
+    # The median of what raw copies sold for lately, in the same currency. Null: not known.
+    # `medians.count_sales` keeps both.
+    sold: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))
+    # Of the first and of the corrected print, and nobody knows which were sold. It does not count.
+    sold_mixes_prints: Mapped[bool] = mapped_column(default=False, server_default="false")
     low: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))
     currency: Mapped[str | None] = mapped_column(String(3))
     seen_at: Mapped[datetime]
+
+    @hybrid_property
+    def value(self) -> Decimal | None:
+        """What a raw copy counts for: the price, or the sales when it is far above them."""
+        return self.sold if self.is_by_sales else self.amount
+
+    @value.inplace.expression
+    @classmethod
+    def _value(cls) -> ColumnElement[Decimal | None]:
+        is_by_sales = and_(
+            ~cls.sold_mixes_prints,
+            cls.amount > cls.sold * ABOVE_SALES,
+            cls.amount <= cls.sold * TOO_FAR,
+        )
+        return case((is_by_sales, cls.sold), else_=cls.amount)
+
+    @property
+    def is_above_sales(self) -> bool:
+        return (
+            self.amount is not None
+            and self.sold is not None
+            and self.amount > self.sold * ABOVE_SALES
+        )
+
+    @property
+    def is_by_sales(self) -> bool:
+        return (
+            self.is_above_sales
+            and not self.sold_mixes_prints
+            and self.amount is not None
+            and self.sold is not None
+            and self.amount <= self.sold * TOO_FAR
+        )
+
+    @property
+    def counted(self) -> Decimal:
+        """The part of the price that counts, also for earlier prices, so that they compare."""
+        return self.value / self.amount if self.value and self.amount else Decimal(1)
 
 
 class PriceSnapshot(Base):

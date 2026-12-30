@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0 (2026-12-30)
+
 ### Added
 
 - Architecture, database design, grading calculation specification, roadmap and
@@ -127,6 +129,8 @@
 
 ### Fixed
 
+- A raw card whose market price is far above what copies sold for counts by these sales, in the value of
+  the collection and in the advice. Its page shows both.
 - The dearest cards are now the first whose sales are checked. A price of a PSA 10 that another source
   denies, and a raw price far above what the card sold for, are marked as not sure.
 - Grading opportunities, graded prices and other lists open again when the median of two sales has more

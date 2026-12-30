@@ -40,7 +40,12 @@ export function ValuationPanel({ cardId }: { cardId: string }) {
   const rawSales = grading.data.sales.find(
     (sale) => sale.grading_company === null && sale.condition === "near_mint",
   );
-  const { sold, analysis } = price.data;
+  const { product, sold, analysis } = price.data;
+  /** The value is already of the sales. Then the market price is what stands beside it. */
+  const isBySales = product?.amount != null && product.value !== product.amount;
+  const other = isBySales
+    ? { amount: product.amount, currency: product.currency }
+    : { amount: sold?.value, currency: sold?.currency };
   const isAboveSales = analysis?.confidence.doubts.includes("above_sales");
   const day = (date: string) =>
     format.dateTime(new Date(date), {
@@ -71,12 +76,12 @@ export function ValuationPanel({ cardId }: { cardId: string }) {
         gross !== null ? (
           <>
             <bdi className="text-base font-semibold sm:text-2xl">{money(gross)}</bdi>
-            {!grade && isAboveSales && sold && (
+            {!grade && isAboveSales && other.amount && other.currency && (
               <span className="block text-xs text-warn">
-                {t("soldFor", {
-                  amount: format.number(Number(sold.value), {
+                {t(isBySales ? "marketPrice" : "soldFor", {
+                  amount: format.number(Number(other.amount), {
                     style: "currency",
-                    currency: sold.currency,
+                    currency: other.currency,
                   }),
                 })}
               </span>

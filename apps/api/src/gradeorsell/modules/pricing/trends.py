@@ -7,7 +7,18 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import ARRAY, DateTime, Integer, String, Uuid, bindparam, func, select, text
+from sqlalchemy import (
+    ARRAY,
+    DateTime,
+    Integer,
+    Numeric,
+    String,
+    Uuid,
+    bindparam,
+    func,
+    select,
+    text,
+)
 from sqlalchemy.orm import Session
 
 from gradeorsell.modules.catalog.models import CardDefinition, CardVariant
@@ -85,6 +96,11 @@ class _Held:
     copies: int
 
     @property
+    def weight(self) -> Decimal:
+        """Copies, less where only a part of the price counts. Earlier prices get it too."""
+        return self.copies * self.product.counted
+
+    @property
     def currency(self) -> str:
         """Every price has one, the database just cannot promise it."""
         return self.product.currency or ""
@@ -140,8 +156,8 @@ def _held(session: Session, actor: Actor, wanted: CardFilter) -> list[_Held]:
 _STEPS = text(
     """
     WITH held AS (
-        SELECT * FROM unnest(:products, :copies, :currencies)
-          AS held (product_id, copies, currency)
+        SELECT * FROM unnest(:products, :copies, :weights, :currencies)
+          AS held (product_id, copies, weight, currency)
     ), basket AS (
         SELECT held.*, first.amount FROM held CROSS JOIN LATERAL (
             SELECT amount FROM price_snapshots
@@ -149,12 +165,12 @@ _STEPS = text(
             ORDER BY observed_at DESC LIMIT 1
         ) AS first
     ), steps AS (
-        SELECT 0 AS moment, currency, amount * copies AS value, copies FROM basket
+        SELECT 0 AS moment, currency, amount * weight AS value, copies FROM basket
         UNION ALL
         -- The first moment at or after the new price. The buckets count from one.
         SELECT width_bucket(later.observed_at, :moments)
                  - (later.observed_at = ANY(:moments))::integer,
-               basket.currency, (later.amount - later.before) * basket.copies, 0
+               basket.currency, (later.amount - later.before) * basket.weight, 0
         FROM basket CROSS JOIN LATERAL (
             SELECT observed_at, amount,
                    lag(amount, 1, basket.amount) OVER (ORDER BY observed_at) AS before
@@ -169,6 +185,7 @@ _STEPS = text(
 ).bindparams(
     bindparam("products", type_=ARRAY(Uuid)),
     bindparam("copies", type_=ARRAY(Integer)),
+    bindparam("weights", type_=ARRAY(Numeric)),
     bindparam("currencies", type_=ARRAY(String)),
     bindparam("moments", type_=ARRAY(DateTime(timezone=True))),
 )
@@ -192,6 +209,7 @@ def value_over_time(
         {
             "products": [item.product.id for item in held],
             "copies": [item.copies for item in held],
+            "weights": [item.weight for item in held],
             "currencies": [item.currency for item in held],
             "start": start,
             "end": moments[-1],
@@ -227,9 +245,9 @@ def movers(
     found = []
     for item in held:
         fraction = changes.get(item.product.id, {}).get(days)
-        if not fraction or item.product.amount is None:
+        if not fraction or item.product.value is None:
             continue
-        amount = rates.convert(item.product.amount, item.currency, shown) or Decimal(0)
+        amount = rates.convert(item.product.value, item.currency, shown) or Decimal(0)
         found.append(Mover(item.card_id, item.copies, amount / (1 + fraction), amount, fraction))
     found.sort(key=lambda item: item.amount - item.before)
     return Movers(
@@ -259,7 +277,7 @@ def moves_since(
         price, before = item.product.amount, earlier.get(item.product.id, {}).get(0)
         if price is None or before is None or price == before:
             continue
-        rate = rates.convert(Decimal(1), item.currency, shown) or Decimal(0)
+        rate = rates.convert(item.product.counted, item.currency, shown) or Decimal(0)
         moves.append(
             Move(
                 card_id=item.card_id,

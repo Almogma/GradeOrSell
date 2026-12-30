@@ -133,7 +133,7 @@ def summarize(session: Session, actor: Actor, wanted: CardFilter, currency: str)
     estimates = {
         row[0]: row[1]
         for row in grouped(
-            (PriceProduct.currency,), func.sum(PriceProduct.amount).filter(has_estimate)
+            (PriceProduct.currency,), func.sum(PriceProduct.value).filter(has_estimate)
         )
         if row[0] and row[1] is not None
     }
@@ -144,7 +144,7 @@ def summarize(session: Session, actor: Actor, wanted: CardFilter, currency: str)
         *only: ColumnElement[bool],
     ) -> list[Slice]:
         # One part can have prices of several sources, and so in several currencies.
-        amount = func.coalesce(func.sum(PriceProduct.amount).filter(has_estimate), 0)
+        amount = func.coalesce(func.sum(PriceProduct.value).filter(has_estimate), 0)
         parts: dict[Any, list[Any]] = {}
         for row in grouped((key, PriceProduct.currency), func.count(), priced, amount, only=only):
             parts.setdefault(row[0], []).append(row)
@@ -186,7 +186,7 @@ def summarize(session: Session, actor: Actor, wanted: CardFilter, currency: str)
             func.sum(CardAcquisition.price + func.coalesce(CardAcquisition.expenses, 0)).filter(
                 both
             ),
-            func.sum(PriceProduct.amount).filter(both),
+            func.sum(PriceProduct.value).filter(both),
         )
         if row[3]
     ]

@@ -149,7 +149,12 @@ def test_everything_is_shown_in_the_currency_of_the_user(
     assert ada.get(f"{URL}/{card}").json()["estimate"]["amount"] == "400"
     price = ada.get(f"{URL}/{card}/price").json()
     assert (price["product"]["amount"], price["product"]["currency"]) == ("100", "USD")
-    assert price["converted"] == {"amount": "400", "currency": "ILS", "rate_day": str(FRIDAY)}
+    assert price["converted"] == {
+        "amount": "400",
+        "value": "400",
+        "currency": "ILS",
+        "rate_day": str(FRIDAY),
+    }
 
     grading = ada.get(f"{URL}/{card}/grading").json()
     assert (grading["raw_value"], grading["estimate"]["amount"]) == ("400", "400")

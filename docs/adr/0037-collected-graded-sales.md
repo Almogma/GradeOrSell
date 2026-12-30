@@ -45,4 +45,4 @@ alternate art can be listed as "Base", or twice.
 - The source sends the newest 25 sales for each grade. More pages are not requested.
 - Part of the cards will never be found, mostly newer or rare Japanese ones.
 - `purge-graded-sales` deletes everything from the source and leaves what users recorded.
-- Another source needs a client, and a name in the setting.
+- Another source needs a file and a line in a registry: see [ADR 0067](0067-sources-that-can-be-replaced.md).

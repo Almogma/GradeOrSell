@@ -14,6 +14,7 @@ from gradeorsell.core.config import Settings
 from gradeorsell.core.db import session_scope
 from gradeorsell.modules.marketplaces.pictures import PLACE
 from gradeorsell.modules.marketplaces.provider import (
+    Catalog,
     ListedProduct,
     PastPrices,
     ProviderRights,
@@ -64,6 +65,7 @@ class InventedSource:
     rights = ProviderRights(may_show_to_others=False)
     is_near_mint = True
     is_low_for_ebay = False
+    catalog: Catalog = "tcgplayer"
 
     def __init__(self, *products: ListedProduct) -> None:
         self._products = list(products)

@@ -110,8 +110,9 @@ summed over cards. They would have to become one service if the application were
 ## Marketplace provider interface
 
 **Built:** `PriceProvider` in `marketplaces/provider.py`, for sources that publish a list
-of current estimates. See [ADR 0014](adr/0014-estimated-prices.md). The contract below is
-the design for sources of individual sales and listings.
+of current estimates, and `SalesSource` and `MedianSource` in `graded_sales/source.py`. See
+[ADR 0014](adr/0014-estimated-prices.md) and [ADR 0067](adr/0067-sources-that-can-be-replaced.md), and
+[SOURCES.md](SOURCES.md) for how to replace one. The contract below is the first design.
 
 Every provider implements one small contract. The rest of the system only ever
 sees normalized observations.

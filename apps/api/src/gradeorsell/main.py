@@ -28,6 +28,7 @@ from gradeorsell.modules.checklists.api import router as checklists_router
 from gradeorsell.modules.collections.api import router as collections_router
 from gradeorsell.modules.daily_summary.api import router as daily_summary_router
 from gradeorsell.modules.graded_sales.api import router as graded_sales_router
+from gradeorsell.modules.graded_sales.registry import check_graded_sources
 from gradeorsell.modules.grading.api import costs_router as grading_costs_router
 from gradeorsell.modules.grading.api import router as grading_router
 from gradeorsell.modules.identity.api import router as identity_router
@@ -153,6 +154,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings)
     check_providers(settings)
+    check_graded_sources(settings)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:

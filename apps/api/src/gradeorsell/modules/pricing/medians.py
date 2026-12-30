@@ -17,13 +17,12 @@ from gradeorsell.core.db import one_of
 from gradeorsell.core.money import storable
 from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
+from gradeorsell.modules.marketplaces.registry import with_product_ids_of
 from gradeorsell.modules.pricing.graded_values import DEAR, TEN, GradedValue, Medians, SoldRaw
 from gradeorsell.modules.pricing.models import GradedMedian, PriceMatch, PriceProduct
 from gradeorsell.modules.pricing.sale_values import NEWEST
 from gradeorsell.modules.pricing.service import is_current
 
-_LISTED_BY = "tcgcsv"
-"""This source keeps TCGplayer's ids, with the finish behind them."""
 _FINISHES = ("Normal", "Foil")
 """Those of the game that has medians."""
 STILL_COUNTS = timedelta(days=30)
@@ -31,7 +30,8 @@ STILL_COUNTS = timedelta(days=30)
 
 
 def product_id_of(product: PriceProduct) -> str | None:
-    return product.external_id.partition(":")[0] if product.provider == _LISTED_BY else None
+    is_listed = product.provider in with_product_ids_of("tcgplayer")
+    return product.external_id.partition(":")[0] if is_listed else None
 
 
 def owned_products(session: Session, workspace_id: UUID, game: str, language: str) -> set[str]:
@@ -230,13 +230,14 @@ def of_ungraded(session: Session, products: Iterable[PriceProduct | None]) -> di
     It does not separate the finishes of a product, so one that has several is left out.
     """
     products = [item for item in products if item is not None]
+    providers = {item.id: item.provider for item in products}
     known = _known(session, products)
     asked = {found for item in products if item.id in known and (found := product_id_of(item))}
     listed = Counter(
-        external_id.partition(":")[0]
-        for external_id in session.scalars(
-            select(PriceProduct.external_id).where(
-                PriceProduct.provider == _LISTED_BY,
+        (provider, external_id.partition(":")[0])
+        for provider, external_id in session.execute(
+            select(PriceProduct.provider, PriceProduct.external_id).where(
+                PriceProduct.provider.in_(with_product_ids_of("tcgplayer")),
                 one_of(
                     PriceProduct.external_id,
                     {f"{product_id}:{finish}" for product_id in asked for finish in _FINISHES},
@@ -253,7 +254,7 @@ def of_ungraded(session: Session, products: Iterable[PriceProduct | None]) -> di
             source=row.provider,
         )
         for ours, row in known.items()
-        if row.ungraded and listed[row.product_id] == 1
+        if row.ungraded and listed[providers[ours], row.product_id] == 1
     }
 
 
@@ -267,6 +268,7 @@ def count_sales(session: Session, now: datetime) -> None:
         select(GradedMedian.product_id, GradedMedian.mixes_prints).where(
             GradedMedian.ungraded.is_not(None),
             GradedMedian.seen_at >= now - STILL_COUNTS,
+            one_of(GradedMedian.provider, get_settings().enabled_graded_sources),
         )
     )
     mixed = {row.product_id: row.mixes_prints for row in asked}
@@ -274,7 +276,7 @@ def count_sales(session: Session, now: datetime) -> None:
         item.id: item
         for item in session.scalars(
             select(PriceProduct).where(
-                PriceProduct.provider == _LISTED_BY,
+                PriceProduct.provider.in_(with_product_ids_of("tcgplayer")),
                 one_of(
                     PriceProduct.external_id,
                     {f"{product_id}:{finish}" for product_id in mixed for finish in _FINISHES},
@@ -296,14 +298,16 @@ def _known(session: Session, products: Iterable[PriceProduct | None]) -> dict[UU
     ids = {item.id: found for item in products if item and (found := product_id_of(item))}
     if not ids or not providers:
         return {}
+    rows = session.scalars(
+        select(GradedMedian).where(
+            one_of(GradedMedian.product_id, set(ids.values())),
+            GradedMedian.provider.in_(providers),
+        )
+    )
+    # The first source that is on comes last here, so that its answer is the one that stays.
     known = {
         row.product_id: row
-        for row in session.scalars(
-            select(GradedMedian).where(
-                one_of(GradedMedian.product_id, set(ids.values())),
-                GradedMedian.provider.in_(providers),
-            )
-        )
+        for row in sorted(rows, key=lambda row: providers.index(row.provider), reverse=True)
     }
     return {ours: row for ours, theirs in ids.items() if (row := known.get(theirs))}
 

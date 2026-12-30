@@ -142,17 +142,17 @@ def test_a_list_of_a_set_does_not_shrink_to_nothing(register: Register) -> None:
         card_set = session.scalars(select(CardSet)).first()
         assert card_set
         own = set_lists.OwnSet("en", card_set.name, card_set.game_slug, card_set.id)
-        set_lists.store(session, own, whole, first)
+        set_lists.store(session, "assetra", own, whole, first)
         later = first + timedelta(days=30)
-        set_lists.store(session, own, set_lists.Found("key"), later)
-        known = set_lists.of(session, own)
+        set_lists.store(session, "assetra", own, set_lists.Found("key"), later)
+        known = set_lists.of(session, "assetra", own)
         assert known
         assert len(known.entries) == 40
         # It is asked again when it is due, and not each hour.
-        assert set_lists.read_times(session)[own.id, "en"] == later
-        set_lists.store(session, own, set_lists.Found("other", (entry(1),)), later)
+        assert set_lists.read_times(session, "assetra")[own.id, "en"] == later
+        set_lists.store(session, "assetra", own, set_lists.Found("other", (entry(1),)), later)
         session.expire_all()
-        known = set_lists.of(session, own)
+        known = set_lists.of(session, "assetra", own)
         assert known
         assert len(known.entries) == 1
         session.rollback()

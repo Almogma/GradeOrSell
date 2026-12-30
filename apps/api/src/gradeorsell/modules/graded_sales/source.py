@@ -1,12 +1,13 @@
 """What a source of completed sales of graded cards tells us."""
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from typing import Literal, get_args
+from typing import Literal, Protocol, Self, get_args
 
 from gradeorsell.modules.grading.worth import Graded
+from gradeorsell.modules.pricing.graded_values import Medians
 
 Grade = Literal["9", "10"]
 """PSA's. Nearly all advice depends on these two, and every other one costs a request more."""
@@ -78,3 +79,89 @@ class Known:
     """How many sales the source knows from the last 90 days. The answer names only ten."""
     new_tens: int | None = None
     """Copies that got a 10 in the last 30 days. None: not known."""
+
+
+@dataclass(frozen=True)
+class Allowance:
+    """Requests that may be made. A few less than a source allows, for counting that differs."""
+
+    per_hour: int
+    per_day: int
+
+
+@dataclass(frozen=True)
+class Limits:
+    whole: Allowance
+    for_people: Allowance
+    """Of the whole, what the background work leaves for somebody who presses a button."""
+    for_buying: Allowance
+    """Of the background work, what looks for cards to buy. The rest is for the cards of users."""
+
+    @property
+    def for_owned(self) -> Allowance:
+        taken = self.for_people, self.for_buying
+        return Allowance(
+            self.whole.per_hour - sum(part.per_hour for part in taken),
+            self.whole.per_day - sum(part.per_day for part in taken),
+        )
+
+
+class SalesSource(Protocol):
+    """A source of completed sales of graded cards, with a catalog of its own.
+
+    It is used in a `with` block. Every method is one request, and raises
+    `SourceUnavailableError` when there is no answer. An answer of another shape may raise what
+    Python raises then: the caller turns that into the same.
+    """
+
+    key: str
+    name: str
+    limits: Limits
+
+    def __enter__(self) -> Self: ...
+
+    def __exit__(self, *error: object) -> None: ...
+
+    def search(self, words: str) -> list[Listed]:
+        """Cards by the words that `matching.words_of` makes."""
+        ...
+
+    @staticmethod
+    def has_lists_of(game: str, language: str) -> bool:
+        """Whether it has the sets of this game in this language."""
+        ...
+
+    def sets(self, words: str, game: str, language: str) -> list[KnownSet]: ...
+
+    def all_sets(self, game: str, language: str, page: int) -> tuple[list[KnownSet], bool]:
+        """A page of all its sets, and whether more follow."""
+        ...
+
+    def set_page(self, known: KnownSet, language: str, page: int) -> tuple[list[Listed], bool]:
+        """A page of what the grading company has registered for a set, and whether more follow."""
+        ...
+
+    def about(self, entry: Listed) -> Known:
+        """The newest sales of an entry that has an address."""
+        ...
+
+
+class MedianSource(Protocol):
+    """A source that took the medians itself. It knows cards by TCGplayer's product ids."""
+
+    key: str
+    name: str
+    game: str
+    language: str
+    currency: str
+    per_call: int
+    """Products that it answers about in one request."""
+    calls_per_day: int
+
+    def __enter__(self) -> Self: ...
+
+    def __exit__(self, *error: object) -> None: ...
+
+    def medians(self, product_ids: Collection[str]) -> dict[str, Medians]:
+        """For each that was asked for, also when nothing is known about it."""
+        ...

@@ -15,7 +15,7 @@ from gradeorsell.modules.catalog.games import BY_SLUG
 from gradeorsell.modules.catalog.identity import Kind
 from gradeorsell.modules.catalog.naming import SPECIAL_VERSION
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
-from gradeorsell.modules.marketplaces.provider import ListedProduct, ProviderRights, Quote
+from gradeorsell.modules.marketplaces.provider import Catalog, ListedProduct, ProviderRights, Quote
 
 # Their number for the game, which is in the names of the files.
 ONE_PIECE = "18"
@@ -45,6 +45,7 @@ class CardmarketProvider:
     is_near_mint = False
     # 0.69 of completed eBay sales in the middle of 36 parallels, compared in December 2026.
     is_low_for_ebay = True
+    catalog: Catalog = ""
 
     def __init__(self, client: Callable[[], PoliteClient] = _default_client) -> None:
         self._client = client

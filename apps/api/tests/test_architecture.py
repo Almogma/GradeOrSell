@@ -173,3 +173,29 @@ def test_every_query_says_whether_sold_copies_count() -> None:
         and node.value.id == "OwnedCard"
     }
     assert found == allowed
+
+
+SOURCES = {
+    "marketplaces/registry.py": ("tcgcsv", "cardmarket"),
+    "graded_sales/registry.py": ("assetra", "oneprice"),
+}
+"""Where each source of prices is named, besides in a file of its own."""
+
+
+@pytest.mark.parametrize("registry", SOURCES)
+def test_a_source_is_named_in_one_place(registry: str) -> None:
+    """So that replacing one is a new file and a line. See docs/SOURCES.md."""
+    folder = registry.partition("/")[0]
+    keys = SOURCES[registry]
+    allowed = {registry, *(f"{folder}/{key}.py" for key in keys)}
+    found = {
+        (name_of(path), key)
+        for path in FILES
+        if name_of(path) not in allowed
+        for key in keys
+        if any(is_from(item, (f"gradeorsell.modules.{folder}.{key}",)) for item in imports(path))
+        or any(
+            isinstance(node, ast.Constant) and node.value == key for node in ast.walk(tree(path))
+        )
+    }
+    assert found == set()

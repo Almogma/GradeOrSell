@@ -9,6 +9,7 @@ import { ConfidenceBadge } from "@/components/ui/confidence-badge";
 import { cn } from "@/lib/cn";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorNotice, LoadError, Skeleton } from "@/components/ui/notice";
+import { priceSources } from "@/lib/price-sources";
 import { api, unwrap, type CardInfo, type Sales, type SaleSummary } from "@/lib/api/client";
 import { CollectedPanel } from "@/features/graded-sales/collected-panel";
 import { useMoney } from "./describe";
@@ -100,9 +101,6 @@ export function SalesPanel({
     </section>
   );
 }
-
-/** The names of the sources that sales are collected from. */
-const providers: Record<string, string> = { assetra: "Assetra" };
 
 const searches: { label: string; grade: SoldGrade }[] = [
   { label: "PSA 10", grade: { company: "PSA", grade: "10" } },
@@ -308,7 +306,9 @@ function SaleList({
                     <span className="text-xs text-muted">
                       {" "}
                       {t.rich("through", {
-                        source: () => <bdi>{providers[sale.provider] ?? sale.provider}</bdi>,
+                        source: () => (
+                          <bdi>{priceSources[sale.provider]?.name ?? sale.provider}</bdi>
+                        ),
                       })}
                     </span>
                   )}

@@ -4,7 +4,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Protocol, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
 from gradeorsell.modules.catalog.games import Trait
 from gradeorsell.modules.catalog.identity import Kind
@@ -60,10 +60,16 @@ class ProviderRights:
     """False: only for the person who runs the application, so not in a public service."""
 
 
+Catalog = Literal["tcgplayer", ""]
+"""Whose numbers a source uses for its products. With TCGplayer's, an external id is that number,
+a colon and the finish. Other sources can then be asked about the same product. Empty: its own."""
+
+
 class PriceProvider(Protocol):
     key: str
     name: str
     rights: ProviderRights
+    catalog: Catalog
     is_near_mint: bool
     """The estimates are for Near Mint copies. False: the source does not say."""
     is_low_for_ebay: bool

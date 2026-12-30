@@ -67,6 +67,8 @@ LILLIE = Printing(
         (LUFFY, "Luffy OP13-118 + OP13-119 alt art", None),
         (LUFFY, "Luffy OP13-118 alt art proxy", None),
         (LUFFY, "Luffy OP13-118 alt art signed", None),
+        (LUFFY, "Luffy OP13-118 alt art 3rd Anniversary Set English", None),
+        (LUFFY, "Luffy OP13-118 alt art OP-13Japanese", None),
         (PLAIN, "Luffy OP13-118 SEC", ()),
         (PLAIN, "Luffy OP13-118 SEC AA", None),
         (KAIDO, "Kaido OP04-044 Alt Art", ("set",)),

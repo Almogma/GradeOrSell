@@ -168,7 +168,7 @@ test("add a sealed product and a graded card by hand", async ({ page }) => {
   await main.getByLabel("Grade", { exact: true }).selectOption("9");
   await main.getByRole("button", { name: "Add card" }).click();
   await expect(main.getByRole("link", { name: /Test Slab/ })).toBeVisible();
-  await expect(main.getByText("PSA 9").first()).toBeVisible();
+  await expect(main.getByText("PSA 9").filter({ visible: true }).first()).toBeVisible();
 });
 
 test("search and sort out the checklist of a set", async ({ page }) => {

@@ -49,6 +49,7 @@ You need [uv](https://docs.astral.sh/uv/) and Node.js 26. See
 | [Design system](docs/DESIGN_SYSTEM.md) | Colours, type, components and rules of the interface |
 | [Roadmap](docs/ROADMAP.md) | Phases, acceptance criteria, risks |
 | [API](docs/API.md) | Conventions and errors |
+| [Testing](docs/TESTING.md) | What is tested feature by feature, and what is not |
 | [Local installation](docs/LOCAL.md) | One computer without Docker, with daily backups |
 | [Deployment](docs/DEPLOYMENT.md) | Server setup, updates, backup, rollback |
 | [Security](SECURITY.md) | Protections, known gaps, reporting |

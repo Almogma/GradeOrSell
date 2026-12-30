@@ -147,4 +147,5 @@ test("every long list goes to its next page and back", async ({ page }) => {
       await expect(page).not.toHaveURL(/[?&]page=/);
     });
   }
+  await page.unrouteAll({ behavior: "wait" });
 });

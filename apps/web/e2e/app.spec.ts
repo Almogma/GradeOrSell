@@ -323,7 +323,7 @@ test("add, change, move and remove cards by hand", async ({ page }) => {
   await page.getByLabel("Select all on this page").check();
   await page.getByRole("button", { name: "Move to" }).click();
   await page.getByRole("menuitem", { name: "Box" }).click();
-  await expect(page.getByText("2 items")).toBeVisible();
+  await expect(page.getByText("2 items", { exact: true })).toBeVisible();
   await expect(page.getByText("2 items moved to Box", { exact: true })).toBeVisible();
   const { items } = await (await page.request.get("/api/v1/cards")).json();
   expect(items.map((item: { collection_name: string }) => item.collection_name)).toEqual([

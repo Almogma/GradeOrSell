@@ -10878,6 +10878,39 @@
           "url": {
             "type": "string",
             "title": "Url"
+          },
+          "graded": {
+            "type": "integer",
+            "title": "Graded"
+          },
+          "ten_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "129.90"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ten Value"
+          },
+          "print": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "first",
+                  "corrected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Print"
           }
         },
         "type": "object",
@@ -10888,7 +10921,10 @@
           "number",
           "variety",
           "sales",
-          "url"
+          "url",
+          "graded",
+          "ten_value",
+          "print"
         ],
         "title": "EntryOut",
         "description": "A card in the source's catalog, in the words of the label on the slab."

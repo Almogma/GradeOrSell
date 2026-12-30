@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from itertools import product
 from typing import Any
 
 import httpx2
@@ -517,6 +518,40 @@ def test_a_removed_or_typed_sale_is_not_collected(
     assert ada.delete(f"{URL}/{nami}/sales/{unwanted['id']}").status_code == 200
     collected("POST", "/check")
     assert ("10", "120", "assetra") not in recorded(ada, nami)
+
+
+def test_a_choice_says_which_print_it_is() -> None:
+    first, corrected = entry("Alternate Art"), entry("Alternate Art-Errata")
+    regular = entry()
+    others = [first, corrected, regular]
+    assert [matching.print_of(item, others) for item in others] == ["first", "corrected", None]
+    assert matching.print_of(regular, [regular, entry("Errata")]) == "first"
+    # Alone, or of another number, it says nothing about the print.
+    assert matching.print_of(first, [first, entry("Alternate Art-Errata", number="014")]) is None
+
+
+def test_the_dearest_choice_comes_first(
+    source: Source,
+    ada: TestClient,
+    nami: str,
+    publish: Sync,  # noqa: F811
+) -> None:
+    [dear] = add(ada, make_collection(ada, "Dear"), {"number": "OP01-017"}).json()
+    other = replace(PLAIN, external_id="17:Normal", number="OP01-017", quote=usd("90"))
+    publish(replace(PLAIN, quote=usd("5")), other)
+    source.cards = [
+        card(variety, number) | {"card_number": code}
+        for number, (code, variety) in enumerate(product(("016", "017"), (BASE, "Prerelease")))
+    ]
+    collect(get_redis())
+
+    def waiting(**page: int) -> list[str]:
+        found = ada.get("/api/v1/graded-sales", params=page).json()["waiting"]
+        return [item["card"]["id"] for item in found]
+
+    assert waiting() == [dear, nami]
+    assert waiting(limit=1, offset=1) == [nami]
+    assert waiting(limit=0) == []
 
 
 def test_a_person_chooses_when_in_doubt(

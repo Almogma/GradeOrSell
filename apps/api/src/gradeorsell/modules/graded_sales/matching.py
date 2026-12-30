@@ -11,6 +11,7 @@ import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
+from typing import Literal
 
 from gradeorsell.modules.catalog.identity import STANDARD_ARTWORK, normalize
 from gradeorsell.modules.graded_sales.source import Listed
@@ -140,6 +141,7 @@ _NOT_ON_LABELS = frozenset(
 )
 _ERRATA = re.compile(r"(?:^|-)errata$", re.IGNORECASE)
 """A later print with a corrected text. The two have one number, and very different prices."""
+Print = Literal["first", "corrected"]
 
 
 @dataclass(frozen=True)
@@ -224,6 +226,27 @@ def has_two_prints(wanted: Wanted, listed: Sequence[Listed]) -> bool:
         return False
     sold = [entry for entry in _of_version(ours, wanted, listed) if entry.url]
     return len({bool(_ERRATA.search(entry.variety)) for entry in sold}) == 2
+
+
+def print_of(entry: Listed, others: Sequence[Listed]) -> Print | None:
+    """Which print it is, when one of the others is the same version in the other print."""
+    is_corrected = bool(_ERRATA.search(entry.variety))
+    other_print = any(
+        _without_print(entry) == _without_print(other)
+        and bool(_ERRATA.search(other.variety)) != is_corrected
+        for other in others
+    )
+    return ("corrected" if is_corrected else "first") if other_print else None
+
+
+def _without_print(entry: Listed) -> tuple[str, ...]:
+    variety = _ERRATA.sub("", entry.variety).strip().casefold()
+    return (
+        entry.title.casefold(),
+        entry.number.casefold(),
+        entry.set_name.casefold(),
+        "" if variety in _NOTHING_SPECIAL else variety,
+    )
 
 
 def _of_version(ours: "_Version | None", wanted: Wanted, listed: Sequence[Listed]) -> list[Listed]:

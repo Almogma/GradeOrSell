@@ -829,6 +829,17 @@
     "toChoose": "{count, plural, one {# card has} other {# cards have}} several versions at the source. You can choose, but you do not have to.",
     "nothingWaits": "No card waits for a choice.",
     "off": "No sales are collected. The settings of the server turn it on.",
+    "press": "Press the version you own. That is all it takes: its sales are read by themselves within the next hours.",
+    "print_first": "First print",
+    "print_corrected": "Corrected print",
+    "regular": "Regular version",
+    "printHint": "This card was printed twice. The corrected print has a changed text, most often with the words “up to” added, and the prices can be very different.",
+    "printList": "Every change, card by card, at Bandai",
+    "tenValue": "PSA 10 about {value}, an estimate of the source",
+    "graded": "{count, plural, one {# copy} other {# copies}} graded",
+    "chosen": "Saved for <card></card>: <entry></entry>.",
+    "change_chosen": "Not right? Change it on its page",
+    "differs": "Same in all: <words></words>",
     "back": "Graded prices"
   },
   "advice": {

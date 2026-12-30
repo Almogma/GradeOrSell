@@ -464,6 +464,9 @@ test("choose which entry of the source of graded sales a card is", async ({ page
     variety,
     sales: 5,
     url: `https://example.com/${external_id}`,
+    graded: 0,
+    ten_value: null,
+    print: null,
   });
   const result: Schemas["CollectedOut"] = {
     source: "Example",

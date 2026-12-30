@@ -10,9 +10,9 @@ import { LoadError, Skeleton } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pager } from "@/components/ui/pager";
 import { CardLine } from "@/features/cards/card-line";
-import { EntryChooser } from "./entry-chooser";
 import { Progress } from "./progress-note";
 import { gradedSales } from "./queries";
+import { QuickChoice } from "./quick-choice";
 
 const PER_PAGE = 10;
 
@@ -20,6 +20,7 @@ const PER_PAGE = 10;
 export function GradedSalesView() {
   const t = useTranslations("gradedSales");
   const [wanted, setPage] = useState(1);
+  const [last, setLast] = useState<{ cardId: string; card: string; entry: string }>();
   const all = useQuery(gradedSales(0));
   const pages = Math.max(1, Math.ceil((all.data?.progress.review ?? 0) / PER_PAGE));
   // The list gets shorter with each choice.
@@ -48,6 +49,20 @@ export function GradedSalesView() {
           {found.data.waiting.length === 0 && (
             <Empty icon={CheckCheck} title={t(found.data.is_on ? "nothingWaits" : "off")} />
           )}
+          {found.data.waiting.length > 0 && <p className="mb-4 text-sm">{t("press")}</p>}
+          <div role="status" className="mb-4 text-sm empty:hidden">
+            {last && (
+              <>
+                {t.rich("chosen", {
+                  card: () => <bdi className="font-medium">{last.card}</bdi>,
+                  entry: () => <bdi className="font-medium">{last.entry}</bdi>,
+                })}{" "}
+                <Link href={`/cards/${last.cardId}`} className="text-action hover:underline">
+                  {t("change_chosen")}
+                </Link>
+              </>
+            )}
+          </div>
           <ul className="grid items-start gap-4 xl:grid-cols-2 3xl:grid-cols-3">
             {found.data.waiting.map(({ card, result }) => (
               <li key={card.id} className="panel p-4 text-sm">
@@ -55,7 +70,18 @@ export function GradedSalesView() {
                   <CardLine card={card} />
                 </Link>
                 {result.doubt && <p className="mb-3">{t("state_doubt")}</p>}
-                <EntryChooser cardId={card.id} result={result} />
+                <QuickChoice
+                  cardId={card.id}
+                  game={card.card.game}
+                  result={result}
+                  onChosen={(entry) =>
+                    setLast({
+                      cardId: card.id,
+                      card: `${card.card.name} ${card.card.number}`,
+                      entry: entry ?? t("noneOfThese"),
+                    })
+                  }
+                />
               </li>
             ))}
           </ul>

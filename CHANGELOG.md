@@ -17,6 +17,12 @@ What a user or an administrator notices, newest first, in the form of
 - An alert when a raw card falls to a price that pays with a PSA 10, also for cards that you do not
   own. You choose the profit, and only prices that rest on enough sales are told.
 
+### Changed
+
+- The page of cards that wait for a choice of version begins with the dearest. Each version says only
+  what tells it from the others, what the source thinks a PSA 10 of it is worth and how many were
+  graded, and one press is enough. Of a card that was printed twice it says which print is which.
+
 ### Fixed
 
 - A page whose data could not be loaded keeps its title, says so, and offers to try again. Many

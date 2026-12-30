@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { components } from "@/lib/api/schema";
-import { expectNoSidewaysScroll, failOnPageErrors, register } from "./helpers";
+import { expectAccessible, expectNoSidewaysScroll, failOnPageErrors, register } from "./helpers";
 import { fillUntidily, send } from "./untidy-collection";
 
 failOnPageErrors(test);
@@ -211,21 +211,30 @@ test("choose between the entries of several cards at once", async ({ page }) => 
   await register(page);
   const { main: id } = await fillUntidily(page);
   const card = await send<Schemas["CardOut"]>(page, "GET", `/cards/${id}`);
+  const entry = (
+    external_id: string,
+    variety: string,
+    print: Schemas["EntryOut"]["print"],
+  ): Schemas["EntryOut"] => ({
+    external_id,
+    title: "Test",
+    set_name: "Set",
+    number: "001",
+    variety,
+    sales: 1,
+    url: `https://example.com/${external_id}`,
+    graded: 40,
+    ten_value: "1100.00",
+    print,
+  });
   const result: Schemas["CollectedOut"] = {
     source: "Example",
     status: "review",
     doubt: "",
     entry: null,
     candidates: [
-      {
-        external_id: "a",
-        title: "Test",
-        set_name: "Set",
-        number: "001",
-        variety: "",
-        sales: 1,
-        url: "https://example.com/a",
-      },
+      entry("a", "Alternate Art", "first"),
+      entry("b", "Alternate Art-Errata", "corrected"),
     ],
     checked_at: null,
   };
@@ -242,9 +251,26 @@ test("choose between the entries of several cards at once", async ({ page }) => 
   await page.goto("/graded-sales");
   const main = page.getByRole("main");
   await expect(main.getByText("38 of 1,200 cards checked, 10 found.")).toBeVisible();
-  await expect(main.getByRole("radio", { name: "Test · 001 · Set" })).toBeVisible();
+  const first = main.getByRole("button", { name: /First print · Alternate Art/ });
+  await expect(first).toContainText("PSA 10 about $1,100.00");
+  await expect(first).toContainText("40 copies graded");
+  await expect(main.getByRole("button", { name: /Corrected print/ })).toBeVisible();
+  await expect(main).toContainText("This card was printed twice.");
+  await expectAccessible(page);
   await main.getByRole("button", { name: "Next" }).click();
   await expect(main.getByText(/Page 2 of/).last()).toBeVisible();
+
+  // One press is enough.
+  let chosen: unknown;
+  await page.route(/\/api\/v1\/cards\/[^/]+\/graded-sales$/, (route) => {
+    chosen = route.request().postDataJSON();
+    return route.fulfill({ json: { is_on: true, result } satisfies Schemas["Collected"] });
+  });
+  await first.click();
+  await expect(main.getByRole("status").filter({ hasText: "Saved for" })).toContainText(
+    "First print · Alternate Art",
+  );
+  expect(chosen).toEqual({ external_id: "a" });
   await page.goto("/graded-prices");
   await expect(main.getByRole("link", { name: /25 cards have several versions/ })).toBeVisible();
 });

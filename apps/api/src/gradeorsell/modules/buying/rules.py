@@ -5,11 +5,11 @@ one currency.
 """
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from statistics import median
-from typing import Literal
+from typing import Literal, Self
 
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.worth import Graded
@@ -62,6 +62,8 @@ class Terms:
     least_gain: Decimal = LEAST_GAIN
     shipping: Decimal = ZERO
     """Of one card, from the seller."""
+    ready_shipping: Decimal = ZERO
+    """Of one that is in the hard case of a grading company."""
     tax_rate: Decimal = ZERO
     tax_from: Decimal = ZERO
     """Orders above it are taxed as a whole, with their shipping."""
@@ -69,6 +71,10 @@ class Terms:
     def landed(self, price: Decimal) -> Decimal:
         order = price + self.shipping
         return order * (ONE + self.tax_rate) if order > self.tax_from else order
+
+    @property
+    def for_ready(self) -> Self:
+        return replace(self, shipping=self.ready_shipping)
 
     def price_for(self, landed: Decimal) -> Decimal:
         """The highest price that costs no more than this in the end."""
@@ -192,7 +198,7 @@ def estimate(price: Decimal, ten: Decimal, costs: Costs, upcharge: Upcharge, pla
         paid=paid,
         if_ten=ten_left - paid,
         resale=resale,
-        most_ready=plan.price_for(resale),
+        most_ready=plan.for_ready.price_for(resale),
     )
 
 

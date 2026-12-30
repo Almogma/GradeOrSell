@@ -90,7 +90,7 @@ def search(
             released_on=pick.card.released_on,
             resale=pick.offer.resale,
         )
-        bargain = bargain_of(Offered(offer.amount, doubts), known, plan, now.date())
+        bargain = bargain_of(Offered(offer.amount, doubts), known, plan.for_ready, now.date())
         if bargain and bargain.paid <= most_paid:
             best[card.product_id] = Ready(offer, pick, bargain)
     return ReadyFound(

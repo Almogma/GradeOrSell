@@ -174,8 +174,8 @@ def test_a_cheap_ten_is_shown_with_what_it_costs(
     [row] = found["offers"]
     assert (row["price"], row["marketplace"]) == ("300", "Fanatics Collect")
     assert row["printing"]["version"] == "Parallel"
-    # 18% on an order above $75: (300 + 5) x 1.18.
-    assert D(row["paid"]) == D("359.9")
+    # 18% on an order above $75: (300 + 20) x 1.18.
+    assert D(row["paid"]) == D("377.6")
     assert D(row["saved"]) == 118
     assert D(row["if_resold"]) < 0
     assert D(row["graded"]["most_ready"]) < 300
@@ -183,7 +183,7 @@ def test_a_cheap_ten_is_shown_with_what_it_costs(
     assert row["warnings"] == []
     assert (found["seen"], found["waiting"]) == (5, 0)
     # More than the budget, or another market.
-    assert seen(ada, budget="350")["ready"]["offers"] == []
+    assert seen(ada, budget="370")["ready"]["offers"] == []
     assert seen(ada, game="pokemon")["ready"]["seen"] == 0
 
 

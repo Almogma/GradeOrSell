@@ -49,7 +49,7 @@ from gradeorsell.modules.submissions import service as submissions
 Sort = Literal["average", "gain", "profit"]
 
 # What buying one card from abroad costs, in dollars. Sources are in docs/BUYING.md.
-SHIPPING, TAX_RATE, TAX_FROM = Decimal(5), Decimal("0.18"), Decimal(75)
+SHIPPING, READY_SHIPPING, TAX_RATE, TAX_FROM = Decimal(5), Decimal(20), Decimal("0.18"), Decimal(75)
 
 
 class MissingRateError(AppError):
@@ -228,6 +228,7 @@ def usual_terms(session: Session, actor: Actor, least_gain: Decimal) -> Terms:
         share_of_rate=share_of(session, actor).share,
         least_gain=least_gain,
         shipping=SHIPPING,
+        ready_shipping=READY_SHIPPING,
         tax_rate=TAX_RATE,
         tax_from=TAX_FROM,
     )

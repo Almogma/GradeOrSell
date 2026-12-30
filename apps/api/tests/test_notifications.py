@@ -14,6 +14,7 @@ from sqlalchemy import Engine, text
 
 from conftest import Register
 from gradeorsell.core.clock import utcnow
+from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import session_scope
 from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.notifications import service
@@ -61,7 +62,7 @@ def later(owner_engine: Engine) -> Later:
 def check() -> int:
     with session_scope() as session:
         [workspace_id] = workspace_ids(session)
-    return service.check(workspace_id)
+    return service.check(workspace_id, get_settings())
 
 
 def alerts(browser: TestClient, **query: Any) -> list[Any]:
@@ -305,7 +306,7 @@ def test_background_work_acts_as_the_owner(ada: TestClient) -> None:
     with session_scope() as session:
         [workspace_id] = workspace_ids(session)
     assert isinstance(workspace_id, UUID)
-    assert service.check(workspace_id, now=utcnow() + timedelta(days=1)) == 0
+    assert service.check(workspace_id, get_settings(), now=utcnow() + timedelta(days=1)) == 0
 
 
 def test_administrators_are_told_once_about_a_late_backup(

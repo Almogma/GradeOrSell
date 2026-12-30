@@ -10,6 +10,8 @@ What a user or an administrator notices, newest first, in the form of
 
 - Browser tests of every page, every choice above a list and every feature, on a desktop and a phone,
   and [a map](docs/TESTING.md) of what is tested and what is not.
+- An alert when a raw card falls to a price that pays with a PSA 10, also for cards that you do not
+  own. You choose the profit, and only prices that rest on enough sales are told.
 
 ### Fixed
 

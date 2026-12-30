@@ -2501,7 +2501,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "price" | "graded" | "gain" | "advice" | "source" | "server" | "target";
+            kind: "price" | "graded" | "gain" | "advice" | "source" | "server" | "target" | "buy";
             /**
              * Created At
              * Format: date-time
@@ -2517,6 +2517,7 @@ export interface components {
             source: components["schemas"]["SilentSource"] | null;
             server: components["schemas"]["LateBackup"] | null;
             target: components["schemas"]["TargetReached"] | null;
+            buy: components["schemas"]["WorthThePrice"] | null;
         };
         /** AlertPage */
         AlertPage: {
@@ -2575,6 +2576,17 @@ export interface components {
              * @default true
              */
             server?: boolean;
+            /**
+             * Buying
+             * @default true
+             */
+            buying?: boolean;
+            /**
+             * Min Buy Gain
+             * @default 0.5
+             * @example 129.90
+             */
+            min_buy_gain?: string;
             /**
              * Summary
              * @default true
@@ -6605,6 +6617,64 @@ export interface components {
              */
             currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
         };
+        /**
+         * WorthThePrice
+         * @description The market price of a raw card fell to where a PSA 10 brings the gain that is wanted.
+         *
+         *     It is no offer. The card is named here, because it may be in no collection.
+         */
+        WorthThePrice: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Version */
+            version: string;
+            /** Set Name */
+            set_name: string;
+            /** Language */
+            language: string;
+            /**
+             * Before
+             * @example 129.90
+             */
+            before: string;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /**
+             * Most
+             * @example 129.90
+             */
+            most: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /**
+             * Gain
+             * @example 0.7726
+             */
+            gain: string;
+            /**
+             * Average
+             * @example 0.7726
+             */
+            average: string;
+            /**
+             * Wanted
+             * @example 0.7726
+             */
+            wanted: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -10083,7 +10153,7 @@ export interface operations {
     list_alerts_api_v1_alerts_get: {
         parameters: {
             query?: {
-                kind?: ("price" | "graded" | "gain" | "advice" | "source" | "server" | "target") | null;
+                kind?: ("price" | "graded" | "gain" | "advice" | "source" | "server" | "target" | "buy") | null;
                 unread?: boolean;
                 limit?: number;
                 offset?: number;

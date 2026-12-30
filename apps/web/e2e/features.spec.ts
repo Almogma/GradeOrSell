@@ -167,6 +167,7 @@ test("read every kind of notification", async ({ page }) => {
     source: null,
     server: null,
     target: null,
+    buy: null,
   };
   const currency = "USD" as const;
   const rise = { before: "10.1234", amount: "15", currency, fraction: "0.4817" };
@@ -195,6 +196,27 @@ test("read every kind of notification", async ({ page }) => {
         kind: "target",
         card,
         target: { direction: "below", target: "20", amount: "19", currency },
+      },
+    ],
+    [
+      "fell from $60.00 to $41.50, your price to buy. Pay $48.20 at most. With a PSA 10: +74%. On average over all grades: -12%.",
+      {
+        kind: "buy",
+        buy: {
+          product_id: "00000000-0000-4000-8000-0000000000b1",
+          name: "Nami",
+          number: "OP01-016",
+          version: "Parallel",
+          set_name: "Romance Dawn",
+          language: "ja",
+          before: "60",
+          amount: "41.5",
+          most: "48.2",
+          currency,
+          gain: "0.7412",
+          average: "-0.12",
+          wanted: "0.5",
+        },
       },
     ],
     [
@@ -239,8 +261,8 @@ test("read every kind of notification", async ({ page }) => {
   await page.goto("/alerts");
   const main = page.getByRole("main");
   for (const [text] of kinds) await expect(main).toContainText(text);
-  await expect(main.getByText("Unread (13)")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Notifications, 13 unread" })).toBeVisible();
+  await expect(main.getByText("Unread (14)")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Notifications, 14 unread" })).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
   await main.getByRole("button", { name: "Next" }).click();
@@ -252,6 +274,9 @@ test("read every kind of notification", async ({ page }) => {
     .click();
   await expect(page).toHaveURL(`/cards/${ids.main}`);
   expect(read).toEqual([[items[0]!.id]]);
+  await page.goto("/alerts");
+  await main.getByRole("link", { name: /Nami OP01-016/ }).click();
+  await expect(page).toHaveURL("/worth-buying?q=Nami+OP01-016");
   await page.goto("/alerts");
   await main.getByRole("button", { name: "Mark all as read" }).click();
   await expect(main.getByRole("button", { name: "Mark all as read" })).toBeHidden();

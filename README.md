@@ -85,3 +85,8 @@ To change it, start with [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents start
 | [Design system](docs/DESIGN_SYSTEM.md) | Colours, type, components and rules of the interface |
 | [Testing](docs/TESTING.md) | What is tested feature by feature, and what is not |
 | [Roadmap](docs/ROADMAP.md) | What was built, acceptance criteria, risks |
+
+## Licence
+
+© 2026 Almogma. All rights reserved. The code is public to read, but there is no licence to use, change or
+distribute it.

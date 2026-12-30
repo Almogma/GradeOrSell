@@ -1,8 +1,8 @@
 import type { Worker } from "tesseract.js";
 import type { Pixels } from "../protocol";
 import { cardFormats, type CardFormatKey } from "../vision/card-format";
-import { findCardNumbers } from "./card-numbers";
-import { findTextLines, type TextLine } from "./text-lines";
+import type { GrayImage } from "./gray-image";
+import { readCardNumbers } from "./read-numbers";
 import { PIXELS_PER_MM } from "../vision/inspector";
 
 export interface CardNumberReader {
@@ -11,10 +11,6 @@ export interface CardNumberReader {
   close(): void;
 }
 
-/** The foot of the card, where all supported games print the number. */
-const STRIP_MM = 11;
-const READING_SIZES = [1, 1.5, 2];
-
 /** Reads print on the device. The first use downloads about 7 MB, which the browser keeps. */
 export class OnDeviceNumberReader implements CardNumberReader {
   private worker: Promise<Worker> | null = null;
@@ -22,15 +18,12 @@ export class OnDeviceNumberReader implements CardNumberReader {
   async read(card: Pixels, format: CardFormatKey): Promise<string[]> {
     this.worker ??= this.start();
     const worker = await this.worker;
-    const lines = findTextLines(card, card.width / cardFormats[format].widthMm, STRIP_MM);
-    const texts: string[] = [];
-    for (const line of lines) {
-      // Reading at several sizes catches most single mistakes, above all in "-" and "/".
-      for (const scale of READING_SIZES) {
-        texts.push((await worker.recognize(toCanvas(line, scale))).data.text);
-      }
-    }
-    return findCardNumbers(texts.join("\n"));
+    const pxPerMm = card.width / cardFormats[format].widthMm;
+    return readCardNumbers(
+      card,
+      pxPerMm,
+      async (line) => (await worker.recognize(toCanvas(line))).data.text,
+    );
   }
 
   close() {
@@ -58,7 +51,7 @@ export class OnDeviceNumberReader implements CardNumberReader {
   }
 }
 
-function toCanvas({ width, height, gray }: TextLine, scale: number): HTMLCanvasElement {
+function toCanvas({ width, height, gray }: GrayImage): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -68,10 +61,5 @@ function toCanvas({ width, height, gray }: TextLine, scale: number): HTMLCanvasE
     image.data[p * 4 + 3] = 255;
   });
   canvas.getContext("2d")!.putImageData(image, 0, 0);
-  if (scale === 1) return canvas;
-  const larger = document.createElement("canvas");
-  larger.width = Math.round(width * scale);
-  larger.height = Math.round(height * scale);
-  larger.getContext("2d")!.drawImage(canvas, 0, 0, larger.width, larger.height);
-  return larger;
+  return canvas;
 }

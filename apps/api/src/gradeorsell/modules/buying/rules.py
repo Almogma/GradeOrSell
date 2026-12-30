@@ -19,8 +19,8 @@ ZERO, ONE = Decimal(0), Decimal(1)
 
 SHARE_OF_RATE = Decimal("0.6")
 """Of PSA's rate of tens, what a copy bought unseen is given. An assumption: nobody publishes it."""
-LEAST_RETURN = Decimal("0.25")
-"""Of the money that is tied up for about half a year."""
+LEAST_RETURN = Decimal("0.5")
+"""Of the money that is tied up for about half a year. The owner's choice, 2026-12-30."""
 LOWER_GRADE = Decimal("0.5")
 """What is left of the raw price when a copy gets less than a 9."""
 

@@ -45,7 +45,10 @@ CARD = Card(
 )
 
 
-def offer(card: Card = CARD, plan: Terms = Terms(), upcharge: int = 0) -> Offer:  # noqa: B008
+QUARTER = Terms(least_return=D("0.25"))
+
+
+def offer(card: Card = CARD, plan: Terms = QUARTER, upcharge: int = 0) -> Offer:
     found = judge(card, COSTS, lambda value: D(upcharge if value >= 300 else 0), plan, TODAY)
     assert found is not None
     return found
@@ -71,6 +74,10 @@ def test_the_formula() -> None:
     assert found.verdict == "buy"
 
 
+def test_half_is_wanted_unless_something_else_is_chosen() -> None:
+    assert offer(plan=Terms()).most == D("134.55") / D("1.5") - 40
+
+
 def test_at_the_needed_chance_nothing_is_won() -> None:
     found = offer()
     assert found.needed is not None
@@ -82,8 +89,11 @@ def test_at_the_needed_chance_nothing_is_won() -> None:
 
 def test_shipping_and_tax_lower_the_price_to_pay() -> None:
     free = offer().most
-    assert offer(plan=Terms(shipping=D(5), tax_rate=D("0.2"), tax_from=D(75))).most == free - 5
-    taxed = Terms(shipping=D(5), tax_rate=D("0.2"), tax_from=D(20))
+    assert (
+        offer(plan=replace(QUARTER, shipping=D(5), tax_rate=D("0.2"), tax_from=D(75))).most
+        == free - 5
+    )
+    taxed = replace(QUARTER, shipping=D(5), tax_rate=D("0.2"), tax_from=D(20))
     assert offer(plan=taxed).most == free / D("1.2") - 5
     assert taxed.landed(taxed.price_for(D(60))) == 60
     # Just over the line, it is cheaper to stay under it.
@@ -242,6 +252,7 @@ def test_filters_and_assumptions(market: Source, ada: TestClient) -> None:
     assert listed(ada, verdict="no")["total"] == 0
     usual, careful = listed(ada)["items"][0], listed(ada, share_of_rate="0.4")["items"][0]
     assert Decimal(careful["most"]) < Decimal(usual["most"])
+    assert listed(ada)["plan"]["least_return"] == "0.5"
     strict = listed(ada, least_return="1")
     assert Decimal(strict["items"][0]["most"]) < Decimal(usual["most"])
     assert ada.get("/api/v1/worth-buying?share_of_rate=1.1").status_code == 422

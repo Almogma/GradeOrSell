@@ -18,7 +18,7 @@ describe("the filters of what to buy", () => {
     expect(toQuery({ ...noFilters, budget: "50", page: 2 })).toEqual({
       sort: "return",
       share_of_rate: "0.6",
-      least_return: "0.25",
+      least_return: "0.5",
       limit: 25,
       offset: 25,
       max_price: "50",

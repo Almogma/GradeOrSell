@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
-import { ErrorNotice } from "@/components/ui/notice";
+import { ErrorNotice, LoadError } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { CardLine } from "@/features/cards/card-line";
 import { cardDetails } from "@/features/cards/queries";
@@ -78,7 +78,7 @@ export function SavePanel({
   };
   return (
     <Panel title={t("saveTitle")} className="mt-4">
-      <ErrorNotice error={card.error} />
+      <LoadError error={card.error} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-raised p-3">
         {card.data ? <CardLine card={card.data} /> : <span aria-busy="true">…</span>}
         <Button variant="secondary" onClick={() => onChooseCard(null)}>
@@ -145,7 +145,7 @@ function CardPicker({
         autoComplete="off"
         maxLength={100}
       />
-      <ErrorNotice error={found.error} />
+      <LoadError error={found.error} />
       {words.length > 1 && found.data && (
         <>
           <ul className="grid gap-2 lg:grid-cols-2">

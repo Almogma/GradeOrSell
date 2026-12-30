@@ -13,7 +13,7 @@ import {
   type ChartLevel,
 } from "@/components/chart/time-chart";
 import { Delta } from "@/components/ui/delta";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { LoadError, Skeleton } from "@/components/ui/notice";
 import { Segmented } from "@/components/ui/segmented";
 import { useMoney } from "@/features/cards/describe";
 import { soldSearchUrl, type SoldGrade } from "@/features/cards/ebay";
@@ -82,7 +82,7 @@ function Raw({ item }: { item: Card }) {
   const currency = price.data?.product?.currency ?? "USD";
   const [now] = useState(() => Date.now());
   if (price.isPending) return <Skeleton className="h-80" />;
-  if (price.isError) return <ErrorNotice error={price.error} />;
+  if (price.isError) return <LoadError error={price.error} />;
   const { product, history, source } = price.data;
   // Without a product the history would be of another one.
   const parts = product ? lines(history, now) : [];
@@ -125,7 +125,7 @@ function Graded({ item, view }: { item: Card; view: "graded" | "pop" }) {
   const population = useQuery(cardPopulation(item.id));
   const worth = useQuery({ ...cardWorth(item.id), enabled: isRaw });
   const error = sales.error ?? population.error ?? worth.error;
-  if (error) return <ErrorNotice error={error} />;
+  if (error) return <LoadError error={error} />;
   if (!sales.data || !population.data || (isRaw && !worth.data)) {
     return <Skeleton className="h-80" />;
   }

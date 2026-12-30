@@ -6,7 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { LoadError, Skeleton } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { cardsKey } from "@/features/cards/queries";
 import { api, unwrap, type Assessment } from "@/lib/api/client";
@@ -52,7 +52,7 @@ export function CardAssessments({ cardId, canAdd }: { cardId: string; canAdd: bo
       }
     >
       {found.isPending && <Skeleton className="h-40" />}
-      <ErrorNotice error={found.error} />
+      <LoadError error={found.error} />
       {found.data?.length === 0 && <p className="text-sm text-muted">{t("noHistory")}</p>}
       <ul className="divide-y divide-line">
         {found.data?.map((assessment) => (

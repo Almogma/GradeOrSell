@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Download } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ErrorNotice } from "@/components/ui/notice";
+import { ErrorNotice, LoadError } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { api, unwrap } from "@/lib/api/client";
@@ -76,7 +76,7 @@ function History() {
   const t = useTranslations("imports");
   const format = useFormatter();
   const imports = useQuery(importList);
-  if (!imports.data?.length) return <ErrorNotice error={imports.error} />;
+  if (!imports.data?.length) return <LoadError error={imports.error} />;
   return (
     <Panel title={t("history")} flush>
       <ul className="divide-y divide-line border-t border-line">

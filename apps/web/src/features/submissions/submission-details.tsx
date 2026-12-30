@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { Delta } from "@/components/ui/delta";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { ErrorNotice, LoadError, Skeleton } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { useToast } from "@/components/ui/toast";
@@ -51,7 +51,16 @@ export function SubmissionDetails({ id }: { id: string }) {
       await client.invalidateQueries({ queryKey: submissionList.queryKey });
     },
   });
-  if (page.error) return <ErrorNotice error={page.error} />;
+  if (page.error)
+    return (
+      <>
+        <PageHeader
+          crumbs={[{ href: "/submissions", label: t("title") }]}
+          title={t("submission")}
+        />
+        <LoadError error={page.error} />
+      </>
+    );
   if (!page.data) return <Skeleton className="h-96" />;
   const { submission, items } = page.data;
   const isPlanning = submission.status === "under_review" || submission.status === "ready";

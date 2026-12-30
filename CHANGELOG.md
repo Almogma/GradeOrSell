@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added
+
+- Browser tests of every page, every choice above a list and every feature, on a desktop and a phone,
+  and [a map](docs/TESTING.md) of what is tested and what is not.
+
+### Fixed
+
+- A page whose data could not be loaded keeps its title, says so, and offers to try again. Many
+  places had no way on but to reload.
+- The page of a card with sales no longer scrolls sideways on a phone in Hebrew.
+
 ## 0.1.0 (2026-12-30)
 
 ### Added

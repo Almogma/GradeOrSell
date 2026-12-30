@@ -3,7 +3,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { LoadError, Skeleton } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { useCopyState, useMoney } from "@/features/cards/describe";
 import { noFilters, toAddress, toQuery, type CardFilters } from "@/features/cards/filters";
@@ -42,7 +42,7 @@ export function TopHoldings({ part }: { part: Part }) {
   const found = useQuery(top(part));
   const money = useMoney();
   const state = useCopyState();
-  if (found.isError) return <ErrorNotice error={found.error} />;
+  if (found.isError) return <LoadError error={found.error} />;
   if (!found.data) return <Skeleton className="h-72" />;
   return (
     <Panel

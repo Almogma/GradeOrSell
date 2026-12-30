@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { LoadError, Skeleton } from "@/components/ui/notice";
 import { api, unwrap, type CardInfo } from "@/lib/api/client";
 import { CardForm, NeedCollection } from "./card-form";
 import { languages } from "./options";
@@ -20,7 +20,7 @@ export function NewCard({ defaultCurrency }: { defaultCurrency: string }) {
   const collections = useQuery(collectionList);
 
   const error = games.error ?? collections.error ?? template.error;
-  if (error) return <ErrorNotice error={error} />;
+  if (error) return <LoadError error={error} />;
   if (!games.data || !collections.data || (like && !template.data)) {
     return <Skeleton className="h-96 max-w-3xl" />;
   }

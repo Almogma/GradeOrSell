@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { Empty } from "@/components/ui/empty";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { LoadError, Skeleton } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { ConfidenceNote } from "@/features/cards/confidence";
 import { printing, setLabel, useMoney } from "@/features/cards/describe";
@@ -48,7 +48,7 @@ export function CompareView() {
         crumbs={[{ href: "/opportunities", label: t("back") }]}
       />
       {ids.length < 2 && <Empty icon={Columns3} title={t("tooFew")} />}
-      {ids.length >= 2 && error && <ErrorNotice error={error} />}
+      {ids.length >= 2 && error && <LoadError error={error} />}
       {ids.length >= 2 && !error && columns.length < ids.length && <Skeleton className="h-96" />}
       {ids.length >= 2 && columns.length === ids.length && <Comparison columns={columns} />}
     </>

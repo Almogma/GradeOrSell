@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { ErrorNotice, LoadError, Skeleton } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { Delta } from "@/components/ui/delta";
 import { amount } from "@/features/advice/filters";
@@ -60,7 +60,8 @@ export function AddCards({ submission: { id, currency } }: { submission: Submiss
         </Button>
       </form>
       {found.isPending && <Skeleton className="mt-4 h-32" />}
-      <ErrorNotice error={found.error ?? add.error} />
+      <LoadError error={found.error} />
+      <ErrorNotice error={add.error} />
       {found.data && items.length === 0 && (
         <p className="mt-4 text-muted">{t(asked.budget ? "nothingFits" : "nothingFound")}</p>
       )}

@@ -10,8 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { Menu, MenuItem, MenuLine } from "@/components/ui/menu";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
-import { Crumbs } from "@/components/ui/page-header";
+import { LoadError, Skeleton } from "@/components/ui/notice";
+import { Crumbs, PageHeader } from "@/components/ui/page-header";
 import { useToast } from "@/components/ui/toast";
 import { DecisionPanel } from "@/features/advice/decision-panel";
 import { PriceTarget } from "@/features/alerts/price-target";
@@ -55,7 +55,13 @@ export function CardDetails({ id, defaultCurrency }: { id: string; defaultCurren
   const collections = useQuery(collectionList);
 
   const error = card.error ?? games.error ?? collections.error;
-  if (error) return <ErrorNotice error={error} />;
+  if (error)
+    return (
+      <>
+        <PageHeader crumbs={[{ href: "/cards", label: t("title") }]} title={t("card")} />
+        <LoadError error={error} />
+      </>
+    );
   if (!card.data || !games.data || !collections.data) return <Loading />;
   const item = card.data;
   const { game: slug, kind } = item.card;

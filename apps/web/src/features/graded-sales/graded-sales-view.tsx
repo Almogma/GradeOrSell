@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { Empty } from "@/components/ui/empty";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { LoadError, Skeleton } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pager } from "@/components/ui/pager";
 import { CardLine } from "@/features/cards/card-line";
@@ -41,7 +41,7 @@ export function GradedSalesView() {
           <Progress progress={all.data.progress} />
         </div>
       )}
-      {error && <ErrorNotice error={error} />}
+      {error && <LoadError error={error} />}
       {found.isPending && !error && <Skeleton className="h-80" />}
       {found.data && (
         <div>

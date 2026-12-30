@@ -1512,7 +1512,8 @@ test("choose how often prices are checked", async ({ page }) => {
   await expect(updates).toContainText("Last checked 20 minutes ago.");
   await updates.getByLabel("How often").selectOption("Every 6 hours");
   await expect(updates.getByLabel("How often")).toHaveValue("6");
-  expect(every).toBe(6);
+  // The choice is shown before the server has it.
+  await expect.poll(() => every).toBe(6);
   await updates.getByRole("button", { name: "Check now" }).click();
   await expect(updates.getByRole("status")).toContainText("Checking.");
   expect(isStarted).toBe(true);

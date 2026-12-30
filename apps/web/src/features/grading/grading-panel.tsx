@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ConvertedNote } from "@/components/converted-note";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { ErrorNotice, LoadError, Skeleton } from "@/components/ui/notice";
 import { currencies, gradingCompanies } from "@/features/cards/options";
 import { cardsKey } from "@/features/cards/queries";
 import { Attribution } from "@/features/graded-sales/sources";
@@ -35,7 +35,7 @@ export function GradingPanel({ cardId }: { cardId: string }) {
       </h2>
       <p className="mt-1 mb-5 text-sm text-muted">{t("intro")}</p>
       {saved.isPending && <Skeleton className="h-64" />}
-      {saved.isError && <ErrorNotice error={saved.error} />}
+      {saved.isError && <LoadError error={saved.error} />}
       {saved.data && <Simulator cardId={cardId} initial={saved.data} />}
     </section>
   );

@@ -37,6 +37,15 @@ CI runs all of these.
 | `apps/web` | `pnpm lint && pnpm typecheck && pnpm test` |
 | `apps/web` | `pnpm e2e`, against `GOS_REGISTRATION_MODE=open GOS_REGISTRATIONS_PER_HOUR=1000 docker compose up --build` |
 
+[TESTING.md](docs/TESTING.md) says where each feature is tested, and what to add for a new page, list or
+feature. The page of the system is only tested with an administrator, whom CI makes as well:
+
+```sh
+export E2E_ADMIN_EMAIL=admin@example.com E2E_ADMIN_PASSWORD="correct horse battery"
+echo "$E2E_ADMIN_PASSWORD" | docker compose exec -T api \
+  python -m gradeorsell.cli create-user "$E2E_ADMIN_EMAIL" --name Admin --admin
+```
+
 After changing the API:
 
 ```sh

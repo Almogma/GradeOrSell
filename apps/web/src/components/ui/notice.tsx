@@ -1,8 +1,9 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { errorKey } from "@/lib/api/error";
+import { ApiError, errorKey } from "@/lib/api/error";
 import { Button } from "./button";
 
 export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
@@ -22,6 +23,21 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
       )}
     </div>
   );
+}
+
+/**
+ * For data that could not be read. One click asks again for everything on the page that failed,
+ * because most of it fails together, such as while the server restarts.
+ */
+export function LoadError({ error }: { error: unknown }) {
+  const client = useQueryClient();
+  const isGone = error instanceof ApiError && error.status === 404;
+  const askAgain = () =>
+    void client.refetchQueries({
+      type: "active",
+      predicate: ({ state }) => state.status === "error",
+    });
+  return <ErrorNotice error={error} onRetry={isGone ? undefined : askAgain} />;
 }
 
 export function Skeleton({ className }: { className?: string }) {

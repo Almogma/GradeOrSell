@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { CheckField } from "@/components/ui/field";
-import { ErrorNotice } from "@/components/ui/notice";
+import { ErrorNotice, LoadError } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { useMoney } from "@/features/cards/describe";
@@ -217,7 +217,7 @@ function History() {
       await client.invalidateQueries();
     },
   });
-  if (!past.data?.length) return <ErrorNotice error={past.error} />;
+  if (!past.data?.length) return <LoadError error={past.error} />;
   return (
     <Panel title={t("history")} flush>
       <ul className="divide-y divide-line border-t border-line">

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ConfidenceBadge } from "@/components/ui/confidence-badge";
 import { cn } from "@/lib/cn";
 import { Dialog } from "@/components/ui/dialog";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { ErrorNotice, LoadError, Skeleton } from "@/components/ui/notice";
 import { api, unwrap, type CardInfo, type Sales, type SaleSummary } from "@/lib/api/client";
 import { CollectedPanel } from "@/features/graded-sales/collected-panel";
 import { useMoney } from "./describe";
@@ -63,7 +63,7 @@ export function SalesPanel({
           <Skeleton className="h-40" />
         </div>
       )}
-      {sales.isError && <ErrorNotice error={sales.error} />}
+      {sales.isError && <LoadError error={sales.error} />}
       {sales.data?.items.length === 0 && (
         <p className="border-t border-line px-4 py-6 text-center text-sm text-muted">
           {t("nothing")}
@@ -285,7 +285,7 @@ function SaleList({
               <tr key={sale.id} className="border-t border-line">
                 <td className={cn(cell, "py-1 whitespace-nowrap text-muted")}>{date}</td>
                 <td className={cn(cell, "py-1")}>
-                  <bdi>{name(sale)}</bdi>
+                  <bdi className="whitespace-normal">{name(sale)}</bdi>
                   {sale.is_unusual && (
                     <span className="block text-xs text-warn">{t("unusual")}</span>
                   )}
@@ -299,10 +299,10 @@ function SaleList({
                       rel="noreferrer"
                       className="font-medium text-action hover:underline"
                     >
-                      <bdi>{place}</bdi>
+                      <bdi className="whitespace-normal">{place}</bdi>
                     </a>
                   ) : (
-                    <bdi>{place}</bdi>
+                    <bdi className="whitespace-normal">{place}</bdi>
                   )}
                   {sale.provider && (
                     <span className="text-xs text-muted">

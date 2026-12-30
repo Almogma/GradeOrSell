@@ -6,7 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { FilterBar } from "@/components/ui/filter-bar";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { LoadError, Skeleton } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { Stat, StatStrip } from "@/components/ui/stat";
@@ -42,8 +42,16 @@ export function ChecklistView(which: { game: string; language: string; name: str
   const found = useQuery(checklist(which));
   const [choice, setChoice] = useState(everything);
   const [view, setView] = useState<View>("grid");
-  if (found.isError) return <ErrorNotice error={found.error} />;
-  if (!found.data) return <Skeleton className="h-96" />;
+  if (!found.data)
+    return (
+      <>
+        <PageHeader
+          crumbs={crumbs(which.game, game, t("collection"))}
+          title={<bdi>{which.name || t("checklist")}</bdi>}
+        />
+        {found.isError ? <LoadError error={found.error} /> : <Skeleton className="h-96" />}
+      </>
+    );
   const shown = choose(found.data.cards, choice);
   return (
     <GameColor game={game}>
@@ -73,6 +81,12 @@ export function ChecklistView(which: { game: string; language: string; name: str
   );
 }
 
+const crumbs = (slug: string, game: Game | undefined, collection: string) => [
+  { href: "/cards", label: collection },
+  // The address says which game it is before its name is known.
+  { href: gameAddress(slug), label: game?.name ?? slug },
+];
+
 function Header({ set, game, slug }: { set: Checklist; game: Game | undefined; slug: string }) {
   const t = useTranslations("games");
   const format = useFormatter();
@@ -82,10 +96,7 @@ function Header({ set, game, slug }: { set: Checklist; game: Game | undefined; s
   return (
     <>
       <PageHeader
-        crumbs={[
-          { href: "/cards", label: t("collection") },
-          { href: gameAddress(slug), label: game?.name ?? "" },
-        ]}
+        crumbs={crumbs(slug, game, t("collection"))}
         title={
           <span className="flex items-center gap-3">
             <GameMark game={game} />

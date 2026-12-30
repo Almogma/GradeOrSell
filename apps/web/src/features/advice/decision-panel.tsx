@@ -12,7 +12,7 @@ import {
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { ConfidenceBadge } from "@/components/ui/confidence-badge";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { LoadError, Skeleton } from "@/components/ui/notice";
 import { useMoney } from "@/features/cards/describe";
 import { cardWorth } from "@/features/graded-sales/queries";
 import { cardGrading } from "@/features/grading/queries";
@@ -50,7 +50,7 @@ export function DecisionPanel({ cardId, className }: { cardId: string; className
       <h2 id="advice-title" className="caption">
         {t("panelTitle")}
       </h2>
-      <ErrorNotice error={error} />
+      <LoadError error={error} />
       {!error && (!advice.data || !worth.data || !grading.data) && (
         <Skeleton className="mt-2 h-64" />
       )}

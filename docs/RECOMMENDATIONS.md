@@ -5,7 +5,7 @@ How GradeOrSell decides between grading, holding and selling an ungraded card. T
 [GRADING_ECONOMICS.md](GRADING_ECONOMICS.md).
 
 These are fixed rules, not a prediction. The odds are the user's own. Every answer carries
-the version of the method, and this page describes version **6**.
+the version of the method, and this page describes version **7**.
 
 ## Inputs
 
@@ -39,7 +39,7 @@ a raw value.
 | The top grade pays off, and there are no complete odds | Inspect the card |
 | The expected gain is zero or less | Do not grade |
 | The expected shortfall is at least the expected gain | Grade only if it looks perfect |
-| The price of the top grade is not sure: few, old or widely spread sales | Grade only if it looks perfect |
+| The price of the top grade is not sure: few, old or widely spread sales, or from $50 only one source | Grade only if it looks perfect |
 | Return on grading ≥ 50%, chance of loss ≤ 25%, data quality ≥ 70 | Strong candidate |
 | Otherwise | Worth grading |
 

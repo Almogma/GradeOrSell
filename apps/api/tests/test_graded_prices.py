@@ -169,14 +169,16 @@ def test_medians_fill_the_list_by_themselves(
     assert collect_medians.collect(get_redis()) == "2 cards, 1 with a price"
     assert sorted(source.asked[0]) == ["1", "2"]
     body = prices(ada)
-    assert body["counts"] == {"pays_at_10": 1, "unknown": 1}
+    # Dear, and no second source has said anything yet.
+    assert body["counts"] == {"may_pay": 1, "unknown": 1}
     row = body["items"][0]
-    assert (row["card"]["id"], row["state"], row["why"]) == (plain, "pays_at_10", None)
+    assert (row["card"]["id"], row["state"], row["why"]) == (plain, "may_pay", None)
     [ten, nine] = row["prices"]
     assert (ten["grade"], ten["value"], ten["sales"], ten["days"]) == ("10", "300", 12, 30)
     assert (nine["value"], nine["source"]) == ("140.5", "oneprice")
     # Three sales in half a year are a hint, not a reason to grade.
-    assert nine["confidence"]["doubts"] == ["few_sales", "long_period"]
+    assert nine["confidence"]["doubts"] == ["few_sales", "long_period", "one_source"]
+    assert ten["confidence"]["doubts"] == ["one_source"]
     assert Decimal(ten["versus_raw"]) > Decimal(nine["versus_raw"]) > 0
     # The advice and the calculation of the card use the same.
     [graded, _] = ada.get(f"{URL}/{plain}/grading").json()["graded"]
@@ -192,7 +194,7 @@ def test_medians_fill_the_list_by_themselves(
     settings.graded_sales = "assetra"
     assert prices(ada)["counts"] == {"unknown": 2}
     settings.graded_sales = "oneprice"
-    assert prices(ada)["counts"] == {"pays_at_10": 1, "unknown": 1}
+    assert prices(ada)["counts"] == {"may_pay": 1, "unknown": 1}
     purge()
     assert prices(ada)["counts"] == {"unknown": 2}
 
@@ -236,12 +238,12 @@ def test_a_median_of_two_prints_is_not_sure(
         doubts: list[str] = row["prices"][0]["confidence"]["doubts"]
         return doubts
 
-    assert doubts_with("", "Errata") == ["two_prints"]
+    assert doubts_with("", "Errata") == ["two_prints", "one_source"]
     assert prices(ada)["counts"] == {"may_pay": 1}
     [graded, _] = ada.get(f"{URL}/{card_id}/grading").json()["graded"]
-    assert graded["confidence"]["doubts"] == ["two_prints"]
+    assert graded["confidence"]["doubts"] == ["two_prints", "one_source"]
     # The corrected print of another artwork says nothing about this one.
-    assert doubts_with("", "Alternate Art-Errata") == []
+    assert doubts_with("", "Alternate Art-Errata") == ["one_source"]
 
 
 def test_a_median_of_two_prints_ends_when_the_owner_names_the_print(
@@ -309,9 +311,16 @@ def test_a_median_that_another_source_denies_is_not_sure(
 
     assert "sources_differ" in doubts_against(str(ten / Decimal("1.2")))
     assert "sources_differ" in doubts_against(str(ten * Decimal("1.2")))
-    assert "sources_differ" not in doubts_against(str(ten / Decimal("1.1")))
-    # It says nothing.
-    assert "sources_differ" not in doubts_against("")
+    # Two that agree are enough.
+    assert doubts_against(str(ten / Decimal("1.1"))) == []
+    # It says nothing, and the card is dear.
+    assert doubts_against("") == ["one_source"]
+    source.prices["PSA 10"] = {"price": 49, "sales": 12, "days": 30}
+    source.prices["PSA 9"] = {"price": 20, "sales": 12, "days": 30}
+    with session_scope() as session:
+        session.execute(text("UPDATE graded_medians SET seen_at = seen_at - interval '30 days'"))
+    collect_medians.collect(get_redis())
+    assert doubts_against("") == []
 
 
 def test_an_estimate_far_above_the_sales_is_not_sure(

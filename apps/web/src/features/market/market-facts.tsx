@@ -7,15 +7,17 @@ import { Meter } from "@/components/ui/meter";
 import { Skeleton } from "@/components/ui/notice";
 import { useMoney } from "@/features/cards/describe";
 import { cardPrice, cardSales } from "@/features/cards/queries";
-import { cardPopulation } from "@/features/graded-sales/queries";
+import { cardPopulation, cardWorth } from "@/features/graded-sales/queries";
+import { nameOfSource } from "@/features/graded-sales/sources";
+import type { Card } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
-import { liquidity } from "./liquidity";
+import { DAYS, liquidity } from "./liquidity";
 import { gemRate } from "./series";
 
-const DAYS = 90;
-
 /** How easily this printing sells, how much its price moves and how many copies were graded. */
-export function MarketFacts({ cardId, className }: { cardId: string; className?: string }) {
+export function MarketFacts({ item, className }: { item: Card; className?: string }) {
+  const cardId = item.id;
+  const isRaw = item.copy_info.grading_company === null && !item.sold_on;
   const t = useTranslations("market");
   const prices = useTranslations("prices");
   const format = useFormatter();
@@ -23,9 +25,10 @@ export function MarketFacts({ cardId, className }: { cardId: string; className?:
   const price = useQuery(cardPrice(cardId));
   const sales = useQuery(cardSales(cardId));
   const population = useQuery(cardPopulation(cardId));
+  const worth = useQuery({ ...cardWorth(cardId), enabled: isRaw });
   // Each part has its own message where it is the subject of its box.
-  if (price.isError || sales.isError || population.isError) return null;
-  if (!price.data || !sales.data || !population.data) {
+  if (price.isError || sales.isError || population.isError || worth.isError) return null;
+  if (!price.data || !sales.data || !population.data || (isRaw && !worth.data)) {
     return (
       <div className={className}>
         <Skeleton className="h-60" />
@@ -33,14 +36,23 @@ export function MarketFacts({ cardId, className }: { cardId: string; className?:
     );
   }
   const { analysis, product } = price.data;
-  const { level, count, volume, currency, newest } = liquidity(sales.data);
+  const { level, count, source, volume, currency, newest } = liquidity(
+    sales.data,
+    worth.data?.price.prices,
+  );
   const gems = gemRate(population.data);
   const day = (date: string) =>
     format.dateTime(new Date(date), { dateStyle: "medium", timeZone: "UTC" });
   const isFrozen = analysis?.confidence.doubts.includes("frozen");
   const year = analysis?.ranges.at(-1);
   const facts: [string, ReactNode, ReactNode?][] = [
-    [t("liquidity"), t(`liquidity_${level}`), t("salesInDays", { count, days: DAYS })],
+    [
+      t("liquidity"),
+      t(`liquidity_${level}`),
+      source
+        ? t("salesBySource", { count, days: DAYS, source: nameOfSource(source) })
+        : t("salesInDays", { count, days: DAYS }),
+    ],
     [
       t("volume"),
       count > 0 && currency ? <bdi>{money(String(volume), currency)}</bdi> : null,

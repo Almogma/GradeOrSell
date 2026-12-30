@@ -49,6 +49,7 @@ Doubt = Literal[
     "wide_range",
     "two_prints",
     "sources_differ",
+    "one_source",
     "above_sales",
 ]
 
@@ -179,7 +180,12 @@ def sales_confidence(amounts: Sequence[Decimal], newest: date, today: date) -> C
 
 
 def median_confidence(
-    sales: int, days: int, *, mixes_prints: bool = False, is_disputed: bool = False
+    sales: int,
+    days: int,
+    *,
+    mixes_prints: bool = False,
+    is_disputed: bool = False,
+    is_alone: bool = False,
 ) -> Confidence:
     """In a median of which the sales themselves are not known, only how many and since when."""
     return Confidence.of(
@@ -188,6 +194,7 @@ def median_confidence(
             "long_period": days > RECENT_SALES.days,
             "two_prints": mixes_prints,
             "sources_differ": is_disputed,
+            "one_source": is_alone,
         }
     )
 

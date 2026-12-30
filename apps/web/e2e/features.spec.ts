@@ -512,6 +512,11 @@ test("choose which entry of the source of graded sales a card is", async ({ page
   await main.getByRole("radio", { name: "None of these" }).check();
   await confirm.click();
   await expect.poll(() => chosen.at(-1)).toEqual({ external_id: null });
+
+  // Its entry is known, and its turn has not come yet.
+  Object.assign(result, { status: "automatic", entry: entry("a", ""), checked_at: null });
+  await page.reload();
+  await expect(main).toContainText("its sales have not been read yet");
 });
 
 test("get notifications on this device, by Telegram and by email", async ({ page }) => {

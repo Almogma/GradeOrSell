@@ -12,7 +12,7 @@ from typing import Literal
 from gradeorsell.modules.grading.economics import Costs, Evaluation, Expectation, Sold
 from gradeorsell.modules.pricing.analysis import is_frozen
 
-METHOD = "6"
+METHOD = "7"
 
 ZERO, ONE = Decimal(0), Decimal(1)
 STRONG_RETURN = Decimal("0.5")

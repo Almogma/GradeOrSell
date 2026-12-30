@@ -2739,6 +2739,8 @@ export interface components {
             finish: string;
             /** Picture Url */
             picture_url: string;
+            /** Large Picture Url */
+            large_picture_url: string;
             /** Url */
             url: string;
             /** Graded Url */

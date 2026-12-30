@@ -13,6 +13,7 @@ from gradeorsell.modules.buying.rules import LEAST_GAIN, SHARE_OF_RATE, Caution,
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.grading.scenario import Fraction
 from gradeorsell.modules.inventory.api import Language
+from gradeorsell.modules.marketplaces.pictures import larger
 
 router = APIRouter(tags=["buying"])
 
@@ -38,6 +39,8 @@ class BuyRow(BaseModel):
     rarity: str
     finish: str
     picture_url: str
+    """Of exactly this version. Empty: the price source has none."""
+    large_picture_url: str
     url: str
     """Where the raw card is sold."""
     graded_url: str
@@ -209,6 +212,7 @@ def _row(pick: service.Pick, per_dollar: Decimal) -> BuyRow:
         rarity=product.rarity,
         finish=product.finish,
         picture_url=product.picture_url,
+        large_picture_url=larger(product.picture_url),
         url=product.url,
         graded_url=pick.url,
         owned=pick.owned,

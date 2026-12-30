@@ -18,7 +18,7 @@ import { Select } from "@/components/ui/select";
 import { UsualCostsButton } from "@/features/advice/usual-costs-button";
 import { useLanguageName, useMoney } from "@/features/cards/describe";
 import { offerSearchUrl, soldSearchUrl } from "@/features/cards/ebay";
-import { CardPicture } from "@/features/cards/picture";
+import { ZoomPicture } from "@/features/cards/zoom";
 import { gameList } from "@/features/cards/queries";
 import { currentChoices, replaceAddress } from "@/lib/address";
 import type { components } from "@/lib/api/schema";
@@ -215,14 +215,15 @@ function Row({ row, currency }: { row: BuyRow; currency: string }) {
   return (
     <li className="grid items-center gap-x-6 gap-y-3 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_22rem_15rem] xl:grid-cols-[minmax(0,1fr)_34rem_19rem] 3xl:grid-cols-[minmax(0,1fr)_52rem_30rem]">
       <div className="flex items-center gap-3">
-        <CardPicture
+        <ZoomPicture
+          size="medium"
           item={{
             card,
             photo_id: null,
             picture: row.picture_url
               ? {
                   small_url: row.picture_url,
-                  large_url: row.picture_url,
+                  large_url: row.large_picture_url,
                   likeness: "same",
                   similar_url: "",
                 }

@@ -1119,7 +1119,8 @@ test("see at once which cards are worth grading", async ({ page }) => {
       language: "en",
       rarity: "SR",
       finish: "Foil",
-      picture_url: "",
+      picture_url: "https://tcgplayer-cdn.tcgplayer.com/product/1_200w.jpg",
+      large_picture_url: "https://tcgplayer-cdn.tcgplayer.com/product/1_in_1000x1000.jpg",
       url: "https://example.com",
       graded_url: "https://example.com",
       owned: 0,
@@ -1169,6 +1170,9 @@ test("see at once which cards are worth grading", async ({ page }) => {
     "href",
     /_udhi=67/,
   );
+  await bargain.getByRole("button", { name: "Enlarge the picture of Test Bargain" }).click();
+  await expect(page.getByRole("dialog", { name: "Test Bargain" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 

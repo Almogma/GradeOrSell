@@ -8,6 +8,8 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Added
 
+- An owned promotional card of One Piece finds its PSA sales by itself, by the occasion it was given
+  out at. Most of them had to be chosen by hand.
 - Prices for Japanese One Piece starter decks (1 to 4 and 9 to 28), their cards, and closed
   promotional products such as the Premium Card Collections.
 - “What to buy” looks for promotional cards of One Piece too, each by the occasion it was given out

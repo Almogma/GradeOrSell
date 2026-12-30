@@ -144,6 +144,14 @@ describe("finding the card", () => {
     expect(worstCorner(found!.quad, quad)).toBeLessThan(1.6);
   });
 
+  // Many cards in photos of listings were not found, because noise hid the edge up close.
+  it("follows a faint edge in a noisy photo", () => {
+    const photo = paintPhoto(...size, tilted, { border: [130, 135, 145], noise: 60 });
+    const found = locator.locate(photo, cardFormats.standard);
+    expect(found?.confidence).toBeGreaterThan(0.7);
+    expect(worstCorner(found!.quad, tilted)).toBeLessThan(2);
+  });
+
   it("doubts an outline that may be the printed frame of a card on a matching surface", () => {
     const white: SyntheticCard = { surface: [240, 240, 238], border: [240, 240, 238] };
     const found = locator.locate(paintPhoto(...size, tilted, white), cardFormats.standard);

@@ -33,20 +33,21 @@ lines often do not show, and there is no validated data linking photos to grades
   through the photo picker.
 - Accuracy is proven on generated cards with known borders: within 0.12 mm in tests.
   It is not yet confirmed on real cards measured by hand.
-- The outline was checked on photos of real cards from public sets (2026-12-26). Of 101
-  phone photos that were not used for tuning, 60 got an outline without a warning, and all
-  60 looked right by eye. Of 120 listing photos not used for tuning, 97 got an outline, and
-  10 without a warning were off from the set's own approximate outlines. Two of those ten
-  were clear mistakes. The photos are licensed for non-commercial use and are not in this
-  repository.
+- The outline was checked on photos of real cards from public sets. On 162 listing photos that
+  were not used for tuning (2026-12-30), 161 cards got an outline, 81 of them without a
+  warning. By eye, three of those 81 were clearly wrong, all with an edge of a sleeve, a hard
+  case or the surface taken for the card. One more showed two cards. The version before found
+  130, 57 without a warning. The photos are licensed for non-commercial use and are not in
+  this repository.
 - Two methods propose outlines: what differs from the surface, and straight lines. The
   second is what finds cards in sleeves and on dark or uneven surfaces. The live preview
   uses it only when the first is unsure, because it takes longer.
-- A light card on a light surface, or a card in a hard case, can still be outlined along
-  its printed frame. Proportions and missing rounded corners reveal most of these, and the
-  scanner then asks the person to check.
-- The printed number was read correctly on 129 of 234 listing photos, most of them small.
-  These photos were also used to improve the reading, so expect somewhat less on others.
+- Edges are followed at full resolution first, then averaged along the edge, then in smaller
+  copies of the photo. Noise and patterned foil hid the edge of about one card in five before.
+- A light card on a light surface, or a card in a sleeve or hard case, can still be outlined
+  wrongly. Proportions and missing rounded corners reveal most of these, and the scanner then
+  asks the person to check. A side moves outwards to a bold edge only where the corner is not
+  rounded, because around a true outline that edge belongs to the sleeve.
 - Cards with patterned borders or full art have no straight inner line, so their
   centering is measured by hand or not at all.
 - If a server must repeat a measurement, the code runs in Node unchanged.

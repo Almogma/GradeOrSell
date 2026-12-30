@@ -1,5 +1,8 @@
 # Roadmap
 
+What was built and how it was accepted. Work that is open or planned is in the
+[issues](https://github.com/Almogma/GradeOrSell/issues), see [WORKFLOW.md](WORKFLOW.md).
+
 A milestone is complete only when its acceptance criteria pass in automated tests
 and its limitations are written down.
 

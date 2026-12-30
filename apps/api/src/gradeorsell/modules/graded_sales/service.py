@@ -211,6 +211,35 @@ def decide(
         )
 
 
+def link_known(session: Session, actor: Actor, entries: Mapping[UUID, Listed]) -> None:
+    """Printings whose entry is sure already, by printing. It costs no request.
+
+    What a person decided stays, and so does the question about an entry that sells for too little.
+    """
+    for variant_id, entry in entries.items():
+        link = link_of(session, actor.workspace_id, variant_id)
+        if link and (link.is_manual or link.doubt):
+            continue
+        if link and link.entry:
+            if link.entry["external_id"] == entry.external_id:
+                continue
+            sales.remove_collected(session, actor.workspace_id, link.provider, variant_id)
+            population.forget(session, actor.workspace_id, variant_id)
+        _store(
+            session,
+            actor,
+            variant_id,
+            status="automatic",
+            doubt="",
+            entry=entry,
+            candidates=(),
+            checked_at=None,
+            graded=None,
+        )
+    tens = {variant_id: entry.ten_value for variant_id, entry in entries.items()}
+    medians.compare_tens(session, actor.workspace_id, tens)
+
+
 def mark_prints(
     session: Session, actor: Actor, known: SetList, variants: Iterable[CardVariant]
 ) -> None:

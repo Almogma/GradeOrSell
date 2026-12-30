@@ -1,5 +1,6 @@
 """What is for sale at eBay now of one card of the list. Asked when a user opens it, never kept."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
@@ -12,10 +13,18 @@ from gradeorsell.core.config import Settings
 from gradeorsell.core.errors import NotFoundError
 from gradeorsell.modules.buying.collect import PROMO_SETS
 from gradeorsell.modules.buying.models import MarketCard
-from gradeorsell.modules.buying.titles import Doubt, Printing, doubts_of, words_of
+from gradeorsell.modules.buying.titles import (
+    ABOUT_THE_COPY,
+    Doubt,
+    Printing,
+    doubts_of,
+    version_words,
+    words_of,
+)
 from gradeorsell.modules.catalog.games import BY_SLUG
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.lookups import service as lookups
+from gradeorsell.modules.lookups.ebay import MOST_OFFERS
 from gradeorsell.modules.lookups.source import Offered
 from gradeorsell.modules.pricing.models import PriceProduct
 
@@ -24,6 +33,7 @@ DELIVERED_TO = "IL"
 LEAST, MOST = Decimal("0.25"), Decimal(10)
 """Of the market price. What costs less is another card or a fake."""
 SHOWN = 20
+"""Of the very printing, and as many that could be another one."""
 
 
 @dataclass(frozen=True)
@@ -31,11 +41,16 @@ class CardOffer:
     offered: Offered
     doubts: tuple[Doubt, ...]
 
+    @property
+    def is_exact(self) -> bool:
+        """The title says that it is this very printing."""
+        return ABOUT_THE_COPY.issuperset(self.doubts)
+
 
 def of_card(
     session: Session, redis: Redis, settings: Settings, product_id: UUID
 ) -> list[CardOffer]:
-    """Those that nothing speaks against first, then the cheapest."""
+    """The very printing first, of it those that nothing speaks against, then the cheapest."""
     product = session.scalar(
         select(PriceProduct).join(MarketCard).where(PriceProduct.id == product_id)
     )
@@ -45,14 +60,7 @@ def of_card(
     printing = _printing(session, product)
     offers = [
         CardOffer(offered, doubts)
-        for offered in lookups.offers(
-            redis,
-            settings,
-            words_of(printing),
-            least=price * LEAST,
-            most=price * MOST,
-            country=DELIVERED_TO,
-        )
+        for offered in _asked(redis, settings, printing, price)
         if not offered.is_graded
         and (
             doubts := doubts_of(
@@ -64,8 +72,39 @@ def of_card(
         )
         is not None
     ]
-    offers.sort(key=lambda offer: (bool(offer.doubts), offer.offered.found.amount))
-    return offers[:SHOWN]
+    offers.sort(
+        key=lambda offer: (not offer.is_exact, bool(offer.doubts), offer.offered.found.amount)
+    )
+    exact = [offer for offer in offers if offer.is_exact]
+    return exact[:SHOWN] + offers[len(exact) :][:SHOWN]
+
+
+def _asked(
+    redis: Redis, settings: Settings, printing: Printing, price: Decimal
+) -> Iterable[Offered]:
+    """Each offer once.
+
+    The answer ends after the cheapest ones. When cheaper versions of the card fill it, the wanted
+    one is asked for by the words that sellers have for it.
+    """
+
+    def ask(words: str) -> list[Offered]:
+        return lookups.offers(
+            redis,
+            settings,
+            words,
+            least=price * LEAST,
+            most=price * MOST,
+            country=DELIVERED_TO,
+        )
+
+    words = words_of(printing)
+    found = ask(words)
+    if len(found) >= MOST_OFFERS:
+        for version in version_words(printing):
+            found += ask(f"{words} {version}")
+    # The rest of an address says by which words it was found.
+    return {offered.found.url.partition("?")[0]: offered for offered in found}.values()
 
 
 def _share(offered: Offered, price: Decimal) -> Decimal | None:
@@ -75,7 +114,7 @@ def _share(offered: Offered, price: Decimal) -> Decimal | None:
 
 
 def _printing(session: Session, product: PriceProduct) -> Printing:
-    printing = _described(product)
+    printing = described(product)
     others = session.scalars(
         select(PriceProduct).where(
             PriceProduct.provider == product.provider,
@@ -85,12 +124,12 @@ def _printing(session: Session, product: PriceProduct) -> Printing:
             PriceProduct.set_name != product.set_name,
         )
     )
-    return _described(
-        product, has_twin=any(_described(other).version == printing.version for other in others)
+    return described(
+        product, has_twin=any(described(other).version == printing.version for other in others)
     )
 
 
-def _described(product: PriceProduct, *, has_twin: bool = False) -> Printing:
+def described(product: PriceProduct, *, has_twin: bool = False) -> Printing:
     name = split_name(product.name, product.number)
     return Printing(
         name=name.name,

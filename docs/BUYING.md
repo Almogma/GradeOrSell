@@ -115,7 +115,12 @@ are no sales.
 `buying/titles.py` compares each title with the printing. It leaves out graded copies, another number,
 language, artwork or foil, several cards at once, proxies and signed ones. What a title does not say
 is a doubt beside the offer: the version, the set when another one has the same number and artwork,
-the language of a seller abroad, the condition, or a price under 60% of the market price. Offers
-without a doubt come first, and only these are marked as within the most to pay. A title can still be
-wrong, so the photos decide. For a promotional card the occasion is the version: another one is left
-out, and a title that does not name it has a doubt.
+the language of a seller abroad, the condition, or a price under 60% of the market price. Only
+offers whose title says that they are this very printing are listed; the others are behind a button.
+Only those without any doubt are marked as within the most to pay. A title can still be wrong, so the
+photos decide. For a promotional card the occasion is the version: another one is left out, and one
+whose title does not name it is behind the button.
+
+eBay gives the 200 cheapest offers. When cheaper versions of the card fill them, it is asked again with
+the words that sellers have for the version, such as "TR" and "treasure". The links to eBay's own pages
+carry these words too. What was sold there is only linked: eBay gives such data to selected partners.

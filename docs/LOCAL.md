@@ -29,7 +29,7 @@ The first start of each version prepares the pages, which takes a minute or two.
 program itself and see every edit at once, run `pnpm dev` in `apps/web` instead: see
 [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-The database and the photos are in the folder `.local`. **Do not delete it.**
+The database, the photos and the log files (`logs`) are in the folder `.local`. **Do not delete it.**
 
 ## On your phone
 

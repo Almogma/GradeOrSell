@@ -126,9 +126,11 @@ def _http_error(_: Request, error: Exception) -> JSONResponse:
     return _error(error.status_code, code, str(error.detail), headers=dict(error.headers or {}))
 
 
-def _unexpected_error(_: Request, error: Exception) -> JSONResponse:
-    log.error("unhandled_error", exc_info=error)
-    return _error(500, "internal_error", "Something went wrong on our side.")
+def _unexpected_error(request: Request, error: Exception) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", "")
+    log.error("unhandled_error", exc_info=error, request_id=request_id)
+    headers = {"X-Request-ID": request_id}
+    return _error(500, "internal_error", "Something went wrong on our side.", headers=headers)
 
 
 def _check_database_role(settings: Settings) -> None:
@@ -153,7 +155,7 @@ def _keep_what_is_loaded() -> None:
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    configure_logging(settings)
+    configure_logging(settings, "api")
     check_providers(settings)
     check_graded_sources(settings)
 

@@ -4,6 +4,7 @@ import argparse
 import getpass
 import json
 import sys
+from pathlib import Path
 
 from cryptography.fernet import InvalidToken
 from pydantic import SecretStr
@@ -12,6 +13,7 @@ from gradeorsell import models  # noqa: F401
 from gradeorsell.core.config import DEVELOPMENT_KEY, get_settings
 from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.core.errors import AppError
+from gradeorsell.core.log_files import read as read_logs
 from gradeorsell.core.storage import BucketStorage, FileStorage, copy_missing
 from gradeorsell.main import create_app
 from gradeorsell.modules.buying import collect as buying
@@ -65,6 +67,14 @@ def _compare(key: str, *, is_stored: bool) -> None:
     print(comparing.describe(comparing.summarize(found)))
 
 
+def _show_logs(*, last: int, text: str, only_problems: bool) -> None:
+    directory = Path(get_settings().log_directory)
+    if not get_settings().log_directory or not directory.is_dir():
+        raise SystemExit("There are no log files. GOS_LOG_DIRECTORY says where to keep them.")
+    for line in read_logs(directory, last=last, text=text, only_problems=only_problems):
+        print(line)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="gradeorsell")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -105,10 +115,17 @@ def main() -> None:
     commands.add_parser(
         "settle-in", help="after a local installation moved here: see scripts/receive.sh"
     )
+    logs = commands.add_parser("logs", help="show what the log files of the last weeks say")
+    logs.add_argument("--problems", action="store_true", help="only warnings and errors")
+    logs.add_argument("--find", default="", help="only lines with this text, such as a request ID")
+    logs.add_argument("--last", type=int, default=100, help="at most this many lines")
     args = parser.parse_args()
 
     if args.command == "export-openapi":
         print(json.dumps(create_app().openapi(), indent=2, ensure_ascii=False))
+        return
+    if args.command == "logs":
+        _show_logs(last=args.last, text=args.find, only_problems=args.problems)
         return
     if args.command == "settle-in":
         _settle_in()

@@ -66,6 +66,7 @@ The browser tests are in `apps/web/e2e`, the others in `apps/api/tests`. All pag
 | Download of all data, deleting the account | `app` | `test_own_data` | |
 | System page, plans | `admin` | `test_platform`, `test_integrations`, `test_plans` | |
 | Nobody sees the data of another | | `test_tenant_isolation`, `test_other_peoples_ids` | |
+| Log files of each week, problems among them | | `test_log_files`; that they outlive a container, on CI | A disk that is really full |
 | Backups and restoring them | | `scripts/test-backup.sh`, on CI | The storage elsewhere that the owner chooses |
 | Updating with a full database | | `upgrade.py`, on CI for a new migration | |
 | Pages while the server restarts | `src/lib/api/error.test.ts` | | A restart in the middle of a click |

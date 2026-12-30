@@ -289,8 +289,27 @@ server every few months too.
   also shows whether each data source works, and the jobs that failed in the last week. With a
   managed database that makes its own backups, the backup line stays red.
 - Set `GOS_SENTRY_DSN` for error alerts and `GOS_OTLP_ENDPOINT` for traces.
-- `gos logs --follow api` shows JSON logs. Search by `request_id`.
+- `gos logs --follow api` shows JSON logs since the last update. Search by `request_id`.
+- `gos exec api python -m gradeorsell.cli logs --problems` shows the warnings and errors of the last
+  weeks, also from before an update: see [Log files](#log-files).
 - Watch free disk space and `docker stats`.
+
+## Log files
+
+The API and the workers also write their logs to files, in the volume `logs`. Each week has its own,
+from Monday 00:00 UTC, such as `api-2026-12-28.log`. The files of 8 weeks stay, with the current one;
+`GOS_LOG_KEEP_WEEKS` in `.env` changes that, after `gos up -d`. A week of more than 50 MB goes on in
+`api-2026-12-28.2.log`, and each of the two keeps at most 10 files, 500 MB, whatever their weeks.
+
+```sh
+gos exec api python -m gradeorsell.cli logs --problems          # warnings and errors
+gos exec api python -m gradeorsell.cli logs --find <request ID>  # one request, or any other text
+gos exec api python -m gradeorsell.cli logs --last 500          # the newest 500 lines, 100 without it
+```
+
+They hold no request bodies, searches, email addresses or values from an error. The logs of the
+database, the proxy, the web pages and the backup are only in `gos logs`, and end with an update that
+replaces their container. The log files are not in the backups.
 
 ## Networks
 

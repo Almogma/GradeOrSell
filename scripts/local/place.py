@@ -17,6 +17,7 @@ DATA = Path(os.environ.get("GOS_LOCAL_FOLDER", ROOT / ".local"))
 DATABASE = os.environ.get("GOS_LOCAL_DATABASE", "gradeorsell")
 CLUSTER = DATA / "postgres"
 PHOTOS = DATA / f"photos-{DATABASE}"
+LOGS = DATA / "logs"
 
 IS_WINDOWS = sys.platform == "win32"
 # A console program must not open a window of its own, or get the Ctrl+C that is meant for us.
@@ -94,6 +95,7 @@ def environment() -> dict[str, str]:
         "GOS_DATABASE_URL": database_url("gradeorsell_app", APP_PASSWORD),
         "GOS_REDIS_URL": f"redis://127.0.0.1:{REDIS_PORT}/0",
         "GOS_PHOTO_DIRECTORY": str(PHOTOS),
+        "GOS_LOG_DIRECTORY": str(LOGS),
         **origins(phone_address(found)),
         "API_INTERNAL_URL": f"http://127.0.0.1:{API_PORT}",
     }

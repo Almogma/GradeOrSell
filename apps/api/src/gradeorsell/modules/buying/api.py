@@ -6,9 +6,10 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
-from gradeorsell.api_deps import Config, CurrentActor, Db
+from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
-from gradeorsell.modules.buying import collect, service
+from gradeorsell.core.rate_limit import Limit, enforce
+from gradeorsell.modules.buying import collect, offers, service
 from gradeorsell.modules.buying.rules import (
     LEAST_GAIN,
     SHARE_OF_RATE,
@@ -17,12 +18,16 @@ from gradeorsell.modules.buying.rules import (
     Price,
     Terms,
 )
+from gradeorsell.modules.buying.titles import Doubt
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.grading.scenario import Fraction
 from gradeorsell.modules.inventory.api import Language
+from gradeorsell.modules.lookups.source import Kind
 from gradeorsell.modules.marketplaces.pictures import larger
 
 router = APIRouter(tags=["buying"])
+
+OFFERS_PER_USER = Limit("offers-user", 120, 3600)
 
 
 class GradedPrice(BaseModel):
@@ -122,6 +127,8 @@ class Assumptions(BaseModel):
 
 class WorthBuying(BaseModel):
     is_on: bool
+    has_offers: bool
+    """Whether eBay can be asked what is for sale."""
     items: list[BuyRow]
     total: int
     unsure: int
@@ -133,6 +140,24 @@ class WorthBuying(BaseModel):
     currency: Currency
     plan: Assumptions
     progress: SearchProgress
+
+
+class SaleOffer(BaseModel):
+    """An asking price or a running auction. Never a sale."""
+
+    kind: Kind
+    title: str
+    """In the words of the seller."""
+    url: str
+    picture_url: str
+    amount: Amount
+    """Without shipping."""
+    currency: str
+    country: str
+    at: datetime | None
+    """When an auction ends."""
+    doubts: list[Doubt]
+    """What the title leaves open. Empty: it says that it is this very card."""
 
 
 class BuyQuery(BaseModel):
@@ -183,6 +208,7 @@ def list_worth_buying(
     progress = service.progress(db)
     return WorthBuying(
         is_on=service.is_available(settings),
+        has_offers=settings.has_ebay,
         items=[
             _row(pick, per_dollar)
             for pick in found.picks[query.offset : query.offset + query.limit]
@@ -206,6 +232,32 @@ def list_worth_buying(
             checked_at=progress.checked_at,
         ),
     )
+
+
+@router.get("/worth-buying/{product_id}/offers")
+def list_offers(
+    product_id: UUID,
+    actor: CurrentActor,
+    db: Db,
+    redis: RedisClient,
+    settings: Config,
+) -> list[SaleOffer]:
+    """Raw copies of this card at eBay now. Nothing of it is kept or used in a calculation."""
+    enforce(redis, OFFERS_PER_USER, str(actor.user.id))
+    return [
+        SaleOffer(
+            kind=offer.offered.found.kind,
+            title=offer.offered.found.title,
+            url=offer.offered.found.url,
+            picture_url=offer.offered.picture_url,
+            amount=offer.offered.found.amount,
+            currency=offer.offered.found.currency,
+            country=offer.offered.country,
+            at=offer.offered.found.at,
+            doubts=list(offer.doubts),
+        )
+        for offer in offers.of_card(db, redis, settings, product_id)
+    ]
 
 
 def _average(offer: Offer, per_dollar: Decimal) -> Average:

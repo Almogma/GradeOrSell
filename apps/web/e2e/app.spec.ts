@@ -1161,9 +1161,32 @@ test("see at once which cards are worth grading", async ({ page }) => {
         : [];
     const progress = { ...answer.progress, sets: 1, checked: 1 };
     await route.fulfill({
-      json: { ...answer, is_on: true, items, total: items.length, progress },
+      json: {
+        ...answer,
+        is_on: true,
+        has_offers: true,
+        items,
+        total: items.length,
+        progress,
+      },
     });
   });
+  const asked = {
+    kind: "asking",
+    title: "Test Bargain T9-001 alt art",
+    url: "https://example.com/offer",
+    picture_url: "",
+    amount: "60",
+    currency: "USD",
+    country: "US",
+    at: null,
+    doubts: [],
+  };
+  await page.route("**/api/v1/worth-buying/*/offers", (route) =>
+    route.fulfill({
+      json: [asked, { ...asked, title: "Test Bargain T9-001", doubts: ["version"] }],
+    }),
+  );
   await page.goto("/worth-buying");
   const scale = page.getByRole("slider", { name: "Profit with a PSA 10" });
   // The list comes from the browser, so from then on the page also hears the slider.
@@ -1181,6 +1204,10 @@ test("see at once which cards are worth grading", async ({ page }) => {
     "href",
     /_udhi=67/,
   );
+  await bargain.getByRole("button", { name: "On eBay now" }).click();
+  const offers = bargain.getByRole("region", { name: "On eBay now" });
+  await expect(offers).toContainText("up to your highest price");
+  await expect(offers).toContainText("Check: the title does not say which version");
   await bargain.getByRole("button", { name: "Enlarge the picture of Test Bargain" }).click();
   await expect(page.getByRole("dialog", { name: "Test Bargain" })).toBeVisible();
   await page.keyboard.press("Escape");

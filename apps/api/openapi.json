@@ -4715,6 +4715,54 @@
         }
       }
     },
+    "/api/v1/worth-buying/{product_id}/offers": {
+      "get": {
+        "tags": [
+          "buying"
+        ],
+        "summary": "List Offers",
+        "description": "Raw copies of this card at eBay now. Nothing of it is kept or used in a calculation.",
+        "operationId": "list_offers_api_v1_worth_buying__product_id__offers_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SaleOffer"
+                  },
+                  "title": "Response List Offers Api V1 Worth Buying  Product Id  Offers Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/purchases/missing": {
       "get": {
         "tags": [
@@ -16499,6 +16547,89 @@
         ],
         "title": "SaleImportOut"
       },
+      "SaleOffer": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "asking",
+              "auction",
+              "sold",
+              "estimate"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "picture_url": {
+            "type": "string",
+            "title": "Picture Url"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "doubts": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "version",
+                "set",
+                "language",
+                "number",
+                "name",
+                "condition",
+                "cheap"
+              ]
+            },
+            "type": "array",
+            "title": "Doubts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "url",
+          "picture_url",
+          "amount",
+          "currency",
+          "country",
+          "at",
+          "doubts"
+        ],
+        "title": "SaleOffer",
+        "description": "An asking price or a running auction. Never a sale."
+      },
       "SaleOut": {
         "properties": {
           "id": {
@@ -19404,6 +19535,10 @@
             "type": "boolean",
             "title": "Is On"
           },
+          "has_offers": {
+            "type": "boolean",
+            "title": "Has Offers"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/BuyRow"
@@ -19454,6 +19589,7 @@
         "type": "object",
         "required": [
           "is_on",
+          "has_offers",
           "items",
           "total",
           "unsure",

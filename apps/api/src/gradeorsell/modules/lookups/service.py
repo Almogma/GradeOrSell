@@ -8,6 +8,7 @@ import hashlib
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from decimal import Decimal
 
 import structlog
 from pydantic import TypeAdapter
@@ -19,7 +20,13 @@ from gradeorsell.core.config import Settings
 from gradeorsell.core.errors import AppError, NotFoundError, ServiceUnavailableError
 from gradeorsell.modules.inventory.models import OwnedCard
 from gradeorsell.modules.lookups import ebay, pricecharting, psa
-from gradeorsell.modules.lookups.source import Found, LookupSource, Wanted, WantedGrade
+from gradeorsell.modules.lookups.source import (
+    Found,
+    LookupSource,
+    Offered,
+    Wanted,
+    WantedGrade,
+)
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 
 log = structlog.get_logger("gradeorsell.lookups")
@@ -28,6 +35,7 @@ SOURCES = (ebay.LISTINGS, ebay.SALES, pricecharting.SOURCE)
 _KEEP_SECONDS = 3600
 _TWO_DAYS = 2 * 24 * 3600
 _FOUND = TypeAdapter(list[Found])
+_OFFERS = TypeAdapter(list[Offered])
 _CERTIFICATE = TypeAdapter(psa.Certificate | None)
 
 
@@ -89,6 +97,26 @@ def look_up(
         json.dumps(vars(wanted), sort_keys=True),
         _FOUND,
         lambda: lookup.find(wanted),
+        calls=lookup.calls,
+        per_day=source.calls_per_day,
+        may_keep=source.may_keep,
+    )
+
+
+def offers(
+    redis: Redis, settings: Settings, words: str, *, least: Decimal, most: Decimal, country: str
+) -> list[Offered]:
+    """Single cards for sale at eBay now, at these prices in dollars. Nothing of it is kept."""
+    source = ebay.LISTINGS
+    if source not in available(settings):
+        raise NotFoundError
+    lookup = ebay.EbayListings(settings)
+    return _remembered(
+        redis,
+        source.key,
+        words,
+        _OFFERS,
+        lambda: lookup.offers(words, least, most, country),
         calls=lookup.calls,
         per_day=source.calls_per_day,
         may_keep=source.may_keep,

@@ -89,3 +89,17 @@ source does not have, and printings that are not surely one entry there.
 
 The picture is the one of the exact printing at the price source, never of a similar one. Where the
 source has none (mostly Japanese Master Ball patterns), the number of the card stands in its place.
+
+## What eBay offers now
+
+With a key for eBay, each card has a button that asks eBay for raw copies at this moment, sent to
+Israel, from a quarter of the market price up. Nothing of the answer is stored or used in a
+calculation, as [ADR 0030](adr/0030-look-up-one-card-at-a-time.md) says. Asking prices and auctions
+are no sales.
+
+`buying/titles.py` compares each title with the printing. It leaves out graded copies, another number,
+language, artwork or foil, several cards at once, proxies and signed ones. What a title does not say
+is a doubt beside the offer: the version, the set when another one has the same number and artwork,
+the language of a seller abroad, the condition, or a price under 60% of the market price. Offers
+without a doubt come first, and only these are marked as within the most to pay. A title can still be
+wrong, so the photos decide.

@@ -16,6 +16,7 @@ FILES = [path for path in sorted(MODULES.rglob("*.py")) if path.name != "__init_
 RULES = [
     "buying/facts.py",
     "buying/rules.py",
+    "buying/titles.py",
     "catalog/games.py",
     "catalog/identity.py",
     "catalog/naming.py",

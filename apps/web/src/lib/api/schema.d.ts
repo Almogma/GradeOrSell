@@ -1293,6 +1293,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/worth-buying/{product_id}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Offers
+         * @description Raw copies of this card at eBay now. Nothing of it is kept or used in a calculation.
+         */
+        get: operations["list_offers_api_v1_worth_buying__product_id__offers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchases/missing": {
         parameters: {
             query?: never;
@@ -5428,6 +5448,36 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * SaleOffer
+         * @description An asking price or a running auction. Never a sale.
+         */
+        SaleOffer: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "asking" | "auction" | "sold" | "estimate";
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Picture Url */
+            picture_url: string;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /** Country */
+            country: string;
+            /** At */
+            at: string | null;
+            /** Doubts */
+            doubts: ("version" | "set" | "language" | "number" | "name" | "condition" | "cheap")[];
+        };
         /** SaleOut */
         SaleOut: {
             /**
@@ -6472,6 +6522,8 @@ export interface components {
         WorthBuying: {
             /** Is On */
             is_on: boolean;
+            /** Has Offers */
+            has_offers: boolean;
             /** Items */
             items: components["schemas"]["BuyRow"][];
             /** Total */
@@ -9232,6 +9284,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorthBuying"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_offers_api_v1_worth_buying__product_id__offers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleOffer"][];
                 };
             };
             /** @description Client Error */

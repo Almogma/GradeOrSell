@@ -7,7 +7,7 @@ import json
 from collections.abc import Callable
 from io import BytesIO
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 from zipfile import ZipFile
 
 import pytest
@@ -145,7 +145,8 @@ def body_of(method: str, path: str, ids: Ids) -> Any:
 def call(browser: TestClient, method: str, path: str, ids: Ids, plan: Any) -> Any:
     if path.startswith(f"{V1}/sold/"):
         ids = ids | {"card_id": ids["sold_id"]}
-    url = path.format(**ids, side="front", source="ebay")
+    # A product of a price source belongs to nobody. This one does not exist.
+    url = path.format(**ids, product_id=uuid4(), side="front", source="ebay")
     if path.endswith("/images/{side}") and method == "POST":
         return take_photo(browser, ids["card_id"])
     body = plan if path.endswith("/plan") else body_of(method, path, ids)
@@ -173,7 +174,7 @@ def test_no_route_accepts_the_id_of_someone_else(people: tuple[TestClient, TestC
         path: call(ada, method, path, ids, plan).status_code
         for method, path in with_id
         # These need an outside service.
-        if method == "GET" and not path.endswith(("/certificate", "/{source}"))
+        if method == "GET" and not path.endswith(("/certificate", "/{source}", "/offers"))
     }
     assert set(reads.values()) == {200}, reads
 

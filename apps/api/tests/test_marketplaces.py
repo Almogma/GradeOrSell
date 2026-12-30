@@ -11,6 +11,7 @@ import pytest
 from py7zr import SevenZipFile
 
 from gradeorsell.core.config import Environment, RegistrationMode, Settings
+from gradeorsell.modules.lookups.ebay import PICTURES as OFFERS
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
 from gradeorsell.modules.marketplaces.pictures import PLACE, larger
 from gradeorsell.modules.marketplaces.registry import check_providers
@@ -122,9 +123,9 @@ def test_only_a_picture_that_browsers_may_load_is_kept(address: str | None, pict
     assert listed.picture_url == ""
 
 
-def test_the_browser_may_load_pictures_from_that_place_only() -> None:
+def test_the_browser_may_load_pictures_from_these_places_only() -> None:
     policy = (Path(__file__).parents[2] / "web/src/proxy.ts").read_text()
-    assert f"img-src 'self' blob: data: {PLACE}\"" in policy
+    assert f"img-src 'self' blob: data: {PLACE} {OFFERS}\"" in policy
 
 
 def test_a_larger_picture_is_only_asked_for_where_there_is_one() -> None:

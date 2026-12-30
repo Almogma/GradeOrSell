@@ -9,8 +9,9 @@ export function proxy(request: NextRequest) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${evalInDevelopment}`,
     // Dialog and menu primitives position themselves with inline styles.
     "style-src 'self' 'unsafe-inline'",
-    // Product pictures stay at the price source: see marketplaces/pictures.py in the API.
-    "img-src 'self' blob: data: https://tcgplayer-cdn.tcgplayer.com/product/",
+    // Product pictures stay at the price source, and those of offers at eBay: see
+    // marketplaces/pictures.py and lookups/ebay.py in the API.
+    "img-src 'self' blob: data: https://tcgplayer-cdn.tcgplayer.com/product/ https://i.ebayimg.com/",
     // Card photos are measured in a worker.
     "worker-src 'self'",
     "object-src 'none'",

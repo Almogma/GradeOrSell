@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, SearchX } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Delta } from "@/components/ui/delta";
@@ -34,6 +34,7 @@ import {
   type BuyFilters,
 } from "./filters";
 import { GainScale } from "./gain-scale";
+import { Offers } from "./offers";
 import { worthBuying } from "./queries";
 
 type BuyRow = components["schemas"]["BuyRow"];
@@ -176,7 +177,7 @@ export function WorthBuyingView() {
           ) : (
             <ul className="divide-y divide-line overflow-hidden panel">
               {rows.map((row) => (
-                <Row key={row.id} row={row} currency={currency} />
+                <Row key={row.id} row={row} currency={currency} hasOffers={found.data.has_offers} />
               ))}
             </ul>
           )}
@@ -198,7 +199,8 @@ function usePercent() {
     format.number(Number(fraction), { style: "percent", maximumFractionDigits: 0 });
 }
 
-function Row({ row, currency }: { row: BuyRow; currency: string }) {
+function Row({ row, currency, hasOffers }: { row: BuyRow; currency: string; hasOffers: boolean }) {
+  const [isOpen, setOpen] = useState(false);
   const t = useTranslations("worthBuying");
   const language = useLanguageName();
   const money = useMoney();
@@ -318,6 +320,25 @@ function Row({ row, currency }: { row: BuyRow; currency: string }) {
           </Out>
         </p>
       </div>
+      {hasOffers && (
+        <div className="grid gap-2 lg:col-span-3">
+          <Button
+            variant="secondary"
+            aria-expanded={isOpen}
+            className="justify-self-start"
+            onClick={() => setOpen(!isOpen)}
+          >
+            {t(isOpen ? "hideOffers" : "offers")}
+          </Button>
+          {isOpen && (
+            <Offers
+              id={row.id}
+              most={Number(row.most_dollars)}
+              allUrl={offerSearchUrl(card, Number(row.most_dollars))}
+            />
+          )}
+        </div>
+      )}
     </li>
   );
 }

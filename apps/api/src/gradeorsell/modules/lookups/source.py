@@ -44,6 +44,17 @@ class Found:
 
 
 @dataclass(frozen=True)
+class Offered:
+    """Something for sale now, as the seller describes it."""
+
+    found: Found
+    picture_url: str
+    country: str
+    """Where it is. Empty: not said."""
+    is_graded: bool
+
+
+@dataclass(frozen=True)
 class LookupSource:
     key: str
     name: str
@@ -67,7 +78,11 @@ class Lookup(Protocol):
 
 
 _BRACKETS = re.compile(r"\([^)]*\)|\[[^\]]*\]")
-_GRADERS = re.compile(r"\b(psa|bgs|beckett|cgc|sgc|tag|ace|graded)\b", re.IGNORECASE)
+_GRADERS = re.compile(
+    # "Ace" is a character too, and "Tag Team" a kind of card.
+    r"\b(?:(?:psa|bgs|beckett|cgc|sgc|graded)\b|(?:tag|ace) ?(?:10|[1-9])\b)",
+    re.IGNORECASE,
+)
 
 
 def words_of(wanted: Wanted) -> list[str]:

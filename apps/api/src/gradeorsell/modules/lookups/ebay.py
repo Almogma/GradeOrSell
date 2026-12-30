@@ -11,14 +11,25 @@ from decimal import Decimal
 from typing import Any
 
 from gradeorsell.core.config import Settings
-from gradeorsell.modules.lookups.source import Found, LookupSource, Wanted, fits, words_of
+from gradeorsell.modules.lookups.source import (
+    Found,
+    LookupSource,
+    Offered,
+    Wanted,
+    fits,
+    words_of,
+)
 from gradeorsell.modules.marketplaces.client import PoliteClient
 
 _HOST = "https://api.ebay.com"
 _SCOPE = f"{_HOST}/oauth/api_scope"
-_MOST = 50
+_MOST, _MOST_OFFERS = 50, 200
 # Collectible card games, and in it the single cards.
 _ALL_CATEGORIES, _SINGLE_CARDS = "2536", "183454"
+_GRADED = "2750"
+"""eBay's number for the condition of a card in a slab."""
+PICTURES = "https://i.ebayimg.com/"
+"""The web application allows eBay's pictures from this place alone: see apps/web/src/proxy.ts."""
 
 
 class _Ebay:
@@ -69,6 +80,31 @@ class EbayListings(_Ebay):
             found
             for item in answer.get("itemSummaries", [])
             if fits(item["title"], wanted) and (found := _listing(item))
+        ]
+
+    def offers(self, words: str, least: Decimal, most: Decimal, country: str) -> list[Offered]:
+        """Single cards at these prices in dollars that are sent to the country, cheapest first."""
+        answer = self._search(
+            "/buy/browse/v1/item_summary/search",
+            {
+                "q": words,
+                "category_ids": _SINGLE_CARDS,
+                "filter": "buyingOptions:{FIXED_PRICE|AUCTION},"
+                f"price:[{least:.2f}..{most:.2f}],priceCurrency:USD,deliveryCountry:{country}",
+                "sort": "price",
+                "limit": str(_MOST_OFFERS),
+            },
+        )
+        return [
+            Offered(
+                found=found,
+                picture_url=picture if picture.startswith(PICTURES) else "",
+                country=(item.get("itemLocation") or {}).get("country", ""),
+                is_graded=item.get("conditionId") == _GRADED,
+            )
+            for item in answer.get("itemSummaries", [])
+            if (found := _listing(item))
+            for picture in [(item.get("image") or {}).get("imageUrl", "")]
         ]
 
 

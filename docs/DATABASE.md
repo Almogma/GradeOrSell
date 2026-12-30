@@ -213,7 +213,9 @@ encrypted. See [ADR 0027](adr/0027-messages-outside-the-application.md).
 ## Changing the schema
 
 Every change is an Alembic migration. CI applies all migrations to an empty
-database, checks that models and migrations agree, and runs down and up again.
+database, checks that models and migrations agree, and runs down and up again. A pull request
+with a new migration also has to update a database that the tests of `main` filled: no private
+row may be lost, and every list has to open afterwards (`apps/api/tests/upgrade.py`).
 Changes that would break the running version are split: add, backfill, switch,
 remove later. The migration role owns the tables; the application role cannot
 alter them.

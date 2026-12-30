@@ -37,7 +37,7 @@ worth a third of a 10, so nearly all depends on the chance of a 10.
 
 ## Not tested, and said so
 
-No past prices of graded cards exist here before 2026-12-29, and no permitted source sells them for this use. Whether the
+No past prices of graded cards exist here before 2026-12-29. Half a year can be read card by card, and it [fell](BUYING_GRADED.md). Whether the
 grading list makes money is **not backtested**. It is arithmetic on today's sales. After a year of kept sales it can
 be tested.
 

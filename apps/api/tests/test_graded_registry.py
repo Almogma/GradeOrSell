@@ -16,6 +16,7 @@ from gradeorsell.modules.graded_sales import collect_medians, registry
 from gradeorsell.modules.graded_sales.collect import collect
 from gradeorsell.modules.graded_sales.source import (
     Allowance,
+    ForSale,
     Known,
     KnownSet,
     Limits,
@@ -60,6 +61,9 @@ class Newcomer:
         return [], False
 
     def set_page(self, known: KnownSet, language: str, page: int) -> tuple[list[Listed], bool]:
+        return [], False
+
+    def tens_for_sale(self, game: str, language: str, page: int) -> tuple[list[ForSale], bool]:
         return [], False
 
     def about(self, entry: Listed) -> Known:

@@ -19,15 +19,20 @@ export function Offers({
   most,
   allUrl,
   soldUrl,
+  grade = "raw",
 }: {
   id: string;
   most: number;
   allUrl: string;
   soldUrl: string;
+  /** Raw copies, or those that have a PSA 10 already. */
+  grade?: "raw" | "10";
 }) {
   const [showsOthers, setShowsOthers] = useState(false);
   const t = useTranslations("worthBuying");
-  const found = useQuery(offersOf(id));
+  const found = useQuery(offersOf(id, grade));
+  const isTen = grade === "10";
+  const fits = t(isTen ? "offersFitTen" : "offersFit");
   if (found.isPending) return <Skeleton className="h-24" />;
   if (found.isError)
     return <ErrorNotice error={found.error} onRetry={() => void found.refetch()} />;
@@ -37,9 +42,9 @@ export function Offers({
     <section aria-label={t("offers")} className="rounded-lg bg-raised p-3">
       <p className="text-xs text-muted">{t("offersNote")}</p>
       {exact.length === 0 ? (
-        <p className="mt-2 text-sm">{t("offersNone")}</p>
+        <p className="mt-2 text-sm">{t(isTen ? "offersNoneTen" : "offersNone")}</p>
       ) : (
-        <Rows offers={exact} most={most} />
+        <Rows offers={exact} most={most} fits={fits} />
       )}
       {others.length > 0 && (
         <div className="mt-2">
@@ -50,12 +55,12 @@ export function Offers({
           >
             {showsOthers ? t("offersHideOthers") : t("offersOthers", { count: others.length })}
           </Button>
-          {showsOthers && <Rows offers={others} most={most} />}
+          {showsOthers && <Rows offers={others} most={most} fits={fits} />}
         </div>
       )}
       <p className="mt-1 flex flex-wrap gap-x-4">
         <Out href={allUrl}>{t("offersAll")}</Out>
-        <Out href={soldUrl}>{t("offersSold")}</Out>
+        <Out href={soldUrl}>{t(isTen ? "offersSoldTen" : "offersSold")}</Out>
       </p>
     </section>
   );
@@ -75,17 +80,17 @@ function Out({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-function Rows({ offers, most }: { offers: Offer[]; most: number }) {
+function Rows({ offers, most, fits }: { offers: Offer[]; most: number; fits: string }) {
   return (
     <ul className="mt-1 divide-y divide-line">
       {offers.map((offer, index) => (
-        <Row key={`${offer.url} ${index}`} offer={offer} most={most} />
+        <Row key={`${offer.url} ${index}`} offer={offer} most={most} fits={fits} />
       ))}
     </ul>
   );
 }
 
-function Row({ offer, most }: { offer: Offer; most: number }) {
+function Row({ offer, most, fits }: { offer: Offer; most: number; fits: string }) {
   const t = useTranslations("worthBuying");
   const format = useFormatter();
   const places = new Intl.DisplayNames([useLocale()], { type: "region" });
@@ -93,7 +98,7 @@ function Row({ offer, most }: { offer: Offer; most: number }) {
     offer.at && format.dateTime(new Date(offer.at), { dateStyle: "medium", timeStyle: "short" });
   const amount = Number(offer.amount);
   // A bid can still rise, and a doubt has to be settled first.
-  const fits =
+  const isFit =
     offer.kind === "asking" &&
     offer.doubts.length === 0 &&
     offer.currency === "USD" &&
@@ -129,7 +134,7 @@ function Row({ offer, most }: { offer: Offer; most: number }) {
       </span>
       <span className="grid shrink-0 justify-items-end gap-1 text-sm font-semibold">
         <bdi>{format.number(amount, { style: "currency", currency: offer.currency })}</bdi>
-        {fits && <Badge tone="good">{t("offersFit")}</Badge>}
+        {isFit && <Badge tone="good">{fits}</Badge>}
       </span>
     </li>
   );

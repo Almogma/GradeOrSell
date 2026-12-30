@@ -1226,7 +1226,7 @@ test("see at once which cards are worth grading", async ({ page }) => {
     is_exact: true,
     doubts: [],
   };
-  await page.route("**/api/v1/worth-buying/*/offers", (route) =>
+  await page.route("**/api/v1/worth-buying/*/offers?grade=raw", (route) =>
     route.fulfill({
       json: [
         asked,

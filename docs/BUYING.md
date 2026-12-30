@@ -82,7 +82,9 @@ even chance move the share half way to what they say, and 200 nearly all the way
 PSA graded at least 30 copies of the printing and the source of graded sales knows it. The page says
 how many count, how many do not, and which share is used. A share that is chosen on the page wins.
 
-It is an average over many copies. Single cards lose money, and nothing here predicts a price.
+It is an average over many copies. Single cards lose money, and nothing here predicts a price. In the second half of 2026 the
+price of a PSA 10 fell by about 40% on the middle card of a random sample ([research](research/BUYING_GRADED.md)), and months pass
+until a card is graded and sold.
 
 ## Where the cards come from
 
@@ -121,6 +123,34 @@ belongs to one version, so none is shown.
 
 The picture is the one of the exact printing at the price source, never of a similar one. Where the
 source has none (mostly Japanese Master Ball patterns), the number of the card stands in its place.
+
+## Buying one that has its PSA 10
+
+Three answers, by the same prices and costs. There is no score of a ready 10 and no forecast, because nothing of the kind
+could be tested ([ADR 0070](adr/0070-graded-copies-below-real-sales.md), [research](research/BUYING_GRADED.md)).
+
+```
+pay up to      =  the price at which selling it again at today's usual price neither wins nor loses
+own ten        =  what one 10 costs when raw copies are graded until one gets it and the others are sold
+cheaper by     =  landed(usual price) - landed(asking price)
+```
+
+**Which copies are shown.** “Market and budget” lists offers of a PSA 10 (`buying/ready.py`) when all of this holds:
+
+- They cost at least 10% less than the usual price, after shipping and tax. Less than that is within what prices differ anyway.
+- The usual price is sure and rests on at least five sales. It is the careful price from above.
+- The title names this printing and a 10 of PSA (`buying/titles.py`). Only an unnamed language is told instead.
+- They cost more than 60% of the usual price and more than a raw copy. What is cheaper is mostly another card, or a fake.
+- The source saw them in the last three days, and they fit the budget with all costs.
+
+A warning stands beside those whose newest sales are lower than the ones before, whose tens grow fast in number, or whose set is
+younger than 90 days. Shipping of a card in its case is $20, a judgement: it is insured and heavier than a raw card.
+
+The offers come from the source of graded sales every six hours, at most 80 requests a day. Up to 60 cards on offer are
+looked up before others, because an offer without known sales cannot be compared. The page says how many wait.
+
+On 2026-12-30, 11 of the 12 real offers that were compared by hand were the right printing. Offers of known cards cost about what
+others paid, so the list is often empty.
 
 ## When a price falls
 

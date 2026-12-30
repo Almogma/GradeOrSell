@@ -13,8 +13,10 @@ from sqlalchemy.orm import Session, contains_eager
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
+from gradeorsell.modules.buying import ready_offers
 from gradeorsell.modules.buying import service as buying
 from gradeorsell.modules.buying.demand import Demand
+from gradeorsell.modules.buying.ready_offers import ReadyFound
 from gradeorsell.modules.buying.rules import Offer
 from gradeorsell.modules.buying.service import Pick, Wanted
 from gradeorsell.modules.identity.service import Actor
@@ -130,6 +132,8 @@ class Intelligence:
     """How many these are, also those that are not shown."""
     grading: list[Pick]
     """To buy raw and have graded, within the budget with all costs."""
+    ready: ReadyFound
+    """Cards that have their PSA 10 already and cost less than others paid for them."""
     week: list[Mover]
     month: list[Mover]
     fallen: list[Mover]
@@ -203,6 +207,15 @@ def look(session: Session, actor: Actor, settings: Settings, asked: Asked) -> In
         opportunities=opportunities,
         fitting=len(fitting),
         grading=_grading(graded.values(), asked),
+        ready=ready_offers.search(
+            session,
+            actor,
+            settings,
+            terms,
+            most_paid=asked.budget,
+            game=asked.game,
+            language=asked.language,
+        ),
         week=_movers(signals, _week),
         month=_movers(signals, _month),
         fallen=_movers(signals, _month, falling=True),

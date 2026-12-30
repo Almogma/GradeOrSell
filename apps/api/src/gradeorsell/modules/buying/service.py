@@ -1,6 +1,6 @@
 """Raw cards that bring a chosen gain when they get a PSA 10, whether or not the user has them."""
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
@@ -49,7 +49,7 @@ from gradeorsell.modules.submissions import service as submissions
 Sort = Literal["average", "gain", "profit"]
 
 # What buying one card from abroad costs, in dollars. Sources are in docs/BUYING.md.
-SHIPPING, TAX_RATE, TAX_FROM = Decimal(5), Decimal("0.18"), Decimal(75)
+SHIPPING, READY_SHIPPING, TAX_RATE, TAX_FROM = Decimal(5), Decimal(20), Decimal("0.18"), Decimal(75)
 
 
 class MissingRateError(AppError):
@@ -149,6 +149,16 @@ def search(
     return Picks(sorted(shown, key=lambda pick: _order(pick, wanted.sort)), len(able) - len(shown))
 
 
+def picks_of(
+    session: Session, actor: Actor, cards: Iterable[MarketCard], plan: Terms
+) -> dict[UUID, Pick]:
+    """What is known about these printings, by product."""
+    today, costs = utcnow().date(), usual_costs(session, actor)
+    owned = owned_copies(session, actor)
+    found = (_pick(card, costs, plan, today, owned.get(card.product_id, 0)) for card in cards)
+    return {pick.product.id: pick for pick in found if pick}
+
+
 @dataclass(frozen=True)
 class Drop:
     pick: Pick
@@ -218,6 +228,7 @@ def usual_terms(session: Session, actor: Actor, least_gain: Decimal) -> Terms:
         share_of_rate=share_of(session, actor).share,
         least_gain=least_gain,
         shipping=SHIPPING,
+        ready_shipping=READY_SHIPPING,
         tax_rate=TAX_RATE,
         tax_from=TAX_FROM,
     )

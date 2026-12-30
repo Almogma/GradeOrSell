@@ -4727,7 +4727,7 @@
           "buying"
         ],
         "summary": "List Offers",
-        "description": "Raw copies of this card at eBay now. Nothing of it is kept or used in a calculation.",
+        "description": "Copies of this card at eBay now, raw or with a PSA 10. Nothing of it is kept or counted.",
         "operationId": "list_offers_api_v1_worth_buying__product_id__offers_get",
         "parameters": [
           {
@@ -4738,6 +4738,20 @@
               "type": "string",
               "format": "uuid",
               "title": "Product Id"
+            }
+          },
+          {
+            "name": "grade",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "raw",
+                "10"
+              ],
+              "type": "string",
+              "default": "raw",
+              "title": "Grade"
             }
           }
         ],
@@ -12812,6 +12826,41 @@
             ],
             "title": "Needed"
           },
+          "ten_dollars": {
+            "type": "string",
+            "title": "Ten Dollars",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "most_ready": {
+            "type": "string",
+            "title": "Most Ready",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "most_ready_dollars": {
+            "type": "string",
+            "title": "Most Ready Dollars",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "own_ten": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Ten"
+          },
           "url": {
             "type": "string",
             "title": "Url"
@@ -12830,6 +12879,10 @@
           "paid",
           "chance",
           "needed",
+          "ten_dollars",
+          "most_ready",
+          "most_ready_dollars",
+          "own_ten",
           "url"
         ],
         "title": "IfGraded",
@@ -14106,6 +14159,13 @@
             "type": "array",
             "title": "Grading"
           },
+          "ready": {
+            "$ref": "#/components/schemas/ReadyOffers"
+          },
+          "has_offers": {
+            "type": "boolean",
+            "title": "Has Offers"
+          },
           "week": {
             "items": {
               "$ref": "#/components/schemas/MoverRow"
@@ -14160,6 +14220,8 @@
           "opportunities",
           "fitting",
           "grading",
+          "ready",
+          "has_offers",
           "week",
           "month",
           "fallen",
@@ -17494,6 +17556,150 @@
           "redis"
         ],
         "title": "Ready"
+      },
+      "ReadyOffers": {
+        "properties": {
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/ReadyRow"
+            },
+            "type": "array",
+            "title": "Offers"
+          },
+          "seen": {
+            "type": "integer",
+            "title": "Seen"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offers",
+          "seen",
+          "waiting",
+          "seen_at"
+        ],
+        "title": "ReadyOffers"
+      },
+      "ReadyRow": {
+        "properties": {
+          "printing": {
+            "$ref": "#/components/schemas/RankedPrinting"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "marketplace": {
+            "type": "string",
+            "title": "Marketplace"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "saved": {
+            "type": "string",
+            "title": "Saved",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "saving": {
+            "type": "string",
+            "title": "Saving",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "if_resold": {
+            "type": "string",
+            "title": "If Resold",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "warnings": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "language",
+                "falling",
+                "flood",
+                "too_new"
+              ]
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "owned": {
+            "type": "integer",
+            "title": "Owned"
+          },
+          "raw": {
+            "type": "string",
+            "title": "Raw",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "graded": {
+            "$ref": "#/components/schemas/IfGraded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "printing",
+          "title",
+          "marketplace",
+          "url",
+          "checked_at",
+          "price",
+          "paid",
+          "saved",
+          "saving",
+          "if_resold",
+          "warnings",
+          "owned",
+          "raw",
+          "graded"
+        ],
+        "title": "ReadyRow",
+        "description": "A copy that has its PSA 10 and is for sale for less than others paid."
       },
       "ReasonOut": {
         "properties": {

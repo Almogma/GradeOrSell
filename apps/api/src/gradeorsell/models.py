@@ -3,7 +3,7 @@
 from gradeorsell.core.db import Base
 from gradeorsell.modules.assistant.models import AssistantQuestion
 from gradeorsell.modules.audit.models import AuditLog
-from gradeorsell.modules.buying.models import MarketCard, MarketSet
+from gradeorsell.modules.buying.models import MarketCard, MarketOffer, MarketSet
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
 from gradeorsell.modules.collections.models import Collection
 from gradeorsell.modules.currencies.models import ExchangeRate
@@ -68,6 +68,7 @@ __all__ = [
     "ImportRow",
     "JobRun",
     "MarketCard",
+    "MarketOffer",
     "MarketRecord",
     "MarketSet",
     "MarketSignal",

@@ -20,6 +20,7 @@ import { currentChoices, replaceAddress } from "@/lib/address";
 import { BudgetPicker } from "./budget-picker";
 import { parseChoices, toAddress, type Choices } from "./choices";
 import { Figure, OpportunityItem, PrintingName, usePercent } from "./opportunity";
+import { ReadyTens } from "./ready-tens";
 import { marketIntelligence, type Found, type Mover } from "./queries";
 
 const FIRST = 10;
@@ -64,6 +65,7 @@ export function MarketView() {
           </p>
           <Basket found={data} weeks={choices.weeks} rankedOn={data.ranked_on} />
           <Opportunities found={data} weeks={choices.weeks} rankedOn={data.ranked_on} />
+          <ReadyTens ready={data.ready} currency={data.currency} />
           <div className="grid items-start gap-4 xl:grid-cols-2">
             <Grading found={data} />
             <Evidence />
@@ -128,7 +130,7 @@ function Basket({ found, weeks, rankedOn }: Shown) {
             </StatStrip>
             <p className="mt-2 text-xs text-pretty text-muted">{t("notForecast")}</p>
           </div>
-          <Cards cards={chosen} currency={currency} weeks={weeks} rankedOn={rankedOn} />
+          <Cards cards={chosen} found={found} weeks={weeks} rankedOn={rankedOn} />
         </>
       )}
     </Panel>
@@ -137,15 +139,10 @@ function Basket({ found, weeks, rankedOn }: Shown) {
 
 function Cards({
   cards,
-  currency,
+  found: { currency, has_offers },
   weeks,
   rankedOn,
-}: {
-  cards: Found["chosen"];
-  currency: string;
-  weeks: string;
-  rankedOn: string;
-}) {
+}: Shown & { cards: Found["chosen"] }) {
   const t = useTranslations("intelligence");
   const [isWhole, setWhole] = useState(false);
   return (
@@ -158,6 +155,7 @@ function Cards({
             currency={currency}
             weeks={weeks}
             rankedOn={rankedOn}
+            hasOffers={has_offers}
           />
         ))}
       </ul>
@@ -174,7 +172,7 @@ function Cards({
 
 function Opportunities({ found, weeks, rankedOn }: Shown) {
   const t = useTranslations("intelligence");
-  const { opportunities, fitting, currency } = found;
+  const { opportunities, fitting } = found;
   if (opportunities.length === 0) return null;
   return (
     <Panel
@@ -182,7 +180,7 @@ function Opportunities({ found, weeks, rankedOn }: Shown) {
       note={t("opportunitiesNote", { count: fitting, shown: opportunities.length })}
       flush
     >
-      <Cards cards={opportunities} currency={currency} weeks={weeks} rankedOn={rankedOn} />
+      <Cards cards={opportunities} found={found} weeks={weeks} rankedOn={rankedOn} />
     </Panel>
   );
 }

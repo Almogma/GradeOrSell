@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import bind_workspace, session_scope
-from gradeorsell.modules.buying import facts
+from gradeorsell.modules.buying import collect_offers, facts
 from gradeorsell.modules.buying.models import MarketCard, MarketSet
 from gradeorsell.modules.buying.rules import promise
 from gradeorsell.modules.catalog.games import BY_SLUG
@@ -67,7 +67,10 @@ def collect(redis: Redis, wanted: Sequence[UUID] = ()) -> str:
     if kind is None:
         return "no source is on"
     with kind() as source:
-        return run(source, service.budget_for_buying(redis, kind), wanted)
+        budget = service.budget_for_buying(redis, kind)
+        # A few requests. What is on offer now is what somebody could buy today.
+        collect_offers.refresh(source, budget, redis, GAMES)
+        return run(source, budget, [*collect_offers.to_look_up(), *wanted])
 
 
 def run(source: SalesSource, budget: Budget, wanted: Sequence[UUID] = ()) -> str:

@@ -167,6 +167,12 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
           pnpm e2e
+      - name: Read the log files of a container that is gone
+        run: |
+          docker compose up --detach --wait --force-recreate --no-deps api worker
+          docker compose exec -T api sh -c 'cat /var/log/gradeorsell/api-*.log | grep -q /api/v1/auth/register'
+          docker compose exec -T api sh -c 'cat /var/log/gradeorsell/worker-*.log | grep -q job_succeeded'
+          docker compose exec -T api python -m gradeorsell.cli logs --last 5
       - name: Back up the database and restore it
         run: scripts/test-backup.sh
       - if: failure()

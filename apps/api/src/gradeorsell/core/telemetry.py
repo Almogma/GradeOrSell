@@ -1,7 +1,9 @@
 """Structured logs, traces and error reports. Nothing leaves the server unless configured."""
 
 import logging
+import re
 import sys
+from pathlib import Path
 from typing import Any
 
 import sentry_sdk
@@ -20,6 +22,7 @@ from structlog.typing import ExcInfo, Processor
 
 from gradeorsell.core.config import Settings
 from gradeorsell.core.db import get_engine
+from gradeorsell.core.log_files import WeeklyFileHandler
 
 _PLACES = ExceptionDictTransformer(show_locals=False)
 
@@ -42,29 +45,52 @@ def _shorten(stacks: list[dict[str, Any]]) -> None:
             _shorten(group)
 
 
-def configure_logging(settings: Settings) -> None:
+_KIND = re.compile(r"(?:Retry [^:(]*: )?[\w.]+")
+
+
+def _tidy(record: logging.LogRecord) -> bool:
+    """Leave out the sign of life of each minute, and what Celery repeats of an error's values."""
+    if not record.name.startswith("celery"):
+        return True
+    if record.levelno <= logging.INFO and "system.heartbeat" in record.getMessage():
+        return False
+    if isinstance(record.args, dict) and "exc" in record.args:
+        kind = _KIND.match(str(record.args["exc"]))
+        record.args = {**record.args, "exc": kind.group() if kind else "error"}
+    return True
+
+
+def configure_logging(settings: Settings, service: str) -> None:
     shared: list[Processor] = [
         structlog.contextvars.merge_contextvars,
         structlog.stdlib.add_logger_name,
         structlog.stdlib.add_log_level,
         structlog.processors.TimeStamper(fmt="iso", utc=True),
     ]
-    renderer: list[Processor] = (
-        [
-            structlog.processors.ExceptionRenderer(_where_and_what),
-            structlog.processors.JSONRenderer(),
-        ]
-        if settings.log_json
-        else [structlog.dev.ConsoleRenderer(exception_formatter=structlog.dev.plain_traceback)]
-    )
-    handler = logging.StreamHandler(sys.stdout)
-    handler.setFormatter(
-        structlog.stdlib.ProcessorFormatter(
-            foreign_pre_chain=shared,
-            processors=[structlog.stdlib.ProcessorFormatter.remove_processors_meta, *renderer],
+    as_json: list[Processor] = [
+        structlog.processors.ExceptionRenderer(_where_and_what),
+        structlog.processors.JSONRenderer(),
+    ]
+    for_people: list[Processor] = [
+        structlog.dev.ConsoleRenderer(exception_formatter=structlog.dev.plain_traceback)
+    ]
+    outputs: list[tuple[logging.Handler, list[Processor]]] = [
+        (logging.StreamHandler(sys.stdout), as_json if settings.log_json else for_people)
+    ]
+    if settings.log_directory:
+        files = WeeklyFileHandler(Path(settings.log_directory), service, settings.log_keep_weeks)
+        outputs.append((files, as_json))
+    for handler, renderer in outputs:
+        handler.addFilter(_tidy)
+        handler.setFormatter(
+            structlog.stdlib.ProcessorFormatter(
+                foreign_pre_chain=shared,
+                processors=[structlog.stdlib.ProcessorFormatter.remove_processors_meta, *renderer],
+            )
         )
+    logging.basicConfig(
+        handlers=[handler for handler, _ in outputs], level=settings.log_level, force=True
     )
-    logging.basicConfig(handlers=[handler], level=settings.log_level, force=True)
     for name in ("uvicorn", "uvicorn.error"):
         logging.getLogger(name).handlers.clear()
         logging.getLogger(name).propagate = True

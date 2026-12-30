@@ -3,9 +3,16 @@
 from typing import Any
 from uuid import UUID
 
+import structlog
 from celery import Celery
 from celery.schedules import crontab
-from celery.signals import setup_logging, worker_process_init, worker_ready
+from celery.signals import (
+    setup_logging,
+    task_postrun,
+    task_prerun,
+    worker_process_init,
+    worker_ready,
+)
 from sqlalchemy.orm import Session
 
 from gradeorsell import models  # noqa: F401
@@ -109,7 +116,19 @@ app.conf.update(
 
 @setup_logging.connect
 def _logging(**_: Any) -> None:
-    configure_logging(get_settings())
+    # The scheduler writes to the same files.
+    configure_logging(get_settings(), "worker")
+
+
+@task_prerun.connect
+def _name_task(task_id: str, task: Any, **_: Any) -> None:
+    """In each line that is written while the task runs."""
+    structlog.contextvars.bind_contextvars(task=task.name, task_id=task_id)
+
+
+@task_postrun.connect
+def _forget_task(**_: Any) -> None:
+    structlog.contextvars.unbind_contextvars("task", "task_id")
 
 
 @worker_process_init.connect

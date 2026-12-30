@@ -75,7 +75,8 @@ share  =  (tens + 10 x 60%) / (tens expected at PSA's rates + 10),  at most 100%
 ```
 
 `tens expected` adds up PSA's share of tens of each card that came back, as it is known today, so a
-card that is hard to get in a 10 does not count against the user. Below 20 results the 60% counts
+card that is hard to get in a 10 does not count against the user. Past results can be imported from a
+file, see [ADR 0065](adr/0065-past-results-beside-the-collection.md). Below 20 results the 60% counts
 alone. From there on, the assumption weighs as much as ten expected tens: 20 results on cards with an
 even chance move the share half way to what they say, and 200 nearly all the way. A result counts when
 PSA graded at least 30 copies of the printing and the source of graded sales knows it. The page says

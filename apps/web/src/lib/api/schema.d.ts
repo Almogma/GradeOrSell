@@ -1519,6 +1519,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/submissions/imports/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Results Template
+         * @description A spreadsheet with every printing of a card in the collection, to fill in grades.
+         */
+        get: operations["get_results_template_api_v1_submissions_imports_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/submissions/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Results
+         * @description Read a file with grades from PSA and say what recording it would do. Saves nothing.
+         */
+        post: operations["preview_results_api_v1_submissions_imports_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/submissions/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Results
+         * @description Record the new results as one submission. `expected` is the number that was shown.
+         */
+        post: operations["import_results_api_v1_submissions_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/submissions": {
         parameters: {
             query?: never;
@@ -2714,6 +2774,16 @@ export interface components {
              */
             cushion: string;
         };
+        /** Body_import_results_api_v1_submissions_imports_post */
+        Body_import_results_api_v1_submissions_imports_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Expected */
+            expected: number;
+        };
         /** Body_import_sales_api_v1_sales_imports_post */
         Body_import_sales_api_v1_sales_imports_post: {
             /**
@@ -2728,6 +2798,14 @@ export interface components {
              * @default false
              */
             are_all_sales?: boolean;
+        };
+        /** Body_preview_results_api_v1_submissions_imports_preview_post */
+        Body_preview_results_api_v1_submissions_imports_preview_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_preview_sales_api_v1_sales_imports_preview_post */
         Body_preview_sales_api_v1_sales_imports_preview_post: {
@@ -4143,6 +4221,10 @@ export interface components {
              */
             id: string;
             card: components["schemas"]["CardOut"] | null;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
             /**
              * Outcome
              * @enum {string}
@@ -5471,10 +5553,67 @@ export interface components {
             /** Missing */
             missing: ("cost" | "grading_cost" | "rate")[];
         };
+        /** ResultProblem */
+        ResultProblem: {
+            /** Line */
+            line: number;
+            /** Issues */
+            issues: (("unknown_card" | "unclear_card") | ("no_certification" | "bad_certification" | "other_company" | "no_grade" | "unknown_grade" | "other_grade" | "sealed"))[];
+            /** Description */
+            description: string;
+        };
+        /** ResultSample */
+        ResultSample: {
+            /** Line */
+            line: number;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Set Name */
+            set_name: string;
+            /** Artwork */
+            artwork: string;
+            /** Detail */
+            detail: string;
+            /** Grade */
+            grade: string | null;
+            /** Grade Label */
+            grade_label: string;
+            /** Certification Number */
+            certification_number: string;
+        };
         /** Results */
         Results: {
             /** Results */
             results: components["schemas"]["ResultInput"][];
+        };
+        /** ResultsImported */
+        ResultsImported: {
+            /**
+             * Submission Id
+             * Format: uuid
+             */
+            submission_id: string;
+            /** Added */
+            added: number;
+        };
+        /** ResultsPreview */
+        ResultsPreview: {
+            /** Added */
+            added: number;
+            /** Tens */
+            tens: number;
+            /** Present */
+            present: number;
+            /** Empty */
+            empty: number;
+            /** Problems */
+            problems: number;
+            /** Problem Rows */
+            problem_rows: components["schemas"]["ResultProblem"][];
+            /** Samples */
+            samples: components["schemas"]["ResultSample"][];
         };
         /** RunInput */
         RunInput: {
@@ -6202,6 +6341,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Is Imported */
+            is_imported: boolean;
             totals: components["schemas"]["Totals"];
         };
         /** SubmissionPage */
@@ -9848,6 +9989,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListingOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_results_template_api_v1_submissions_imports_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preview_results_api_v1_submissions_imports_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_results_api_v1_submissions_imports_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultsPreview"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_results_api_v1_submissions_imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_results_api_v1_submissions_imports_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultsImported"];
                 };
             };
             /** @description Client Error */

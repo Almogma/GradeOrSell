@@ -7,12 +7,13 @@ from decimal import Decimal
 from typing import Any, Literal, cast
 from uuid import UUID
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import one_of
 from gradeorsell.core.errors import AppError, NotFoundError
+from gradeorsell.core.ids import uuid7
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.catalog.models import CardDefinition, CardSet, CardVariant, Game
@@ -65,6 +66,12 @@ class CardChangedError(AppError):
     status = 409
     code = "card_changed"
     message = "A card was changed after its grade was recorded here."
+
+
+class ImportedError(AppError):
+    status = 409
+    code = "submission_imported"
+    message = "These results come from a file. Remove them and import the corrected file."
 
 
 class TooManyCardsError(AppError):
@@ -130,6 +137,8 @@ def create(session: Session, actor: Actor, details: Details) -> Submission:
 def change(session: Session, actor: Actor, submission_id: UUID, details: Details) -> Submission:
     inventory.start_change(session, actor)
     submission = get(session, actor, submission_id)
+    if submission.is_imported and details.status in PLANNING:
+        raise ImportedError
     has_results = any(item.outcome != "pending" for item in submission.items)
     is_same_kind = (submission.company, submission.currency) == (details.company, details.currency)
     if has_results and (not is_same_kind or details.status in PLANNING):
@@ -149,7 +158,8 @@ def change(session: Session, actor: Actor, submission_id: UUID, details: Details
 def remove(session: Session, actor: Actor, submission_id: UUID) -> None:
     inventory.start_change(session, actor)
     submission = get(session, actor, submission_id)
-    if any(item.outcome != "pending" for item in submission.items):
+    # Grades from a file changed no card, so nothing has to be taken back first.
+    if not submission.is_imported and any(item.outcome != "pending" for item in submission.items):
         raise HasResultsError
     _audit(session, actor, "submission.removed", submission, {"name": submission.name})
     session.delete(submission)
@@ -174,6 +184,8 @@ def add_cards(
 ) -> Submission:
     inventory.start_change(session, actor)
     submission = get(session, actor, submission_id)
+    if submission.is_imported:
+        raise ImportedError
     if len(submission.items) + len(card_ids) > MAX_CARDS:
         raise TooManyCardsError
     cards = inventory.get_many(session, actor, sorted(card_ids))
@@ -228,6 +240,8 @@ def record_results(
     """Write each grade to the submission and to the card itself. All or nothing."""
     inventory.start_change(session, actor)
     submission = get(session, actor, submission_id)
+    if submission.is_imported:
+        raise ImportedError
     if submission.status in PLANNING:
         submission.status = "completed"
         _keep_assumptions(session, actor, submission)
@@ -272,22 +286,27 @@ def _item(submission: Submission, item_id: UUID) -> SubmissionItem:
 
 def _keep_assumptions(session: Session, actor: Actor, submission: Submission) -> None:
     """Freeze what was expected when the cards leave, so that it can be compared later."""
+    if submission.is_imported:
+        return
     if submission.status in PLANNING:
         for item in submission.items:
             item.assumptions = None
         return
-    current = _current_assumptions(session, actor, submission.items, submission.currency)
+    current = _current_assumptions(session, actor, submission)
     for item in submission.items:
         if item.assumptions is None and item.id in current:
             item.assumptions = current[item.id].model_dump(mode="json")
 
 
 def _current_assumptions(
-    session: Session, actor: Actor, items: Collection[SubmissionItem], currency: str
+    session: Session, actor: Actor, submission: Submission
 ) -> dict[UUID, Scenario]:
+    if submission.is_imported:
+        # What was expected back then is not known, and the prices of today would be made up.
+        return {}
     waiting = {
         item.owned_card_id: item
-        for item in items
+        for item in submission.items
         if item.assumptions is None and item.owned_card_id is not None
     }
     cards = [
@@ -300,7 +319,7 @@ def _current_assumptions(
     ]
     if not cards:
         return {}
-    found = grading.assess_many(session, actor, cards, cast(Currency, currency))
+    found = grading.assess_many(session, actor, cards, cast(Currency, submission.currency))
     return {waiting[card_id].id: grading.filled(item) for card_id, item in found.items()}
 
 
@@ -315,7 +334,7 @@ def returns(
     rates = currencies.latest(session)
     found = {}
     for submission in submissions:
-        current = _current_assumptions(session, actor, submission.items, submission.currency)
+        current = _current_assumptions(session, actor, submission)
         share = _cost_share(submission)
         for item in submission.items:
             bucket = Bucket(submission.company, item.grade, None, submission.currency)
@@ -360,6 +379,8 @@ def spent_on(session: Session, actor: Actor, card_ids: Collection[UUID]) -> dict
         .options(selectinload(Submission.items))
         .where(
             Submission.workspace_id == actor.workspace_id,
+            # Nobody is asked for the costs of the past, so their absence says nothing.
+            or_(~Submission.is_imported, Submission.actual_cost.is_not(None)),
             Submission.items.any(
                 and_(
                     one_of(SubmissionItem.owned_card_id, card_ids),
@@ -394,7 +415,7 @@ def gains_if(
 ) -> tuple[Submission, dict[UUID, Decimal | None]]:
     """For each item, the gain against selling raw if the grades came back in these shares."""
     submission = get(session, actor, submission_id)
-    current = _current_assumptions(session, actor, submission.items, submission.currency)
+    current = _current_assumptions(session, actor, submission)
     return submission, {
         item.id: gain_if(
             _assumed(submission, item, current), shares, cost_share=_cost_share(submission)
@@ -502,6 +523,83 @@ def own_results(session: Session, actor: Actor) -> list[Record]:
         .group_by(Submission.company, Game.name, CardSet.name, CardVariant.rarity)
     )
     return [Record(*row) for row in rows]
+
+
+@dataclass(frozen=True)
+class PastResult:
+    variant_id: UUID
+    card_id: UUID | None
+    """The graded copy, when it is in the collection."""
+    grade: Decimal | None
+    grade_label: str
+    certification_number: str
+
+
+@dataclass(frozen=True)
+class Recorded:
+    certification_numbers: frozenset[str]
+    card_ids: frozenset[UUID]
+
+
+def recorded_results(session: Session, actor: Actor, company: str) -> Recorded:
+    """What came back from this company, so that no result is counted twice."""
+    rows = session.execute(
+        select(SubmissionItem.certification_number, SubmissionItem.owned_card_id)
+        .join(Submission, Submission.id == SubmissionItem.submission_id)
+        .where(
+            SubmissionItem.workspace_id == actor.workspace_id,
+            SubmissionItem.outcome == "graded",
+            Submission.company == company,
+        )
+    ).all()
+    return Recorded(
+        frozenset(number for number, _ in rows if number),
+        frozenset(card_id for _, card_id in rows if card_id),
+    )
+
+
+def record_past(
+    session: Session, actor: Actor, name: str, results: Sequence[PastResult]
+) -> Submission:
+    """Grades from PSA that came back before they were followed here. No card is changed."""
+    actor.require_editor()
+    # The cards are shown in the order of their ids, which is to be that of the file.
+    ids = sorted(uuid7() for _ in results)
+    submission = Submission(
+        workspace_id=actor.workspace_id,
+        name=name,
+        company=PSA.company,
+        currency=PSA.currency,
+        status="returned",
+        is_imported=True,
+        items=[
+            SubmissionItem(
+                id=item_id,
+                workspace_id=actor.workspace_id,
+                owned_card_id=result.card_id,
+                variant_id=result.variant_id,
+                outcome="graded",
+                grade=result.grade,
+                grade_label=result.grade_label,
+                certification_number=result.certification_number,
+            )
+            for item_id, result in zip(ids, results, strict=True)
+        ],
+    )
+    session.add(submission)
+    session.flush()
+    _audit(session, actor, "submission.imported", submission, {"cards": len(results)})
+    return submission
+
+
+def printing_names(session: Session, submission: Submission) -> dict[UUID, tuple[str, str]]:
+    """Name and number of each printing in it, also of cards that are not in the collection."""
+    rows = session.execute(
+        select(CardVariant.id, CardDefinition.name, CardDefinition.number)
+        .join(CardVariant.definition)
+        .where(CardVariant.id.in_({item.variant_id for item in submission.items}))
+    )
+    return {variant_id: (name, number) for variant_id, name, number in rows}
 
 
 def returned_by_psa(session: Session, actor: Actor) -> list[Returned]:

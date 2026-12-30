@@ -13,6 +13,7 @@ import { Panel } from "@/components/ui/panel";
 import { useMoney } from "@/features/cards/describe";
 import { FilePicker } from "@/features/imports/file-picker";
 import { Numbers } from "@/features/imports/numbers";
+import { ProblemList } from "@/features/imports/problem-list";
 import { api, unwrap, type PastSaleImport, type SalesPreview } from "@/lib/api/client";
 import { importSales, previewSales, saleImportList, type Upload } from "./queries";
 
@@ -142,23 +143,15 @@ function Review({
           onChange={(event) => onConfirmSales(event.target.checked)}
         />
       )}
-      {preview.problem_rows.length > 0 && (
-        <Panel title={t("saleImports.refused")} note={t("saleImports.refusedNote")} flush>
-          <ul className="divide-y divide-line border-t border-line">
-            {preview.problem_rows.map(({ line, issues, description }) => (
-              <li key={line} className="px-4 py-2">
-                <p className="text-sm font-medium">
-                  {t("imports.line", { line })}:{" "}
-                  {issues.map((issue) => t(`saleIssues.${issue}`)).join(" ")}
-                </p>
-                <p className="text-sm wrap-anywhere text-muted">
-                  <bdi>{description}</bdi>
-                </p>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      )}
+      <ProblemList
+        title={t("saleImports.refused")}
+        note={t("saleImports.refusedNote")}
+        problems={preview.problem_rows.map(({ line, issues, description }) => ({
+          line,
+          reasons: issues.map((issue) => t(`saleIssues.${issue}`)),
+          description,
+        }))}
+      />
       {preview.samples.length > 0 && (
         <Panel title={t("imports.sample")} flush>
           <ul className="divide-y divide-line border-t border-line">

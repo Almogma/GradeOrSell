@@ -14,52 +14,42 @@ from typing import Literal, get_args
 from uuid import UUID
 
 from gradeorsell.core.money import Currency
-from gradeorsell.modules.catalog.identity import normalize, same_name
-from gradeorsell.modules.catalog.naming import split_name
+from gradeorsell.modules.catalog.identity import normalize
 from gradeorsell.modules.importing.interpreting import (
     CONDITIONS,
-    LANGUAGES,
     UNGRADED,
     parse_amount,
     parse_date,
     parse_grade,
 )
-from gradeorsell.modules.pricing.matching import details_of
+from gradeorsell.modules.importing.printings import (
+    CARD_HEADERS,
+    CardField,
+    OwnedPrinting,
+    Printings,
+    columns_of,
+)
 from gradeorsell.modules.pricing.sale_values import Bucket, SaleDetails
 
-SaleField = Literal[
-    "card",
-    "game",
-    "set_code",
-    "set_name",
-    "number",
-    "name",
-    "language",
-    "artwork",
-    "detail",
-    "sold_on",
-    "amount",
-    "currency",
-    "kind",
-    "condition",
-    "grading_company",
-    "grade",
-    "marketplace",
-    "url",
-]
+SaleField = (
+    CardField
+    | Literal[
+        "sold_on",
+        "amount",
+        "currency",
+        "kind",
+        "condition",
+        "grading_company",
+        "grade",
+        "marketplace",
+        "url",
+    ]
+)
 
 # Header texts, normalized. The first is the one our own template has. "Price" alone is
 # missing on purpose, because in most files that is an asking price or an estimate.
 HEADERS: dict[SaleField, tuple[str, ...]] = {
-    "card": ("card id",),
-    "game": ("game",),
-    "set_code": ("set code", "קוד סט"),
-    "set_name": ("set", "set name", "סט"),
-    "number": ("number", "card number", "מספר", "מספר קלף"),
-    "name": ("name", "card name", "שם", "שם הקלף"),
-    "language": ("language", "שפה"),
-    "artwork": ("artwork", "variant", "איור"),
-    "detail": ("detail", "details", "פרטים"),
+    **CARD_HEADERS,
     "sold_on": ("date sold", "sold on", "sale date", "sold date", "תאריך מכירה"),
     "amount": ("sold price", "sale price", "sold for", "hammer price", "מחיר מכירה"),
     "currency": ("currency", "מטבע"),
@@ -129,22 +119,6 @@ SaleIssue = Literal[
 ]
 
 
-@dataclass(frozen=True)
-class OwnedPrinting:
-    """A printing in the user's collection, which a sale can be of."""
-
-    id: UUID
-    game: str
-    is_sealed: bool
-    set_code: str
-    set_name: str
-    number: str
-    name: str
-    language: str
-    artwork: str
-    detail: str
-
-
 @dataclass
 class SaleRow:
     line: int
@@ -166,12 +140,7 @@ class SaleRow:
 
 
 def map_columns(columns: Sequence[str]) -> dict[SaleField, int]:
-    headers = [normalize(column) for column in columns]
-    return {
-        name: headers.index(text)
-        for name, known in HEADERS.items()
-        if (text := next((item for item in known if item in headers), None)) is not None
-    }
+    return columns_of(columns, HEADERS)
 
 
 def read_rows(
@@ -182,11 +151,7 @@ def read_rows(
     are_all_sales: bool,
     today: date,
 ) -> list[SaleRow]:
-    owned = list(printings)
-    by_id = {str(item.id): item for item in owned}
-    by_number: dict[str, list[OwnedPrinting]] = {}
-    for item in owned:
-        by_number.setdefault(_letters(item.number or item.name), []).append(item)
+    owned = Printings(printings)
     rows = []
     for line, cells in lines.items():
         texts = {
@@ -195,47 +160,14 @@ def read_rows(
         }
         row = SaleRow(line, texts)
         if not row.is_empty:
-            _find_card(row, by_id, by_number)
+            found = owned.find(row.texts)
+            if isinstance(found, OwnedPrinting):
+                row.printing = found
+            else:
+                row.issues.append(found)
             _read_sale(row, are_all_sales=are_all_sales, today=today)
         rows.append(row)
     return rows
-
-
-def _letters(text: str) -> str:
-    return "".join(character for character in normalize(text) if character.isalnum())
-
-
-def _find_card(
-    row: SaleRow, by_id: Mapping[str, OwnedPrinting], by_number: Mapping[str, list[OwnedPrinting]]
-) -> None:
-    get = row.texts.get
-    name = get("name", "")
-    if card_id := get("card"):
-        found = by_id.get(card_id.lower())
-        # The name is checked, because a sorted column can leave the ids behind.
-        if found is None or (name and not same_name(found.name, name)):
-            row.issues.append("unknown_card")
-        else:
-            row.printing = found
-        return
-    number = get("number", "")
-    parts = split_name(name, number)
-    details = details_of(parts.artwork, parts.detail, get("artwork", ""), get("detail", ""))
-    language = "ja" if parts.is_japanese else LANGUAGES.get(normalize(get("language", "")))
-    sets = {_letters(get("set_code", "")), _letters(get("set_name", ""))} - {""}
-    same_number = [
-        item
-        for item in by_number.get(_letters(number or parts.name), [])
-        if same_name(item.name, parts.name)
-        and (not sets or sets & {_letters(item.set_code), _letters(item.set_name)})
-        and (language is None or language == item.language)
-    ]
-    exact = [item for item in same_number if details_of(item.artwork, item.detail) == details]
-    # What the row leaves out must not matter, or the sale could be of another printing.
-    if len(exact) == 1 and sets and (language or exact[0].language == "en"):
-        row.printing = exact[0]
-    else:
-        row.issues.append("unclear_card" if same_number else "unknown_card")
 
 
 def _read_sale(row: SaleRow, *, are_all_sales: bool, today: date) -> None:

@@ -221,6 +221,46 @@ test("record completed sales from a file and take them back", async ({ page }) =
   await expect(page.getByText("Earlier files")).toBeHidden();
 });
 
+test("record past PSA results from a file and take them back", async ({ page }) => {
+  await register(page);
+  await page.goto("/import");
+  await page
+    .getByLabel("Choose a file")
+    .setInputFiles({ name: "cards.csv", mimeType: "text/csv", buffer: Buffer.from(spreadsheet) });
+  await page.getByRole("button", { name: "Add 5 items" }).click();
+  await expect(page.getByRole("heading", { name: "5 items were added" })).toBeVisible();
+
+  await page.goto("/submissions");
+  await page.getByRole("link", { name: "Import PSA results" }).click();
+  await expect(page.getByRole("link", { name: /Download a file/ })).toBeVisible();
+  const row = "Romance Dawn,OP01-016,Nami";
+  const past = [
+    "Set,Number,Name,Certification number,Grade",
+    `${row},10000001,GEM MT 10`,
+    `${row},10000002,MINT 9`,
+    `${row},10000003,Pending`,
+  ].join("\n");
+  await page
+    .getByLabel("Choose a file")
+    .setInputFiles({ name: "past.csv", mimeType: "text/csv", buffer: Buffer.from(past) });
+  await expect(page.getByText("The grade could not be understood.")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("button", { name: "Record 2 results" }).click();
+
+  await expect(page.getByRole("heading", { name: "past" })).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(main).toContainText("1 of 2");
+  await expect(main).toContainText("10000001");
+  await expect(main.getByRole("button", { name: "Save results" })).toBeHidden();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await main.getByRole("button", { name: "Delete submission" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete submission" }).click();
+  await expect(page).toHaveURL("/submissions");
+  await expect(page.getByText("past", { exact: true })).toBeHidden();
+});
+
 test("names of any length never make a page wider than the screen", async ({ page }) => {
   await register(page);
   await createBinder(page);

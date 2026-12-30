@@ -25,7 +25,7 @@ async function expectSound(page: Page, address: string) {
 }
 
 /** What they show at first comes with the page. */
-const worksWithoutData = new Set(["/scan"]);
+const worksWithoutData = new Set(["/scan", "/submissions/import"]);
 
 test("the list of pages is complete", () => {
   const listed = Object.keys(appPages).map((path) => `(app)${path && `/${path}`}`);

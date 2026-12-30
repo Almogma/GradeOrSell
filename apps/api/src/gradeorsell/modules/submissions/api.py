@@ -67,13 +67,17 @@ class SubmissionOut(SubmissionInput):
     company: GradingCompany
     status: service.Status
     created_at: datetime
+    is_imported: bool
+    """Results of the past from a file. They can only be removed as a whole."""
     totals: Totals
 
 
 class ItemOut(BaseModel):
     id: UUID
     card: CardOut | None
-    """Null when the card was removed from the collection."""
+    """Null when the card was removed from the collection, or never was in it as a graded one."""
+    name: str
+    number: str
     outcome: service.Outcome
     grade: Grade | None
     grade_label: str
@@ -162,6 +166,7 @@ def _out(submission: Submission, returns: dict[UUID, Return]) -> SubmissionOut:
         | {
             "id": submission.id,
             "created_at": submission.created_at,
+            "is_imported": submission.is_imported,
             "totals": _totals(submission, returns),
         }
     )
@@ -173,12 +178,15 @@ def _page(session: Session, actor: Actor, submission: Submission) -> SubmissionP
     cards = {
         card.id: card for card in describe(session, actor, inventory.get_many(session, actor, ids))
     }
+    names = service.printing_names(session, submission)
     return SubmissionPage.model_construct(
         submission=_out(submission, returns),
         items=[
             ItemOut.model_construct(
                 id=item.id,
                 card=cards.get(item.owned_card_id) if item.owned_card_id else None,
+                name=names[item.variant_id][0],
+                number=names[item.variant_id][1],
                 outcome=cast(service.Outcome, item.outcome),
                 grade=item.grade,
                 grade_label=item.grade_label,

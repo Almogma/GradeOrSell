@@ -326,7 +326,7 @@ def copy_key(
 
 
 _GRADE = re.compile(r"(?:([A-Za-z]+)\s+)?(\d{1,2}(?:\.\d)?)(?:\s+(.*))?")
-_PSA_LABELS = {
+PSA_LABELS = {
     "gemmt",
     "gemmint",
     "mint",
@@ -356,7 +356,7 @@ def parse_grade(company: str, grade: str) -> tuple[str, Decimal | None, str] | N
     # PSA's usual words only repeat the number, unlike a qualifier such as "OC". Other
     # companies' words matter: a CGC 10 is Pristine or Gem Mint, at different prices.
     label = (match[3] or "").strip()
-    repeats = known == "PSA" and re.sub(r"[^a-z]", "", label.casefold()) in _PSA_LABELS
+    repeats = known == "PSA" and re.sub(r"[^a-z]", "", label.casefold()) in PSA_LABELS
     return known, value, "" if repeats else label
 
 

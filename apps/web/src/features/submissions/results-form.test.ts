@@ -5,6 +5,8 @@ import { changedResults, NOT_GRADED, toRow } from "./results-form";
 const item: SubmissionItem = {
   id: "1",
   card: null,
+  name: "Test",
+  number: "T-1",
   outcome: "pending",
   grade: null,
   grade_label: "",

@@ -12,6 +12,8 @@ TEN, NINE = Decimal(10), Decimal(9)
 LEAST_OF_RAW = Decimal("0.6")
 """A PSA 10 that sells for less than this share of the raw card is probably another card."""
 
+DEAR = Decimal(50)
+"""In dollars. From here on a wrong price costs the most, so one source is not enough."""
 SOURCES_DIFFER = Decimal("1.15")
 """Two sources that are this far apart cannot both be right."""
 
@@ -33,6 +35,8 @@ class GradedValue:
     """The sales are of the first and of the corrected print, and nobody can tell them apart."""
     other: Decimal | None = None
     """What another source says that it is worth, in the same currency."""
+    is_alone: bool = False
+    """A dear one for which no other source has said anything yet."""
     measured: Confidence | None = None
     """From the sales themselves, where these are known."""
 
@@ -43,6 +47,7 @@ class GradedValue:
             self.days,
             mixes_prints=self.mixes_prints,
             is_disputed=self.other is not None and _differ(self.value, self.other),
+            is_alone=self.is_alone,
         )
 
 

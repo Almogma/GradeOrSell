@@ -28,6 +28,7 @@ from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 from gradeorsell.modules.pricing import medians
+from gradeorsell.modules.pricing.graded_values import DEAR
 from gradeorsell.modules.recommendations import service as recommendations
 from gradeorsell.modules.recommendations.service import Opportunity, Wanted
 from gradeorsell.modules.submissions.models import SubmissionItem
@@ -44,8 +45,6 @@ WORTH_A_LIST = 5
 """Printings of one set. For fewer, searching each of them costs less."""
 ASK_AGAIN = timedelta(days=7)
 """For new sales of a printing that the source knows."""
-DEAR = Decimal(50)
-"""In dollars, raw or as the top grade. A wrong price costs the most here, so these come first."""
 DEAR_AGAIN = timedelta(days=4)
 """Often enough to notice a change, and most of a day's requests stay for the other cards."""
 SEARCH_AGAIN = timedelta(days=30)

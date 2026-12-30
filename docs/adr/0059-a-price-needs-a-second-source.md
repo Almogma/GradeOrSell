@@ -26,6 +26,9 @@ the cards they are more than 15% apart, in both directions. So no factor correct
   after four days instead of seven. Their sales then replace the median.
 - **A median that another source denies is not sure.** The lists of sets hold an estimate of a PSA 10
   for every card. At 15% or more from it, the median gets the doubt `sources_differ`.
+- Until the other source has said anything about it, a median from $50 gets the doubt `one_source`
+  (added with issue 185). The lists on a server can be a month old and come without the estimate, and
+  then nothing was compared while the price looked sure.
 - **A raw price far above the sales is not sure.** The median of raw sales is kept and shown beside
   the estimate. More than 15% above it gives the doubt `above_sales`, and "sell raw" becomes "watch
   the price". Nothing is said when the source mixes the foil and the plain card.

@@ -3309,7 +3309,7 @@ export interface components {
              */
             level: "high" | "medium" | "low";
             /** Doubts */
-            doubts: ("stale" | "any_condition" | "short_history" | "unstable" | "frozen" | "few_sales" | "old_sales" | "long_period" | "wide_range" | "two_prints" | "sources_differ" | "above_sales")[];
+            doubts: ("stale" | "any_condition" | "short_history" | "unstable" | "frozen" | "few_sales" | "old_sales" | "long_period" | "wide_range" | "two_prints" | "sources_differ" | "one_source" | "above_sales")[];
         };
         /** ConfirmEmail */
         ConfirmEmail: {

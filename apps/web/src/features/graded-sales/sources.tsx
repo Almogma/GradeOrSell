@@ -5,6 +5,8 @@ const sources: Record<string, { name: string; url: string }> = {
   oneprice: { name: "OnePrice", url: "https://oneprice.io" },
 };
 
+export const nameOfSource = (key: string) => sources[key]?.name ?? key;
+
 export function Attribution({ keys }: { keys: Iterable<string> }) {
   const t = useTranslations("gradedPrices");
   const shown = [...new Set(keys)].map((key) => sources[key]).filter((source) => !!source);

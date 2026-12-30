@@ -34,6 +34,10 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Fixed
 
+- A PSA 10 or PSA 9 price from $50 that only one source gives is shown as not sure, until a second one
+  confirms it. It does not count in the value of graded cards before that.
+- The page of a card says when its single sales have not been read yet. It said that there were no
+  recent sales, while the table beside it counted them.
 - The scanner finds nearly every card in photos that are noisy or show patterned foil, where it missed
   about one in five, and reads the printed number on more cards.
 - A page whose data could not be loaded keeps its title, says so, and offers to try again. Many

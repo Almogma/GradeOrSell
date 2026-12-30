@@ -15,7 +15,6 @@ from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.marketplaces.registry import PROVIDERS
 from gradeorsell.modules.pricing import analysis, medians, portfolio, service, trends
-from gradeorsell.modules.pricing.graded_values import SoldRaw
 from gradeorsell.modules.pricing.history import changes
 from gradeorsell.modules.pricing.models import PriceProduct
 from gradeorsell.modules.pricing.sales_api import ConfidenceOut
@@ -39,6 +38,8 @@ class Product(BaseModel):
     traits: dict[str, list[str]]
     """What the card is in its game, such as its colour."""
     amount: Amount | None
+    value: Amount | None
+    """What a copy counts for: the amount, or what copies sold for when it is far above that."""
     low: Amount | None
     """The lowest asking price. Not a sale and not a value."""
     currency: str | None
@@ -63,6 +64,8 @@ class PriceChange(BaseModel):
 
 class Converted(BaseModel):
     amount: Amount
+    value: Amount
+    """What a copy counts for."""
     currency: str
     rate_day: date
 
@@ -138,12 +141,11 @@ def _converted(db: Session, actor: Actor, product: PriceProduct | None) -> Conve
     amount = rates.convert(product.amount, product.currency, wanted)
     if amount is None or rates.day is None:
         return None
-    return Converted(amount=amount, currency=wanted, rate_day=rates.day)
+    value = amount * product.counted
+    return Converted(amount=amount, value=value, currency=wanted, rate_day=rates.day)
 
 
-def _analysis(
-    found: PriceDetails, sold: SoldRaw | None, is_near_mint: bool, now: datetime
-) -> MarketAnalysis | None:
+def _analysis(found: PriceDetails, is_near_mint: bool, now: datetime) -> MarketAnalysis | None:
     if found.product is None or found.product.amount is None:
         return None
     history = [(item.observed_at, item.amount) for item in found.history]
@@ -154,9 +156,7 @@ def _analysis(
                 history,
                 seen_at=found.product.seen_at,
                 is_near_mint=is_near_mint,
-                is_above_sales=sold is not None
-                and sold.currency == found.product.currency
-                and sold.contradicts(found.product.amount),
+                is_above_sales=found.product.is_above_sales,
                 now=now,
             )
         ),
@@ -189,7 +189,7 @@ def _price(db: Session, actor: Actor, card_id: UUID) -> CardPrice:
             PriceChange.model_validate(item, from_attributes=True)
             for item in changes(found.history, found.product.amount if found.product else None, now)
         ],
-        analysis=_analysis(found, sold, is_near_mint, now),
+        analysis=_analysis(found, is_near_mint, now),
         sold=SoldRawOut.model_validate(sold) if sold else None,
         candidates=[Product.of(item) for item in found.candidates[:MAX_CANDIDATES]],
     )

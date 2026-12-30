@@ -29,7 +29,9 @@ from gradeorsell.modules.graded_sales.collect import purge
 from gradeorsell.modules.graded_sales.source import Listed
 from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
-from gradeorsell.modules.pricing.graded_values import GradedValue, SoldRaw, choose
+from gradeorsell.modules.pricing import medians
+from gradeorsell.modules.pricing.graded_values import GradedValue, choose
+from gradeorsell.modules.pricing.models import PriceProduct
 from gradeorsell.modules.pricing.sale_values import Bucket, Summary, summarize
 from test_cards import NAMI, URL, add, make_collection
 from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401
@@ -282,6 +284,7 @@ def test_an_estimate_far_above_the_sales_is_not_sure(
     source: Medians,
     ada: TestClient,
     publish: Sync,  # noqa: F811
+    owner_engine: Engine,
 ) -> None:
     publish(replace(PLAIN, quote=usd("100")))
     [card_id] = add(ada, make_collection(ada)).json()
@@ -293,11 +296,28 @@ def test_an_estimate_far_above_the_sales_is_not_sure(
     collect_medians.collect(get_redis())
     price = ada.get(f"{URL}/{card_id}/price").json()
     assert (price["sold"]["value"], price["sold"]["sales"]) == ("83", 5)
+    assert (price["product"]["amount"], price["product"]["value"]) == ("100", "83")
     assert "above_sales" in price["analysis"]["confidence"]["doubts"]
-    advice = ada.get(f"{URL}/{card_id}/advice").json()["advice"]
-    [reason] = [item for item in advice["reasons"] if item["code"] == "price_above_sales"]
-    assert reason["amount"] == "83"
-    assert advice["category"] == "monitor"
+    advice = ada.get(f"{URL}/{card_id}/advice").json()
+    [reason] = [item for item in advice["advice"]["reasons"] if item["code"] == "counted_by_sales"]
+    assert (reason["amount"], advice["raw_value"]) == ("83", "83")
+    assert advice["advice"]["category"] == "sell_raw"
+    assert ada.get(URL).json()["items"][0]["estimate"]["amount"] == "83"
+    assert ada.get("/api/v1/portfolio").json()["estimate_total"] == "83"
+    # Earlier prices count for the same part, so the line of the value has no step.
+    with owner_engine.begin() as connection:
+        connection.execute(
+            text("UPDATE price_snapshots SET observed_at = observed_at - interval '100 days'")
+        )
+    trend = ada.get("/api/v1/portfolio/history", params={"days": 90}).json()
+    assert {round(float(point["amount"]), 6) for point in trend["points"]} == {83}
+    # More than twice the sales: one of them is of another card.
+    publish(replace(PLAIN, quote=usd("170")))
+    assert ada.get("/api/v1/portfolio").json()["estimate_total"] == "170"
+    assert ada.get(f"{URL}/{card_id}/advice").json()["advice"]["category"] != "sell_raw"
+    # A new round of prices does not forget the sales.
+    publish(replace(PLAIN, quote=usd("120")))
+    assert ada.get("/api/v1/portfolio").json()["estimate_total"] == "83"
 
     # The usual distance between two sources.
     publish(replace(PLAIN, quote=usd("95")))
@@ -308,7 +328,36 @@ def test_an_estimate_far_above_the_sales_is_not_sure(
 
     # The source counts the foil and the plain one together, so its median says nothing.
     publish(PLAIN, replace(PLAIN, external_id="1:Foil", finish="Foil", quote=usd("900")))
+    with session_scope() as session:
+        medians.count_sales(session, utcnow())
+        assert not session.scalars(select(PriceProduct.sold).where(PriceProduct.sold > 0)).all()
     assert ada.get(f"{URL}/{card_id}/price").json()["sold"] is None
+
+
+def test_sales_that_may_be_of_another_print_do_not_count(
+    source: Medians,
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    owner_engine: Engine,
+) -> None:
+    publish(replace(PLAIN, quote=usd("100")))
+    [card_id] = add(ada, make_collection(ada)).json()
+    source.prices = {"ungraded": {"price": 40, "sales": 5, "days": 90}}
+    collect_medians.collect(get_redis())
+    with owner_engine.begin() as connection:
+        connection.execute(text("UPDATE graded_medians SET mixes_prints = true"))
+    with session_scope() as session:
+        medians.count_sales(session, utcnow())
+    price = ada.get(f"{URL}/{card_id}/price").json()
+    assert price["product"]["value"] == "100"
+    assert "above_sales" in price["analysis"]["confidence"]["doubts"]
+    assert ada.get("/api/v1/portfolio").json()["estimate_total"] == "100"
+
+    # Sales of long ago say nothing about now.
+    with session_scope() as session:
+        medians.count_sales(session, utcnow() + timedelta(days=40))
+    price = ada.get(f"{URL}/{card_id}/price").json()
+    assert "above_sales" not in price["analysis"]["confidence"]["doubts"]
 
 
 def test_what_was_kept_without_raw_sales_is_asked_for_again(
@@ -324,13 +373,6 @@ def test_what_was_kept_without_raw_sales_is_asked_for_again(
         connection.execute(text("UPDATE graded_medians SET ungraded = NULL"))
     assert collect_medians.collect(get_redis()) == "1 cards, 1 with a price"
     assert collect_medians.collect(get_redis()) == "0 cards, 0 with a price"
-
-
-def test_old_sales_do_not_contradict_an_estimate() -> None:
-    sold = SoldRaw(Decimal(100), "USD", sales=5, days=90, source="oneprice")
-    assert sold.contradicts(Decimal(116))
-    assert not sold.contradicts(Decimal(115))
-    assert not replace(sold, days=180).contradicts(Decimal(300))
 
 
 def test_a_source_that_answers_something_else(

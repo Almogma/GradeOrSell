@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 from conftest import Register
-from gradeorsell.modules.grading.economics import Costs, Outcome, evaluate
+from gradeorsell.modules.grading.economics import Costs, Outcome, Sold, evaluate
 from gradeorsell.modules.recommendations.rules import Advice, Facts, advise
 from test_cards import URL, add, make_collection
 from test_grading import SCENARIO
@@ -65,11 +65,17 @@ def test_the_worked_example_is_worth_grading() -> None:
 
 
 def test_a_raw_value_above_the_sales_stops_only_the_advice_to_sell() -> None:
-    sell = advise(facts(values=("110", "90", "80"), sold_raw=Decimal(80)))
+    unknown_print = Sold(Decimal(80), Decimal("0.25"), counts=False)
+    sell = advise(facts(values=("110", "90", "80"), sold=unknown_print))
     assert (sell.category, codes(sell)[-1]) == ("monitor", "price_above_sales")
     assert sell.reasons[-1].fraction == Decimal("0.25")
     # At a lower raw value grading would pay even more.
-    assert advise(facts(sold_raw=Decimal(80))).category == "grade"
+    assert advise(facts(sold=unknown_print)).category == "grade"
+
+    # When the value is already of the sales, it only says so.
+    counted = replace(unknown_print, counts=True)
+    sell = advise(facts(values=("110", "90", "80"), sold=counted))
+    assert (sell.category, codes(sell)[-1]) == ("sell_raw", "counted_by_sales")
 
 
 def test_needed_top_value_is_where_both_choices_are_equal() -> None:

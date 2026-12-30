@@ -26,6 +26,17 @@ class Costs:
 
 
 @dataclass(frozen=True)
+class Sold:
+    """What ungraded copies sold for lately, where the market price is far above it."""
+
+    amount: Decimal
+    over: Decimal
+    """How far above it the price is. 0.2 is 20%."""
+    counts: bool
+    """The raw value is this amount. False: it may be of another print, so the price stays."""
+
+
+@dataclass(frozen=True)
 class Outcome:
     grade: Decimal | None
     """None: returned without a grade."""

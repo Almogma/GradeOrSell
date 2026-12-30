@@ -230,10 +230,10 @@ def _sort_columns(session: Session, sort: SortKey) -> Sequence[Any]:
     rates = currencies.latest(session)
     if rates.day is None:
         # Without rates, each currency is a group.
-        return [case((is_raw, column)) for column in (PriceProduct.currency, PriceProduct.amount)]
+        return [case((is_raw, column)) for column in (PriceProduct.currency, PriceProduct.value)]
     in_euros = case(
-        {currencies.EURO: PriceProduct.amount}
-        | {code: PriceProduct.amount / rate for code, rate in rates.per_euro.items()},
+        {currencies.EURO: PriceProduct.value}
+        | {code: PriceProduct.value / rate for code, rate in rates.per_euro.items()},
         value=PriceProduct.currency,
     )
     return [case((is_raw, in_euros))]

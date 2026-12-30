@@ -328,11 +328,11 @@ def describe(db: Session, actor: Actor, cards: Sequence[OwnedCard]) -> list[Card
 
 
 def _estimate(product: PriceProduct | None, rates: Rates, wanted: str) -> Estimate | None:
-    if product is None or not product.amount or not product.currency:
+    if product is None or not product.value or not product.currency:
         return None
-    converted = rates.convert(product.amount, product.currency, wanted)
+    converted = rates.convert(product.value, product.currency, wanted)
     return Estimate.model_construct(
-        amount=product.amount if converted is None else converted,
+        amount=product.value if converted is None else converted,
         currency=product.currency if converted is None else wanted,
         seen_at=product.seen_at,
     )

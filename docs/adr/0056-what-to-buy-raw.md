@@ -1,6 +1,7 @@
 # 0056: What to buy raw
 
-Status: accepted, 2026-12-29. Builds on [0037](0037-collected-graded-sales.md) and
+Status: accepted, 2026-12-29. The ranking, the held back cards and the share of the requests are
+replaced by [0057](0057-the-gain-of-a-ten.md). Builds on [0037](0037-collected-graded-sales.md) and
 [0040](0040-which-cards-are-worth-sending.md). Changes how the requests to Assetra are shared.
 
 ## Context

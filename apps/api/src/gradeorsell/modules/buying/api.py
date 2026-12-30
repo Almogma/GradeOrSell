@@ -8,8 +8,8 @@ from pydantic import BaseModel, Field
 
 from gradeorsell.api_deps import Config, CurrentActor, Db
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
-from gradeorsell.modules.buying import service
-from gradeorsell.modules.buying.rules import LEAST_RETURN, SHARE_OF_RATE, Price, Terms, Verdict
+from gradeorsell.modules.buying import collect, service
+from gradeorsell.modules.buying.rules import LEAST_GAIN, SHARE_OF_RATE, Caution, Price, Terms
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.grading.scenario import Fraction
 from gradeorsell.modules.inventory.api import Language
@@ -43,19 +43,23 @@ class BuyRow(BaseModel):
     graded_url: str
     """The sales of graded copies, at the source."""
     owned: int
-    verdict: Verdict
+    caution: Caution | None
+    """Why the price of a 10 may not hold until the card is back."""
     price: Result
     """The market price of a raw copy."""
     most: Result
-    """The highest price to pay, without shipping and tax. Below zero: no price pays."""
+    """The highest price at which a 10 still brings the gain that is wanted, without shipping and
+    tax. Below zero: none does."""
     most_dollars: Result
     """The same for a search at a marketplace in dollars."""
     paid: Result
     """For a copy at the market price, with shipping, tax and grading."""
+    gain: Ratio
+    """What is won with a 10, as a part of what is paid."""
     profit: Result
-    """On average over many copies, after all costs."""
+    """On average over all grades and many copies, after all costs."""
     rate: Ratio
-    """The profit as a part of what is paid."""
+    """The average as a part of what is paid."""
     ten: GradedPrice
     nine: GradedPrice | None
     """Null: too few sales. Then a 9 counts like a lower grade. A price that is not sure, or above
@@ -93,7 +97,7 @@ class Assumptions(BaseModel):
     """What counted, in the user's currency."""
 
     share_of_rate: Ratio
-    least_return: Ratio
+    least_gain: Ratio
     shipping: Result
     tax_rate: Ratio
     tax_from: Result
@@ -103,7 +107,12 @@ class WorthBuying(BaseModel):
     is_on: bool
     items: list[BuyRow]
     total: int
-    counts: dict[Verdict, int]
+    unsure: int
+    """That fit too, and were left out because their price of a 10 is not sure."""
+    games: list[str]
+    """That are looked through."""
+    years: int
+    """Of releases that are looked through."""
     currency: Currency
     plan: Assumptions
     progress: SearchProgress
@@ -112,16 +121,17 @@ class WorthBuying(BaseModel):
 class BuyQuery(BaseModel):
     q: Annotated[str, Field(max_length=100)] = ""
     game: str | None = None
-    verdict: Verdict | None = None
-    """Without it: buy and bid."""
+    with_unsure: bool = False
+    pays_on_average: bool = False
     max_price: Amount | None = None
     """Of the raw card. All amounts are in the user's currency."""
     share_of_rate: Fraction = SHARE_OF_RATE
-    least_return: Annotated[Fraction, Field(le=1)] = LEAST_RETURN
+    least_gain: Annotated[Decimal, Field(ge=0, le=100)] = LEAST_GAIN
+    """With a PSA 10: 0.5 is 50% on everything that is paid."""
     shipping: Amount | None = None
     tax_rate: Fraction = service.TAX_RATE
     tax_from: Amount | None = None
-    sort: service.Sort = "return"
+    sort: service.Sort = "average"
     limit: Annotated[int, Field(ge=1, le=100)] = 25
     offset: Annotated[int, Field(ge=0)] = 0
 
@@ -139,7 +149,7 @@ def list_worth_buying(
 
     plan = Terms(
         share_of_rate=query.share_of_rate,
-        least_return=query.least_return,
+        least_gain=query.least_gain,
         shipping=dollars(query.shipping, service.SHIPPING),
         tax_rate=query.tax_rate,
         tax_from=dollars(query.tax_from, service.TAX_FROM),
@@ -147,7 +157,8 @@ def list_worth_buying(
     wanted = service.Wanted(
         search=query.q,
         game=query.game,
-        verdict=query.verdict,
+        with_unsure=query.with_unsure,
+        pays_on_average=query.pays_on_average,
         most_paid=None if query.max_price is None else query.max_price / per_dollar,
         sort=query.sort,
     )
@@ -160,11 +171,13 @@ def list_worth_buying(
             for pick in found.picks[query.offset : query.offset + query.limit]
         ],
         total=len(found.picks),
-        counts=dict(found.counts),
+        unsure=found.unsure,
+        games=list(collect.GAMES),
+        years=collect.YEARS,
         currency=currency,
         plan=Assumptions(
             share_of_rate=plan.share_of_rate,
-            least_return=plan.least_return,
+            least_gain=plan.least_gain,
             shipping=plan.shipping * per_dollar,
             tax_rate=plan.tax_rate,
             tax_from=plan.tax_from * per_dollar,
@@ -199,11 +212,12 @@ def _row(pick: service.Pick, per_dollar: Decimal) -> BuyRow:
         url=product.url,
         graded_url=pick.url,
         owned=pick.owned,
-        verdict=offer.verdict,
+        caution=offer.caution,
         price=card.price * per_dollar,
         most=offer.most * per_dollar,
         most_dollars=offer.most,
         paid=offer.paid * per_dollar,
+        gain=offer.gain,
         profit=offer.profit * per_dollar,
         rate=offer.rate,
         ten=price(pick.ten),

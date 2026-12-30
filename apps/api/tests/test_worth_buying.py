@@ -45,10 +45,10 @@ CARD = Card(
 )
 
 
-QUARTER = Terms(least_return=D("0.25"))
+WANTED = Terms(least_gain=D("0.5"))
 
 
-def offer(card: Card = CARD, plan: Terms = QUARTER, upcharge: int = 0) -> Offer:
+def offer(card: Card = CARD, plan: Terms = WANTED, upcharge: int = 0) -> Offer:
     found = judge(card, COSTS, lambda value: D(upcharge if value >= 300 else 0), plan, TODAY)
     assert found is not None
     return found
@@ -66,16 +66,11 @@ def test_the_formula() -> None:
     # 0.3 x 270 + 0.56 x 90 + 0.14 x 22.50, less the card and the grading.
     assert found.profit == D("134.55") - 90
     assert (found.if_ten, found.if_nine, found.if_lower) == (D(180), D(0), D("-67.5"))
-    # At that price the return is exactly the one that is wanted.
-    assert found.most == D("134.55") / D("1.25") - 40
-    at_most = offer(replace(CARD, price=found.most))
-    # The lower grade is worth less too, so it is not exactly the same.
-    assert abs(at_most.rate - D("0.25")) < D("0.02")
-    assert found.verdict == "buy"
-
-
-def test_half_is_wanted_unless_something_else_is_chosen() -> None:
-    assert offer(plan=Terms()).most == D("134.55") / D("1.5") - 40
+    assert found.gain == 2
+    # At that price a 10 brings exactly the gain that is wanted.
+    assert found.most == 270 / D("1.5") - 40
+    assert offer(replace(CARD, price=found.most)).gain == D("0.5")
+    assert offer(plan=Terms(least_gain=D(2))).most == 50
 
 
 def test_at_the_needed_chance_nothing_is_won() -> None:
@@ -90,10 +85,10 @@ def test_at_the_needed_chance_nothing_is_won() -> None:
 def test_shipping_and_tax_lower_the_price_to_pay() -> None:
     free = offer().most
     assert (
-        offer(plan=replace(QUARTER, shipping=D(5), tax_rate=D("0.2"), tax_from=D(75))).most
+        offer(plan=replace(WANTED, shipping=D(5), tax_rate=D("0.2"), tax_from=D(200))).most
         == free - 5
     )
-    taxed = replace(QUARTER, shipping=D(5), tax_rate=D("0.2"), tax_from=D(20))
+    taxed = replace(WANTED, shipping=D(5), tax_rate=D("0.2"), tax_from=D(20))
     assert offer(plan=taxed).most == free / D("1.2") - 5
     assert taxed.landed(taxed.price_for(D(60))) == 60
     # Just over the line, it is cheaper to stay under it.
@@ -105,21 +100,17 @@ def test_an_upcharge_for_a_ten_counts() -> None:
 
 
 @pytest.mark.parametrize(
-    ("change", "verdict"),
+    ("change", "caution"),
     [
-        ({}, "buy"),
-        ({"price": D(75)}, "bid"),
-        ({"price": D(200)}, "no"),
+        ({}, None),
         ({"ten": Price(D(300), 4, is_sure=False)}, "unsure"),
         ({"released_on": TODAY - timedelta(days=30)}, "too_new"),
-        ({"released_on": None, "growth": None}, "buy"),
+        ({"released_on": None, "growth": None}, None),
         ({"growth": D("0.2")}, "flood"),
-        # What does not pay is nothing to wait for.
-        ({"growth": D("0.2"), "price": D(200)}, "no"),
     ],
 )
-def test_verdicts(change: dict[str, Any], verdict: str) -> None:
-    assert offer(replace(CARD, **change)).verdict == verdict
+def test_cautions(change: dict[str, Any], caution: str | None) -> None:
+    assert offer(replace(CARD, **change)).caution == caution
 
 
 @pytest.mark.parametrize(
@@ -150,10 +141,10 @@ def test_a_doubtful_nine_counts_no_more_than_the_raw_card(nine: Price, counted: 
     assert found.if_nine == counted * D("0.9") - found.paid
 
 
-def test_old_sales_of_a_nine_do_not_make_a_card_worth_buying() -> None:
+def test_old_sales_of_a_nine_do_not_make_a_card_pay_on_average() -> None:
     old = careful_price(days_ago(*((n, 850) for n in range(330, 336))), TODAY, enough=3)
     card = replace(CARD, price=D(11), ten=Price(D(122), 10, is_sure=True), nine=old)
-    assert offer(card).verdict == "no"
+    assert offer(card).profit < 0
 
 
 @pytest.mark.parametrize(
@@ -231,10 +222,11 @@ def test_the_list_fills_itself_without_a_collection(market: Source, ada: TestCli
     assert collect.collect(get_redis()) == "1 sets, 1 cards"
     found = listed(ada)
     [row] = found["items"]
-    assert (row["name"], row["version"], row["verdict"]) == ("Nami", "Parallel", "buy")
+    assert (row["name"], row["version"], row["caution"]) == ("Nami", "Parallel", None)
     assert (row["ten"]["value"], row["nine"]["value"]) == ("400", "90")
     assert (row["ten_rate"], row["chance"], row["graded"]) == ("0.8", "0.48", 100)
     assert Decimal(row["most"]) > 20
+    assert Decimal(row["gain"]) > 2
     assert row["owned"] == 0
     assert found["progress"]["sets"] == found["progress"]["checked"] == 1
     # Nothing is due for a while.
@@ -249,13 +241,57 @@ def test_filters_and_assumptions(market: Source, ada: TestClient) -> None:
     assert listed(ada, q="zoro")["total"] == 0
     assert listed(ada, game="pokemon")["total"] == 0
     assert listed(ada, max_price="19")["total"] == 0
-    assert listed(ada, verdict="no")["total"] == 0
     usual, careful = listed(ada)["items"][0], listed(ada, share_of_rate="0.4")["items"][0]
-    assert Decimal(careful["most"]) < Decimal(usual["most"])
-    assert listed(ada)["plan"]["least_return"] == "0.5"
-    strict = listed(ada, least_return="1")
-    assert Decimal(strict["items"][0]["most"]) < Decimal(usual["most"])
+    # The chance changes the average, and not what a 10 brings.
+    assert Decimal(careful["profit"]) < Decimal(usual["profit"])
+    assert careful["gain"] == usual["gain"]
+    assert listed(ada)["plan"]["least_gain"] == "0.5"
+    assert Decimal(listed(ada, least_gain="3")["items"][0]["most"]) < Decimal(usual["most"])
+    assert listed(ada, least_gain="10")["total"] == 0
     assert ada.get("/api/v1/worth-buying?share_of_rate=1.1").status_code == 422
+
+
+def test_a_long_shot_can_be_left_out(market: Source, ada: TestClient) -> None:
+    market.populations = [population("PSA", 5, 5, 90)]
+    collect.collect(get_redis())
+    assert listed(ada)["total"] == 1
+    assert Decimal(listed(ada)["items"][0]["profit"]) < 0
+    assert listed(ada, pays_on_average="true")["total"] == 0
+
+
+def test_a_price_that_is_not_sure_has_to_be_asked_for(market: Source, ada: TestClient) -> None:
+    market.sales["10"] = [sold(400, day) for day in range(1, 4)]
+    collect.collect(get_redis())
+    assert (listed(ada)["total"], listed(ada)["unsure"]) == (0, 1)
+    [row] = listed(ada, with_unsure="true")["items"]
+    assert row["caution"] == "unsure"
+
+
+@pytest.mark.parametrize(
+    ("days", "dollars", "sets"),
+    [
+        (500, "20", 1),
+        # At any price, and for six years.
+        (6 * 365, "9000", 1),
+        (6 * 365 + 10, "20", 0),
+        # Hardly any copy of it is graded yet.
+        (30, "20", 0),
+        (500, "2", 0),
+    ],
+)
+def test_what_is_looked_at(
+    market: Source,
+    publish: Sync,  # noqa: F811
+    days: int,
+    dollars: str,
+    sets: int,
+) -> None:
+    released = utcnow().date() - timedelta(days=days)
+    publish(
+        replace(PLAIN, quote=usd("1"), released_on=released),
+        replace(PARALLEL, quote=usd(dollars), released_on=released),
+    )
+    assert len(collect.sets_to_read(utcnow())) == sets
 
 
 def test_it_says_which_ones_are_here_already(market: Source, ada: TestClient) -> None:
@@ -272,7 +308,6 @@ def test_a_new_answer_replaces_the_old_one(
     monkeypatch.setattr(collect, "ASK_AGAIN", timedelta(0))
     assert collect.collect(get_redis()) == "0 sets, 1 cards"
     assert listed(ada)["total"] == 0
-    assert listed(ada)["counts"] == {"no": 1}
 
 
 def test_two_printings_are_never_one_entry(
@@ -283,7 +318,7 @@ def test_two_printings_are_never_one_entry(
     twin = replace(PARALLEL, external_id="99:Foil", quote=usd("20"))
     publish(PLAIN, PARALLEL, twin)
     collect.collect(get_redis())
-    assert listed(ada)["counts"] == {}
+    assert listed(ada, with_unsure="true")["total"] == listed(ada)["progress"]["checked"] == 0
 
 
 def test_a_source_that_is_off_or_silent(

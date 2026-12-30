@@ -74,6 +74,12 @@ app.conf.update(
             "schedule": crontab(minute=str(price_rounds.MINUTE)),
             "options": {"expires": 1800},
         },
+        # Cards to buy have a limit of their own, and do not wait for a round.
+        "look-for-cards-to-buy": {
+            "task": buying.JOB,
+            "schedule": crontab(minute="37"),
+            "options": {"expires": 1800},
+        },
         # A few past days at a time, until all are here. Then this does nothing.
         "fill-price-history": {
             "task": "pricing.history",
@@ -156,7 +162,6 @@ def update_prices(when: str = "") -> None:
             sync_prices,
             collect_graded_medians,
             collect_graded_sales,
-            look_for_cards_to_buy,
         ):
             task.delay()
         return "asked all sources"

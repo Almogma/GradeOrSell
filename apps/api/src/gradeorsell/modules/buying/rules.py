@@ -19,8 +19,8 @@ ZERO, ONE = Decimal(0), Decimal(1)
 
 SHARE_OF_RATE = Decimal("0.6")
 """Of PSA's rate of tens, what a copy bought unseen is given. An assumption: nobody publishes it."""
-LEAST_RETURN = Decimal("0.5")
-"""Of the money that is tied up for about half a year. The owner's choice, 2026-12-30."""
+LEAST_GAIN = Decimal("0.5")
+"""What a PSA 10 has to bring on everything that is paid, after all costs."""
 LOWER_GRADE = Decimal("0.5")
 """What is left of the raw price when a copy gets less than a 9."""
 
@@ -32,14 +32,9 @@ NEW_SET = timedelta(days=90)
 """Prices of a new set usually fall while its first cards are being graded."""
 FLOOD = Decimal("0.15")
 """Growth of the number of tens in 30 days, above which the price of today will hardly hold."""
-NEAR = Decimal("0.8")
-"""A card whose highest price to pay is this close to the market is worth waiting for."""
-
-Verdict = Literal["buy", "bid", "too_new", "flood", "unsure", "no"]
-"""buy: pays at the market price. bid: pays only a little below it.
-
-too_new, flood, unsure: the numbers would pay, and there is a reason not to rely on them.
-"""
+Caution = Literal["unsure", "too_new", "flood"]
+"""Why the price of a 10 may not hold until the card is back: few or scattered sales, a new set,
+or many new tens."""
 
 
 @dataclass(frozen=True)
@@ -61,7 +56,7 @@ class Terms:
     """What the buyer assumes and wants."""
 
     share_of_rate: Decimal = SHARE_OF_RATE
-    least_return: Decimal = LEAST_RETURN
+    least_gain: Decimal = LEAST_GAIN
     shipping: Decimal = ZERO
     """Of one card, from the seller."""
     tax_rate: Decimal = ZERO
@@ -100,14 +95,16 @@ class Odds:
 
 @dataclass(frozen=True)
 class Offer:
-    verdict: Verdict
+    caution: Caution | None
+    gain: Decimal
+    """What is won with a 10, as a part of everything that is paid."""
+    most: Decimal
+    """The highest price at which a 10 brings the gain that is wanted. Not above zero: none does."""
     odds: Odds
     profit: Decimal
-    """On average, for a copy bought at the market price."""
+    """On average over all grades, for a copy bought at the market price."""
     rate: Decimal
-    """The profit as a part of everything that is paid."""
-    most: Decimal
-    """The highest price to pay for the return that is wanted. Not above zero: no price is."""
+    """The average as a part of everything that is paid."""
     paid: Decimal
     """For the card with shipping and tax, and for grading it."""
     if_ten: Decimal
@@ -173,7 +170,7 @@ def judge(
     paid = plan.landed(card.price) + costs.grading
     profit = brings - paid
     rate = profit / paid
-    most = plan.price_for(brings / (ONE + plan.least_return) - costs.grading)
+    most = plan.price_for(ten_left / (ONE + plan.least_gain) - costs.grading)
 
     rest = ONE - odds.ten
     without = (odds.nine * nine_left + odds.lower * lower_left) / rest if rest else ZERO
@@ -182,11 +179,12 @@ def judge(
         needed = max(ZERO, (paid - without) / (ten_left - without)) if ten_left > without else ZERO
     from_tens = odds.ten * card.ten.value * (ONE - costs.selling_rate)
     return Offer(
-        verdict=_verdict(card, most, today),
+        caution=_caution(card, today),
+        gain=(ten_left - paid) / paid,
+        most=most,
         odds=odds,
         profit=profit,
         rate=rate,
-        most=most,
         paid=paid,
         if_ten=ten_left - paid,
         if_nine=nine_left - paid,
@@ -209,24 +207,17 @@ def _nine(card: Card, ten: Price, lower: Decimal) -> Decimal:
     return min(card.nine.value, card.price)
 
 
-def _verdict(card: Card, most: Decimal, today: date) -> Verdict:
-    if most < card.price * NEAR or most <= ZERO:
-        return "no"
+def _caution(card: Card, today: date) -> Caution | None:
     if card.ten is None or not card.ten.is_sure:
         return "unsure"
     if card.released_on and today - card.released_on < NEW_SET:
         return "too_new"
     if card.growth is not None and card.growth > FLOOD:
         return "flood"
-    return "buy" if card.price <= most else "bid"
-
-
-def can_pay(price: Decimal, ten: Decimal, grading: Decimal, selling_rate: Decimal) -> bool:
-    """Whether a copy that surely gets a 10 would pay. If not, nothing else has to be asked."""
-    return promise(price, ten, grading, selling_rate) > 0
+    return None
 
 
 def promise(price: Decimal, ten: Decimal, grading: Decimal, selling_rate: Decimal) -> Decimal:
-    """The return of a sure 10, to ask about the best cards first."""
+    """The gain of a sure 10 before all costs are known, to choose what is asked about."""
     paid = price + grading
     return (ten * (ONE - selling_rate) - paid) / paid

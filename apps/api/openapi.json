@@ -4531,27 +4531,23 @@
             }
           },
           {
-            "name": "verdict",
+            "name": "with_unsure",
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "buy",
-                    "bid",
-                    "too_new",
-                    "flood",
-                    "unsure",
-                    "no"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Verdict"
+              "type": "boolean",
+              "default": false,
+              "title": "With Unsure"
+            }
+          },
+          {
+            "name": "pays_on_average",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Pays On Average"
             }
           },
           {
@@ -4587,16 +4583,22 @@
             }
           },
           {
-            "name": "least_return",
+            "name": "least_gain",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "examples": [
-                "0.13"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 100.0,
+                  "minimum": 0.0
+                },
+                {
+                  "type": "string"
+                }
               ],
               "default": "0.5",
-              "title": "Least Return"
+              "title": "Least Gain"
             }
           },
           {
@@ -4656,12 +4658,12 @@
             "required": false,
             "schema": {
               "enum": [
-                "return",
-                "profit",
-                "chance"
+                "average",
+                "gain",
+                "profit"
               ],
               "type": "string",
-              "default": "return",
+              "default": "average",
               "title": "Sort"
             }
           },
@@ -8652,9 +8654,9 @@
               "0.7726"
             ]
           },
-          "least_return": {
+          "least_gain": {
             "type": "string",
-            "title": "Least Return",
+            "title": "Least Gain",
             "examples": [
               "0.7726"
             ]
@@ -8684,7 +8686,7 @@
         "type": "object",
         "required": [
           "share_of_rate",
-          "least_return",
+          "least_gain",
           "shipping",
           "tax_rate",
           "tax_from"
@@ -8964,17 +8966,21 @@
             "type": "integer",
             "title": "Owned"
           },
-          "verdict": {
-            "type": "string",
-            "enum": [
-              "buy",
-              "bid",
-              "too_new",
-              "flood",
-              "unsure",
-              "no"
+          "caution": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unsure",
+                  "too_new",
+                  "flood"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Verdict"
+            "title": "Caution"
           },
           "price": {
             "type": "string",
@@ -9002,6 +9008,13 @@
             "title": "Paid",
             "examples": [
               "-12.5"
+            ]
+          },
+          "gain": {
+            "type": "string",
+            "title": "Gain",
+            "examples": [
+              "0.7726"
             ]
           },
           "profit": {
@@ -9149,11 +9162,12 @@
           "url",
           "graded_url",
           "owned",
-          "verdict",
+          "caution",
           "price",
           "most",
           "most_dollars",
           "paid",
+          "gain",
           "profit",
           "rate",
           "ten",
@@ -19294,22 +19308,20 @@
             "type": "integer",
             "title": "Total"
           },
-          "counts": {
-            "additionalProperties": {
-              "type": "integer"
+          "unsure": {
+            "type": "integer",
+            "title": "Unsure"
+          },
+          "games": {
+            "items": {
+              "type": "string"
             },
-            "propertyNames": {
-              "enum": [
-                "buy",
-                "bid",
-                "too_new",
-                "flood",
-                "unsure",
-                "no"
-              ]
-            },
-            "type": "object",
-            "title": "Counts"
+            "type": "array",
+            "title": "Games"
+          },
+          "years": {
+            "type": "integer",
+            "title": "Years"
           },
           "currency": {
             "type": "string",
@@ -19337,7 +19349,9 @@
           "is_on",
           "items",
           "total",
-          "counts",
+          "unsure",
+          "games",
+          "years",
           "currency",
           "plan",
           "progress"

@@ -2612,10 +2612,10 @@ export interface components {
              */
             share_of_rate: string;
             /**
-             * Least Return
+             * Least Gain
              * @example 0.7726
              */
-            least_return: string;
+            least_gain: string;
             /**
              * Shipping
              * @example -12.5
@@ -2745,11 +2745,8 @@ export interface components {
             graded_url: string;
             /** Owned */
             owned: number;
-            /**
-             * Verdict
-             * @enum {string}
-             */
-            verdict: "buy" | "bid" | "too_new" | "flood" | "unsure" | "no";
+            /** Caution */
+            caution: ("unsure" | "too_new" | "flood") | null;
             /**
              * Price
              * @example -12.5
@@ -2770,6 +2767,11 @@ export interface components {
              * @example -12.5
              */
             paid: string;
+            /**
+             * Gain
+             * @example 0.7726
+             */
+            gain: string;
             /**
              * Profit
              * @example -12.5
@@ -6451,10 +6453,12 @@ export interface components {
             items: components["schemas"]["BuyRow"][];
             /** Total */
             total: number;
-            /** Counts */
-            counts: {
-                [key: string]: number;
-            };
+            /** Unsure */
+            unsure: number;
+            /** Games */
+            games: string[];
+            /** Years */
+            years: number;
             /**
              * Currency
              * @enum {string}
@@ -9180,14 +9184,15 @@ export interface operations {
             query?: {
                 q?: string;
                 game?: string | null;
-                verdict?: ("buy" | "bid" | "too_new" | "flood" | "unsure" | "no") | null;
+                with_unsure?: boolean;
+                pays_on_average?: boolean;
                 max_price?: string | null;
                 share_of_rate?: string;
-                least_return?: string;
+                least_gain?: number | string;
                 shipping?: string | null;
                 tax_rate?: string;
                 tax_from?: string | null;
-                sort?: "return" | "profit" | "chance";
+                sort?: "average" | "gain" | "profit";
                 limit?: number;
                 offset?: number;
             };

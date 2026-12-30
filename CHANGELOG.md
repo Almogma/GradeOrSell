@@ -26,8 +26,8 @@
   alert when backups stop.
 - A button at the top of every page that changes between light and dark.
 - The collection can be filtered and sorted by the profit in percent at PSA 9 and PSA 10.
-- A page “What to buy”: RAW cards worth buying to have them graded, also ones you do not own, with the
-  most to pay for each and what speaks against it.
+- A page “What to buy”: RAW cards of One Piece and Pokémon from the last six years, also ones you do not
+  own, by the profit that a PSA 10 brings. A scale chooses how much, from 50% to 500%.
 - A page “What to sell”: the RAW cards to think of selling, what one sale leaves after the fees, and why.
 - An eBay listing for each RAW card: a title, a description and a price in dollars to copy, or the
   reason why no price is suggested.

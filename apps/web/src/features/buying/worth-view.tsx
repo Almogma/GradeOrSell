@@ -5,7 +5,7 @@ import { ExternalLink, SearchX } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { Badge, type Tone } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Delta } from "@/components/ui/delta";
 import { Empty } from "@/components/ui/empty";
@@ -24,32 +24,24 @@ import { currentChoices, replaceAddress } from "@/lib/address";
 import type { components } from "@/lib/api/schema";
 import {
   budgets,
+  kinds,
   noFilters,
   PAGE_SIZE,
   parseFilters,
-  returns,
   shares,
   sorts,
   toAddress,
-  verdicts,
   type BuyFilters,
 } from "./filters";
+import { GainScale } from "./gain-scale";
 import { worthBuying } from "./queries";
 
 type BuyRow = components["schemas"]["BuyRow"];
 type Found = components["schemas"]["WorthBuying"];
 
-const tones: Record<BuyRow["verdict"], Tone> = {
-  buy: "good",
-  bid: "accent",
-  too_new: "warn",
-  flood: "warn",
-  unsure: "warn",
-  no: "neutral",
-};
 const steps = ["centering", "corners", "surface", "photos"] as const;
 
-/** Raw cards to buy and have graded, with the most to pay for each. */
+/** Raw cards that bring a chosen gain when they get a PSA 10, with what speaks against each. */
 export function WorthBuyingView() {
   const t = useTranslations("worthBuying");
   const cards = useTranslations("cards");
@@ -62,38 +54,38 @@ export function WorthBuyingView() {
     replaceAddress(toAddress({ ...parseFilters(currentChoices()), page: 1, ...change }), {
       toTop: "page" in change,
     });
-  const counts: Partial<Record<BuyRow["verdict"], number>> = found.data?.counts ?? {};
   const currency = found.data?.currency ?? "USD";
   const rows = found.data?.items ?? [];
-  const active = (["game", "verdict", "budget", "share", "least"] as const).filter(
+  const lookedThrough = (games.data ?? []).filter(({ slug }) => found.data?.games.includes(slug));
+  const active = (["game", "kind", "budget", "share"] as const).filter(
     (name) => filters[name] !== noFilters[name],
   );
 
-  // Under “buy or bid” an empty list hides why: each reason leads to its cards.
-  const heldBack = filters.verdict
-    ? []
-    : verdicts.filter((name) => name !== "buy" && name !== "bid" && counts[name]);
-
   return (
     <>
-      <PageHeader title={t("title")} intro={t("intro")} actions={<UsualCostsButton />} />
+      <PageHeader
+        title={t("title")}
+        intro={t("intro", { years: found.data?.years ?? 6 })}
+        actions={<UsualCostsButton />}
+      />
+      <GainScale value={filters.gain} onChange={(gain) => show({ gain })} />
       <FilterBar
         q={filters.q}
         placeholder={t("search")}
         onSearch={(q) => show({ q })}
         active={active.length}
-        onClear={() => show({ ...noFilters, sort: filters.sort })}
+        onClear={() => show({ ...noFilters, gain: filters.gain, sort: filters.sort })}
       >
         <Select
           label={t("show")}
-          value={filters.verdict}
-          isActive={filters.verdict !== ""}
-          onChange={(event) => show({ verdict: event.target.value as BuyFilters["verdict"] })}
+          value={filters.kind}
+          isActive={filters.kind !== ""}
+          onChange={(event) => show({ kind: event.target.value as BuyFilters["kind"] })}
         >
-          <option value="">{t("both")}</option>
-          {verdicts.map((verdict) => (
-            <option key={verdict} value={verdict}>
-              {t("option", { name: t(verdict), count: counts[verdict] ?? 0 })}
+          <option value="">{t("kind_all")}</option>
+          {kinds.map((kind) => (
+            <option key={kind} value={kind}>
+              {t(`kind_${kind}`)}
             </option>
           ))}
         </Select>
@@ -104,7 +96,7 @@ export function WorthBuyingView() {
           onChange={(event) => show({ game: event.target.value })}
         >
           <option value="">{cards("allGames")}</option>
-          {games.data?.map(({ slug, name }) => (
+          {lookedThrough.map(({ slug, name }) => (
             <option key={slug} value={slug}>
               {name}
             </option>
@@ -132,18 +124,6 @@ export function WorthBuyingView() {
           {shares.map((share) => (
             <option key={share} value={share}>
               {t("shareOf", { share: percent(share) })}
-            </option>
-          ))}
-        </Select>
-        <Select
-          label={t("least")}
-          value={filters.least}
-          isActive={filters.least !== noFilters.least}
-          onChange={(event) => show({ least: event.target.value as BuyFilters["least"] })}
-        >
-          {returns.map((least) => (
-            <option key={least} value={least}>
-              {t("leastOf", { share: percent(least) })}
             </option>
           ))}
         </Select>
@@ -184,13 +164,11 @@ export function WorthBuyingView() {
                 !found.data.is_on ? t("off") : t(found.data.progress.checked ? "empty" : "soon")
               }
             >
-              {found.data.is_on && heldBack.length > 0 && <p className="w-full">{t("heldBack")}</p>}
-              {found.data.is_on &&
-                heldBack.map((verdict) => (
-                  <Button key={verdict} variant="secondary" onClick={() => show({ verdict })}>
-                    {t("option", { name: t(verdict), count: counts[verdict] ?? 0 })}
-                  </Button>
-                ))}
+              {found.data.unsure > 0 && (
+                <Button variant="secondary" onClick={() => show({ kind: "unsure" })}>
+                  {t("unsureToo", { count: found.data.unsure })}
+                </Button>
+              )}
               {(active.length > 0 || filters.q) && (
                 <Button variant="secondary" onClick={() => show(noFilters)}>
                   {t("clear")}
@@ -227,9 +205,9 @@ function Row({ row, currency }: { row: BuyRow; currency: string }) {
   const language = useLanguageName();
   const money = useMoney();
   const percent = usePercent();
-  const { verdict } = row;
+  const { caution } = row;
   // A gain that something speaks against does not get the colour of one.
-  const isUnsure = verdict !== "buy" && verdict !== "bid";
+  const isUnsure = caution !== null;
   // The calculation then counts a 9 as the raw price at most.
   const isNineDoubtful =
     row.nine !== null && (!row.nine.is_sure || Number(row.nine.value) > Number(row.ten.value));
@@ -277,51 +255,50 @@ function Row({ row, currency }: { row: BuyRow; currency: string }) {
         </div>
       </div>
       <dl className="grid grid-cols-3 gap-x-4 gap-y-2 text-sm xl:grid-cols-5">
-        <Figure label={t("most")}>
-          <bdi className={isUnsure ? "text-muted" : "text-base font-semibold"}>
-            {Number(row.most) > 0 ? money(row.most, currency) : t("noPrice")}
-          </bdi>
-        </Figure>
-        <Figure label={t("price")}>
+        <Figure label="RAW">
           <bdi>{money(row.price, currency)}</bdi>
-        </Figure>
-        <Figure label={t("average")}>
-          <Delta
-            amount={Number(row.profit)}
-            fraction={Number(row.rate)}
-            currency={currency}
-            isUnsure={isUnsure}
-          />
         </Figure>
         <Figure
           label="PSA 10"
-          note={<Delta amount={Number(row.if_ten)} currency={currency} isUnsure={isUnsure} />}
+          note={
+            <Delta
+              amount={Number(row.if_ten)}
+              fraction={Number(row.gain)}
+              currency={currency}
+              isUnsure={isUnsure}
+            />
+          }
         >
           <bdi>{money(row.ten.value, currency)}</bdi>
         </Figure>
-        <Figure
-          label="PSA 9"
-          note={<Delta amount={Number(row.if_nine)} currency={currency} isUnsure={isUnsure} />}
-        >
+        <Figure label="PSA 9" note={<Delta amount={Number(row.if_nine)} currency={currency} />}>
           <bdi className={isNineDoubtful ? "text-muted" : undefined}>
             {row.nine ? money(row.nine.value, currency) : t("notKnown")}
           </bdi>
         </Figure>
+        <Figure
+          label={t("average")}
+          note={
+            <Delta
+              amount={Number(row.profit)}
+              fraction={Number(row.rate)}
+              currency={currency}
+              isUnsure={isUnsure}
+            />
+          }
+        >
+          {t("chance", { chance: percent(row.chance) })}
+        </Figure>
+        <Figure label={t("most")}>
+          <bdi>{Number(row.most) > 0 ? money(row.most, currency) : t("noPrice")}</bdi>
+        </Figure>
       </dl>
       <div className="min-w-0 text-sm">
-        <Badge tone={tones[verdict]}>{t(verdict)}</Badge>
+        {caution && <Badge tone="warn">{t(caution)}</Badge>}
         <ul className="mt-1 grid gap-0.5 text-xs text-muted">
-          {isUnsure && verdict !== "no" && (
-            <li>{t(`why_${verdict}`, { growth: percent(row.growth ?? "0") })}</li>
-          )}
-          <li>
-            {row.needed === null
-              ? t("neverPays")
-              : Number(row.needed) === 0
-                ? t("withoutTen")
-                : t("chances", { needed: percent(row.needed), chance: percent(row.chance) })}
-          </li>
+          {caution && <li>{t(`why_${caution}`, { growth: percent(row.growth ?? "0") })}</li>}
           <li>{t("rate", { rate: percent(row.ten_rate), count: row.graded })}</li>
+          {Number(row.needed) > 0 && <li>{t("needed", { needed: percent(row.needed ?? "0") })}</li>}
           {isNineDoubtful && <li>{t("doubtfulNine")}</li>}
           {row.quarter !== null && <li>{t("quarter", { count: row.quarter })}</li>}
         </ul>
@@ -369,7 +346,7 @@ function Method({ found: { plan, currency } }: { found: Found }) {
       </Panel>
       <Panel title={t("how")}>
         <div className="grid gap-2 text-sm text-muted">
-          <p>{t("howMost", { least: percent(plan.least_return) })}</p>
+          <p>{t("howGain", { least: percent(plan.least_gain) })}</p>
           <p>{t("howChance", { share: percent(plan.share_of_rate) })}</p>
           <p>{t("howPrices")}</p>
           <p>

@@ -17,6 +17,9 @@ from gradeorsell.modules.pricing.analysis import RECENT_SALES, WIDE
 
 ZERO, ONE = Decimal(0), Decimal(1)
 
+type Upcharge = Callable[[Decimal], Decimal]
+"""What the grading company adds when the card turns out to be worth this much."""
+
 SHARE_OF_RATE = Decimal("0.6")
 """Of PSA's rate of tens, what a copy bought unseen is given. An assumption: nobody publishes it."""
 LEAST_GAIN = Decimal("0.5")
@@ -32,9 +35,9 @@ NEW_SET = timedelta(days=90)
 """Prices of a new set usually fall while its first cards are being graded."""
 FLOOD = Decimal("0.15")
 """Growth of the number of tens in 30 days, above which the price of today will hardly hold."""
-Caution = Literal["unsure", "too_new", "flood"]
-"""Why the price of a 10 may not hold until the card is back: few or scattered sales, a new set,
-or many new tens."""
+Caution = Literal["estimate", "unsure", "too_new", "flood"]
+"""Why the price of a 10 may not hold until the card is back: the source's own estimate instead of
+sales, few or scattered sales, a new set, or many new tens."""
 
 
 @dataclass(frozen=True)
@@ -94,20 +97,30 @@ class Odds:
 
 
 @dataclass(frozen=True)
-class Offer:
+class Gains:
+    """What a 10 brings. It needs no more than the two prices."""
+
     caution: Caution | None
     gain: Decimal
     """What is won with a 10, as a part of everything that is paid."""
     most: Decimal
     """The highest price at which a 10 brings the gain that is wanted. Not above zero: none does."""
+    paid: Decimal
+    """For the card with shipping and tax, and for grading it."""
+    if_ten: Decimal
+
+
+@dataclass(frozen=True)
+class Offer(Gains):
+    """The same, and what the other grades bring."""
+
     odds: Odds
+    ten_rate: Decimal
+    """The share of tens among all copies that were graded."""
     profit: Decimal
     """On average over all grades, for a copy bought at the market price."""
     rate: Decimal
     """The average as a part of everything that is paid."""
-    paid: Decimal
-    """For the card with shipping and tax, and for grading it."""
-    if_ten: Decimal
     if_nine: Decimal
     if_lower: Decimal
     needed: Decimal | None
@@ -148,9 +161,26 @@ def odds_of(graded: Graded, share_of_rate: Decimal) -> Odds:
     return Odds(ten, nine, ONE - ten - nine)
 
 
-def judge(
-    card: Card, costs: Costs, upcharge: Callable[[Decimal], Decimal], plan: Terms, today: date
-) -> Offer | None:
+def left(value: Decimal, costs: Costs, upcharge: Upcharge) -> Decimal:
+    """Of a sale at this price, before what was paid."""
+    sold = value * (ONE - costs.selling_rate) - costs.selling_fixed
+    return max(sold, ZERO) - upcharge(value)
+
+
+def estimate(price: Decimal, ten: Decimal, costs: Costs, upcharge: Upcharge, plan: Terms) -> Gains:
+    """What a 10 at this price brings, for a card whose sales nobody has looked at yet."""
+    ten_left = left(ten, costs, upcharge)
+    paid = plan.landed(price) + costs.grading
+    return Gains(
+        caution="estimate",
+        gain=(ten_left - paid) / paid,
+        most=plan.price_for(ten_left / (ONE + plan.least_gain) - costs.grading),
+        paid=paid,
+        if_ten=ten_left - paid,
+    )
+
+
+def judge(card: Card, costs: Costs, upcharge: Upcharge, plan: Terms, today: date) -> Offer | None:
     """None when the price of a 10 or the grades are not known.
 
     `costs.grading` is for the raw price, and `upcharge` says what PSA adds at a higher value.
@@ -160,17 +190,13 @@ def judge(
     odds = odds_of(card.graded, plan.share_of_rate)
     lower = card.price * LOWER_GRADE
     nine = _nine(card, card.ten, lower)
-
-    def left(value: Decimal) -> Decimal:
-        sold = value * (ONE - costs.selling_rate) - costs.selling_fixed
-        return max(sold, ZERO) - upcharge(value)
-
-    ten_left, nine_left, lower_left = left(card.ten.value), left(nine), left(lower)
+    ten_left, nine_left, lower_left = (
+        left(value, costs, upcharge) for value in (card.ten.value, nine, lower)
+    )
+    of_ten = estimate(card.price, card.ten.value, costs, upcharge, plan)
+    paid = of_ten.paid
     brings = odds.ten * ten_left + odds.nine * nine_left + odds.lower * lower_left
-    paid = plan.landed(card.price) + costs.grading
     profit = brings - paid
-    rate = profit / paid
-    most = plan.price_for(ten_left / (ONE + plan.least_gain) - costs.grading)
 
     rest = ONE - odds.ten
     without = (odds.nine * nine_left + odds.lower * lower_left) / rest if rest else ZERO
@@ -180,13 +206,14 @@ def judge(
     from_tens = odds.ten * card.ten.value * (ONE - costs.selling_rate)
     return Offer(
         caution=_caution(card, today),
-        gain=(ten_left - paid) / paid,
-        most=most,
+        gain=of_ten.gain,
+        most=of_ten.most,
         odds=odds,
+        ten_rate=card.graded.shares[0],
         profit=profit,
-        rate=rate,
+        rate=profit / paid,
         paid=paid,
-        if_ten=ten_left - paid,
+        if_ten=of_ten.if_ten,
         if_nine=nine_left - paid,
         if_lower=lower_left - paid,
         needed=needed,

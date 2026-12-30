@@ -8712,6 +8712,86 @@
         ],
         "title": "AuthOptions"
       },
+      "Average": {
+        "properties": {
+          "profit": {
+            "type": "string",
+            "title": "Profit",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "if_nine": {
+            "type": "string",
+            "title": "If Nine",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "if_lower": {
+            "type": "string",
+            "title": "If Lower",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "chance": {
+            "type": "string",
+            "title": "Chance",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "ten_rate": {
+            "type": "string",
+            "title": "Ten Rate",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed"
+          },
+          "cushion": {
+            "type": "string",
+            "title": "Cushion",
+            "examples": [
+              "0.7726"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "profit",
+          "rate",
+          "if_nine",
+          "if_lower",
+          "chance",
+          "ten_rate",
+          "needed",
+          "cushion"
+        ],
+        "title": "Average",
+        "description": "Over all grades and many copies, after all costs."
+      },
       "Body_import_sales_api_v1_sales_imports_post": {
         "properties": {
           "file": {
@@ -8975,6 +9055,7 @@
               {
                 "type": "string",
                 "enum": [
+                  "estimate",
                   "unsure",
                   "too_new",
                   "flood"
@@ -9021,18 +9102,14 @@
               "0.7726"
             ]
           },
-          "profit": {
-            "type": "string",
-            "title": "Profit",
-            "examples": [
-              "-12.5"
-            ]
-          },
-          "rate": {
-            "type": "string",
-            "title": "Rate",
-            "examples": [
-              "0.7726"
+          "average": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Average"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "ten": {
@@ -9055,58 +9132,9 @@
               "-12.5"
             ]
           },
-          "if_nine": {
-            "type": "string",
-            "title": "If Nine",
-            "examples": [
-              "-12.5"
-            ]
-          },
-          "if_lower": {
-            "type": "string",
-            "title": "If Lower",
-            "examples": [
-              "-12.5"
-            ]
-          },
-          "chance": {
-            "type": "string",
-            "title": "Chance",
-            "examples": [
-              "0.7726"
-            ]
-          },
-          "ten_rate": {
-            "type": "string",
-            "title": "Ten Rate",
-            "examples": [
-              "0.7726"
-            ]
-          },
           "graded": {
             "type": "integer",
             "title": "Graded"
-          },
-          "needed": {
-            "anyOf": [
-              {
-                "type": "string",
-                "examples": [
-                  "0.7726"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Needed"
-          },
-          "cushion": {
-            "type": "string",
-            "title": "Cushion",
-            "examples": [
-              "0.7726"
-            ]
           },
           "quarter": {
             "anyOf": [
@@ -9146,8 +9174,15 @@
             "title": "Released On"
           },
           "checked_at": {
-            "type": "string",
-            "format": "date-time",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Checked At"
           }
         },
@@ -9173,18 +9208,11 @@
           "most_dollars",
           "paid",
           "gain",
-          "profit",
-          "rate",
+          "average",
           "ten",
           "nine",
           "if_ten",
-          "if_nine",
-          "if_lower",
-          "chance",
-          "ten_rate",
           "graded",
-          "needed",
-          "cushion",
           "quarter",
           "growth",
           "released_on",

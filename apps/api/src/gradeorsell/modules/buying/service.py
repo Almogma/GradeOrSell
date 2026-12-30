@@ -21,10 +21,12 @@ from gradeorsell.modules.buying.rules import (
     ENOUGH_NINES,
     ENOUGH_TENS,
     Card,
+    Gains,
     Offer,
     Price,
     Terms,
     careful_price,
+    estimate,
     judge,
 )
 from gradeorsell.modules.currencies import service as currencies
@@ -34,7 +36,6 @@ from gradeorsell.modules.grading import service as grading
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.fees import PSA, charge_for
 from gradeorsell.modules.grading.scenario import UsualCosts
-from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.pricing import service as pricing
@@ -70,12 +71,15 @@ class Pick:
     product: PriceProduct
     card: Card
     ten: Price
-    graded: Graded
-    offer: Offer
-    facts: Facts
+    offer: Gains
+    """An `Offer` once the sales and the grades of the card are known."""
+    graded: int
+    """Copies that the grading company has seen."""
+    facts: Facts | None
     url: str
     """Of the graded copies, at the source."""
-    checked_at: datetime
+    checked_at: datetime | None
+    """None: only the source's estimate is known."""
     owned: int
     """Ungraded copies that the user has already."""
 
@@ -109,7 +113,7 @@ def search(
         .join(MarketCard.product)
         .options(contains_eager(MarketCard.product))
         .where(
-            MarketCard.facts.is_not(None),
+            or_(MarketCard.facts.is_not(None), MarketCard.ten_estimate.is_not(None)),
             *collect.looked_at(today),
         )
     )
@@ -135,7 +139,7 @@ def search(
         pick
         for pick in found
         if pick.offer.gain >= plan.least_gain
-        and (pick.offer.profit > 0 or not wanted.pays_on_average)
+        and (not wanted.pays_on_average or _average(pick.offer) > 0)
     ]
     shown = [pick for pick in able if wanted.with_unsure or pick.offer.caution != "unsure"]
     return Picks(sorted(shown, key=lambda pick: _order(pick, wanted.sort)), len(able) - len(shown))
@@ -212,23 +216,29 @@ def _owned(session: Session, actor: Actor) -> Mapping[UUID, int]:
     return {product_id: count for product_id, count in rows if product_id}
 
 
-def _order(pick: Pick, sort: Sort) -> tuple[Decimal, UUID]:
+def _average(offer: Gains) -> Decimal:
+    """Without grades there is none, and such a card comes after all others."""
+    return offer.rate if isinstance(offer, Offer) else Decimal("-Infinity")
+
+
+def _order(pick: Pick, sort: Sort) -> tuple[Decimal, Decimal, UUID]:
     offer = pick.offer
-    value = {"average": offer.rate, "gain": offer.gain, "profit": offer.if_ten}[sort]
-    return -value, pick.product.id
+    value = {"average": _average(offer), "gain": offer.gain, "profit": offer.if_ten}[sort]
+    return -value, -offer.gain, pick.product.id
 
 
 def _pick(found: MarketCard, costs: _Costs, plan: Terms, today: date, owned: int) -> Pick | None:
     product = found.product
-    if found.facts is None or product.amount is None or found.checked_at is None:
+    if product.amount is None:
         return None
-    known = facts.from_store(found.facts)
+    known = facts.from_store(found.facts) if found.facts else None
+    sold = known.sold if known else {}
     card = Card(
         price=product.amount,
-        ten=careful_price(known.sold.get("10", ()), today, enough=ENOUGH_TENS),
-        nine=careful_price(known.sold.get("9", ()), today, enough=ENOUGH_NINES),
-        graded=known.graded,
-        growth=known.growth,
+        ten=careful_price(sold.get("10", ()), today, enough=ENOUGH_TENS),
+        nine=careful_price(sold.get("9", ()), today, enough=ENOUGH_NINES),
+        graded=known.graded if known else None,
+        growth=known.growth if known else None,
         released_on=product.released_on,
     )
     has_bulk, fee = costs.has_bulk, costs.fee
@@ -238,14 +248,21 @@ def _pick(found: MarketCard, costs: _Costs, plan: Terms, today: date, owned: int
         extra = charge_for(value, has_bulk=has_bulk).amount - level
         return max(Decimal(0), extra) if fee is None else Decimal(0)
 
-    offer = judge(card, costs.of(level if fee is None else fee), upcharge, plan, today)
-    if offer is None or card.ten is None or card.graded is None:
+    all_costs = costs.of(level if fee is None else fee)
+    offer: Gains | None = None
+    ten = card.ten
+    if known:
+        offer = judge(card, all_costs, upcharge, plan, today)
+    elif found.ten_estimate is not None:
+        ten = Price(found.ten_estimate, 0, is_sure=False)
+        offer = estimate(product.amount, ten.value, all_costs, upcharge, plan)
+    if offer is None or ten is None:
         return None
     return Pick(
         product=product,
         card=card,
-        ten=card.ten,
-        graded=card.graded,
+        ten=ten,
+        graded=card.graded.total if card.graded else found.entry.get("graded", 0),
         offer=offer,
         facts=known,
         url=found.entry["url"],

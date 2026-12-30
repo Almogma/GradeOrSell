@@ -25,6 +25,7 @@ from gradeorsell.modules.buying.rules import (
     judge,
     odds_of,
 )
+from gradeorsell.modules.graded_sales import service as graded_sales
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
@@ -224,7 +225,8 @@ def test_the_list_fills_itself_without_a_collection(market: Source, ada: TestCli
     [row] = found["items"]
     assert (row["name"], row["version"], row["caution"]) == ("Nami", "Parallel", None)
     assert (row["ten"]["value"], row["nine"]["value"]) == ("400", "90")
-    assert (row["ten_rate"], row["chance"], row["graded"]) == ("0.8", "0.48", 100)
+    assert (row["average"]["ten_rate"], row["average"]["chance"]) == ("0.8", "0.48")
+    assert row["graded"] == 100
     assert Decimal(row["most"]) > 20
     assert Decimal(row["gain"]) > 2
     assert row["owned"] == 0
@@ -238,6 +240,39 @@ def test_the_list_fills_itself_without_a_collection(market: Source, ada: TestCli
     assert len(market.asked) == asked
 
 
+def test_a_card_is_shown_with_an_estimate_until_it_is_checked(
+    market: Source, ada: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with monkeypatch.context() as patch:
+        patch.setattr(collect, "cards_to_ask", lambda _: [])
+        assert collect.collect(get_redis()) == "1 sets, 0 cards"
+    found = listed(ada)
+    # The plain card, at an estimate of 30, does not bring enough.
+    [row] = found["items"]
+    assert (row["caution"], row["average"], row["checked_at"]) == ("estimate", None, None)
+    assert row["ten"] == {"value": "400", "sales": 0, "is_sure": False}
+    assert row["graded"] == 100
+    assert Decimal(row["gain"]) > 2
+    assert (found["unsure"], found["progress"]["checked"]) == (0, 0)
+    assert listed(ada, pays_on_average="true")["total"] == 0
+    assert listed(ada, sort="gain")["total"] == 1
+    collect.collect(get_redis())
+    # At the same price of a 10, only the doubt is gone.
+    [checked] = listed(ada)["items"]
+    assert (checked["caution"], checked["gain"]) == (None, row["gain"])
+
+
+def test_what_is_left_of_an_hour_goes_to_single_cards(
+    market: Source, ada: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    collect.collect(get_redis())
+    monkeypatch.setattr(collect, "READ_AGAIN", timedelta(0))
+    monkeypatch.setattr(collect, "ASK_AGAIN", timedelta(0))
+    # Too few for a whole list.
+    monkeypatch.setattr(graded_sales, "FOR_BUYING", (10, 300))
+    assert collect.collect(get_redis()) == "0 sets, 1 cards"
+
+
 def test_filters_and_assumptions(market: Source, ada: TestClient) -> None:
     collect.collect(get_redis())
     assert listed(ada, q="nami 016 romance")["total"] == 1
@@ -246,7 +281,7 @@ def test_filters_and_assumptions(market: Source, ada: TestClient) -> None:
     assert listed(ada, max_price="19")["total"] == 0
     usual, careful = listed(ada)["items"][0], listed(ada, share_of_rate="0.4")["items"][0]
     # The chance changes the average, and not what a 10 brings.
-    assert Decimal(careful["profit"]) < Decimal(usual["profit"])
+    assert Decimal(careful["average"]["profit"]) < Decimal(usual["average"]["profit"])
     assert careful["gain"] == usual["gain"]
     assert listed(ada)["plan"]["least_gain"] == "0.5"
     assert Decimal(listed(ada, least_gain="3")["items"][0]["most"]) < Decimal(usual["most"])
@@ -258,7 +293,7 @@ def test_a_long_shot_can_be_left_out(market: Source, ada: TestClient) -> None:
     market.populations = [population("PSA", 5, 5, 90)]
     collect.collect(get_redis())
     assert listed(ada)["total"] == 1
-    assert Decimal(listed(ada)["items"][0]["profit"]) < 0
+    assert Decimal(listed(ada)["items"][0]["average"]["profit"]) < 0
     assert listed(ada, pays_on_average="true")["total"] == 0
 
 

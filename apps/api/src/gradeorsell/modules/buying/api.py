@@ -9,7 +9,14 @@ from pydantic import BaseModel, Field
 from gradeorsell.api_deps import Config, CurrentActor, Db
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.modules.buying import collect, service
-from gradeorsell.modules.buying.rules import LEAST_GAIN, SHARE_OF_RATE, Caution, Price, Terms
+from gradeorsell.modules.buying.rules import (
+    LEAST_GAIN,
+    SHARE_OF_RATE,
+    Caution,
+    Offer,
+    Price,
+    Terms,
+)
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.grading.scenario import Fraction
 from gradeorsell.modules.inventory.api import Language
@@ -24,6 +31,24 @@ class GradedPrice(BaseModel):
     sales: int
     """That it rests on. The source shows ten at most."""
     is_sure: bool
+
+
+class Average(BaseModel):
+    """Over all grades and many copies, after all costs."""
+
+    profit: Result
+    rate: Ratio
+    """As a part of what is paid."""
+    if_nine: Result
+    if_lower: Result
+    chance: Ratio
+    """Of a 10, as assumed: a part of the rate below."""
+    ten_rate: Ratio
+    """The share of tens among all copies that PSA graded."""
+    needed: Ratio | None
+    """The chance of a 10 at which nothing is won or lost. Null: a 10 does not pay either."""
+    cushion: Ratio
+    """How far the price of a 10 can fall until nothing is won."""
 
 
 class BuyRow(BaseModel):
@@ -59,32 +84,21 @@ class BuyRow(BaseModel):
     """For a copy at the market price, with shipping, tax and grading."""
     gain: Ratio
     """What is won with a 10, as a part of what is paid."""
-    profit: Result
-    """On average over all grades and many copies, after all costs."""
-    rate: Ratio
-    """The average as a part of what is paid."""
+    average: Average | None
+    """Null: only the source's estimate of a 10 is known, and the card is still to be checked."""
     ten: GradedPrice
     nine: GradedPrice | None
     """Null: too few sales. Then a 9 counts like a lower grade. A price that is not sure, or above
     that of a 10, counts as the raw price at most."""
     if_ten: Result
-    if_nine: Result
-    if_lower: Result
-    chance: Ratio
-    """Of a 10, as assumed: a part of the rate below."""
-    ten_rate: Ratio
-    """The share of tens among all copies that PSA graded."""
     graded: int
-    needed: Ratio | None
-    """The chance of a 10 at which nothing is won or lost. Null: a 10 does not pay either."""
-    cushion: Ratio
-    """How far the price of a 10 can fall until nothing is won."""
+    """Copies that PSA has seen."""
     quarter: int | None
     """Sales of a 10 in 90 days that the source knows."""
     growth: Ratio | None
     """Of the number of tens in 30 days."""
     released_on: date | None
-    checked_at: datetime
+    checked_at: datetime | None
 
 
 class SearchProgress(BaseModel):
@@ -194,6 +208,19 @@ def list_worth_buying(
     )
 
 
+def _average(offer: Offer, per_dollar: Decimal) -> Average:
+    return Average(
+        profit=offer.profit * per_dollar,
+        rate=offer.rate,
+        if_nine=offer.if_nine * per_dollar,
+        if_lower=offer.if_lower * per_dollar,
+        chance=offer.odds.ten,
+        ten_rate=offer.ten_rate,
+        needed=offer.needed,
+        cushion=offer.cushion,
+    )
+
+
 def _row(pick: service.Pick, per_dollar: Decimal) -> BuyRow:
     product, offer, card = pick.product, pick.offer, pick.card
     name = split_name(product.name, product.number)
@@ -222,19 +249,12 @@ def _row(pick: service.Pick, per_dollar: Decimal) -> BuyRow:
         most_dollars=offer.most,
         paid=offer.paid * per_dollar,
         gain=offer.gain,
-        profit=offer.profit * per_dollar,
-        rate=offer.rate,
+        average=_average(offer, per_dollar) if isinstance(offer, Offer) else None,
         ten=price(pick.ten),
         nine=price(card.nine) if card.nine else None,
         if_ten=offer.if_ten * per_dollar,
-        if_nine=offer.if_nine * per_dollar,
-        if_lower=offer.if_lower * per_dollar,
-        chance=offer.odds.ten,
-        ten_rate=pick.graded.shares[0],
-        graded=pick.graded.total,
-        needed=offer.needed,
-        cushion=offer.cushion,
-        quarter=pick.facts.quarter.get("10"),
+        graded=pick.graded,
+        quarter=pick.facts.quarter.get("10") if pick.facts else None,
         growth=card.growth,
         released_on=product.released_on,
         checked_at=pick.checked_at,

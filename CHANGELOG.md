@@ -20,6 +20,8 @@ What a user or an administrator notices, newest first, in the form of
 - A purchase dated in the year 1, or two amounts that together are above the largest one, no longer
   stop the overview and the page of the card.
 - The page of a card with sales no longer scrolls sideways on a phone in Hebrew.
+- A new password chosen through the link in an email is refused when it is the own email address or name,
+  as it is everywhere else. The link then still works.
 - Offers of eBay on “What to buy”: anniversary prints, printed binder pages, sets of two cards and more
   words for other languages are no longer shown as the card itself.
 - The error log holds the kind of an error and the place in the code, and nothing else.

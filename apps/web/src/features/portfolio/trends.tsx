@@ -8,7 +8,7 @@ import { lines } from "@/components/chart/points";
 import { NoChart, TimeChart } from "@/components/chart/time-chart";
 import { ConvertedNote } from "@/components/converted-note";
 import { Delta } from "@/components/ui/delta";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { LoadError, Skeleton } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { Segmented } from "@/components/ui/segmented";
 import { useMoney } from "@/features/cards/describe";
@@ -49,7 +49,7 @@ export function Performance({
       }
     >
       {value.isPending && <Skeleton className="h-80" />}
-      {value.isError && <ErrorNotice error={value.error} />}
+      {value.isError && <LoadError error={value.error} />}
       {value.data && <Value value={value.data} days={days} />}
     </Panel>
   );
@@ -117,7 +117,7 @@ function Value({ value, days }: { value: ValueOverTime; days: Period }) {
 export function Movers({ part, days }: { part: Part; days: Period }) {
   const t = useTranslations("portfolio");
   const moved = useQuery(movers(days, part));
-  if (moved.isError) return <ErrorNotice error={moved.error} />;
+  if (moved.isError) return <LoadError error={moved.error} />;
   if (!moved.data) {
     return (
       <>

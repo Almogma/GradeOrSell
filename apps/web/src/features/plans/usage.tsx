@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { Meter } from "@/components/ui/meter";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { LoadError, Skeleton } from "@/components/ui/notice";
 import { useSize } from "@/features/system/size";
 import { api, unwrap } from "@/lib/api/client";
 
@@ -19,7 +19,7 @@ export function Usage() {
     queryFn: () => unwrap(api.GET("/api/v1/me/usage")),
   });
   if (usage.isPending) return <Skeleton className="h-32" />;
-  if (usage.isError) return <ErrorNotice error={usage.error} />;
+  if (usage.isError) return <LoadError error={usage.error} />;
   const { plan, copies, photo_bytes, questions_today, without } = usage.data;
   const count = (value: number) => format.number(value);
   return (

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ErrorNotice } from "@/components/ui/notice";
+import { LoadError } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { Status } from "@/components/ui/status";
 import { api, unwrap } from "@/lib/api/client";
@@ -14,7 +14,7 @@ export function Connections() {
     queryKey: ["system", "connections"],
     queryFn: () => unwrap(api.GET("/api/v1/admin/connections")),
   });
-  if (!found.data) return <ErrorNotice error={found.error} />;
+  if (!found.data) return <LoadError error={found.error} />;
   return (
     <Panel title={t("connections")} flush>
       <ul className="divide-y divide-line border-t border-line">

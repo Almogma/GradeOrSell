@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { ConfidenceBadge } from "@/components/ui/confidence-badge";
 import { Delta } from "@/components/ui/delta";
 import { Hint } from "@/components/ui/hint";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { LoadError, Skeleton } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { cardPrice } from "@/features/cards/queries";
 import { cardWorth } from "@/features/graded-sales/queries";
@@ -26,7 +26,7 @@ export function ValuationPanel({ cardId }: { cardId: string }) {
   const grading = useQuery(cardGrading(cardId));
   const price = useQuery(cardPrice(cardId));
   const error = worth.error ?? grading.error ?? price.error;
-  if (error) return <ErrorNotice error={error} />;
+  if (error) return <LoadError error={error} />;
   if (!worth.data || !grading.data || !price.data) return <Skeleton className="h-80" />;
 
   const { price: row, shares } = worth.data;

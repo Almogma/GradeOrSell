@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { LoadError, Skeleton } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
@@ -32,10 +32,23 @@ export function GameView({ slug }: { slug: string }) {
   const found = useQuery(portfolio({ game: slug }));
   const sets = useQuery(ownedSets(slug));
   const error = games.error ?? found.error ?? sets.error;
-  if (error) return <ErrorNotice error={error} />;
-  if (!games.data || !found.data) return <Skeleton className="h-96" />;
-  const game = games.data.find((item) => item.slug === slug);
-  if (!game) return <p>{t("unknown")}</p>;
+  const game = games.data?.find((item) => item.slug === slug);
+  if (error || !game || !found.data)
+    return (
+      <>
+        <PageHeader
+          crumbs={[{ href: "/cards", label: t("collection") }]}
+          title={<bdi>{game?.name ?? slug}</bdi>}
+        />
+        {error ? (
+          <LoadError error={error} />
+        ) : games.data && !game ? (
+          <p>{t("unknown")}</p>
+        ) : (
+          <Skeleton className="h-96" />
+        )}
+      </>
+    );
   const hasCards = found.data.copies > 0;
   return (
     <GameColor game={game}>

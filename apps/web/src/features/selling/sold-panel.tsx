@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { ErrorNotice, LoadError, Skeleton } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { Stat } from "@/components/ui/stat";
 import { useMoney } from "@/features/cards/describe";
@@ -28,7 +28,7 @@ export function SoldPanel({ cardId, currency }: { cardId: string; currency: stri
     },
   });
   if (sold.isPending) return <Skeleton className="h-40" />;
-  if (sold.isError) return <ErrorNotice error={sold.error} />;
+  if (sold.isError) return <LoadError error={sold.error} />;
   const { price, fees, sold_on, sold_to, result } = sold.data;
   const figures = [
     [t("price"), money(price, sold.data.currency)],

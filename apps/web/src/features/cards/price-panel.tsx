@@ -6,7 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { ConvertedNote } from "@/components/converted-note";
 import { Button } from "@/components/ui/button";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { ErrorNotice, LoadError, Skeleton } from "@/components/ui/notice";
 import { api, unwrap, type CardPrice, type PriceProduct } from "@/lib/api/client";
 import { ConfidenceNote } from "./confidence";
 import { useMoney } from "./describe";
@@ -18,7 +18,7 @@ export function PricePanel({ cardId, isGraded }: { cardId: string; isGraded: boo
   const t = useTranslations("prices");
   const price = useQuery(cardPrice(cardId));
   if (price.isPending) return <Skeleton className="h-32" />;
-  if (price.isError) return <ErrorNotice error={price.error} />;
+  if (price.isError) return <LoadError error={price.error} />;
   if (!price.data.source) return null;
   return (
     <section aria-labelledby="price-title" className="panel p-4">

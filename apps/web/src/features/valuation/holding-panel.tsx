@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ConfidenceBadge } from "@/components/ui/confidence-badge";
 import { Delta } from "@/components/ui/delta";
-import { ErrorNotice, Skeleton } from "@/components/ui/notice";
+import { LoadError, Skeleton } from "@/components/ui/notice";
 import { useMoney } from "@/features/cards/describe";
 import { cardPrice, cardSales } from "@/features/cards/queries";
 import type { Card } from "@/lib/api/client";
@@ -21,7 +21,7 @@ export function HoldingPanel({ item, className }: { item: Card; className?: stri
   const price = useQuery(cardPrice(item.id));
   const sales = useQuery(cardSales(item.id));
   const error = price.error ?? sales.error;
-  if (error) return <ErrorNotice error={error} />;
+  if (error) return <LoadError error={error} />;
   if (!price.data || !sales.data) return <Skeleton className={cn("h-48", className)} />;
 
   // For a graded copy only sales of its own grade count. The estimate is of a raw card.

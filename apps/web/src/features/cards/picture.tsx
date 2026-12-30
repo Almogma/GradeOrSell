@@ -84,9 +84,14 @@ export function CardPicture({
   const { card, picture, photo_id: photo } = item;
   const own = photo && `/api/v1/card-images/${photo}?small=true`;
   const { address, onError } = useFirstThatLoads(
-    [own, size === "large" && picture?.large_url, picture?.small_url, picture?.similar_url].filter(
-      (each): each is string => Boolean(each),
-    ),
+    [
+      own,
+      size === "large" && picture?.large_url,
+      picture?.small_url,
+      // The source has some pictures in the large size only.
+      picture?.large_url,
+      picture?.similar_url,
+    ].filter((each): each is string => Boolean(each)),
   );
   const likeness =
     !address || address === own

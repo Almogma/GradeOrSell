@@ -1166,6 +1166,8 @@ test("see at once which cards are worth grading", async ({ page }) => {
   });
   await page.goto("/worth-buying");
   const scale = page.getByRole("slider", { name: "Profit with a PSA 10" });
+  // The list comes from the browser, so from then on the page also hears the slider.
+  await expect(page.getByRole("main")).toContainText("Test Bargain");
   await scale.fill("225");
   await expect(page.getByRole("main")).toContainText("No card brings this much.");
   await expect(page).toHaveURL(/gain=225/);

@@ -105,6 +105,14 @@ belongs to one version, so none is shown.
 The picture is the one of the exact printing at the price source, never of a similar one. Where the
 source has none (mostly Japanese Master Ball patterns), the number of the card stands in its place.
 
+## When a price falls
+
+An hourly check gives an alert when a card falls to the most to pay: it brings the gain that is wanted
+today, and cost too much for it a week ago. The gain is chosen in the rules of the notifications, and
+starts at 50%. Cards with anything against their price are not told, and each printing is told once in
+30 days. The price is TCGplayer's market price, not an offer. See
+[ADR 0061](adr/0061-an-alert-when-a-card-falls-to-its-price.md).
+
 ## What eBay offers now
 
 With a key for eBay, each card has a button that asks eBay for raw copies at this moment, sent to

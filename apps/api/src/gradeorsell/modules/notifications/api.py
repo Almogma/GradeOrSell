@@ -23,6 +23,7 @@ from gradeorsell.modules.notifications.values import (
     PriceMove,
     SilentSource,
     TargetReached,
+    WorthThePrice,
 )
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])
@@ -37,7 +38,7 @@ class AlertOut(BaseModel):
     created_at: datetime
     is_read: bool
     card: CardOut | None
-    """One copy of the printing."""
+    """One copy of the printing. Null when the alert is about no card of the collection."""
     price: PriceMove | None
     graded: GradedMove | None
     gain: GainMove | None
@@ -45,6 +46,7 @@ class AlertOut(BaseModel):
     source: SilentSource | None
     server: LateBackup | None
     target: TargetReached | None
+    buy: WorthThePrice | None
 
     @classmethod
     def of(cls, alert: Alert, card: CardOut | None) -> "AlertOut":

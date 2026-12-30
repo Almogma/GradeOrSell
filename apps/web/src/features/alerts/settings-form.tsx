@@ -6,6 +6,7 @@ import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckField, SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
+import { scale } from "@/features/buying/filters";
 import { toFraction, toPercent } from "@/features/grading/form";
 import { api, unwrap, type AlertSettings } from "@/lib/api/client";
 import { alertSettings } from "./queries";
@@ -44,6 +45,8 @@ export function SettingsForm({
       gains: form.has("gains"),
       min_gain: amount("min_gain"),
       advice: form.has("advice"),
+      buying: form.has("buying"),
+      min_buy_gain: toFraction(text("min_buy_gain")),
       sources: form.has("sources"),
       server: isAdmin ? form.has("server") : settings.server,
       summary: form.has("summary"),
@@ -119,6 +122,24 @@ export function SettingsForm({
         hint={t("alerts.adviceHint")}
         name="advice"
         defaultChecked={settings.advice}
+      />
+      <CheckField
+        label={t("alerts.buying")}
+        hint={t("alerts.buyingHint")}
+        name="buying"
+        defaultChecked={settings.buying}
+      />
+      <TextField
+        label={t("alerts.minBuyGain")}
+        hint={t("alerts.minBuyGainHint")}
+        name="min_buy_gain"
+        type="number"
+        min={scale.min}
+        max={scale.max}
+        step={1}
+        required
+        defaultValue={toPercent(settings.min_buy_gain)}
+        dir="ltr"
       />
       <CheckField
         label={t("alerts.sources")}

@@ -1204,7 +1204,13 @@
     "summary": "Daily summary",
     "summaryHint": "One message each day: what rose, what fell, and what is worth selling or grading.",
     "summaryHour": "Hour of the daily summary",
-    "summaryHourHint": "In your time zone, {zone}."
+    "summaryHourHint": "In your time zone, {zone}.",
+    "kind_buy": "Cards to buy",
+    "worthThePrice": "The market price at TCGplayer fell from {before} to {now}, your price to buy. Pay {most} at most. With a PSA 10: {gain}. On average over all grades: {average}. This is no offer.",
+    "buying": "Cards that fall to your price to buy",
+    "buyingHint": "Also ones that you do not own. Only when the PSA 10 price rests on enough real sales, and nothing speaks against it.",
+    "minBuyGain": "Profit with a PSA 10, at least in %",
+    "minBuyGainHint": "After all costs, as on the page “What to buy”. From 50 to 500."
   },
   "saleImports": {
     "title": "Import completed sales",

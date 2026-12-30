@@ -9,6 +9,9 @@ from gradeorsell.modules.recommendations.rules import Category
 PERIOD = timedelta(days=7)
 # Sources publish once a day. This leaves room for a weekend without data.
 
+BUY_QUIET = timedelta(days=30)
+"""A price that swings around the limit is told once in this time."""
+
 # Nothing to act on, or an answer that goes away when the price holds still.
 _QUIET: frozenset[Category] = frozenset({"insufficient_data", "monitor"})
 

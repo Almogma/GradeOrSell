@@ -23,11 +23,11 @@ _GRADED = re.compile(
 _NOT_THE_CARD = re.compile(
     r"\b(?:proxy|proxies|custom|replica|reprint|fake|orica|fan ?art|fan ?made|novelty|metal|"
     r"digital|code card|sleeves?|playmat|poster card|sticker|keychain|acrylic|toploader|"
-    r"empty|jumbo|oversized)\b"
+    r"empty|jumbo|oversized|binder|9[ -]?pocket|extended art)\b"
 )
 _SEVERAL = re.compile(
     r"\b(?:lots?|bundle|playset|choose|you pick|u pick|pick (?:your|a|from)|complete set|"
-    r"singles|x ?[2-9]|[2-9] ?x|\d+ cards)\b"
+    r"singles|x ?[2-9]|[2-9] ?x|\d+ cards|set \d{1,3} (?=\d{1,3}/))\b"
 )
 _WORN = re.compile(
     r"\b(?:damaged?|dmg|lp|mp|(?:lightly|moderately|heavily) played|played|poor|creased?|bent|"
@@ -36,9 +36,9 @@ _WORN = re.compile(
 _LANGUAGES = {
     "en": r"english|eng",
     "ja": r"japan(?:ese)?|jpn?|jap",
-    "ko": r"korean?|kor|kr",
+    "ko": r"korean?|kor|krn?",
     "zh": r"chinese|china|chn|cn",
-    "fr": r"french|francais|fr",
+    "fr": r"french|francais|carte|fr",
     "de": r"german|deutsch|ger",
     "it": r"italian[oa]?|ita",
     "es": r"spanish|espanol|esp",

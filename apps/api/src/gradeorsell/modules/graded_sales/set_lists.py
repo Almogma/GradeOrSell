@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from uuid import UUID
 
+import structlog
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -18,6 +19,9 @@ from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.budget import Budget
 from gradeorsell.modules.graded_sales.models import SetList
 from gradeorsell.modules.graded_sales.source import KnownSet, Listed
+from gradeorsell.modules.marketplaces.plausible import has_lost_most
+
+log = structlog.get_logger("gradeorsell.graded_sales")
 
 FRESH = timedelta(days=30)
 MOST_PAGES = 20
@@ -90,6 +94,16 @@ def _all_entries(source: Assetra, budget: Budget, known: KnownSet, language: str
 
 
 def store(session: Session, own: OwnSet, found: Found, now: datetime) -> None:
+    """A list that lost most of its entries is not a better one. Then the one before stays."""
+    before = session.get(SetList, (own.id, own.language), populate_existing=True)
+    if (
+        before
+        and before.external_key == found.key
+        and has_lost_most(len(before.entries), len(found.entries))
+    ):
+        log.warning("graded_set_list_shrank", card_set=str(own.id), entries=len(found.entries))
+        before.read_at = now
+        return
     values = {
         "provider": Assetra.key,
         "external_key": found.key,

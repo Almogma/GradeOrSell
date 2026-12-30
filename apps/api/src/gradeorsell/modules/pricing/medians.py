@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -59,6 +59,19 @@ def seen(session: Session, provider: str) -> dict[str, datetime]:
         )
     )
     return {row.product_id: row.seen_at for row in rows}
+
+
+def count_priced(session: Session, provider: str, product_ids: Collection[str]) -> int:
+    """How many of them have the median of a grade."""
+    return session.scalars(
+        select(func.count())
+        .select_from(GradedMedian)
+        .where(
+            GradedMedian.provider == provider,
+            GradedMedian.product_id.in_(product_ids),
+            GradedMedian.grades != {},
+        )
+    ).one()
 
 
 def store(

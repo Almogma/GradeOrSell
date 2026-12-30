@@ -1,0 +1,166 @@
+"""Answers of a source that cannot be right. All prices are invented."""
+
+from collections.abc import Iterator
+from dataclasses import replace
+from datetime import timedelta
+from decimal import Decimal
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+
+from conftest import Register
+from gradeorsell.core.clock import utcnow
+from gradeorsell.core.db import bind_workspace, session_scope
+from gradeorsell.modules.catalog.models import CardSet
+from gradeorsell.modules.graded_sales import set_lists
+from gradeorsell.modules.graded_sales.source import Listed
+from gradeorsell.modules.identity.service import workspace_ids
+from gradeorsell.modules.marketplaces.plausible import (
+    ENOUGH,
+    Comparison,
+    ImplausibleAnswerError,
+    Price,
+    has_lost_most,
+)
+from gradeorsell.modules.marketplaces.provider import ListedProduct
+from gradeorsell.modules.pricing import medians
+from gradeorsell.modules.pricing.graded_values import GradedValue, Medians
+from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
+from gradeorsell.modules.pricing.sync import sync
+from test_cards import add, make_collection
+from test_pricing import PLAIN, InventedSource, Sync, ada, publish, usd  # noqa: F401
+
+DOLLAR: Price = (Decimal(1), "USD")
+NONE: Price = (None, None)
+
+
+def compare(*after: Price) -> None:
+    compared = Comparison()
+    compared.add(
+        {str(n): DOLLAR for n in range(len(after))},
+        ((str(n), price) for n, price in enumerate(after)),
+    )
+    compared.check("invented")
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        [DOLLAR] * 30,
+        # Half of them.
+        [DOLLAR] * 15 + [NONE] * 15,
+        [(Decimal(5), "USD")] * 15 + [DOLLAR] * 15,
+        # Too few to say anything.
+        [NONE] * (ENOUGH - 1),
+        # Another currency is another number.
+        [(Decimal(150), "JPY")] * 30,
+    ],
+)
+def test_what_can_be_right(after: list[Price]) -> None:
+    compare(*after)
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        [NONE] * ENOUGH,
+        [DOLLAR] * 14 + [NONE] * 16,
+        # Cents where dollars were, and the other way around.
+        [(Decimal(100), "USD")] * 30,
+        [(Decimal("0.01"), "USD")] * 30,
+    ],
+)
+def test_what_cannot_be_right(after: list[Price]) -> None:
+    with pytest.raises(ImplausibleAnswerError):
+        compare(*after)
+
+
+def test_most_of_enough() -> None:
+    assert has_lost_most(ENOUGH, 9)
+    assert not has_lost_most(ENOUGH, 10)
+    assert not has_lost_most(ENOUGH - 1, 0)
+
+
+MANY = [replace(PLAIN, external_id=f"{n}:Normal", number=f"OP01-{n:03}") for n in range(60)]
+
+
+class InBatches(InventedSource):
+    def products(self, part: str) -> Iterator[list[ListedProduct]]:
+        for start in range(0, len(self._products), 7):
+            yield self._products[start : start + 7]
+
+
+def stored() -> tuple[int, Decimal | None, int]:
+    with session_scope() as session:
+        priced, total = session.execute(
+            select(func.count(PriceProduct.amount), func.sum(PriceProduct.amount))
+        ).one()
+        return priced, total, session.scalars(select(func.count()).select_from(PriceSnapshot)).one()
+
+
+def test_a_broken_answer_replaces_nothing(publish: Sync) -> None:  # noqa: F811
+    publish(*MANY)
+    before = stored()
+    assert before == (60, Decimal(150), 60)
+    for broken in (
+        [replace(item, quote=None) for item in MANY],
+        [replace(item, quote=usd("250")) for item in MANY],
+        [],
+    ):
+        with pytest.raises(ImplausibleAnswerError):
+            sync(InBatches(*broken), "all")
+        assert stored() == before
+
+
+def test_an_ordinary_answer_arrives_whole(publish: Sync) -> None:  # noqa: F811
+    publish(*MANY)
+    new = [replace(PLAIN, external_id="new:Normal", number="OP01-100")]
+    risen = [replace(item, quote=usd("3")) for item in MANY]
+    assert sync(InBatches(*risen, *new), "all") == "61 products, 61 price changes"
+    assert stored()[:2] == (61, Decimal("182.5"))
+
+
+def test_a_person_can_say_that_it_is_right(publish: Sync) -> None:  # noqa: F811
+    publish(*MANY)
+    sync(InBatches(*(replace(item, quote=usd("250")) for item in MANY)), "all", is_trusted=True)
+    assert stored()[1] == Decimal(15000)
+
+
+def entry(number: int) -> Listed:
+    return Listed(str(number), "Card", "Set", f"{number:03}", "", "en", 1, "")
+
+
+def test_a_list_of_a_set_does_not_shrink_to_nothing(register: Register) -> None:
+    browser: TestClient = register("ada@example.com")
+    add(browser, make_collection(browser))
+    whole = set_lists.Found("key", tuple(entry(n) for n in range(40)))
+    first = utcnow()
+    with session_scope() as session:
+        [workspace_id] = workspace_ids(session)
+        bind_workspace(session, workspace_id)
+        card_set = session.scalars(select(CardSet)).first()
+        assert card_set
+        own = set_lists.OwnSet("en", card_set.name, card_set.game_slug, card_set.id)
+        set_lists.store(session, own, whole, first)
+        later = first + timedelta(days=30)
+        set_lists.store(session, own, set_lists.Found("key"), later)
+        known = set_lists.of(session, own)
+        assert known
+        assert len(known.entries) == 40
+        # It is asked again when it is due, and not each hour.
+        assert set_lists.read_times(session)[own.id, "en"] == later
+        set_lists.store(session, own, set_lists.Found("other", (entry(1),)), later)
+        session.expire_all()
+        known = set_lists.of(session, own)
+        assert known
+        assert len(known.entries) == 1
+        session.rollback()
+
+
+def test_medians_that_have_a_grade_are_counted() -> None:
+    ten = Medians((GradedValue(Decimal(10), Decimal(5), "USD", sales=5, days=9),))
+    with session_scope() as session:
+        medians.store(session, "oneprice", {"1": ten, "2": Medians()}, "USD", utcnow())
+        assert medians.count_priced(session, "oneprice", ["1", "2", "3"]) == 1
+        session.rollback()

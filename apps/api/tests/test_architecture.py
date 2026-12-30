@@ -36,6 +36,7 @@ RULES = [
     "importing/sales_reading.py",
     "importing/updating.py",
     "integrations/rules.py",
+    "marketplaces/plausible.py",
     "messaging/texts.py",
     "notifications/rules.py",
     "price_updates/rules.py",

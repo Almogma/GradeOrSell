@@ -9,9 +9,12 @@ from sqlalchemy import Engine, text
 from conftest import Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
+from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.currencies import sync as currencies
 from gradeorsell.modules.marketplaces import registry
+from gradeorsell.modules.marketplaces.client import SourceUnavailableError
+from gradeorsell.modules.pricing.service import SYNC_JOB, last_seen
 from gradeorsell.modules.system import service as system
 from gradeorsell.worker.app import app
 from test_cards import URL, add, make_collection
@@ -80,6 +83,33 @@ def test_a_failed_part_is_fetched_again_an_hour_later(
     monkeypatch.setattr(InventedSource, "products", works)
     app.tasks["pricing.sync"].delay()
     assert [status for status, _ in runs(owner_engine).values()] == ["succeeded"]
+
+
+class Silent(InventedSource):
+    key = "cardmarket"
+
+    def version(self) -> str:
+        raise SourceUnavailableError("/today: 403")
+
+
+def test_a_source_that_does_not_answer_does_not_stop_the_others(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings, register: Register
+) -> None:
+    # As in the real worker, where an error ends only its own task.
+    app.conf.update(task_eager_propagates=False)
+    monkeypatch.setitem(registry.PROVIDERS, "cardmarket", lambda: Silent(PLAIN))
+    settings.price_providers = "cardmarket,tcgcsv"
+    app.tasks["pricing.sync"].delay()
+    with session_scope() as session:
+        assert system.current_errors(session, SYNC_JOB, "cardmarket") == ["SourceUnavailableError"]
+        assert system.current_errors(session, SYNC_JOB, "tcgcsv") == []
+        assert last_seen(session, "tcgcsv") is not None
+
+    # It answers again.
+    monkeypatch.setattr(Silent, "version", InventedSource.version)
+    app.tasks["pricing.sync"].delay()
+    with session_scope() as session:
+        assert system.current_errors(session, SYNC_JOB, "cardmarket") == []
 
 
 def test_exchange_rates_are_fetched_once_an_hour(

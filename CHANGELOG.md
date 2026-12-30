@@ -34,6 +34,9 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Fixed
 
+- When one source of prices does not answer, the others are still asked, and the page “System” shows the
+  one that is silent. An answer that cannot be right, such as files without prices, no longer replaces
+  good prices.
 - The scanner finds nearly every card in photos that are noisy or show patterned foil, where it missed
   about one in five, and reads the printed number on more cards.
 - The scanner follows the card inside a clear sleeve in more photos.

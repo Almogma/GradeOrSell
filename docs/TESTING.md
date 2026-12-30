@@ -41,7 +41,7 @@ The browser tests are in `apps/web/e2e`, the others in `apps/api/tests`. All pag
 | Pictures of products | `app` | `test_pricing` | That the picture server answers |
 | Import of a collection, changes from a file, undo | `app`, `features`, `details` | `test_imports`, `test_import_changes` | |
 | Purchase prices, several bought together | `app`, `details` | `test_purchases` | |
-| Prices of RAW cards and which product fits | `app` | `test_pricing`, `test_matching`, `test_cardmarket`, `test_price_updates` | That today's files of the sources still have the shape of the examples, and that a price is right |
+| Prices of RAW cards and which product fits | `app` | `test_pricing`, `test_matching`, `test_cardmarket`, `test_price_updates`, `test_plausible` | That today's files of the sources still have the shape of the examples, and that a price is right |
 | Sales, from a file and by hand | `app`, `features` | `test_sales`, `test_sale_imports` | |
 | PSA 9 and PSA 10 sales, population, choosing the entry | `app`, `features`, `details` | `test_graded_sales`, `test_graded_prices` | The live source, as for prices |
 | Market of a card, charts | `app`, `details` | `test_analysis` | |

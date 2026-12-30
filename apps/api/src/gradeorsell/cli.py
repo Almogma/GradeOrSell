@@ -63,6 +63,11 @@ def main() -> None:
     unlock.add_argument("email")
     prices = commands.add_parser("sync-prices", help="fetch prices from the enabled sources now")
     prices.add_argument("--part", action="append", help="only this part of the source")
+    prices.add_argument(
+        "--trust",
+        action="store_true",
+        help="also prices that look wrong. Only after a look at the source itself",
+    )
     history = commands.add_parser("fill-price-history", help="fetch past prices now")
     history.add_argument("--days", type=int, default=100, help="at most this many files")
     purge = commands.add_parser("purge-prices", help="delete everything from one price source")
@@ -87,7 +92,10 @@ def main() -> None:
     if args.command == "sync-prices":
         for provider in enabled_providers(get_settings()):
             for part in args.part or provider.parts():
-                print(f"{provider.name}, part {part}: {sync(provider, part)}", flush=True)
+                print(
+                    f"{provider.name}, part {part}: {sync(provider, part, is_trusted=args.trust)}",
+                    flush=True,
+                )
         print(f"Matched the cards of {match_all_workspaces()} users.")
         return
     if args.command == "fill-price-history":

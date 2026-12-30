@@ -2,7 +2,7 @@
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Literal, Protocol, Self, get_args
 
@@ -68,6 +68,17 @@ class Sold:
 
 
 @dataclass(frozen=True)
+class Month:
+    """What a PSA 10 sold for in a month, by the source's own count."""
+
+    month: str
+    """2026-01"""
+    value: Decimal
+    """In dollars. The source leaves out sales that look wrong, and newer ones count more."""
+    sales: int
+
+
+@dataclass(frozen=True)
 class Known:
     """What one request tells about one printing."""
 
@@ -77,8 +88,29 @@ class Known:
     """The day of the oldest sale in the answer. After it, the answer names every sale."""
     quarter: Mapping[Grade, int] = field(default_factory=dict)
     """How many sales the source knows from the last 90 days. The answer names only ten."""
+    months: tuple[Month, ...] = ()
+    """Of a PSA 10, from the oldest. Empty: not known."""
     new_tens: int | None = None
     """Copies that got a 10 in the last 30 days. None: not known."""
+
+
+@dataclass(frozen=True)
+class ForSale:
+    """A PSA 10 that somebody offers at a fixed price. An asking price, and never a sale."""
+
+    key: str
+    """Of the offer, at the source."""
+    external_id: str
+    """Of the printing, as in `Listed`. The source reads it off the title, and is wrong at times."""
+    title: str
+    """In the words of the seller."""
+    amount: Decimal
+    """In dollars, with what the marketplace adds for the buyer, without shipping and tax."""
+    marketplace: str
+    url: str
+    """Where it can be bought."""
+    checked_at: datetime
+    """When the source last saw it for sale."""
 
 
 @dataclass(frozen=True)
@@ -117,6 +149,9 @@ class SalesSource(Protocol):
     key: str
     name: str
     limits: Limits
+    complete_since: date
+    """From this day on it has counted the sales of ordinary cards. Before it, a month with few
+    sales says when the source began, and not that nobody bought."""
 
     def __enter__(self) -> Self: ...
 
@@ -143,6 +178,11 @@ class SalesSource(Protocol):
 
     def about(self, entry: Listed) -> Known:
         """The newest sales of an entry that has an address."""
+        ...
+
+    def tens_for_sale(self, game: str, language: str, page: int) -> tuple[list[ForSale], bool]:
+        """PSA 10 for sale below their usual price, the cheapest against it first, and whether more
+        pages follow. A source that knows no offers answers with an empty list."""
         ...
 
 

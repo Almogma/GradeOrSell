@@ -206,7 +206,7 @@ def market(
     source.populations = [population("PSA", 80, 15, 5)]
     yield source
     with owner_engine.begin() as connection:
-        connection.execute(text("TRUNCATE market_cards, market_sets"))
+        connection.execute(text("TRUNCATE market_cards, market_sets, market_offers"))
 
 
 @pytest.fixture
@@ -237,7 +237,8 @@ def test_the_list_fills_itself_without_a_collection(market: Source, ada: TestCli
     assert row["picture_url"] == picture(2)
     assert row["large_picture_url"] == picture(2).replace("_200w", "_in_1000x1000")
     assert found["progress"]["sets"] == found["progress"]["checked"] == 1
-    # Nothing is due for a while.
+    # Nothing is due for a while, once what is for sale was looked at.
+    collect.collect(get_redis())
     asked = len(market.asked)
     assert collect.collect(get_redis()) == "0 sets, 0 cards"
     assert len(market.asked) == asked
@@ -414,6 +415,7 @@ def test_promotional_cards_are_found_in_the_packs_they_came_in(
     # That of the first promotional card says nothing about these.
     assert {row["released_on"] for row in found} == {None}
     assert not any(request.url.path == "/sets/other" for request in promos.asked)
+    collect.collect(get_redis())
     asked = len(promos.asked)
     assert collect.collect(get_redis()) == "0 sets, 0 cards"
     assert len(promos.asked) == asked

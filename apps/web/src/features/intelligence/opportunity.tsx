@@ -10,10 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Delta } from "@/components/ui/delta";
 import { Meter } from "@/components/ui/meter";
 import { useLanguageName, useMoney } from "@/features/cards/describe";
-import { soldSearchUrl } from "@/features/cards/ebay";
+import { Offers } from "@/features/buying/offers";
+import { offerSearchUrl, soldSearchUrl } from "@/features/cards/ebay";
 import { ZoomPicture } from "@/features/cards/zoom";
 import { cn } from "@/lib/cn";
-import type { Opportunity, Printing } from "./queries";
+import type { Graded, Opportunity, Printing } from "./queries";
 import { parts, rawOrGraded, reasonsAgainst, reasonsFor } from "./reasons";
 
 export function usePercent() {
@@ -78,11 +79,13 @@ export function OpportunityItem({
   currency,
   weeks,
   rankedOn,
+  hasOffers,
 }: {
   card: Opportunity;
   currency: string;
   weeks: string;
   rankedOn: string;
+  hasOffers: boolean;
 }) {
   const t = useTranslations("intelligence");
   const money = useMoney();
@@ -215,6 +218,10 @@ export function OpportunityItem({
                 </Figure>
               </dl>
             )}
+            {graded && <ReadyTen {...{ card, graded, currency, hasOffers }} />}
+          </Block>
+          <Block title={t("wanted")}>
+            <Wanted card={card} />
           </Block>
           <Block title={t("history")}>
             <PriceLine card={card} currency={currency} rankedOn={rankedOn} />
@@ -259,6 +266,80 @@ function Why({ card, currency }: { card: Opportunity; currency: string }) {
         ))}
       </ul>
     </Block>
+  );
+}
+
+const TEN = { company: "PSA", grade: "10" };
+
+/** Whether to buy the 10 itself, and what eBay has of it. */
+function ReadyTen({
+  card: { printing },
+  graded,
+  currency,
+  hasOffers,
+}: {
+  card: Opportunity;
+  graded: Graded;
+  currency: string;
+  hasOffers: boolean;
+}) {
+  const t = useTranslations("intelligence");
+  const money = useMoney();
+  const [isOpen, setOpen] = useState(false);
+  const most = Number(graded.most_ready_dollars);
+  const card = { ...printing, kind: "card" as const };
+  return (
+    <div className="mt-3 grid gap-1">
+      {graded.own_ten !== null && Number(graded.own_ten) > 0 && (
+        <p>{t("ownTen", { own: money(graded.own_ten, currency) ?? "" })}</p>
+      )}
+      {most > 0 && <p>{t("readyTen", { most: money(graded.most_ready, currency) ?? "" })}</p>}
+      {hasOffers && (
+        <Button
+          variant="secondary"
+          aria-expanded={isOpen}
+          className="mt-1 justify-self-start"
+          onClick={() => setOpen(!isOpen)}
+        >
+          {t(isOpen ? "hideTens" : "readyTens")}
+        </Button>
+      )}
+      {isOpen && (
+        <Offers
+          id={printing.id}
+          grade="10"
+          most={most}
+          allUrl={offerSearchUrl(card, Number(graded.ten_dollars), TEN)}
+          soldUrl={soldSearchUrl(card, TEN)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** How often graded copies of the card, and of its character, are sold. */
+function Wanted({ card: { sales, following } }: { card: Opportunity }) {
+  const t = useTranslations("intelligence");
+  const percent = usePercent();
+  return (
+    <div className="grid gap-1">
+      <p>{sales ? t(`wanted_${sales.pace}`, { count: sales.quarter }) : t("wantedUnknown")}</p>
+      {sales?.recent != null && sales.before != null && (
+        <p>{t("wantedMonths", { recent: sales.recent, before: sales.before })}</p>
+      )}
+      {following && (
+        <p>
+          {t("wantedCharacter", {
+            name: following.name,
+            count: following.sales.quarter,
+            cards: following.cards,
+          })}{" "}
+          {following.change !== null &&
+            t("wantedCharacterChange", { change: percent(following.change, true) })}
+        </p>
+      )}
+      {(sales || following) && <p className="text-xs text-muted">{t("wantedNote")}</p>}
+    </div>
   );
 }
 

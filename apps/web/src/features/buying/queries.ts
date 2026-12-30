@@ -13,13 +13,13 @@ export const worthBuying = (filters: BuyFilters) =>
   });
 
 /** eBay is asked only when a card is opened, and its answer is dropped soon after it is closed. */
-export const offersOf = (id: string) =>
+export const offersOf = (id: string, grade: "raw" | "10") =>
   queryOptions({
-    queryKey: ["offers", id],
+    queryKey: ["offers", id, grade],
     queryFn: () =>
       unwrap(
         api.GET("/api/v1/worth-buying/{product_id}/offers", {
-          params: { path: { product_id: id } },
+          params: { path: { product_id: id }, query: { grade } },
         }),
       ),
     staleTime: 5 * 60_000,

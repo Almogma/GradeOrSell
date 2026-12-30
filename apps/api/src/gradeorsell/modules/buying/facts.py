@@ -7,8 +7,11 @@ from decimal import Decimal
 from typing import Any
 
 from gradeorsell.modules.buying.rules import Sold
-from gradeorsell.modules.graded_sales.source import Grade, Known, Listed
+from gradeorsell.modules.graded_sales.source import Grade, Known, Listed, Month
 from gradeorsell.modules.grading.worth import Graded
+
+MONTHS = 13
+"""That are kept: a year and the month that runs."""
 
 
 @dataclass(frozen=True)
@@ -16,6 +19,9 @@ class Facts:
     sold: Mapping[Grade, list[Sold]]
     """Up to ten of each grade, in dollars."""
     quarter: Mapping[Grade, int]
+    """Counted sales of 90 days."""
+    months: tuple[Month, ...]
+    """Of a PSA 10, from the oldest. Empty for an answer that is older than this list."""
     graded: Graded | None
     growth: Decimal | None
 
@@ -27,6 +33,9 @@ def to_store(known: Known) -> dict[str, Any]:
             for grade, sales in known.sold.items()
         },
         "quarter": dict(known.quarter),
+        "months": [
+            [month.month, str(month.value), month.sales] for month in known.months[-MONTHS:]
+        ],
         "graded": asdict(known.graded) if known.graded else None,
         "new_tens": known.new_tens,
     }
@@ -46,6 +55,9 @@ def from_store(stored: Mapping[str, Any]) -> Facts:
             for grade, sales in stored["sold"].items()
         },
         quarter=stored["quarter"],
+        months=tuple(
+            Month(month, Decimal(value), sales) for month, value, sales in stored.get("months", ())
+        ),
         graded=graded,
         growth=Decimal(new) / before if new is not None and before > 0 else None,
     )

@@ -1,6 +1,6 @@
 """Raw cards that bring a chosen gain when they get a PSA 10, whether or not the user has them."""
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
@@ -15,6 +15,7 @@ from gradeorsell.core.config import Settings
 from gradeorsell.core.errors import AppError
 from gradeorsell.core.money import Currency
 from gradeorsell.modules.buying import collect, facts
+from gradeorsell.modules.buying.demand import Demand, demand_of
 from gradeorsell.modules.buying.facts import Facts
 from gradeorsell.modules.buying.models import MarketCard, MarketSet
 from gradeorsell.modules.buying.own_share import OwnShare, own_share
@@ -32,7 +33,7 @@ from gradeorsell.modules.buying.rules import (
 )
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies.service import Rates
-from gradeorsell.modules.graded_sales.service import is_on
+from gradeorsell.modules.graded_sales.service import is_on, source_in_use
 from gradeorsell.modules.grading import service as grading
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.fees import PSA, charge_for
@@ -48,7 +49,7 @@ from gradeorsell.modules.submissions import service as submissions
 Sort = Literal["average", "gain", "profit"]
 
 # What buying one card from abroad costs, in dollars. Sources are in docs/BUYING.md.
-SHIPPING, TAX_RATE, TAX_FROM = Decimal(5), Decimal("0.18"), Decimal(75)
+SHIPPING, READY_SHIPPING, TAX_RATE, TAX_FROM = Decimal(5), Decimal(20), Decimal("0.18"), Decimal(75)
 
 
 class MissingRateError(AppError):
@@ -148,6 +149,16 @@ def search(
     return Picks(sorted(shown, key=lambda pick: _order(pick, wanted.sort)), len(able) - len(shown))
 
 
+def picks_of(
+    session: Session, actor: Actor, cards: Iterable[MarketCard], plan: Terms
+) -> dict[UUID, Pick]:
+    """What is known about these printings, by product."""
+    today, costs = utcnow().date(), usual_costs(session, actor)
+    owned = owned_copies(session, actor)
+    found = (_pick(card, costs, plan, today, owned.get(card.product_id, 0)) for card in cards)
+    return {pick.product.id: pick for pick in found if pick}
+
+
 @dataclass(frozen=True)
 class Drop:
     pick: Pick
@@ -184,11 +195,40 @@ def dropped(
     ]
 
 
+@dataclass(frozen=True)
+class Counted:
+    """A printing whose graded sales somebody counted."""
+
+    product: PriceProduct
+    demand: Demand
+
+
+def counted(session: Session) -> list[Counted]:
+    """Also those of older sets, which `search` leaves out."""
+    source = source_in_use()
+    if source is None:
+        return []
+    today = utcnow().date()
+    found = []
+    for card in session.scalars(
+        select(MarketCard)
+        .join(MarketCard.product)
+        .options(contains_eager(MarketCard.product))
+        .where(MarketCard.facts.is_not(None), MarketCard.provider == source.key)
+    ):
+        known = facts.from_store(card.facts or {})
+        demand = demand_of(known.quarter, known.months, today, source.complete_since)
+        if demand:
+            found.append(Counted(card.product, demand))
+    return found
+
+
 def usual_terms(session: Session, actor: Actor, least_gain: Decimal) -> Terms:
     return Terms(
         share_of_rate=share_of(session, actor).share,
         least_gain=least_gain,
         shipping=SHIPPING,
+        ready_shipping=READY_SHIPPING,
         tax_rate=TAX_RATE,
         tax_from=TAX_FROM,
     )

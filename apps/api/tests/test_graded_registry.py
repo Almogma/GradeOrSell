@@ -1,7 +1,7 @@
 """Another source of graded sales takes over. Every source, sale and price is invented."""
 
 from collections.abc import Collection, Iterator
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Self
 
@@ -16,6 +16,7 @@ from gradeorsell.modules.graded_sales import collect_medians, registry
 from gradeorsell.modules.graded_sales.collect import collect
 from gradeorsell.modules.graded_sales.source import (
     Allowance,
+    ForSale,
     Known,
     KnownSet,
     Limits,
@@ -34,6 +35,7 @@ class Newcomer:
     key = "newcomer"
     name = "The newcomer"
     limits = Limits(Allowance(20, 50), Allowance(5, 5), Allowance(5, 5))
+    complete_since = date(2026, 1, 1)
 
     def __enter__(self) -> Self:
         return self
@@ -59,6 +61,9 @@ class Newcomer:
         return [], False
 
     def set_page(self, known: KnownSet, language: str, page: int) -> tuple[list[Listed], bool]:
+        return [], False
+
+    def tens_for_sale(self, game: str, language: str, page: int) -> tuple[list[ForSale], bool]:
         return [], False
 
     def about(self, entry: Listed) -> Known:

@@ -9,6 +9,7 @@ const card = {
   pay: "60",
   cost: "65",
   graded: null,
+  sales: null,
 } as unknown as Opportunity;
 const graded = (average: string | null, caution: string | null = null) =>
   ({ ...card, graded: { average, caution } }) as unknown as Opportunity;
@@ -30,6 +31,11 @@ describe("why a card is on the list", () => {
       pay: "65",
     };
     expect(reasonsAgainst(weak)).toEqual(["falling", "crowded", "character", "unknown", "taxed"]);
+    const unsold = { quarter: 0, pace: "hardly", recent: 0, before: 0 } as const;
+    expect(reasonsAgainst({ ...card, sales: unsold })).toEqual(["unsold"]);
+    expect(reasonsAgainst({ ...card, sales: { ...unsold, quarter: 1, pace: "seldom" } })).toEqual(
+      [],
+    );
     expect(reasonsAgainst(graded("-3"))).toEqual(["grading_loses"]);
   });
 

@@ -13,7 +13,10 @@ from sqlalchemy.orm import Session, contains_eager
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
+from gradeorsell.modules.buying import ready_offers
 from gradeorsell.modules.buying import service as buying
+from gradeorsell.modules.buying.demand import Demand
+from gradeorsell.modules.buying.ready_offers import ReadyFound
 from gradeorsell.modules.buying.rules import Offer
 from gradeorsell.modules.buying.service import Pick, Wanted
 from gradeorsell.modules.identity.service import Actor
@@ -26,6 +29,8 @@ from gradeorsell.modules.intelligence.basket import (
     choose,
     is_worth,
 )
+from gradeorsell.modules.intelligence.characters import Card as SoldCard
+from gradeorsell.modules.intelligence.characters import Following, followings
 from gradeorsell.modules.intelligence.models import MarketRecord, MarketSignal
 from gradeorsell.modules.intelligence.outlook import (
     BANDS,
@@ -44,6 +49,11 @@ type Change = Callable[[MarketSignal], Decimal | None]
 WEEKS: Mapping[str, Horizon] = {str(weeks): weeks for weeks in HORIZONS}
 SHOWN = 20
 MOVERS = 5
+FOLLOWED = 10
+"""Characters that are shown."""
+LOOKED_UP = 400
+"""Cards of the ranking whose graded sales are asked about, about sixty requests a day."""
+LEAST_SCORE = min(profile.least_score for profile in PROFILES.values())
 BELIEVED = Decimal(3)
 """A price that rose more in a month, or fell as far, is a mistake somewhere more often than not."""
 GRADING = 10
@@ -70,6 +80,10 @@ class Found:
     """The price of a copy: the market price, or the cheapest offer when that is higher."""
     graded: Pick | None
     """What a PSA 10 of it brings, where that is known."""
+    demand: Demand | None
+    """None: its sales were not asked about yet."""
+    following: Following | None
+    """Of its character. None: too few of its cards are known."""
 
     @property
     def product(self) -> PriceProduct:
@@ -118,11 +132,17 @@ class Intelligence:
     """How many these are, also those that are not shown."""
     grading: list[Pick]
     """To buy raw and have graded, within the budget with all costs."""
+    ready: ReadyFound
+    """Cards that have their PSA 10 already and cost less than others paid for them."""
     week: list[Mover]
     month: list[Mover]
     fallen: list[Mover]
     """In a month."""
     records: list[Record]
+    characters: list[Following]
+    """Whose graded cards sell the most, the first ones."""
+    counted: int
+    """Cards that this rests on."""
     history: Mapping[UUID, list[tuple[datetime, Decimal]]] = field(default_factory=dict)
 
 
@@ -157,11 +177,24 @@ def look(session: Session, actor: Actor, settings: Settings, asked: Asked) -> In
         ).picks
     }
     owned = buying.owned_copies(session, actor)
+    counted = buying.counted(session)
+    demands = {item.product.id: item.demand for item in counted}
+    following = followings(
+        SoldCard(item.product.game_slug, item.product.name, item.demand) for item in counted
+    )
 
     def found(key: UUID) -> Found:
         signal, appraisal, _ = worth[key]
         pay = _price_to_pay(signal) or signal.price
-        return Found(signal, appraisal, owned.get(key, 0), pay, graded.get(key))
+        return Found(
+            signal=signal,
+            appraisal=appraisal,
+            owned=owned.get(key, 0),
+            pay=pay,
+            graded=graded.get(key),
+            demand=demands.get(key),
+            following=following.get((signal.product.game_slug, signal.character)),
+        )
 
     chosen = [found(UUID(str(card.key))) for card in basket.cards]
     opportunities = [found(key) for key in fitting[:SHOWN]]
@@ -174,12 +207,38 @@ def look(session: Session, actor: Actor, settings: Settings, asked: Asked) -> In
         opportunities=opportunities,
         fitting=len(fitting),
         grading=_grading(graded.values(), asked),
+        ready=ready_offers.search(
+            session,
+            actor,
+            settings,
+            terms,
+            most_paid=asked.budget,
+            game=asked.game,
+            language=asked.language,
+        ),
         week=_movers(signals, _week),
         month=_movers(signals, _month),
         fallen=_movers(signals, _month, falling=True),
         records=_records(session),
+        characters=sorted(
+            (one for one in following.values() if asked.game in (None, one.character[0])),
+            key=lambda one: (-one.demand.quarter, one.name),
+        )[:FOLLOWED],
+        counted=sum(asked.game in (None, item.product.game_slug) for item in counted),
         history=_history(session, shown),
     )
+
+
+def to_look_up(session: Session) -> list[UUID]:
+    """The cards that the page can recommend, the highest first, to ask how often they sell."""
+    signals = session.scalars(
+        select(MarketSignal)
+        .join(MarketSignal.product)
+        .options(contains_eager(MarketSignal.product))
+        .where(MarketSignal.score >= LEAST_SCORE)
+        .order_by(MarketSignal.score.desc(), MarketSignal.product_id)
+    )
+    return [item.product_id for item in signals if _price_to_pay(item) is not None][:LOOKED_UP]
 
 
 def _signals(session: Session, asked: Asked) -> Sequence[MarketSignal]:

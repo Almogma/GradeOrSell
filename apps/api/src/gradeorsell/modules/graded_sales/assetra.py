@@ -7,7 +7,7 @@ deleted as a whole. See ADR 0037 and https://assetra.co/search.md.
 
 import re
 from collections.abc import Iterable, Mapping
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Self
 from urllib.parse import urlsplit
@@ -15,11 +15,13 @@ from urllib.parse import urlsplit
 from gradeorsell.modules.graded_sales.source import (
     GRADES,
     Allowance,
+    ForSale,
     Grade,
     Known,
     KnownSet,
     Limits,
     Listed,
+    Month,
     Sold,
 )
 from gradeorsell.modules.grading.worth import Graded
@@ -54,6 +56,9 @@ class Assetra:
     limits = Limits(
         whole=Allowance(190, 580), for_people=Allowance(40, 80), for_buying=Allowance(75, 300)
     )
+    # Seen in the weekly sales of random cards: hardly any before, and level from here on. Only a
+    # few famous cards go back further. See docs/research/DEMAND.md.
+    complete_since = date(2026, 6, 1)
 
     def __init__(self, client: PoliteClient | None = None) -> None:
         # They allow 60 requests a minute.
@@ -178,7 +183,46 @@ class Assetra:
                     for sale in group["sales"]
                     if _counts(sale, grade)
                 ]
-        return Known(sold, _graded(answer.get("populations") or []), since, quarter, new_tens)
+        return Known(
+            sold=sold,
+            graded=_graded(answer.get("populations") or []),
+            since=since,
+            quarter=quarter,
+            months=_months(answer.get("value_history") or {}),
+            new_tens=new_tens,
+        )
+
+    def tens_for_sale(self, game: str, language: str, page: int) -> tuple[list[ForSale], bool]:
+        """Twenty at a time, of those that they find cheap against sales."""
+        answer = self._json(
+            "/.well-known/search",
+            {
+                "type": "live",
+                "format": "buy_now",
+                "brand": _BRANDS[game],
+                "language": _NAMES[language],
+                "grader": "PSA",
+                "grade": "10",
+                "deal": "true",
+                "sort": "delta_low",
+                "page": str(page),
+                "output": "json",
+            },
+        )
+        found = [
+            ForSale(
+                key=str(item["listing_id"]),
+                external_id=item["card_url"].rsplit("-", 1)[-1],
+                title=item["title"] or "",
+                amount=Decimal(str(item["price_with_premium_usd"])),
+                marketplace=item["marketplace"] or "",
+                url=item["listing_url"],
+                checked_at=datetime.fromisoformat(item["last_checked_at"]),
+            )
+            for item in answer["listings"]
+            if _is_offer(item)
+        ]
+        return found, answer["next_page"] is not None
 
     def _json(self, path: str, params: Mapping[str, str]) -> dict[str, Any]:
         found = self._client.json(path, params=params)
@@ -191,6 +235,17 @@ def _estimate(item: Mapping[str, Any]) -> str:
     """Only of a PSA 10. For other cards they estimate another grade."""
     is_ten = item.get("estimated_value_grade") == "PSA 10"
     return str(item.get("estimated_value_usd") or "") if is_ten else ""
+
+
+def _months(history: Mapping[str, Any]) -> tuple[Month, ...]:
+    """Of a PSA 10. For cards that sell more in another grade, they show that one."""
+    if (history.get("grader"), history.get("grade")) != ("PSA", "10"):
+        return ()
+    return tuple(
+        Month(item["month"], Decimal(str(item["value_usd"])), int(item["sales"] or 0))
+        for item in history["months"]
+        if item["value_usd"]
+    )
 
 
 def _added(change: Mapping[str, Any] | None) -> int | None:
@@ -217,6 +272,20 @@ def _foil_of(url: str) -> str:
     """Old sets have two foils of a number without a word for either, except in the address."""
     found = _FOIL_IN_ADDRESS.search(url)
     return found[1].replace("-", " ").title() if found else ""
+
+
+def _is_offer(item: Mapping[str, Any]) -> bool:
+    """One ordinary card at a fixed price, whose printing is known."""
+    return bool(
+        item["price_type"] == "asking_price"
+        and item["grade"] == "PSA 10"
+        and item["price_with_premium_usd"]
+        and item["last_checked_at"]
+        and not item["whole_lot"]
+        and not item["warnings"]
+        and _is_card(item["card_url"] or "")
+        and (item["listing_url"] or "").startswith("https://")
+    )
 
 
 def _counts(sale: Mapping[str, Any], grade: Grade) -> bool:

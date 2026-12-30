@@ -91,10 +91,15 @@ _KINDS = re.compile(
 )
 
 
-def character_of(name: str) -> str:
+def shown_on(name: str) -> str:
     """Whom the card shows, as far as its name says it."""
     plain = _NUMBER.sub("", _BRACKETS.sub("", name))
-    return " ".join(_KINDS.sub("", plain).split()).strip(" -&").casefold()
+    return " ".join(_KINDS.sub("", plain).split()).strip(" -&")
+
+
+def character_of(name: str) -> str:
+    """The same, to compare by."""
+    return shown_on(name).casefold()
 
 
 def version_of(name: str) -> str:

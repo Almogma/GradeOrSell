@@ -14,10 +14,11 @@
 | Result range | Past results, **no forecast** |
 | Emerging cards, early score | Refused: no evidence |
 | Forecast of prices | Refused: no evidence |
-| Demand, liquidity, popularity by searches | Needs a source |
+| Demand: counted sales of graded copies, by card and character | Ready, **shown and not in the score** ([DEMAND.md](DEMAND.md)) |
+| Popularity by searches, sales of raw copies | Needs a source |
 | Written research reports | Not built, see [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md) |
 | Watchlist and alerts for a ranked card | Not built. Alerts for What to buy exist ([ADR 0061](../adr/0061-an-alert-when-a-card-falls-to-its-price.md)) |
-| Best PSA 10 to buy already graded | Not built: no past prices, so nothing could be said about it |
+| PSA 10 to buy already graded | Ready: offers below real sales. **No ranking and no forecast** ([BUYING_GRADED.md](BUYING_GRADED.md)) |
 
 No part uses invented data.
 
@@ -27,7 +28,7 @@ No part uses invented data.
    on the page. After twelve, change or remove the score.
 2. **A watchlist** with an alert when a card falls to a price, or loses its place.
 3. **Backtest grading** once graded sales have been kept for a year.
-4. **Demand**, when access to Google Trends is granted. It has to pass the same test before it counts.
+4. **Test demand** in the summer of 2027, with a year of whole months. It has to pass the same test before it counts.
 5. **Reprints and releases** as a list with sources that blocks a card.
 
 ## How a change is validated

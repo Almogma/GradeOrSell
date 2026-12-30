@@ -1302,7 +1302,7 @@ export interface paths {
         };
         /**
          * List Offers
-         * @description Raw copies of this card at eBay now. Nothing of it is kept or used in a calculation.
+         * @description Copies of this card at eBay now, raw or with a PSA 10. Nothing of it is kept or counted.
          */
         get: operations["list_offers_api_v1_worth_buying__product_id__offers_get"];
         put?: never;
@@ -3812,6 +3812,21 @@ export interface components {
             /** Cells */
             cells: string[];
         };
+        /**
+         * FollowingRow
+         * @description How much the graded cards of a character sell.
+         */
+        FollowingRow: {
+            /** Name */
+            name: string;
+            /** Game */
+            game: string;
+            /** Cards */
+            cards: number;
+            sales: components["schemas"]["Sales"];
+            /** Change */
+            change: string | null;
+        };
         /** ForgottenPassword */
         ForgottenPassword: {
             /**
@@ -4140,6 +4155,23 @@ export interface components {
             chance: string | null;
             /** Needed */
             needed: string | null;
+            /**
+             * Ten Dollars
+             * @example -12.5
+             */
+            ten_dollars: string;
+            /**
+             * Most Ready
+             * @example -12.5
+             */
+            most_ready: string;
+            /**
+             * Most Ready Dollars
+             * @example -12.5
+             */
+            most_ready_dollars: string;
+            /** Own Ten */
+            own_ten: string | null;
             /** Url */
             url: string;
         };
@@ -4568,6 +4600,9 @@ export interface components {
             fitting: number;
             /** Grading */
             grading: components["schemas"]["GradingRow"][];
+            ready: components["schemas"]["ReadyOffers"];
+            /** Has Offers */
+            has_offers: boolean;
             /** Week */
             week: components["schemas"]["MoverRow"][];
             /** Month */
@@ -4576,6 +4611,10 @@ export interface components {
             fallen: components["schemas"]["MoverRow"][];
             /** Records */
             records: components["schemas"]["RecordRow"][];
+            /** Characters */
+            characters: components["schemas"]["FollowingRow"][];
+            /** Counted */
+            counted: number;
         };
         /** MarketRow */
         MarketRow: {
@@ -4998,6 +5037,8 @@ export interface components {
             /** Owned */
             owned: number;
             graded: components["schemas"]["IfGraded"] | null;
+            sales: components["schemas"]["Sales"] | null;
+            following: components["schemas"]["FollowingRow"] | null;
             /** History */
             history: components["schemas"]["PastPrice"][];
         };
@@ -5760,6 +5801,70 @@ export interface components {
             /** Redis */
             redis: boolean;
         };
+        /** ReadyOffers */
+        ReadyOffers: {
+            /** Offers */
+            offers: components["schemas"]["ReadyRow"][];
+            /** Seen */
+            seen: number;
+            /** Waiting */
+            waiting: number;
+            /** Seen At */
+            seen_at: string | null;
+        };
+        /**
+         * ReadyRow
+         * @description A copy that has its PSA 10 and is for sale for less than others paid.
+         */
+        ReadyRow: {
+            printing: components["schemas"]["RankedPrinting"];
+            /** Title */
+            title: string;
+            /** Marketplace */
+            marketplace: string;
+            /** Url */
+            url: string;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /**
+             * Price
+             * @example -12.5
+             */
+            price: string;
+            /**
+             * Paid
+             * @example -12.5
+             */
+            paid: string;
+            /**
+             * Saved
+             * @example -12.5
+             */
+            saved: string;
+            /**
+             * Saving
+             * @example 0.7726
+             */
+            saving: string;
+            /**
+             * If Resold
+             * @example -12.5
+             */
+            if_resold: string;
+            /** Warnings */
+            warnings: ("language" | "falling" | "flood" | "too_new")[];
+            /** Owned */
+            owned: number;
+            /**
+             * Raw
+             * @example -12.5
+             */
+            raw: string;
+            graded: components["schemas"]["IfGraded"];
+        };
         /** ReasonOut */
         ReasonOut: {
             /**
@@ -6103,6 +6208,23 @@ export interface components {
             /** Last Quarter */
             last_quarter: number;
             confidence: components["schemas"]["ConfidenceOut"] | null;
+        };
+        /**
+         * Sales
+         * @description Counted sales of copies with a PSA 9 or 10. Nobody counts those of raw copies.
+         */
+        Sales: {
+            /** Quarter */
+            quarter: number;
+            /**
+             * Pace
+             * @enum {string}
+             */
+            pace: "often" | "steady" | "seldom" | "hardly";
+            /** Recent */
+            recent: number | null;
+            /** Before */
+            before: number | null;
         };
         /**
          * SalesOut
@@ -9880,7 +10002,9 @@ export interface operations {
     };
     list_offers_api_v1_worth_buying__product_id__offers_get: {
         parameters: {
-            query?: never;
+            query?: {
+                grade?: "raw" | "10";
+            };
             header?: never;
             path: {
                 product_id: string;

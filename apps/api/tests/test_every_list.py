@@ -199,6 +199,8 @@ MAY_BE_EMPTY = {
     "/me/usage",
     # Counts of the collecting. Here nothing waits for a choice.
     "/graded-sales",
+    # Needs a whole market of cards older than a year, as test_market_intelligence.py has.
+    "/market-intelligence",
     # They need a card that came back from grading.
     "/submissions/own-results",
     "/assessments/outcomes",

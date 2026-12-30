@@ -65,12 +65,13 @@ Make one when there is something worth installing on the server, not for each me
 
 1. In [CHANGELOG.md](../CHANGELOG.md), put the version and date above what is under "Unreleased", and
    leave an empty "Unreleased" on top. Merge that.
-2. When the checks of `main` are green, create the release. Its notes list the merged pull requests by kind:
+2. When the checks of `main` are green, the owner opens
+   [a new release](https://github.com/Almogma/GradeOrSell/releases/new?target=main), types the version
+   as the tag, presses "Generate release notes" and publishes. This makes the tag too, and lists the
+   merged pull requests by kind.
 
-   ```sh
-   gh api repos/Almogma/GradeOrSell/releases -f tag_name=v0.2.0 -f target_commitish=main \
-     -F generate_release_notes=true
-   ```
+Claude's cloud sessions may not create tags or releases. They prepare the changelog and give the
+owner the link with the version filled in, by adding `&tag=v0.2.0&title=v0.2.0` to it.
 
 `gos update` installs the latest `main`, which can be newer than the last version.
 The numbers in `pyproject.toml` and `package.json` are not used for versions.

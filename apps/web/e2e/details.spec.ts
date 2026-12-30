@@ -267,10 +267,13 @@ test("choose between the entries of several cards at once", async ({ page }) => 
     return route.fulfill({ json: { is_on: true, result } satisfies Schemas["Collected"] });
   });
   await first.click();
-  await expect(main.getByRole("status").filter({ hasText: "Saved for" })).toContainText(
-    "First print · Alternate Art",
-  );
+  await expect(main.getByText("Saved: First print · Alternate Art.")).toBeVisible();
   expect(chosen).toEqual({ external_id: "a" });
+  await main.getByRole("button", { name: "Change", exact: true }).click();
+  await main.getByRole("button", { name: "None of these" }).click();
+  await expect(main.getByText("Saved: None of these.")).toBeVisible();
+  expect(chosen).toEqual({ external_id: null });
+  await expect(main.getByRole("button", { name: "Show the next cards" })).toBeVisible();
   await page.goto("/graded-prices");
   await expect(main.getByRole("link", { name: /25 cards have several versions/ })).toBeVisible();
 });

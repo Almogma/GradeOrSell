@@ -3,11 +3,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/notice";
 import { useMoney } from "@/features/cards/describe";
 import { cardsKey } from "@/features/cards/queries";
 import { api, unwrap, type CollectedSales, type SalesEntry } from "@/lib/api/client";
 import { compareEntries } from "./entries";
+import { isWaitingList } from "./queries";
 
 const option =
   "min-h-control min-w-0 flex-1 rounded-md border border-control/70 bg-surface px-3 py-2 text-start hover:border-control hover:bg-raised aria-disabled:cursor-progress aria-disabled:opacity-60";
@@ -17,17 +20,18 @@ type Props = {
   /** Its slug. */
   game: string;
   result: CollectedSales;
-  /** With the words of the entry, or null when it was none of them. */
-  onChosen: (words: string | null) => void;
+  onChosen: () => void;
 };
 
 /**
  * One press says which entry this printing is. Its sales come with the next hourly run, so that
- * many cards can be answered in a row without waiting for the source.
+ * many cards can be answered in a row without waiting for the source. An answered card keeps its
+ * place: if the next one moved there, a second press would answer it by accident.
  */
 export function QuickChoice({ cardId, game, result, onChosen }: Props) {
   const t = useTranslations("gradedSales");
   const client = useQueryClient();
+  const [isOpen, setOpen] = useState(true);
   const entries = result.candidates;
   const { shared, own } = compareEntries(entries);
   const nameOf = (entry: SalesEntry) =>
@@ -41,13 +45,38 @@ export function QuickChoice({ cardId, game, result, onChosen }: Props) {
           body: { external_id: entry?.external_id ?? null },
         }),
       ),
-    onSuccess: (_, entry) => onChosen(entry && nameOf(entry)),
-    onSettled: () => client.invalidateQueries({ queryKey: cardsKey }),
+    onSuccess: () => {
+      setOpen(false);
+      onChosen();
+    },
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: cardsKey,
+        predicate: ({ queryKey }) => !isWaitingList(queryKey),
+      }),
   });
   const press = (entry: SalesEntry | null) => {
-    if (!choose.isPending && !choose.isSuccess) choose.mutate(entry);
+    if (!choose.isPending) choose.mutate(entry);
   };
-  const isBusy = choose.isPending || choose.isSuccess || undefined;
+  const isBusy = choose.isPending || undefined;
+  if (!isOpen)
+    return (
+      <div role="status" className="flex flex-wrap items-center gap-3">
+        <p className="min-w-0 flex-1">
+          {t.rich("chosen", {
+            entry: () => (
+              <bdi className="font-medium">
+                {choose.variables ? nameOf(choose.variables) : t("noneOfThese")}
+              </bdi>
+            ),
+          })}
+        </p>
+        {/* The pressed button is gone. The keyboard goes on from here. */}
+        <Button variant="secondary" autoFocus onClick={() => setOpen(true)}>
+          {t("changeChoice")}
+        </Button>
+      </div>
+    );
   return (
     <div role="group" aria-label={t("choose")}>
       {shared.length > 0 && (

@@ -837,8 +837,9 @@
     "printList": "Every change, card by card, at Bandai",
     "tenValue": "PSA 10 about {value}, an estimate of the source",
     "graded": "{count, plural, one {# copy} other {# copies}} graded",
-    "chosen": "Saved for <card></card>: <entry></entry>.",
-    "change_chosen": "Not right? Change it on its page",
+    "chosen": "Saved: <entry></entry>.",
+    "changeChoice": "Change",
+    "nextCards": "Show the next cards",
     "differs": "Same in all: <words></words>",
     "back": "Graded prices"
   },

@@ -837,8 +837,9 @@
     "printList": "כל השינויים, קלף אחר קלף, באתר של Bandai",
     "tenValue": "PSA 10 בערך {value}, לפי הערכה של המקור",
     "graded": "{count, plural, one {עותק אחד דורג} two {שני עותקים דורגו} other {# עותקים דורגו}}",
-    "chosen": "נשמר עבור <card></card>: <entry></entry>.",
-    "change_chosen": "טעות? אפשר לשנות בדף הקלף",
+    "chosen": "נשמר: <entry></entry>.",
+    "changeChoice": "שינוי",
+    "nextCards": "לקלפים הבאים",
     "differs": "זהה בכולן: <words></words>",
     "back": "מחירים מדורגים"
   },

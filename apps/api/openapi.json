@@ -8954,6 +8954,10 @@
             "type": "string",
             "title": "Picture Url"
           },
+          "large_picture_url": {
+            "type": "string",
+            "title": "Large Picture Url"
+          },
           "url": {
             "type": "string",
             "title": "Url"
@@ -9159,6 +9163,7 @@
           "rarity",
           "finish",
           "picture_url",
+          "large_picture_url",
           "url",
           "graded_url",
           "owned",

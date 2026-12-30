@@ -30,7 +30,7 @@ from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 from test_cards import NAMI, add, make_collection
 from test_graded_sales import Source, population, sold, source  # noqa: F401
-from test_pricing import PARALLEL, PLAIN, Sync, publish, usd  # noqa: F401
+from test_pricing import PARALLEL, PLAIN, Sync, picture, publish, usd  # noqa: F401
 
 D = Decimal
 TODAY = date(2026, 1, 31)
@@ -191,8 +191,8 @@ def market(
     monkeypatch.setattr(collect, "FEWEST", 1)
     released = utcnow().date() - timedelta(days=500)
     publish(
-        replace(PLAIN, quote=usd("4"), released_on=released),
-        replace(PARALLEL, quote=usd("20"), released_on=released),
+        replace(PLAIN, quote=usd("4"), released_on=released, picture_url=picture(1)),
+        replace(PARALLEL, quote=usd("20"), released_on=released, picture_url=picture(2)),
     )
     source.pages = [[spec("Base", 7, 30), spec("Op Alt Art", 8, 400)]]
     source.sales = {
@@ -228,6 +228,9 @@ def test_the_list_fills_itself_without_a_collection(market: Source, ada: TestCli
     assert Decimal(row["most"]) > 20
     assert Decimal(row["gain"]) > 2
     assert row["owned"] == 0
+    # Of the parallel, and not of the plain card with the same number.
+    assert row["picture_url"] == picture(2)
+    assert row["large_picture_url"] == picture(2).replace("_200w", "_in_1000x1000")
     assert found["progress"]["sets"] == found["progress"]["checked"] == 1
     # Nothing is due for a while.
     asked = len(market.asked)

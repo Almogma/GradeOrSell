@@ -79,3 +79,6 @@ cards that users own. The first pass takes about a week.
 A set is found at the source by its name, and a Japanese one also by its code, because its name is
 translated in more than one way. Not covered: promotional cards that are in no set, sets that the
 source does not have, and printings that are not surely one entry there.
+
+The picture is the one of the exact printing at the price source, never of a similar one. Where the
+source has none (mostly Japanese Master Ball patterns), the number of the card stands in its place.

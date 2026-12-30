@@ -63,10 +63,11 @@ function Placeholder({ card, isSmall }: { card: Card["card"]; isSmall: boolean }
   );
 }
 
-const widths = { tiny: "w-full", small: "w-10", tile: "w-full", large: "w-full" };
+const widths = { tiny: "w-full", small: "w-10", medium: "w-16", tile: "w-full", large: "w-full" };
 const corners = {
   tiny: "rounded-sm",
   small: "rounded-md",
+  medium: "rounded-md",
   tile: "rounded-lg",
   large: "rounded-lg",
 };

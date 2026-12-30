@@ -272,3 +272,17 @@ def test_an_unsure_price_of_the_top_grade_makes_the_advice_conditional() -> None
     advice = advise(facts(is_top_value_sure=False))
     assert advice.category == "conditional_grade"
     assert "top_value_unsure" in codes(advice)
+
+
+def test_nobody_is_told_to_sell_on_an_unsure_price_that_is_close() -> None:
+    needed = advise(facts()).needed_top_value
+    assert needed is not None
+
+    def category(share: str, *, is_sure: bool) -> str:
+        top = str(needed * Decimal(share))
+        return advise(facts(values=(top, None, None), is_top_value_sure=is_sure)).category
+
+    assert category("0.97", is_sure=False) == "monitor"
+    assert category("0.97", is_sure=True) == "sell_raw"
+    # Even 15% more would not pay.
+    assert category("0.8", is_sure=False) == "sell_raw"

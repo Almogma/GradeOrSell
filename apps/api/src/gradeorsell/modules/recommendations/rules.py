@@ -11,8 +11,9 @@ from typing import Literal
 
 from gradeorsell.modules.grading.economics import Costs, Evaluation, Expectation, Sold
 from gradeorsell.modules.pricing.analysis import is_frozen
+from gradeorsell.modules.pricing.graded_values import SOURCES_DIFFER
 
-METHOD = "7"
+METHOD = "8"
 
 ZERO, ONE = Decimal(0), Decimal(1)
 STRONG_RETURN = Decimal("0.5")
@@ -202,8 +203,20 @@ def _decide(facts: Facts) -> tuple[Category, list[Reason]]:
     # Too high a raw value speaks against grading. An advice to grade stands in spite of it.
     if category == "sell_raw" and facts.sold and not facts.sold.counts:
         category = "monitor"
+    # Nobody can take back a sale, so it does not rest on a price that may be too low.
+    if category == "sell_raw" and _may_still_pay(facts, needed):
+        category = "monitor"
     seen = {item.code for item in reasons}
     return category, reasons + [item for item in market if item.code not in seen]
+
+
+def _may_still_pay(facts: Facts, needed: Decimal) -> bool:
+    """The top grade is not sure, and close to what it must sell for."""
+    return (
+        facts.top_value is not None
+        and not facts.is_top_value_sure
+        and facts.top_value * SOURCES_DIFFER > needed
+    )
 
 
 def _with_expectation(

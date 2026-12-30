@@ -36,6 +36,8 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Fixed
 
+- “Sell raw” becomes “watch the price” while the price of the top grade is not sure and close to what
+  it must sell for. The reason also names a price that only one source gives.
 - A PSA 10 or PSA 9 price from $50 that only one source gives is shown as not sure, until a second one
   confirms it. It does not count in the value of graded cards before that.
 - The page of a card says when its single sales have not been read yet. It said that there were no

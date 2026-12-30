@@ -1,0 +1,70 @@
+== S1 weekly rank correlation with the change paid -> exit: mean [90% t, non-overlapping], share of weeks > 0, periods
+1 PKM en n=136.0 breadth +0.04 offers -0.06 comparables +0.04 character +0.03 mom4 +0.16 mom13 +0.10 asked_for +0.14 
+      score +0.022 [+0.017..+0.028] 72% ; score|breadth,price -0.007 [-0.012..-0.003] 41%
+1 OP en n=136.0 breadth +0.02 offers +0.23 comparables +0.02 character +0.04 mom4 +0.24 mom13 +0.07 asked_for +0.22 
+      score +0.143 [+0.127..+0.158] 88% ; score|breadth,price +0.170 [+0.157..+0.183] 96%
+1 PKM ja n=102.0 breadth +0.02 offers -0.20 comparables -0.01 character -0.01 mom4 +0.17 mom13 +0.14 asked_for +0.06 
+      score -0.099 [-0.108..-0.090] 6% ; score|breadth,price -0.151 [-0.160..-0.143] 2%
+4 PKM en n=34.0 breadth +0.06 offers +0.01 comparables +0.06 character +0.05 mom4 +0.23 mom13 +0.14 asked_for +0.19 
+      score +0.098 [+0.084..+0.111] 97% ; score|breadth,price +0.063 [+0.053..+0.073] 98%
+4 OP en n=34.0 breadth +0.05 offers +0.37 comparables +0.04 character +0.07 mom4 +0.24 mom13 +0.05 asked_for +0.27 
+      score +0.254 [+0.212..+0.297] 95% ; score|breadth,price +0.282 [+0.246..+0.318] 99%
+4 PKM ja n=25.5 breadth +0.05 offers -0.06 comparables -0.00 character -0.00 mom4 +0.27 mom13 +0.23 asked_for +0.15 
+      score -0.004 [-0.028..+0.020] 43% ; score|breadth,price -0.044 [-0.066..-0.023] 18%
+13 PKM en n=10.5 breadth +0.10 offers +0.08 comparables +0.09 character +0.06 mom4 +0.20 mom13 +0.09 asked_for +0.18 
+      score +0.173 [+0.146..+0.200] 100% ; score|breadth,price +0.129 [+0.107..+0.150] 100%
+13 OP en n=10.5 breadth +0.11 offers +0.34 comparables +0.10 character +0.05 mom4 +0.09 mom13 -0.08 asked_for +0.19 
+      score +0.290 [+0.211..+0.370] 94% ; score|breadth,price +0.275 [+0.195..+0.354] 99%
+13 PKM ja n=7.8 breadth +0.07 offers +0.07 comparables +0.01 character +0.01 mom4 +0.28 mom13 +0.22 asked_for +0.16 
+      score +0.086 [+0.024..+0.148] 79% ; score|breadth,price +0.053 [+0.001..+0.106] 74%
+26 PKM en n=5.2 breadth +0.13 offers +0.10 comparables +0.10 character +0.06 mom4 +0.10 mom13 +0.00 asked_for +0.14 
+      score +0.207 [+0.165..+0.249] 100% ; score|breadth,price +0.145 [+0.108..+0.182] 100%
+26 OP en n=5.2 breadth +0.23 offers +0.25 comparables +0.13 character +0.07 mom4 -0.02 mom13 -0.10 asked_for +0.16 
+      score +0.332 [+0.235..+0.428] 99% ; score|breadth,price +0.243 [+0.126..+0.361] 99%
+26 PKM ja n=3.9 breadth +0.11 offers +0.13 comparables +0.01 character +0.03 mom4 +0.21 mom13 +0.13 asked_for +0.17 
+      score +0.143 [+0.043..+0.243] 99% ; score|breadth,price +0.108 [-0.016..+0.233] 99%
+52 PKM en n=2.6 breadth +0.16 offers +0.06 comparables +0.10 character +0.08 mom4 +0.09 mom13 -0.02 asked_for +0.14 
+      score +0.206 [   none   ] 100% ; score|breadth,price +0.126 [   none   ] 100%
+52 OP en n=2.6 breadth +0.33 offers +0.19 comparables +0.15 character +0.08 mom4 -0.01 mom13 -0.08 asked_for +0.16 
+      score +0.370 [   none   ] 100% ; score|breadth,price +0.240 [   none   ] 100%
+52 PKM ja n=2.0 breadth +0.17 offers +0.05 comparables -0.02 character +0.03 mom4 +0.14 mom13 +0.11 asked_for +0.08 
+      score +0.122 [   none   ] 100% ; score|breadth,price +0.051 [   none   ] 71%
+
+== S2 weekly regression of log change (cut 1%/99%) on z-scores of score, breadth, log price, mom13: mean slope, change in % per standard deviation
+4 PKM en score +0.9 [+0.722..+0.984] breadth +0.2 [+0.128..+0.355] price -0.5 [-0.621..-0.394] mom13 +0.5 [+0.270..+0.682]
+4 OP en score +4.6 [+3.856..+5.380] breadth -1.1 [-1.667..-0.502] price +1.4 [+0.812..+1.960] mom13 -0.6 [-1.560..+0.458]
+4 PKM ja score +0.1 [-0.075..+0.262] breadth -0.0 [-0.161..+0.151] price -0.1 [-0.198..+0.042] mom13 +0.5 [+0.321..+0.667]
+13 PKM en score +3.1 [+2.575..+3.680] breadth +0.9 [+0.208..+1.539] price -1.5 [-2.163..-0.795] mom13 -0.0 [-0.883..+0.849]
+13 OP en score +11.2 [+7.291..+15.073] breadth -0.7 [-4.143..+2.808] price +1.9 [-0.762..+4.599] mom13 -4.6 [-7.446..-1.739]
+13 PKM ja score +1.8 [+0.594..+3.003] breadth -0.7 [-1.705..+0.335] price +0.2 [-0.713..+1.156] mom13 +0.9 [-0.114..+1.884]
+26 PKM en score +4.8 [+3.414..+6.112] breadth +2.4 [+0.719..+4.174] price -3.2 [-5.489..-0.843] mom13 -2.2 [-4.354..-0.045]
+26 OP en score +15.4 [+8.339..+22.495] breadth +2.7 [-5.664..+11.092] price +2.7 [-2.531..+8.003] mom13 -7.1 [-17.789..+3.631]
+26 PKM ja score +3.8 [+2.046..+5.575] breadth -0.8 [-4.420..+2.774] price +0.6 [-3.794..+5.013] mom13 -0.8 [-7.359..+5.707]
+52 PKM en score +5.5 [   none   ] breadth +5.7 [   none   ] price -6.6 [   none   ] mom13 -2.8 [   none   ]
+52 OP en score +24.0 [   none   ] breadth +10.6 [   none   ] price +4.9 [   none   ] mom13 -7.4 [   none   ]
+52 PKM ja score +3.1 [   none   ] breadth +2.6 [   none   ] price +0.9 [   none   ] mom13 +1.1 [   none   ]
+
+== S3 calendar time: each week hold all cards bought in the last 26 weeks from band 80+; weekly log change against the index of all eligible; Newey-West 13 lags
+PKM en 107 weeks; per year: top +0.55 famous +0.45 index +0.36 bottom fifth +0.17; beta (with 2 lags) 1.29, alpha a year +0.082 t 2.3; alpha with breadth portfolio +0.094 t 4.4; top minus famous +0.104 t 8.4
+    weeks the index fell 1 top +0.07% index -0.09% a week; rose 106 top +1.07% index +0.71%
+OP en 107 weeks; per year: top +0.27 famous +0.08 index -0.15 bottom fifth -0.62; beta (with 2 lags) 1.34, alpha a year +0.479 t 5.5; alpha with breadth portfolio +0.341 t 3.5; top minus famous +0.190 t 1.9
+    weeks the index fell 70 top -1.21% index -1.49% a week; rose 37 top +3.82% index +1.97%
+PKM ja 100 weeks; per year: top +0.18 famous +0.13 index +0.07 bottom fifth -0.04; beta (with 2 lags) 1.20, alpha a year +0.090 t 6.0; alpha with breadth portfolio +0.084 t 5.3; top minus famous +0.048 t 2.0
+    weeks the index fell 32 top -0.10% index -0.26% a week; rose 68 top +0.56% index +0.33%
+
+== S4 "a year old" by the list date though first priced under a year ago (promo groups keep one date)
+PKM en 1.2% of rows, {'SV: Scarlet & Violet Promo Cards': 51, 'Prize Pack Series Cards': 44, 'ME: Mega Evolution Promo': 43, 'League & Championship Cards': 33, 'Professor Program Promos': 25, 'Jumbo Cards': 10}
+    13 median new -0.099 old +0.045; score>=80 new -0.032 old +0.087
+    26 median new -0.145 old +0.152; score>=80 new -0.026 old +0.255
+OP en 19.1% of rows, {'One Piece Promotion Cards': 471, 'One Piece Demo Deck Cards': 2, 'OP09: Emperors in the New World': 1, 'OP10: Royal Blood Release Event Cards': 1, 'PRB01: Premium Booster -The Best-': 1}
+    13 median new -0.094 old -0.091; score>=80 new -0.023 old -0.015
+    26 median new -0.034 old -0.043; score>=80 new +0.112 old +0.145
+PKM ja 39.8% of rows, {'Pokemon VS': 75, 'SM-P: Sun & Moon Promos': 66, 'XY-P: XY Promos': 51, 'BW-P Promotional cards': 38, 'SV2a: Pokemon Card 151': 36, 'The Town on No Map': 35}
+    13 median new +0.000 old +0.000; score>=80 new +0.000 old +0.011
+    26 median new +0.000 old +0.074; score>=80 new +0.036 old +0.136
+listed with a release date on or after the last day: {'size': {3: 665, 85: 214}, 'nunique': {3: 14, 85: 12}}
+
+== S5 whom the ten highest are, all weeks
+PKM en {'rayquaza': 104, 'gengar': 77, 'gyarados': 73, 'pikachu': 68, 'mewtwo': 64, 'mew': 62, 'lugia': 44, 'charizard': 39}
+OP en {'monkey.d.luffy': 117, 'don!! card': 96, 'trafalgar law': 85, 'eustass"captain"kid': 74, 'nami': 71, 'tony tony.chopper': 63, 'crocodile': 62, 'kaido': 60}
+PKM ja {'pikachu': 86, 'charizard': 73, 'mew': 68, 'mewtwo': 40, 'blastoise': 37, 'dragonite': 37, 'umbreon': 36, 'lugia': 36}

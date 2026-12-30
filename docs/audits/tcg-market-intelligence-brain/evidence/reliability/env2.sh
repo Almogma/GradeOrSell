@@ -1,0 +1,1 @@
+export LAB_DB=postgresql+psycopg://gradeorsell_app:app@localhost:5544/gosout LAB_OWNER=postgresql+psycopg://gos_owner:owner@localhost:5544/gosout LAB_REDIS=redis://localhost:6390/0 QDB=postgresql://gos_owner:owner@localhost:5544/gosout

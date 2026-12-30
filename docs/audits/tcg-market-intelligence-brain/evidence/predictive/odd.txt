@@ -1,0 +1,14 @@
+2026-06-30 26 all bands median -0.35 n=284
+2026-06-30 26 80+ median -0.47 n=28
+2026-06-30 26 80+ no DON/promo median -0.43 n=7
+2026-06-30 26 all no DON/promo median -0.32 n=157
+2026-09-29 13 all bands median -0.31 n=548
+2026-09-29 13 80+ median -0.26 n=116
+2026-09-29 13 80+ no DON/promo median -0.32 n=36
+2026-09-29 13 all no DON/promo median -0.30 n=251
+13 all 80+ n=4757 below 0.08 inside 0.68 median -0.01
+13 no DON/promo 80+ n=1575 below 0.06 inside 0.66 median -0.03
+26 all 80+ n=3772 below 0.11 inside 0.70 median +0.17
+26 no DON/promo 80+ n=1254 below 0.10 inside 0.71 median +0.21
+52 all 80+ n=2388 below 0.11 inside 0.77 median +0.54
+52 no DON/promo 80+ n=825 below 0.08 inside 0.85 median +0.59

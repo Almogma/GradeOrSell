@@ -169,3 +169,67 @@ test("a budget buys cards, or stays", async ({ page }) => {
   await expect(main.getByRole("region", { name: /^Best opportunities/ })).toHaveCount(0);
   await expectAccessible(page);
 });
+
+// The market of the test server is empty, so its answers are made up here.
+test("wait for a price of any card", async ({ page }) => {
+  const now = { amount: "310", is_sure: true, sales: 7, at: "2026-12-30T20:00:00Z" };
+  const items: object[] = [];
+  const asked: object[] = [];
+  await page.route("**/api/v1/watchlist", async (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({ json: { items, most: 100, currency: "USD" } });
+    }
+    const body = route.request().postDataJSON();
+    asked.push(body);
+    items.push({
+      ...body,
+      id: "w1",
+      printing,
+      currency: "USD",
+      created_at: now.at,
+      reached_at: null,
+      now,
+    });
+    return route.fulfill({ status: 204 });
+  });
+  await page.route("**/api/v1/watchlist/cards?*", (route) =>
+    route.fulfill({
+      json: route.request().url().includes("captain")
+        ? [{ printing, raw: { ...now, amount: "60", sales: null }, ten: now }]
+        : [],
+    }),
+  );
+  await page.route("**/api/v1/watchlist/w1", (route) => {
+    items.length = 0;
+    return route.fulfill({ status: 204 });
+  });
+  await register(page);
+  await page.goto("/watchlist");
+  const main = page.getByRole("main");
+  await expect(main).toContainText("You wait for no price yet");
+  const words = main.getByRole("searchbox", { name: "Find a card" });
+  await words.fill("nobody");
+  await main.getByRole("button", { name: "Search" }).click();
+  await expect(main).toContainText("No card fits.");
+  await words.fill("captain");
+  await words.press("Enter");
+  const results = main.getByRole("list", { name: "Cards that fit" });
+  await expect(results).toContainText("$310.00By 7 sales.");
+  await results.getByRole("button", { name: "Watch the price of Test Captain" }).click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Today $60.00. The market price.");
+  await dialog.getByRole("button", { name: "PSA 10" }).click();
+  await expect(dialog).toContainText("Today $310.00. By 7 sales.");
+  await expectAccessible(page);
+  await dialog.getByLabel("Price in USD").fill("250");
+  await dialog.getByRole("button", { name: "Watch", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect(asked).toEqual([{ product_id: "0", grade: "10", direction: "below", amount: "250" }]);
+  await expect(main).toContainText("Waits until PSA 10 falls to $250.00");
+  await expect(main).toContainText("1 of 100");
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await main.getByRole("button", { name: "Stop watching Test Captain, PSA 10" }).click();
+  await expect(main).toContainText("You wait for no price yet");
+});

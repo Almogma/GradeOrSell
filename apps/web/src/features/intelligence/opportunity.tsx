@@ -13,6 +13,7 @@ import { useLanguageName, useMoney } from "@/features/cards/describe";
 import { Offers } from "@/features/buying/offers";
 import { offerSearchUrl, soldSearchUrl } from "@/features/cards/ebay";
 import { ZoomPicture } from "@/features/cards/zoom";
+import { WatchButton } from "@/features/watchlist/watch-button";
 import { cn } from "@/lib/cn";
 import type { Graded, Opportunity, Printing } from "./queries";
 import { parts, rawOrGraded, reasonsAgainst, reasonsFor } from "./reasons";
@@ -237,6 +238,23 @@ export function OpportunityItem({
               <Out href={soldSearchUrl({ ...printing, kind: "card" }, null)}>{t("soldSearch")}</Out>
               {graded?.url && <Out href={graded.url}>{t("gradedSales")}</Out>}
             </p>
+            <div className="mt-2">
+              <WatchButton
+                card={printing}
+                prices={{
+                  raw: { amount: card.price, sales: null, is_sure: true },
+                  "10":
+                    graded && graded.sales > 0
+                      ? {
+                          amount: graded.ten,
+                          sales: graded.sales,
+                          is_sure: graded.caution !== "unsure",
+                        }
+                      : null,
+                }}
+                currency={currency}
+              />
+            </div>
           </Block>
         </div>
       )}

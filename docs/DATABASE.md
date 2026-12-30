@@ -205,6 +205,9 @@ price source. They hold public data only, so they have no workspace. See
 `market_offers` holds the newest round of PSA 10 copies for sale: printing, title, asking price and link. A new round replaces it.
 It is public data without a workspace. See [ADR 0070](adr/0070-graded-copies-below-real-sales.md).
 
+`watches` holds the prices that a user waits for, of any printing of the market, raw or with a PSA 10, and when one was reached.
+It is private to its workspace. See [ADR 0071](adr/0071-prices-that-a-user-waits-for.md).
+
 `market_signals` holds how each card stood in the last ranking of its market, and `market_records` the first ranking
 of every month, which is never changed. Both are public data without a workspace. See
 [ADR 0068](adr/0068-a-ranking-that-was-tested.md).

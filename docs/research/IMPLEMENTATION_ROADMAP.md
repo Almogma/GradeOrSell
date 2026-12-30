@@ -17,7 +17,7 @@
 | Demand: counted sales of graded copies, by card and character | Ready, **shown and not in the score** ([DEMAND.md](DEMAND.md)) |
 | Popularity by searches, sales of raw copies | Needs a source |
 | Written research reports | Not built, see [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md) |
-| Watchlist and alerts for a ranked card | Not built. Alerts for What to buy exist ([ADR 0061](../adr/0061-an-alert-when-a-card-falls-to-its-price.md)) |
+| Watchlist and alerts for any card, raw or PSA 10 | Ready ([ADR 0071](../adr/0071-prices-that-a-user-waits-for.md)). Not told: that a card lost its rank |
 | PSA 10 to buy already graded | Ready: offers below real sales. **No ranking and no forecast** ([BUYING_GRADED.md](BUYING_GRADED.md)) |
 
 No part uses invented data.
@@ -26,10 +26,9 @@ No part uses invented data.
 
 1. **Watch it.** Read the monthly records. If the cards with 90 and more do not beat all others after six months, say so
    on the page. After twelve, change or remove the score.
-2. **A watchlist** with an alert when a card falls to a price, or loses its place.
-3. **Backtest grading** once graded sales have been kept for a year.
-4. **Test demand** in the summer of 2027, with a year of whole months. It has to pass the same test before it counts.
-5. **Reprints and releases** as a list with sources that blocks a card.
+2. **Backtest grading** once graded sales have been kept for a year.
+3. **Test demand** in the summer of 2027, with a year of whole months. It has to pass the same test before it counts.
+4. **Reprints and releases** as a list with sources that blocks a card.
 
 ## How a change is validated
 

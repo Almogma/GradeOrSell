@@ -3,6 +3,7 @@ import {
   ArrowDownToLine,
   BadgeDollarSign,
   ChartCandlestick,
+  Eye,
   GalleryVerticalEnd,
   LayoutDashboard,
   ListChecks,
@@ -37,6 +38,7 @@ export type Place = {
     | "purchasePrices"
     | "scan"
     | "import"
+    | "watchlist"
     | "assistant"
     | "settings"
     | "system";
@@ -62,6 +64,7 @@ export const groups = [
       { href: "/worth-selling", label: "worthSelling", icon: Tag },
       { href: "/worth-buying", label: "worthBuying", icon: ShoppingCart },
       { href: "/market-intelligence", label: "marketIntelligence", icon: Telescope },
+      { href: "/watchlist", label: "watchlist", icon: Eye },
       { href: "/opportunities", label: "advice", icon: ListChecks },
       {
         href: "/graded-prices",

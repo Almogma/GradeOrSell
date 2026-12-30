@@ -324,7 +324,7 @@ def get_market_intelligence(
         fitting=found.fitting,
         grading=[
             GradingRow(
-                printing=_printing(pick.product),
+                printing=printing_of(pick.product),
                 price=pick.card.price * rate,
                 graded=_graded(pick, rate),
             )
@@ -349,7 +349,7 @@ def get_market_intelligence(
     )
 
 
-def _printing(product: PriceProduct) -> RankedPrinting:
+def printing_of(product: PriceProduct) -> RankedPrinting:
     name = split_name(product.name, product.number)
     return RankedPrinting(
         id=product.id,
@@ -397,7 +397,7 @@ def _graded(pick: Pick, rate: Decimal) -> IfGraded:
 def _ready(one: Ready, rate: Decimal) -> ReadyRow:
     offer, bargain = one.offer, one.bargain
     return ReadyRow(
-        printing=_printing(one.pick.product),
+        printing=printing_of(one.pick.product),
         title=offer.title,
         marketplace=offer.marketplace,
         url=offer.url,
@@ -438,7 +438,7 @@ def _opportunity(item: service.Found, found: service.Intelligence, rate: Decimal
     signal, facts, product = item.signal, item.signal.facts, item.product
     others, comparable = facts["character_change"], facts["comparable"]
     return OpportunityRow(
-        printing=_printing(product),
+        printing=printing_of(product),
         score=signal.score,
         parts=facts["parts"],
         unknown=facts["unknown"],
@@ -471,7 +471,7 @@ def _opportunity(item: service.Found, found: service.Intelligence, rate: Decimal
 
 def _mover(item: service.Mover, rate: Decimal) -> MoverRow:
     return MoverRow(
-        printing=_printing(item.product),
+        printing=printing_of(item.product),
         price=item.price * rate,
         change=item.change,
         score=item.score,

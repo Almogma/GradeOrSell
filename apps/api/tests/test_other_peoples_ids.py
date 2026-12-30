@@ -5,6 +5,7 @@ The routes come from the application itself, so a new one fails here until it is
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from io import BytesIO
 from typing import Any
 from uuid import UUID, uuid4
@@ -25,6 +26,7 @@ from test_imports import upload as import_file
 from test_inspection import findings
 from test_inspection import upload as take_photo
 from test_messaging import Browser
+from test_pricing import PLAIN, Sync, publish  # noqa: F401
 from test_recommendations import USUAL
 from test_sale_imports import SALE, write
 from test_sale_imports import send as import_sales
@@ -40,8 +42,14 @@ ADMIN = f"{V1}/admin/"
 
 
 @pytest.fixture
-def people(register: Register, settings: Settings) -> tuple[TestClient, TestClient]:
+def people(
+    register: Register,
+    settings: Settings,
+    publish: Sync,  # noqa: F811
+) -> tuple[TestClient, TestClient]:
     settings.assistant_api_key = SecretStr("key")
+    # In a set that no other test here asks for.
+    publish(replace(PLAIN, name="Public card", set_name="Elsewhere"))
     ada, bob = register("ada@example.com"), register("bob@example.com")
     for browser in (ada, bob):
         app: Any = browser.app
@@ -54,8 +62,19 @@ def ok(response: Any) -> Any:
     return response.json() if response.content else None
 
 
-def fill(browser: TestClient) -> Ids:
-    """One of everything. The names are those of the parameters in the routes."""
+def watch(browser: TestClient, words: str) -> str:
+    """A card of the market. Two people can watch the same one, each with their own price."""
+    found = ok(browser.get(f"{V1}/watchlist/cards", params={"q": words}))[0]
+    wanted = {"grade": "raw", "direction": "below", "amount": "1"}
+    ok(browser.post(f"{V1}/watchlist", json=wanted | {"product_id": found["printing"]["id"]}))
+    return str(ok(browser.get(f"{V1}/watchlist"))["items"][0]["id"])
+
+
+def fill(browser: TestClient, *, of_market: str = "public") -> Ids:
+    """One of everything. The names are those of the parameters in the routes.
+
+    `of_market` finds a card that the price source has.
+    """
     collection = make_collection(browser)
     [card] = ok(
         browser.post(
@@ -92,6 +111,7 @@ def fill(browser: TestClient) -> Ids:
         "sold_id": sold,
         "purchase_id": ok(browser.post(f"{V1}/purchases", json=together)),
         "conversation_id": asked["conversation_id"],
+        "watch_id": watch(browser, of_market),
         "session_id": ok(browser.get(f"{V1}/me/sessions"))[0]["id"],
     }
 
@@ -194,6 +214,8 @@ def test_no_list_shows_anything_of_someone_else(people: tuple[TestClient, TestCl
         if path.endswith("/graded-prices/cards"):
             assert ok(ada.get(path, params={"ids": ids["card_id"]})) != []
             params = {"ids": ids["card_id"]}
+        if path.endswith("/watchlist/cards"):
+            params = {"q": "public"}
         answer = bob.get(path, params=params)
         # No price source is on, so no set is known.
         expected = 404 if path.endswith("/checklists/set") else 200

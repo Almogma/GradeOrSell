@@ -46,7 +46,8 @@
     "purchasePrices": "Purchase prices",
     "worthBuying": "What to buy",
     "dailySummary": "Daily summary",
-    "marketIntelligence": "Market and budget"
+    "marketIntelligence": "Market and budget",
+    "watchlist": "Watchlist"
   },
   "auth": {
     "signIn": "Sign in",
@@ -310,7 +311,8 @@
     "cost_known": "What one of these cards cost is already known. Reload the list and choose again.",
     "no_value_to_split": "One of these cards has no known value. Divide the total equally, or leave it out.",
     "no_grade_column": "This file needs a column “Grade” and a column “Certification number”.",
-    "submission_imported": "These results come from a file. Delete the submission and import the corrected file."
+    "submission_imported": "These results come from a file. Delete the submission and import the corrected file.",
+    "watchlist_full": "You can watch up to 100 prices. Remove one first."
   },
   "fields": {
     "email": "Enter a full email address, like name@example.com.",
@@ -1230,7 +1232,11 @@
     "buying": "Cards that fall to your price to buy",
     "buyingHint": "Also ones that you do not own. Only when the PSA 10 price rests on enough real sales, and nothing speaks against it.",
     "minBuyGain": "Profit with a PSA 10, at least in %",
-    "minBuyGainHint": "After all costs, as on the page “What to buy”. From 50 to 500."
+    "minBuyGainHint": "After all costs, as on the page “What to buy”. From 50 to 500.",
+    "kind_watch": "Watchlist",
+    "watchAbove": "{grade} rose to the price you wait for, {target}. It is now {now}.",
+    "watchBelow": "{grade} fell to the price you wait for, {target}. It is now {now}.",
+    "watchSales": "By {count} recent sales. This is no offer."
   },
   "saleImports": {
     "title": "Import completed sales",
@@ -2233,5 +2239,41 @@
     "record_high": "Score 90 and more",
     "record_all": "All ranked cards",
     "gradedSales": "Graded sales"
+  },
+  "watchlist": {
+    "title": "Watchlist",
+    "intro": "Prices that you wait for, of any card of the market. You are told once when a price is there, by sales or prices that can be relied on.",
+    "watch": "Watch the price",
+    "watchOf": "Watch the price of {name}",
+    "grade": "Which copy",
+    "raw": "RAW",
+    "ten": "PSA 10",
+    "direction": "Tell me when it",
+    "below": "falls to",
+    "above": "rises to",
+    "amount": "Price in {currency}",
+    "today": "Today {price}.",
+    "byMarket": "The market price.",
+    "bySales": "{count, plural, one {By # sale} other {By # sales}}.",
+    "notSure": "Not sure enough for an alert yet.",
+    "unknownTen": "The sales of its PSA 10 are not looked up yet. That starts once you watch it, and can take a few hours.",
+    "save": "Watch",
+    "saved": "It is on your watchlist.",
+    "search": "Find a card",
+    "searchHint": "Name, number or set",
+    "find": "Search",
+    "none": "No card fits. Try the number, such as OP05-119.",
+    "results": "Cards that fit",
+    "watched": "Prices you wait for",
+    "watchedNote": "{count} of {most}",
+    "empty": "You wait for no price yet",
+    "emptyNote": "Find a card above, or press “Watch the price” on a card in What to buy or Market and budget.",
+    "waits_below": "Waits until {grade} falls to {amount}",
+    "waits_above": "Waits until {grade} rises to {amount}",
+    "reached": "Reached on {date}: {amount}",
+    "now": "Now",
+    "notKnown": "not known yet",
+    "stop": "Stop watching",
+    "stopOf": "Stop watching {name}, {grade}"
   }
 }

@@ -21,6 +21,7 @@ import { useLanguageName, useMoney } from "@/features/cards/describe";
 import { offerSearchUrl, soldSearchUrl } from "@/features/cards/ebay";
 import { ZoomPicture } from "@/features/cards/zoom";
 import { gameList } from "@/features/cards/queries";
+import { WatchButton } from "@/features/watchlist/watch-button";
 import { currentChoices, replaceAddress } from "@/lib/address";
 import type { components } from "@/lib/api/schema";
 import {
@@ -329,6 +330,16 @@ function Row({ row, currency, hasOffers }: { row: BuyRow; currency: string; hasO
             {t("sales")}
           </Out>
         </p>
+        <div className="mt-2">
+          <WatchButton
+            card={row}
+            prices={{
+              raw: { amount: row.price, sales: null, is_sure: true },
+              "10": row.ten.sales > 0 ? { ...row.ten, amount: row.ten.value } : null,
+            }}
+            currency={currency}
+          />
+        </div>
       </div>
       {hasOffers && (
         <div className="col-span-full grid gap-2">

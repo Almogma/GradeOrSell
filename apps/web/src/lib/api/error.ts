@@ -67,6 +67,7 @@ const KNOWN = {
   unreadable_file: true,
   unusable_photo: true,
   unusable_subscription: true,
+  watchlist_full: true,
   weak_password: true,
   wrong_code: true,
   wrong_password: true,

@@ -22,6 +22,7 @@ from gradeorsell.modules.notifications.values import (
     PriceMove,
     SilentSource,
     TargetReached,
+    WatchReached,
     WorthThePrice,
 )
 from gradeorsell.modules.recommendations.rules import Category
@@ -47,6 +48,9 @@ class _Texts:
     target_above: str
     target_below: str
     buy: str
+    watch_above: str
+    watch_below: str
+    watch_sales: str
     language: Mapping[str, str]
     source: str
     backup: str
@@ -96,6 +100,9 @@ _TEXTS: dict[Locale, _Texts] = {
             "{card} fell to your price to buy. TCGplayer's market price is {now}, pay {most} at "
             "most. With a PSA 10: {gain}. On average over all grades: {average}. This is no offer."
         ),
+        watch_above="{card} {grade} rose to the price you wait for, {target}. It is now {now}.",
+        watch_below="{card} {grade} fell to the price you wait for, {target}. It is now {now}.",
+        watch_sales=" By {count} recent sales. This is no offer.",
         language={"ja": "Japanese"},
         source="{name} has sent no prices since {date}. Values can be out of date.",
         backup="The server has made no backup since {date}.",
@@ -162,6 +169,9 @@ _TEXTS: dict[Locale, _Texts] = {
             "{card} ירד למחיר הקנייה שלך. מחיר השוק ב־TCGplayer הוא {now}, לשלם עד {most}. "
             "רווח עם PSA 10: {gain}. בממוצע על כל הציונים: {average}. זו לא הצעת מכירה."
         ),
+        watch_above="{card} {grade} עלה למחיר שחיכית לו, {target}. עכשיו הוא {now}.",
+        watch_below="{card} {grade} ירד למחיר שחיכית לו, {target}. עכשיו הוא {now}.",
+        watch_sales=" לפי {count} מכירות אחרונות. זו לא הצעת מכירה.",
         language={"ja": "יפני"},
         source="לא הגיעו מחירים מ־{name} מאז {date}. ייתכן שהשווי לא מעודכן.",
         backup="השרת לא יצר גיבוי מאז {date}.",
@@ -347,11 +357,17 @@ def _line(texts: _Texts, card: str, item: Details) -> str:
                 target=_money(item.target, item.currency),
                 now=_money(item.amount, item.currency),
             )
+        case WatchReached():
+            text = texts.watch_above if item.direction == "above" else texts.watch_below
+            return text.format(
+                card=_market_card(texts, item),
+                grade=_ltr("PSA 10" if item.grade == "10" else "RAW"),
+                target=_money(item.target, item.currency),
+                now=_money(item.amount, item.currency),
+            ) + (texts.watch_sales.format(count=item.sales) if item.sales else "")
         case WorthThePrice():
-            name = " ".join(filter(None, (item.name, item.number, item.version)))
-            language = texts.language.get(item.language)
             return texts.buy.format(
-                card=_ltr(name) + (f" ({language})" if language else ""),
+                card=_market_card(texts, item),
                 now=_money(item.amount, item.currency),
                 most=_money(item.most, item.currency),
                 gain=_ltr(f"{item.gain:+.0%}"),
@@ -366,6 +382,13 @@ def _line(texts: _Texts, card: str, item: Details) -> str:
             return text.format(
                 date=_ltr(item.last.date().isoformat()) if item.last else texts.never
             )
+
+
+def _market_card(texts: _Texts, item: WorthThePrice | WatchReached) -> str:
+    """It may be in no collection, so the alert itself has its name."""
+    name = " ".join(filter(None, (item.name, item.number, item.version)))
+    language = texts.language.get(item.language)
+    return _ltr(name) + (f" ({language})" if language else "")
 
 
 def _day(moment: datetime) -> str:

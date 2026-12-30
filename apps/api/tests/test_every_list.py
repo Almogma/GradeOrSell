@@ -83,7 +83,7 @@ def untidy(
     settings.graded_sales = "assetra, oneprice"
     set_rates(utcnow().date() - timedelta(days=3), USD="1.1234567", ILS="4.0123457", JPY="163.07")
     ok(ada.patch(f"{V1}/me/preferences", json={"currency": "ILS"}))
-    fill(ada)
+    fill(ada, of_market="nami")
     ok(ada.put(f"{V1}/grading-costs", json=USUAL))
     binder = ok(ada.post(f"{V1}/collections", json={"name": "It's 100% _mine_"}))["id"]
 
@@ -199,6 +199,8 @@ MAY_BE_EMPTY = {
     "/me/usage",
     # Counts of the collecting. Here nothing waits for a choice.
     "/graded-sales",
+    # Searches only for words that somebody typed.
+    "/watchlist/cards",
     # Needs a whole market of cards older than a year, as test_market_intelligence.py has.
     "/market-intelligence",
     # They need a card that came back from grading.

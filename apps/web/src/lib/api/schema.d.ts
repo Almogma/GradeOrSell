@@ -1333,6 +1333,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/watchlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Watches */
+        get: operations["list_watches_api_v1_watchlist_get"];
+        put?: never;
+        /**
+         * Watch
+         * @description Waits for a price of a card, raw or with a PSA 10. It replaces the last one of the same.
+         */
+        post: operations["watch_api_v1_watchlist_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/watchlist/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Cards
+         * @description Cards of the market, whether or not they are in the collection. None for a single letter.
+         */
+        get: operations["search_cards_api_v1_watchlist_cards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/watchlist/{watch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop Watching */
+        delete: operations["stop_watching_api_v1_watchlist__watch_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchases/missing": {
         parameters: {
             query?: never;
@@ -2581,7 +2639,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "price" | "graded" | "gain" | "advice" | "source" | "server" | "target" | "buy";
+            kind: "price" | "graded" | "gain" | "advice" | "source" | "server" | "target" | "buy" | "watch";
             /**
              * Created At
              * Format: date-time
@@ -2598,6 +2656,7 @@ export interface components {
             server: components["schemas"]["LateBackup"] | null;
             target: components["schemas"]["TargetReached"] | null;
             buy: components["schemas"]["WorthThePrice"] | null;
+            watch: components["schemas"]["WatchReached"] | null;
         };
         /** AlertPage */
         AlertPage: {
@@ -4563,6 +4622,12 @@ export interface components {
             /** Ranges */
             ranges: components["schemas"]["PriceRange"][];
         };
+        /** MarketCardOut */
+        MarketCardOut: {
+            printing: components["schemas"]["RankedPrinting"];
+            raw: components["schemas"]["PriceNow"] | null;
+            ten: components["schemas"]["PriceNow"] | null;
+        };
         /** MarketIntelligence */
         MarketIntelligence: {
             /** Is On */
@@ -4951,6 +5016,29 @@ export interface components {
         };
         /** NewTarget */
         NewTarget: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "above" | "below";
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+        };
+        /** NewWatch */
+        NewWatch: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Grade
+             * @enum {string}
+             */
+            grade: "raw" | "10";
             /**
              * Direction
              * @enum {string}
@@ -5495,6 +5583,20 @@ export interface components {
              * @example 0.7726
              */
             fraction: string;
+        };
+        /** PriceNow */
+        PriceNow: {
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /** Is Sure */
+            is_sure: boolean;
+            /** Sales */
+            sales: number | null;
+            /** At */
+            at: string | null;
         };
         /** PricePoint */
         PricePoint: {
@@ -7161,6 +7263,103 @@ export interface components {
              * @enum {string}
              */
             stability: "steady" | "moves" | "unstable";
+        };
+        /** WatchOut */
+        WatchOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            printing: components["schemas"]["RankedPrinting"];
+            /**
+             * Grade
+             * @enum {string}
+             */
+            grade: "raw" | "10";
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "above" | "below";
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Reached At */
+            reached_at: string | null;
+            now: components["schemas"]["PriceNow"] | null;
+        };
+        /**
+         * WatchReached
+         * @description A card of the watchlist rose or fell to the price that the user waits for.
+         */
+        WatchReached: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Version */
+            version: string;
+            /** Set Name */
+            set_name: string;
+            /** Language */
+            language: string;
+            /**
+             * Grade
+             * @enum {string}
+             */
+            grade: "raw" | "10";
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "above" | "below";
+            /**
+             * Target
+             * @example 129.90
+             */
+            target: string;
+            /**
+             * Amount
+             * @example 129.90
+             */
+            amount: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            /** Sales */
+            sales: number | null;
+        };
+        /** Watchlist */
+        Watchlist: {
+            /** Items */
+            items: components["schemas"]["WatchOut"][];
+            /** Most */
+            most: number;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
         };
         /** WorthBuying */
         WorthBuying: {
@@ -10068,6 +10267,126 @@ export interface operations {
             };
         };
     };
+    list_watches_api_v1_watchlist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Watchlist"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    watch_api_v1_watchlist_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewWatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_cards_api_v1_watchlist_cards_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketCardOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stop_watching_api_v1_watchlist__watch_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_missing_api_v1_purchases_missing_get: {
         parameters: {
             query?: {
@@ -10905,7 +11224,7 @@ export interface operations {
     list_alerts_api_v1_alerts_get: {
         parameters: {
             query?: {
-                kind?: ("price" | "graded" | "gain" | "advice" | "source" | "server" | "target" | "buy") | null;
+                kind?: ("price" | "graded" | "gain" | "advice" | "source" | "server" | "target" | "buy" | "watch") | null;
                 unread?: boolean;
                 limit?: number;
                 offset?: number;

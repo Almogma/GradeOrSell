@@ -16,6 +16,9 @@ What a user or an administrator notices, newest first, in the form of
 - “Market and budget” lists cards that have their PSA 10 already and cost at least 10% less than others really paid, with
   all costs, what a resale would leave and a link to the offer. Doubtful or suspiciously cheap ones are left
   out, so it is often empty. Each opportunity also says up to which price a ready PSA 10 pays, and eBay can be asked for one.
+- “Watchlist”: wait for a price of any card on the market, raw or with a PSA 10, also one that you do not own. You are told
+  once when it is there, by real sales or a market price that can be relied on. “Watch the price” stands beside the
+  cards in “What to buy” and “Market and budget” too.
 - “What to buy” takes the chance of a PSA 10 from your own recorded PSA results, once there are 20 of
   them. Until then it assumes 60% of PSA's rate as before, and says so.
 - Past PSA results can be recorded from a CSV or Excel file, under “Submissions”. You see first what will

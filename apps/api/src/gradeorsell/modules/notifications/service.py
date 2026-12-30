@@ -43,6 +43,7 @@ from gradeorsell.modules.notifications.values import (
     PriceMove,
     SilentSource,
     TargetReached,
+    WatchReached,
     WorthThePrice,
 )
 from gradeorsell.modules.pricing import history
@@ -51,6 +52,7 @@ from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 from gradeorsell.modules.recommendations import past
 from gradeorsell.modules.recommendations import service as recommendations
 from gradeorsell.modules.system import service as system
+from gradeorsell.modules.watchlist import service as watchlist
 
 _BACKUPS: Mapping[Literal["here", "elsewhere"], str] = {
     "here": system.BACKUP_JOB,
@@ -74,6 +76,7 @@ def check(workspace_id: UUID, settings: Settings, *, now: datetime | None = None
         wanted = settings_of(session, actor)
         found = [
             *_target_alerts(session, actor, now),
+            *_watch_alerts(session, actor, now),
             *_price_alerts(session, actor, wanted, now),
             *_advice_alerts(session, actor, wanted, now),
             *_buy_alerts(session, actor, settings, wanted, now),
@@ -154,6 +157,33 @@ def _target_alerts(session: Session, actor: Actor, now: datetime) -> list[Alert]
             currency=cast(Currency, target.currency),
         )
         alerts.append(_alert(actor, "target", details, now, card_id=card_id, variant_id=variant_id))
+    return alerts
+
+
+def _watch_alerts(session: Session, actor: Actor, now: datetime) -> list[Alert]:
+    """The user asked for each of these too. A price that is not sure keeps waiting."""
+    alerts = []
+    for found in watchlist.reached(session, actor):
+        item = found.watch
+        if found.now is None:
+            continue
+        item.reached_at = now
+        name = split_name(item.product.name, item.product.number)
+        details = WatchReached(
+            product_id=item.product_id,
+            name=name.name,
+            number=item.product.number,
+            version=", ".join(filter(None, (name.artwork, name.detail))),
+            set_name=item.product.set_name,
+            language=item.product.language,
+            grade=cast(watchlist.Grade, item.grade),
+            direction=cast(Direction, item.direction),
+            target=item.amount,
+            amount=found.now.amount.quantize(Decimal("0.0001")),
+            currency=cast(Currency, item.currency),
+            sales=found.now.sales,
+        )
+        alerts.append(_alert(actor, "watch", details, now))
     return alerts
 
 

@@ -77,3 +77,4 @@ a new one says that it replaces it, and the old one links to the new.
 | [0068](0068-a-ranking-that-was-tested.md) | A ranking that was tested, and no forecast |
 | [0069](0069-demand-is-counted-sales.md) | Demand is counted sales, beside the score |
 | [0070](0070-graded-copies-below-real-sales.md) | Graded copies for sale, below real sales |
+| [0071](0071-prices-that-a-user-waits-for.md) | Prices that a user waits for, of any card |

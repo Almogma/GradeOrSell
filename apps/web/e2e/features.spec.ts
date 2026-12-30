@@ -168,10 +168,22 @@ test("read every kind of notification", async ({ page }) => {
     server: null,
     target: null,
     buy: null,
+    watch: null,
   };
   const currency = "USD" as const;
   const rise = { before: "10.1234", amount: "15", currency, fraction: "0.4817" };
   const fall = { ...rise, fraction: "-0.25" };
+  const watch = {
+    product_id: "00000000-0000-4000-8000-0000000000b2",
+    name: "Zoro",
+    number: "OP01-025",
+    version: "",
+    set_name: "Romance Dawn",
+    language: "en",
+    target: "300",
+    amount: "290",
+    currency,
+  };
   const kinds: [string, Partial<Schemas["AlertOut"]> & Pick<Schemas["AlertOut"], "kind">][] = [
     ["The RAW price rose 48%, from $10.12 to $15.00.", { kind: "price", card, price: rise }],
     ["The RAW price fell 25%", { kind: "price", card, price: fall }],
@@ -220,6 +232,14 @@ test("read every kind of notification", async ({ page }) => {
       },
     ],
     [
+      "PSA 10 fell to the price you wait for, $300.00. It is now $290.00. By 6 recent sales.",
+      { kind: "watch", watch: { ...watch, grade: "10", direction: "below", sales: 6 } },
+    ],
+    [
+      "RAW rose to the price you wait for, $300.00. It is now $290.00.",
+      { kind: "watch", watch: { ...watch, grade: "raw", direction: "above", sales: null } },
+    ],
+    [
       "TCGCSV has sent no prices since",
       { kind: "source", source: { provider: "tcgcsv", last_seen: yesterday } },
     ],
@@ -261,8 +281,8 @@ test("read every kind of notification", async ({ page }) => {
   await page.goto("/alerts");
   const main = page.getByRole("main");
   for (const [text] of kinds) await expect(main).toContainText(text);
-  await expect(main.getByText("Unread (14)")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Notifications, 14 unread" })).toBeVisible();
+  await expect(main.getByText("Unread (16)")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Notifications, 16 unread" })).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
   await main.getByRole("button", { name: "Next" }).click();

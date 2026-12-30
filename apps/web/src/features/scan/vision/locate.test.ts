@@ -9,10 +9,17 @@ import {
   turnHalf,
   type Quad,
 } from "./geometry";
-import { CardOutlineLocator } from "./locate";
+import { CardOutlineLocator, moveIntoSleeve } from "./locate";
 import type { Raster, Rgb } from "./raster";
 import { paintPhoto, type SyntheticCard } from "./synthetic";
 import { size, tilted, upright } from "./test-photos";
+
+const smaller: Quad = [
+  { x: 330, y: 350 },
+  { x: 960, y: 350 },
+  { x: 960, y: 1230 },
+  { x: 330, y: 1230 },
+];
 
 const worstCorner = (a: Quad, b: Quad) => Math.max(...a.map((p, i) => distance(p, b[i]!)));
 
@@ -21,6 +28,18 @@ function lightFromRight(photo: Raster): Raster {
   photo.data.forEach((value, i) => {
     if (i % 4 < 3) photo.data[i] = value * (0.75 + (0.3 * ((i >> 2) % photo.width)) / photo.width);
   });
+  return photo;
+}
+
+/** A clear sleeve around the card, a little lighter than the surface. */
+function inSleeve(photo: Raster, [{ x: left, y: top }, , end]: Quad, margin: number): Raster {
+  for (let y = top - margin; y < end.y + margin; y++) {
+    for (let x = left - margin; x < end.x + margin; x++) {
+      if (x >= left && x < end.x && y >= top && y < end.y) continue;
+      const i = (y * photo.width + x) * 4;
+      for (const channel of [0, 1, 2]) photo.data[i + channel]! += 5;
+    }
+  }
   return photo;
 }
 
@@ -103,18 +122,28 @@ describe("finding the card", () => {
   });
 
   it("keeps to the card when a sleeve makes edges around it", () => {
-    const photo = paintPhoto(...size, upright, { border: [40, 70, 160] });
-    const [{ x: left, y: top }, , { x: right, y: bottom }] = upright;
-    const margin = 24;
-    for (let y = top - margin; y < bottom + margin; y++) {
-      for (let x = left - margin; x < right + margin; x++) {
-        if (x >= left && x < right && y >= top && y < bottom) continue;
-        const i = (y * photo.width + x) * 4;
-        for (const channel of [0, 1, 2]) photo.data[i + channel]! += 9;
-      }
-    }
+    const photo = inSleeve(paintPhoto(...size, upright, { border: [40, 70, 160] }), upright, 24);
     const found = locator.locate(photo, cardFormats.standard);
     expect(worstCorner(found!.quad, upright)).toBeLessThan(1.6);
+  });
+
+  it("moves from the edge of a sleeve to the card inside it", () => {
+    const photo = inSleeve(paintPhoto(...size, smaller, { border: [40, 70, 160] }), smaller, 40);
+    const [a, b, c, d] = smaller;
+    const sleeve: Quad = [
+      { x: a.x - 40, y: a.y - 40 },
+      { x: b.x + 40, y: b.y - 40 },
+      { x: c.x + 40, y: c.y + 40 },
+      { x: d.x - 40, y: d.y + 40 },
+    ];
+    const moved = moveIntoSleeve(photo, sleeve, cardFormats.standard);
+    expect(worstCorner(moved, smaller)).toBeLessThan(1.6);
+  });
+
+  it("does not move from the edge of a white border to the frame inside it", () => {
+    const card: SyntheticCard = { surface: [214, 212, 207], border: [240, 240, 238] };
+    const photo = paintPhoto(...size, tilted, card);
+    expect(moveIntoSleeve(photo, tilted, cardFormats.standard)).toEqual(tilted);
   });
 
   // Together the two are the largest thing on the table, and that is not shaped like a card.

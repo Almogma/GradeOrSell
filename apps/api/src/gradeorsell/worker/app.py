@@ -35,7 +35,7 @@ from gradeorsell.modules.price_updates import rules as price_rounds
 from gradeorsell.modules.price_updates import service as price_updates
 from gradeorsell.modules.pricing.history import fill, has_products
 from gradeorsell.modules.pricing.service import SYNC_JOB
-from gradeorsell.modules.pricing.sync import match_all_workspaces, sync
+from gradeorsell.modules.pricing.sync import ask_version, match_all_workspaces, sync
 from gradeorsell.modules.system import service as system
 from gradeorsell.modules.system.jobs import run_once
 
@@ -172,11 +172,18 @@ def update_prices(when: str = "") -> None:
 
 @app.task(name="pricing.sync")
 def sync_prices() -> None:
-    """Start the parts of every source that have not succeeded for its newest data."""
+    """Each source on its own, so that one that does not answer does not stop the others."""
     for provider in enabled_providers(get_settings()):
-        version = provider.version()
-        for part in provider.parts():
-            sync_price_part.delay(provider.key, part, version)
+        sync_price_source.delay(provider.key)
+
+
+@app.task(name="pricing.sync_source")
+def sync_price_source(provider_key: str) -> None:
+    """Start the parts that have not succeeded for its newest data."""
+    provider = PROVIDERS[provider_key]()
+    version = ask_version(provider)
+    for part in provider.parts():
+        sync_price_part.delay(provider_key, part, version)
 
 
 @app.task(name="pricing.sync_part")
@@ -196,10 +203,15 @@ def match_everything() -> None:
 @app.task(name="pricing.history")
 def fill_price_history() -> None:
     for provider in enabled_providers(get_settings()):
-        with session_scope() as session:
-            is_ready = has_products(session, provider.key)
-        if is_ready:
-            fill(provider, limit=PAST_DAYS_PER_RUN)
+        fill_history_of_source.delay(provider.key)
+
+
+@app.task(name="pricing.history_of_source")
+def fill_history_of_source(provider_key: str) -> None:
+    with session_scope() as session:
+        is_ready = has_products(session, provider_key)
+    if is_ready:
+        fill(PROVIDERS[provider_key](), limit=PAST_DAYS_PER_RUN)
 
 
 @app.task(name="currencies.sync")

@@ -1,6 +1,6 @@
 """Fetch a source's prices and keep every change. Runs in the worker."""
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable, Iterator
 from datetime import datetime
 
 from sqlalchemy import func, select
@@ -12,24 +12,97 @@ from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.core.ids import uuid7
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.identity.service import workspace_ids
+from gradeorsell.modules.marketplaces.plausible import (
+    Comparison,
+    ImplausibleAnswerError,
+    Price,
+)
 from gradeorsell.modules.marketplaces.provider import ListedProduct, PriceProvider
 from gradeorsell.modules.pricing import medians
+from gradeorsell.modules.pricing.history import has_products
 from gradeorsell.modules.pricing.matching import card_key, number_key
 from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
-from gradeorsell.modules.pricing.service import match_cards
+from gradeorsell.modules.pricing.service import SYNC_JOB, match_cards
+from gradeorsell.modules.system.jobs import forget_runs, run_once
 
 # A card with a code for the online game is in every pack, and belongs to no set.
 NOT_COLLECTED = {"Code Card"}
 
 
-def sync(provider: PriceProvider, part: str) -> str:
-    """Safe to repeat and to interrupt: each batch is saved on its own."""
+def ask_version(provider: PriceProvider) -> str:
+    """Whether the source has something new. When it does not answer, its state shows that.
+
+    One run for each source, replaced each time: nobody needs a list of questions asked.
+    """
+    key = f"{provider.key}:version"
+    found = ""
+
+    def ask(_: Session) -> str:
+        nonlocal found
+        found = provider.version()
+        return "answered"
+
+    with session_scope() as session:
+        forget_runs(session, SYNC_JOB, key)
+    run_once(SYNC_JOB, key, ask)
+    return found
+
+
+def sync(provider: PriceProvider, part: str, *, is_trusted: bool = False) -> str:
+    """Safe to repeat and to interrupt: each batch is saved on its own.
+
+    An answer that cannot be right is refused, and what is here stays. `is_trusted` is for a
+    person who looked at the source and knows that it is right.
+    """
     products = changes = 0
-    for batch in provider.products(part):
+    batches = provider.products(part)
+    for batch in batches if is_trusted else _plausible(provider.key, part, batches):
         with session_scope() as session:
             changes += save(session, provider.key, batch, seen_at=utcnow())
         products += len(batch)
     return f"{products} products, {changes} price changes"
+
+
+def _plausible(
+    provider: str, part: str, batches: Iterable[list[ListedProduct]]
+) -> Iterator[list[ListedProduct]]:
+    """The same batches, each only after enough prices were compared with those before."""
+    what = f"{provider}, part {part}"
+    waiting: list[list[ListedProduct]] = []
+    compared, is_empty = Comparison(), True
+    for batch in batches:
+        is_empty = is_empty and not batch
+        with session_scope() as session:
+            before = _prices_of(session, provider, [product.external_id for product in batch])
+        if not any(amount for amount, _ in before.values()):
+            # Nothing to compare or to lose, as when a source is new. It need not wait.
+            yield batch
+            continue
+        compared.add(before, ((product.external_id, _price(product)) for product in batch))
+        waiting.append(batch)
+        if compared.is_enough:
+            compared.check(what)
+            yield from waiting
+            waiting, compared = [], Comparison()
+    if is_empty and _has_products(provider):
+        raise ImplausibleAnswerError(f"{what}: no products")
+    yield from waiting
+
+
+def _has_products(provider: str) -> bool:
+    with session_scope() as session:
+        return has_products(session, provider)
+
+
+def _prices_of(session: Session, provider: str, external_ids: Collection[str]) -> dict[str, Price]:
+    return {
+        row.external_id: (row.amount, row.currency)
+        for row in session.execute(
+            select(PriceProduct.external_id, PriceProduct.amount, PriceProduct.currency).where(
+                PriceProduct.provider == provider, PriceProduct.external_id.in_(external_ids)
+            )
+        )
+    }
 
 
 def save(
@@ -39,14 +112,7 @@ def save(
     listed = {product.external_id: product for product in batch}
     if not listed:
         return 0
-    before = {
-        row.external_id: (row.amount, row.currency)
-        for row in session.execute(
-            select(PriceProduct.external_id, PriceProduct.amount, PriceProduct.currency).where(
-                PriceProduct.provider == provider, PriceProduct.external_id.in_(listed)
-            )
-        )
-    }
+    before = _prices_of(session, provider, listed)
     statement = insert(PriceProduct)
     fixed = {"id", "provider", "external_id", "sold", "sold_mixes_prints"}
     ids = {
@@ -81,7 +147,7 @@ def save(
     return len(changed)
 
 
-def _price(product: ListedProduct) -> tuple[object, object]:
+def _price(product: ListedProduct) -> Price:
     return (product.quote.amount, product.quote.currency) if product.quote else (None, None)
 
 

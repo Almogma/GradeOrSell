@@ -20,6 +20,7 @@ from gradeorsell.modules.graded_sales.matching import (
     Wanted,
     find,
     find_in_list,
+    has_code_of,
     has_two_prints,
     is_same_set,
     words_of,
@@ -269,12 +270,24 @@ def test_the_first_and_the_corrected_print_need_both_to_be_sold() -> None:
         ("Crown Zenith: Galarian Gallery", "Pokémon Sword And Shield Crown Zenith", True),
         ("Pokemon 151", "Japanese Pokemon Card 151", True),
         ("Base Set", "Pokémon Base Set 2", False),
+        ("SV: Prismatic Evolutions", "Pokémon Prismatic Evolutions", True),
+        ("SV: Black Bolt", "Pokémon Black Bolt", True),
+        ("SV: Black Bolt", "Pokémon White Flare", False),
+        ("M2a: High Class Pack: MEGA Dream ex", "Pokémon Japanese Mega Dream ex", True),
         # Nothing is left that tells it from others.
         ("Scarlet & Violet", "Pokémon Scarlet & Violet", False),
     ],
 )
 def test_sets_by_name(ours: str, theirs: str, same: bool) -> None:
     assert is_same_set(ours, theirs) is same
+
+
+def test_a_japanese_set_is_known_by_its_code() -> None:
+    key = "pokemon-japanese-m3-nullifying-zero"
+    assert has_code_of("M3: Nihil Zero", key)
+    assert not has_code_of("M3a: Nihil Zero", key)
+    assert not has_code_of("Nihil Zero", key)
+    assert not has_code_of("OP05: Release Event Cards", "one-piece-op05-awakening")
 
 
 def test_what_is_searched_for() -> None:

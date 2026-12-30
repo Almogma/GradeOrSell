@@ -76,11 +76,12 @@ _SET_LETTERS = re.compile(r"[a-z]{1,4}\d{1,3}[a-z]?")
 # Pokémon's sets since 2023: "MEW EN-151", "PRE EN-PRISMATIC EVOLUTIONS".
 _SET_LABEL = re.compile(r"^pokemon [a-z0-9]{2,4} en ")
 _OUR_PREFIX = re.compile(
-    # "OP05: ", "SM - ", "Starter Deck 1: ".
-    r"^(?:[A-Z]{1,5}[\w.\-]*\d[\w.\-]*: |[A-Z]{1,4} - "
+    # "OP05: ", "SV: ", "SM - ", "Starter Deck 1: ", "M2a: High Class Pack: ".
+    r"^(?:(?:[A-Z]{1,5}[\w.\-]*\d[\w.\-]*|SV|ME|SWSH|SM|XY): (?:high class pack: )?|[A-Z]{1,4} - "
     r"|(?:starter|ultra|ultimate) deck (?:ex|\d+): )",
     re.IGNORECASE,
 )
+_OUR_CODE = re.compile(r"^([A-Z]{1,3}\d{1,2}[A-Z]?): ", re.IGNORECASE)
 # Sets inside a set, which the labels file under the set around them.
 _GALLERY = re.compile(
     r":? (?:Galarian Gallery|Trainer Gallery|Shiny Vault|Radiant Collection)$", re.IGNORECASE
@@ -249,6 +250,20 @@ def _rarity(entry: Listed) -> int:
 def is_same_set(ours: str, theirs: str) -> bool:
     """Whether two names in one game and language mean one set."""
     return bool(own := _own_words(short_set(ours))) and own == _own_words(theirs)
+
+
+def has_code_of(ours: str, key: str) -> bool:
+    """Whether the source's key of a set has the code that is before our name.
+
+    For Japanese sets, whose names are translated in more than one way: "M3: Nihil Zero" is
+    "pokemon-japanese-m3-nullifying-zero". What was given out at the release has the code too.
+    """
+    code = _OUR_CODE.match(ours)
+    return (
+        code is not None
+        and "release event" not in ours.casefold()
+        and (f"-{code[1].casefold()}-" in f"{key}-")
+    )
 
 
 def _own_words(set_name: str) -> list[str]:

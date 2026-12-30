@@ -1,6 +1,5 @@
-"""The raw cards that are worth buying to have them graded, with the most to pay for each."""
+"""Raw cards that bring a chosen gain when they get a PSA 10, whether or not the user has them."""
 
-from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime
@@ -25,7 +24,6 @@ from gradeorsell.modules.buying.rules import (
     Offer,
     Price,
     Terms,
-    Verdict,
     careful_price,
     judge,
 )
@@ -42,7 +40,7 @@ from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 
-Sort = Literal["return", "profit", "chance"]
+Sort = Literal["average", "gain", "profit"]
 
 # What buying one card from abroad costs, in dollars. Sources are in docs/BUYING.md.
 SHIPPING, TAX_RATE, TAX_FROM = Decimal(5), Decimal("0.18"), Decimal(75)
@@ -58,11 +56,13 @@ class MissingRateError(AppError):
 class Wanted:
     search: str = ""
     game: str | None = None
-    verdict: Verdict | None = None
-    """None: buy and bid."""
+    with_unsure: bool = False
+    """Also those whose price of a 10 cannot be relied on."""
+    pays_on_average: bool = False
+    """Only those that also pay on average over all grades."""
     most_paid: Decimal | None = None
     """The dearest raw card to show."""
-    sort: Sort = "return"
+    sort: Sort = "average"
 
 
 @dataclass(frozen=True)
@@ -83,8 +83,8 @@ class Pick:
 @dataclass(frozen=True)
 class Picks:
     picks: list[Pick]
-    counts: Counter[Verdict]
-    """Of all that fit, before the choice of a verdict."""
+    unsure: int
+    """That fit, and were left out because their price is not sure."""
 
 
 @dataclass(frozen=True)
@@ -100,7 +100,7 @@ def search(
 ) -> Picks:
     """All amounts of `wanted`, `plan` and the answer are in dollars."""
     if not is_available(settings):
-        return Picks([], Counter())
+        return Picks([], 0)
     today = utcnow().date()
     rates = currencies.latest(session)
     costs = _costs(grading.usual_costs(session, actor, PSA.currency), rates)
@@ -110,9 +110,7 @@ def search(
         .options(contains_eager(MarketCard.product))
         .where(
             MarketCard.facts.is_not(None),
-            PriceProduct.provider == collect.SOURCE,
-            PriceProduct.amount.is_not(None),
-            PriceProduct.currency == PSA.currency,
+            *collect.looked_at(today),
         )
     )
     if wanted.game:
@@ -133,14 +131,14 @@ def search(
         for card in session.scalars(query)
         if (pick := _pick(card, costs, plan, today, owned.get(card.product_id, 0)))
     ]
-    shown = ("buy", "bid") if wanted.verdict is None else (wanted.verdict,)
-    return Picks(
-        sorted(
-            (pick for pick in found if pick.offer.verdict in shown),
-            key=lambda pick: _order(pick, wanted.sort),
-        ),
-        Counter(pick.offer.verdict for pick in found),
-    )
+    able = [
+        pick
+        for pick in found
+        if pick.offer.gain >= plan.least_gain
+        and (pick.offer.profit > 0 or not wanted.pays_on_average)
+    ]
+    shown = [pick for pick in able if wanted.with_unsure or pick.offer.caution != "unsure"]
+    return Picks(sorted(shown, key=lambda pick: _order(pick, wanted.sort)), len(able) - len(shown))
 
 
 def is_available(settings: Settings) -> bool:
@@ -214,16 +212,10 @@ def _owned(session: Session, actor: Actor) -> Mapping[UUID, int]:
     return {product_id: count for product_id, count in rows if product_id}
 
 
-def _order(pick: Pick, sort: Sort) -> tuple[bool, Decimal, UUID]:
-    """What pays at the market price first."""
+def _order(pick: Pick, sort: Sort) -> tuple[Decimal, UUID]:
     offer = pick.offer
-    value = {
-        "return": offer.rate,
-        "profit": offer.profit,
-        # How much better the odds are than what it takes.
-        "chance": offer.odds.ten - (Decimal(1) if offer.needed is None else offer.needed),
-    }[sort]
-    return offer.verdict != "buy", -value, pick.product.id
+    value = {"average": offer.rate, "gain": offer.gain, "profit": offer.if_ten}[sort]
+    return -value, pick.product.id
 
 
 def _pick(found: MarketCard, costs: _Costs, plan: Terms, today: date, owned: int) -> Pick | None:

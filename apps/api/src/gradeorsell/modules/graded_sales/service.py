@@ -45,7 +45,7 @@ PER_HOUR, PER_DAY = 190, 580
 """Assetra allows 200 and 600. A few are left for counting that differs."""
 FOR_PEOPLE = 40, 80
 """Of these, what the background work leaves for somebody who presses a button."""
-FOR_BUYING = 45, 180
+FOR_BUYING = 75, 300
 """Of the background work, what looks for cards to buy. The rest is for the cards of users."""
 MOST_CANDIDATES = 8
 

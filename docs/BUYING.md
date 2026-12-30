@@ -1,29 +1,38 @@
-# What to buy raw and have graded
+# Raw cards that pay with a PSA 10
 
 `GET /worth-buying` answers one question for every printing it knows, whether or not it is in a
-collection: **what is the most to pay for a raw copy?** The rules are `modules/buying/rules.py`,
-the reasons are in [ADR 0056](adr/0056-what-to-buy-raw.md).
+collection: **what does a raw copy bring when it gets a PSA 10?** The user moves a scale from 50% to
+500%. The rules are `modules/buying/rules.py`, the reasons are in
+[ADR 0056](adr/0056-what-to-buy-raw.md) and [ADR 0057](adr/0057-the-gain-of-a-ten.md).
 
 ## The formula
 
 ```
-pay up to  =  E / (1 + r)  -  G  -  shipping  -  tax
-E          =  p10 x left(PSA 10)  +  p9 x left(PSA 9)  +  p<9 x left(half the raw price)
+gain       =  (left(PSA 10) - paid) / paid
+paid       =  raw price + shipping + tax + G
 left(V)    =  V - selling fees - what PSA adds for a value of V
+pay up to  =  left(PSA 10) / (1 + the gain that is wanted)  -  G  -  shipping  -  tax
+```
+
+Most copies get no 10, so each card also says what is left with a 9 and what it brings on average:
+
+```
+average    =  p10 x left(PSA 10)  +  p9 x left(PSA 9)  +  p<9 x left(half the raw price)  -  paid
 p10        =  PSA's share of tens for this printing  x  60%
 ```
 
+The list starts with the best average among the cards that bring the gain. It can be sorted by the
+gain or by the money, and can leave out cards that do not pay on average.
+
 | Symbol | Meaning | Start |
 | --- | --- | --- |
-| `r` | The return that is wanted on everything that is paid | 50% |
 | `G` | Grading: fee, both ways and other costs | The user's usual costs |
 | 60% | How much of PSA's rate a copy bought unseen is given | An assumption, see below |
 | shipping | From the seller, per card | $5, an estimate |
 | tax | On orders above a limit | 18% above $75 |
 
 The tens that are taken away become nines and lower grades in the proportion in which PSA gives
-these. Beside the highest price the list shows what is left with a 10 and with a 9, the chance of a
-10 from which it pays, and how the odds compare with it.
+these. The list also shows the chance of a 10 from which a card pays on average.
 
 **Prices are careful.** A grade is worth the median of its sales in 90 days, or that of the newest
 five when it is lower. Months pass until a card is sold, so a falling price counts as it is now, and a
@@ -31,9 +40,9 @@ rising one does not count yet. A 9 with fewer than three known sales counts like
 One with fewer than three in the 90 days, with prices far apart, or dearer than a 10 counts as the
 raw price at most: what is known of it is often from the first weeks of the set.
 
-## When a card is held back
+## What speaks against a price
 
-It would pay, and one of these speaks against relying on it. The first that fits is named.
+The first that fits is named beside the card.
 
 | State | When |
 | --- | --- |
@@ -41,7 +50,7 @@ It would pay, and one of these speaks against relying on it. The first that fits
 | New set | Released less than 90 days ago |
 | Supply is growing fast | The number of tens grew by more than 15% in 30 days |
 
-*Buy* pays at the market price. *Only at a lower price* pays from 80% of it on.
+A card whose price is not sure is left out until it is asked for. The page says how many these are.
 
 ## What is assumed
 
@@ -58,9 +67,15 @@ It is an average over many copies. Single cards lose money, and nothing here pre
 
 ## Where the cards come from
 
-The background work reads PSA's list of a whole set at Assetra, about 60 printings a request, with
-an estimate of a PSA 10 for each. Only printings that would pay with a certain 10 are then asked
-about one by one, the most promising first. Sets come one of each game in turn, the newest first,
-once they are out for 60 days. A set is read again after 14 days, a card after 7. It uses at most 45
-requests an hour and 180 a day; the rest is kept for the cards that users own.
-Raw copies between $3 and $1,000 count.
+One Piece and Pokémon, sets of the last six years that are out for 60 days, raw copies from $3 up
+without a highest price. The raw prices come with the daily prices, so the gain follows them at once.
+
+The background work runs every hour. It reads PSA's list of a whole set at Assetra, about 60
+printings a request, with an estimate of a PSA 10 for each. Only printings that would bring 40% by
+that estimate are then asked about one by one, the most promising first. A set is read again after 14
+days, a card after 7. It uses at most 75 requests an hour and 300 a day; the rest is kept for the
+cards that users own. The first pass takes about a week.
+
+A set is found at the source by its name, and a Japanese one also by its code, because its name is
+translated in more than one way. Not covered: promotional cards that are in no set, sets that the
+source does not have, and printings that are not surely one entry there.

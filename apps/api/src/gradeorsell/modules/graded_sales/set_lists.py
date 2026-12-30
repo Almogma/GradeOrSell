@@ -50,11 +50,10 @@ class Found:
 def read(source: Assetra, budget: Budget, own: NamedSet) -> Found:
     budget.require(1 + MOST_PAGES, utcnow())
     budget.spend(utcnow())
-    named = [
-        known
-        for known in source.sets(matching.short_set(own.name), own.game, own.language)
-        if matching.is_same_set(own.name, known.name)
-    ]
+    offered = source.sets(matching.short_set(own.name), own.game, own.language)
+    named = [known for known in offered if matching.is_same_set(own.name, known.name)]
+    if not named and own.language != "en":
+        named = [known for known in offered if matching.has_code_of(own.name, known.key)]
     if len(named) != 1:
         return Found(None)
     entries: list[Listed] = []

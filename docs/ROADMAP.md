@@ -215,9 +215,10 @@ Found on 2026-12-28 by walking through the application as a new user with a real
    collection did ([ADR 0055](adr/0055-one-summary-each-morning.md)).
    *Accept:* one message a day at the chosen hour; no move is told twice; a doubtful price never
    leads; only what is new on a list is named.
-20. [x] **What to buy** ([ADR 0056](adr/0056-what-to-buy-raw.md), [BUYING.md](BUYING.md)).
-   *Accept:* every card says the most to pay for a raw copy after all costs; the assumed chance of
-   a 10 is named and can be changed; a new set or a fast growing population never leads the list.
+20. [x] **What to buy** ([ADR 0056](adr/0056-what-to-buy-raw.md),
+   [ADR 0057](adr/0057-the-gain-of-a-ten.md), [BUYING.md](BUYING.md)).
+   *Accept:* a scale chooses what a PSA 10 has to bring after all costs; every card says the most to pay
+   for it, how often PSA gives a 10 and what is left with a 9; an unsure price has to be asked for.
 
 Security and the separation of accounts are reviewed on their own.
 

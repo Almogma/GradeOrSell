@@ -1123,11 +1123,12 @@ test("see at once which cards are worth grading", async ({ page }) => {
       url: "https://example.com",
       graded_url: "https://example.com",
       owned: 0,
-      verdict: "buy",
+      caution: null,
       price: "50",
       most: "67.64",
       most_dollars: "67.64",
       paid: "90",
+      gain: "2",
       profit: "44.55",
       rate: "0.495",
       ten: price,
@@ -1145,18 +1146,23 @@ test("see at once which cards are worth grading", async ({ page }) => {
       released_on: null,
       checked_at: "2026-01-01T00:00:00Z",
     };
-    const isAsked = new URL(route.request().url()).searchParams.get("verdict") === "flood";
-    const counts = { flood: 1 };
-    const items = isAsked ? [{ ...item, verdict: "flood" }] : [];
+    // It brings 200%, so it is gone at more than that.
+    const least = Number(new URL(route.request().url()).searchParams.get("least_gain"));
+    const items =
+      least <= 2 ? [item, { ...item, id: "1", name: "Test Flood", caution: "flood" }] : [];
     const progress = { ...answer.progress, sets: 1, checked: 1 };
     await route.fulfill({
-      json: { ...answer, is_on: true, items, counts, total: items.length, progress },
+      json: { ...answer, is_on: true, items, total: items.length, progress },
     });
   });
   await page.goto("/worth-buying");
-  await expect(page.getByRole("main")).toContainText("No card pays under these conditions.");
+  const scale = page.getByRole("slider", { name: "Profit with a PSA 10" });
+  await scale.fill("225");
+  await expect(page.getByRole("main")).toContainText("No card brings this much.");
+  await expect(page).toHaveURL(/gain=225/);
   await expectAccessible(page);
-  await page.getByRole("button", { name: "Supply is growing fast (1)" }).click();
+  await scale.fill("200");
+  await expect(page.getByRole("main")).toContainText("Supply is growing fast");
   const bargain = page.getByRole("listitem").filter({ hasText: "Test Bargain" });
   await expect(bargain).toContainText("Pay up to$67.64");
   await expect(bargain.getByRole("link", { name: "Find on eBay" })).toHaveAttribute(

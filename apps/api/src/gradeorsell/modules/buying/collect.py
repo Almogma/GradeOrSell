@@ -1,11 +1,11 @@
 """Looks through whole sets for printings that could be worth buying, a few requests an hour.
 
 A set's list already says what a PSA 10 of each printing is worth, about sixty in one request.
-Only those that could pay with a sure 10 are asked about one by one.
+Only those that would bring enough with a 10 are asked about one by one.
 """
 
 from collections.abc import Iterable, Sequence
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from itertools import chain, zip_longest
 from uuid import UUID
@@ -20,7 +20,7 @@ from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import session_scope
 from gradeorsell.modules.buying import facts
 from gradeorsell.modules.buying.models import MarketCard, MarketSet
-from gradeorsell.modules.buying.rules import can_pay, promise
+from gradeorsell.modules.buying.rules import promise
 from gradeorsell.modules.catalog.games import BY_SLUG
 from gradeorsell.modules.catalog.naming import is_artwork
 from gradeorsell.modules.graded_sales import matching, service
@@ -39,16 +39,22 @@ log = structlog.get_logger("gradeorsell.buying")
 JOB = "buying.collect"
 SOURCE = "tcgcsv"
 """Its prices are for near mint copies, and its names tell the versions of a card apart."""
-PRICES = Decimal(3), Decimal(1_000)
+GAMES = "one-piece", "pokemon"
+YEARS = 6
+"""Sets that came out in this time are looked through."""
+LEAST_PRICE = Decimal(3)
 """Of a raw copy, in dollars. Below it, the fee decides everything."""
+LEAST_PROMISE = Decimal("0.4")
+"""A bit less than the smallest gain that the page offers, because it is an estimate."""
 FEWEST = 5
 """Printings at such prices that make reading a set worth it."""
-MOST_SETS = 2
-"""In one run. The rest of it is for single printings."""
+MOST_SETS = 5
+"""In one run, which is about half of its requests. The rest is for single printings."""
 READ_AGAIN = timedelta(days=14)
 ASK_AGAIN = timedelta(days=7)
 SETTLED = timedelta(days=60)
-"""After its release, a set has the first copies back from the grading company."""
+"""After its release, a set has the first copies back from the grading company. Collections of odds
+and ends, whose day the price source does not know, get the day of today and wait forever."""
 MOST_FAILURES = 3
 GRADING = PSA.levels[0].fee + SENDING + RETURN_SHIPPING
 """The least that grading costs. It only decides what is asked about, and no result."""
@@ -95,10 +101,7 @@ def run(source: Assetra, budget: Budget, *, most_sets: int = MOST_SETS) -> str:
 
 
 def sets_to_read(now: datetime) -> list[NamedSet]:
-    """One of each game in turn, the newest sets first: these are traded the most.
-
-    A set that is not out for long has hardly any graded cards, so it waits.
-    """
+    """One of each game in turn, the newest sets first: these are traded the most."""
     known = MarketSet
     with session_scope() as session:
         rows = session.execute(
@@ -110,7 +113,7 @@ def sets_to_read(now: datetime) -> list[NamedSet]:
                 & (known.set_name == PriceProduct.set_name),
             )
             .where(
-                *_at_a_useful_price(),
+                *looked_at(now.date()),
                 or_(known.read_at.is_(None), known.read_at < now - READ_AGAIN),
             )
             .group_by(
@@ -120,12 +123,10 @@ def sets_to_read(now: datetime) -> list[NamedSet]:
                 known.read_at,
             )
             .having(func.count() >= FEWEST)
-            # A set without a day is mostly a collection of odds and ends.
             # What was never read comes before what is read again.
             .order_by(
                 known.read_at.asc().nulls_first(),
-                (func.max(PriceProduct.released_on) <= (now - SETTLED).date()).desc().nulls_last(),
-                func.max(PriceProduct.released_on).desc().nulls_last(),
+                func.max(PriceProduct.released_on).desc(),
                 PriceProduct.set_name,
             )
         ).all()
@@ -137,12 +138,17 @@ def sets_to_read(now: datetime) -> list[NamedSet]:
     return [found for found in in_turn if found]
 
 
-def _at_a_useful_price() -> tuple[ColumnElement[bool], ...]:
+def looked_at(today: date) -> tuple[ColumnElement[bool], ...]:
+    """The raw printings that this is about, whether or not they were found at the source."""
     return (
         PriceProduct.provider == SOURCE,
         PriceProduct.kind == "card",
         PriceProduct.number != "",
-        PriceProduct.amount.between(*PRICES),
+        PriceProduct.game_slug.in_(GAMES),
+        PriceProduct.released_on.between(
+            today - timedelta(days=round(365.25 * YEARS)), today - SETTLED
+        ),
+        PriceProduct.amount >= LEAST_PRICE,
         PriceProduct.currency == PSA.currency,
     )
 
@@ -260,7 +266,7 @@ def cards_to_ask(now: datetime) -> list[tuple[UUID, Listed]]:
             select(MarketCard, PriceProduct.amount)
             .join(MarketCard.product)
             .where(
-                *_at_a_useful_price(),
+                *looked_at(now.date()),
                 MarketCard.ten_estimate.is_not(None),
                 or_(MarketCard.checked_at.is_(None), MarketCard.checked_at < now - ASK_AGAIN),
             )
@@ -270,7 +276,7 @@ def cards_to_ask(now: datetime) -> list[tuple[UUID, Listed]]:
         for card, price in rows
         if price is not None
         and card.ten_estimate is not None
-        and can_pay(price, card.ten_estimate, GRADING, SELLING_RATE)
+        and promise(price, card.ten_estimate, GRADING, SELLING_RATE) >= LEAST_PROMISE
     ]
     able.sort(key=lambda item: (item[0].checked_at is not None, -item[1], item[0].product_id))
     return [(card.product_id, Listed(**card.entry)) for card, _ in able]

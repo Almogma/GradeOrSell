@@ -2,6 +2,7 @@
 
 import logging
 import sys
+from typing import Any
 
 import sentry_sdk
 import structlog
@@ -14,10 +15,31 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from sentry_sdk.types import Breadcrumb, BreadcrumbHint
-from structlog.typing import Processor
+from structlog.tracebacks import ExceptionDictTransformer
+from structlog.typing import ExcInfo, Processor
 
 from gradeorsell.core.config import Settings
 from gradeorsell.core.db import get_engine
+
+_PLACES = ExceptionDictTransformer(show_locals=False)
+
+
+def _where_and_what(exc_info: ExcInfo) -> list[dict[str, Any]]:
+    """The places in the code, and of each message its first line: the kind of the error.
+
+    The values of the variables, and the further lines of the database and of a failed validation,
+    repeat what someone typed.
+    """
+    stacks = _PLACES(exc_info)
+    _shorten(stacks)
+    return stacks
+
+
+def _shorten(stacks: list[dict[str, Any]]) -> None:
+    for stack in stacks:
+        stack["exc_value"] = stack["exc_value"].partition("\n")[0]
+        for group in stack["exceptions"]:
+            _shorten(group)
 
 
 def configure_logging(settings: Settings) -> None:
@@ -28,9 +50,12 @@ def configure_logging(settings: Settings) -> None:
         structlog.processors.TimeStamper(fmt="iso", utc=True),
     ]
     renderer: list[Processor] = (
-        [structlog.processors.dict_tracebacks, structlog.processors.JSONRenderer()]
+        [
+            structlog.processors.ExceptionRenderer(_where_and_what),
+            structlog.processors.JSONRenderer(),
+        ]
         if settings.log_json
-        else [structlog.dev.ConsoleRenderer()]
+        else [structlog.dev.ConsoleRenderer(exception_formatter=structlog.dev.plain_traceback)]
     )
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(

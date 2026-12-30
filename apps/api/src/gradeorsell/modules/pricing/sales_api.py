@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.money import Amount, Currency
+from gradeorsell.core.money import Amount, Calculated, Currency
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.values import Condition, Grade, GradingCompany
@@ -102,15 +102,15 @@ class SaleSummary(BaseModel):
     grade: Grade | None
     condition: Condition | None
     currency: Currency
-    value: Amount | None
+    value: Calculated | None
     """The median, or null with fewer than three sales in the last year."""
-    average: Amount | None
+    average: Calculated | None
     """Of the same sales as the value, which the calculations use."""
     recent: int
     days: int
     """The value rests on this many sales of this many last days: 90 where they are enough."""
-    low: Amount
-    high: Amount
+    low: Calculated
+    high: Calculated
     newest: date
     last_quarter: int
     """Recorded sales of the last 90 days. The market can have had more."""

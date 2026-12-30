@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterator, Sequence
 from decimal import Decimal
 from typing import Any
 
+from gradeorsell.modules.catalog.games import BY_SLUG
 from gradeorsell.modules.catalog.identity import Kind
 from gradeorsell.modules.catalog.naming import SPECIAL_VERSION
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
@@ -25,7 +26,7 @@ _JAPANESE = re.compile(r" \((?:Non-English|Japanese)\)$")
 _PACK = re.compile(r"^(?P<set>.+?) Booster(?: Box)?$")
 _DECK = re.compile(r"^(?P<kind>Starter|Ultra|Ultimate) Deck: (?P<deck>.+)$")
 _DECK_CODE = re.compile(r"^ST\d+$")
-PROMOTIONS = "One Piece Promotion Cards"
+PROMOTIONS = BY_SLUG[GAME].promo_set
 """Where closed products belong that are of no set. The cards of these expansions are left out:
 one number has several versions there, in several languages, and nothing says which is which."""
 _NUMBERED = re.compile(r"^(?P<name>.+?)\s*\(\s*(?P<number>(?P<code>[A-Z]+\d*)-\d+)\)$")

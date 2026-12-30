@@ -38,6 +38,17 @@ Amount = Annotated[
 ]
 
 
+Calculated = Annotated[
+    Decimal,
+    PlainSerializer(lambda value: plain(storable(value)), return_type=str),
+    WithJsonSchema({"type": "string", "examples": ["129.90"]}),
+]
+"""An amount in an answer that was calculated: a sum, a median, or one in another currency.
+
+It can be larger, or have more decimals, than an `Amount`, which is what someone may send.
+"""
+
+
 def _rounded(amount: Decimal) -> str:
     return plain(amount.quantize(Decimal("0.01")))
 

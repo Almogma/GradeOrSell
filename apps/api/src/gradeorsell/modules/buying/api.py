@@ -308,6 +308,6 @@ def _row(pick: service.Pick, per_dollar: Decimal) -> BuyRow:
         graded=pick.graded,
         quarter=pick.facts.quarter.get("10") if pick.facts else None,
         growth=card.growth,
-        released_on=product.released_on,
+        released_on=card.released_on,
         checked_at=pick.checked_at,
     )

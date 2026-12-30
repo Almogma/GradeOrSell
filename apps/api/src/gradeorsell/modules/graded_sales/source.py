@@ -33,6 +33,8 @@ class Listed:
     """Copies that PSA has graded. 0: not known."""
     ten_estimate: str = ""
     """What the source thinks that a PSA 10 is worth, in dollars. Empty: it does not say."""
+    released_on: str = ""
+    """The day on which its set came out, as an ISO date. Empty: not known."""
 
     @property
     def ten_value(self) -> Decimal | None:
@@ -48,6 +50,8 @@ class KnownSet:
 
     key: str
     name: str
+    year: int = 0
+    """Of its release, or a year later: that is on the labels. 0: not known."""
 
 
 @dataclass(frozen=True)

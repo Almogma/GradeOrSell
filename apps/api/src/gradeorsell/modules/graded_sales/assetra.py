@@ -102,11 +102,29 @@ class Assetra:
         )
         return [KnownSet(key=found["set_key"], name=found["name"]) for found in answer["sets"]]
 
+    def all_sets(self, game: str, language: str, page: int) -> tuple[list[KnownSet], bool]:
+        """A page of all its sets, fifty at a time, and whether more follow."""
+        answer = self._json(
+            "/sets",
+            {
+                "output": "json",
+                "brand": _BRANDS[game],
+                "language": _NAMES[language],
+                "page": str(page),
+            },
+        )
+        found = [
+            KnownSet(key=item["set_key"], name=item["name"], year=int(item.get("year") or 0))
+            for item in answer["sets"]
+        ]
+        return found, answer["next_page"] is not None
+
     def set_page(self, known: KnownSet, language: str, page: int) -> tuple[list[Listed], bool]:
         """What PSA has registered for a set, and whether more pages follow."""
         answer = self._json(
             f"/sets/{known.key}", {"view": "specs", "page": str(page), "output": "json"}
         )
+        released_on = str((answer.get("set") or {}).get("release_date") or "")
         found = [
             Listed(
                 external_id=url.rsplit("-", 1)[-1],
@@ -119,6 +137,7 @@ class Assetra:
                 url=url,
                 graded=int(item["psa_population"]),
                 ten_estimate=_estimate(item),
+                released_on=released_on,
             )
             for item in answer["specs"]
             # Without a count it is a group of the source's own, and these are often wrong.

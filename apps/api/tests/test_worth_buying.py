@@ -26,9 +26,11 @@ from gradeorsell.modules.buying.rules import (
     odds_of,
 )
 from gradeorsell.modules.graded_sales import service as graded_sales
+from gradeorsell.modules.graded_sales import set_lists
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
+from gradeorsell.modules.marketplaces.provider import ListedProduct
 from test_cards import NAMI, add, make_collection
 from test_graded_sales import Source, population, sold, source  # noqa: F401
 from test_pricing import PARALLEL, PLAIN, Sync, picture, publish, usd  # noqa: F401
@@ -357,6 +359,102 @@ def test_two_printings_are_never_one_entry(
     publish(PLAIN, PARALLEL, twin)
     collect.collect(get_redis())
     assert listed(ada, with_unsure="true")["total"] == listed(ada)["progress"]["checked"] == 0
+
+
+def promo(number: int, occasion: str, dollars: str = "20") -> ListedProduct:
+    return replace(
+        PARALLEL,
+        external_id=f"{number}:Foil",
+        set_code="OP-PR",
+        set_name="One Piece Promotion Cards",
+        name=f"Nami ({occasion})",
+        quote=usd(dollars),
+        released_on=utcnow().date() - timedelta(days=500),
+    )
+
+
+@pytest.fixture
+def promos(
+    market: Source,
+    publish: Sync,  # noqa: F811
+) -> Source:
+    """Two packs with the same card, and one that says nothing about where it is from."""
+    publish(
+        replace(PLAIN, quote=usd("1")),
+        replace(PARALLEL, quote=usd("1")),
+        promo(1, "Event Pack Vol. 4"),
+        promo(2, "CS 2024 Event Pack) [Finalist]"),
+        promo(3, "Judge"),
+    )
+    market.sets = [
+        {"set_key": "all", "name": "One Piece Promos", "year": 2022},
+        {"set_key": "event", "name": "One Piece Event Pack Vol.4", "year": 2024},
+        {"set_key": "cs", "name": "One Piece Championship 2024 Event Pack", "year": 2024},
+        {"set_key": "other", "name": "One Piece Event Pack Vol.5", "year": 2024},
+    ]
+    market.lists = {
+        "all": [spec("Treasure Cup-Top 64", 20, 9000)],
+        "event": [spec("", 21, 400)],
+        "cs": [spec("", 22, 100), spec("Finalist", 23, 400)],
+    }
+    return market
+
+
+def test_promotional_cards_are_found_in_the_packs_they_came_in(
+    promos: Source, ada: TestClient
+) -> None:
+    assert listed(ada)["progress"]["sets_waiting"] == 1
+    assert collect.collect(get_redis()) == "3 sets, 2 cards"
+    found = listed(ada)["items"]
+    assert {(row["version"], row["graded_url"].rsplit("-", 1)[-1]) for row in found} == {
+        ("Event Pack Vol. 4", "21"),
+        ("CS 2024 Event Pack, Finalist", "23"),
+    }
+    # That of the first promotional card says nothing about these.
+    assert {row["released_on"] for row in found} == {None}
+    assert not any(request.url.path == "/sets/other" for request in promos.asked)
+    asked = len(promos.asked)
+    assert collect.collect(get_redis()) == "0 sets, 0 cards"
+    assert len(promos.asked) == asked
+
+
+def test_a_new_pack_is_a_warning(promos: Source, ada: TestClient) -> None:
+    promos.released = str(utcnow().date() - timedelta(days=30))
+    collect.collect(get_redis())
+    assert {row["caution"] for row in listed(ada)["items"]} == {"too_new"}
+
+
+def test_packs_that_are_left_are_read_the_next_hour(
+    promos: Source, ada: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with monkeypatch.context() as patch:
+        # For the names of the sets and one pack.
+        patch.setattr(set_lists, "MOST_PAGES", 5)
+        patch.setattr(graded_sales, "FOR_BUYING", (6, 300))
+        patch.setattr(collect, "cards_to_ask", lambda _: [])
+        assert collect.collect(get_redis()) == "1 sets, 0 cards"
+    assert listed(ada)["progress"]["sets_waiting"] == 1
+    assert collect.collect(get_redis()) == "2 sets, 2 cards"
+    assert listed(ada)["progress"]["sets_waiting"] == 0
+
+
+def test_a_pack_that_no_longer_has_a_card(
+    promos: Source, ada: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    collect.collect(get_redis())
+    promos.lists["event"] = []
+    monkeypatch.setattr(collect, "READ_AGAIN", timedelta(0))
+    assert collect.collect(get_redis()) == "3 sets, 0 cards"
+    [row] = listed(ada)["items"]
+    assert row["version"] == "CS 2024 Event Pack, Finalist"
+
+
+def test_a_pack_that_fails_is_read_again(promos: Source, ada: TestClient) -> None:
+    good = promos.lists.pop("event")
+    promos.pages = [[{"another": "shape"}]]
+    assert collect.collect(get_redis()) == "2 sets, 1 cards"
+    promos.lists["event"] = good
+    assert collect.collect(get_redis()) == "1 sets, 1 cards"
 
 
 def test_a_source_that_is_off_or_silent(

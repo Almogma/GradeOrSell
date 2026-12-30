@@ -50,6 +50,8 @@ class GameProfile:
     card_size: CardSize = "standard"
     shares_numbers: bool = True
     """Whether cards with another artwork can have the same number in the same set."""
+    promo_set: str = ""
+    """What the price source calls the cards that were given out, of all occasions together."""
     set_in_number: re.Pattern[str] | None = field(default=None, repr=False)
     """Finds the set's code in a number, for games that print it there."""
 
@@ -99,6 +101,7 @@ _ONE_PIECE = GameProfile(
         "Full Art",
     ),
     traits=("color", "type", "family"),
+    promo_set="One Piece Promotion Cards",
     set_in_number=re.compile(r"((?:OP|EB|ST|PRB)\d{2})-\d+"),
 )
 

@@ -34,12 +34,17 @@ export async function expectAccessible(page: Page) {
   // With the whole page in the window. Otherwise the bar at the bottom of a phone covers half of
   // whatever a user can scroll away from it, and that counts as a target that is too small.
   const size = page.viewportSize();
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  if (size) await page.setViewportSize({ ...size, height: Math.max(size.height, height) });
+  const heightOfPage = () => page.evaluate(() => document.documentElement.scrollHeight);
   // The size of targets is the one automatic rule of WCAG 2.2, and axe leaves it off by itself.
-  const { violations } = await new AxeBuilder({ page })
-    .options({ rules: { "target-size": { enabled: true } } })
-    .analyze();
+  const axe = new AxeBuilder({ page }).options({ rules: { "target-size": { enabled: true } } });
+  let height: number;
+  let violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"];
+  do {
+    height = Math.max(size?.height ?? 0, await heightOfPage());
+    if (size) await page.setViewportSize({ ...size, height });
+    ({ violations } = await axe.analyze());
+    // A part that loaded in the meantime made the page longer, so the bar covered some of it.
+  } while (size && (await heightOfPage()) > height);
   if (size) await page.setViewportSize(size);
   expect(violations.map((item) => `${item.id}: ${item.nodes[0]?.html}`)).toEqual([]);
 }

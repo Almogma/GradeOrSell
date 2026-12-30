@@ -17,7 +17,7 @@ from gradeorsell.modules.graded_sales import matching
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.budget import Budget
 from gradeorsell.modules.graded_sales.models import SetList
-from gradeorsell.modules.graded_sales.source import Listed
+from gradeorsell.modules.graded_sales.source import KnownSet, Listed
 
 FRESH = timedelta(days=30)
 MOST_PAGES = 20
@@ -56,13 +56,36 @@ def read(source: Assetra, budget: Budget, own: NamedSet) -> Found:
         named = [known for known in offered if matching.has_code_of(own.name, known.key)]
     if len(named) != 1:
         return Found(None)
+    return _all_entries(source, budget, named[0], own.language)
+
+
+def read_known(source: Assetra, budget: Budget, known: KnownSet, language: str) -> Found:
+    """One whose key is known already."""
+    budget.require(MOST_PAGES, utcnow())
+    return _all_entries(source, budget, known, language)
+
+
+def directory(source: Assetra, budget: Budget, game: str, language: str) -> list[KnownSet]:
+    """All sets that the source has of a game."""
+    budget.require(MOST_PAGES, utcnow())
+    found: list[KnownSet] = []
+    for page in range(1, MOST_PAGES + 1):
+        budget.spend(utcnow())
+        more, has_next = source.all_sets(game, language, page)
+        found += more
+        if not has_next:
+            break
+    return found
+
+
+def _all_entries(source: Assetra, budget: Budget, known: KnownSet, language: str) -> Found:
     entries: list[Listed] = []
     for page in range(1, MOST_PAGES + 1):
         budget.spend(utcnow())
-        more, has_next = source.set_page(named[0], own.language, page)
+        more, has_next = source.set_page(known, language, page)
         entries += more
         if not has_next:
-            return Found(named[0].key, tuple(entries))
+            return Found(known.key, tuple(entries))
     return Found(None)
 
 

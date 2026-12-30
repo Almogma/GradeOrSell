@@ -10,9 +10,9 @@ from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.core.rate_limit import Limit, enforce
 from gradeorsell.modules.buying import collect, offers, service
+from gradeorsell.modules.buying.own_share import ENOUGH_RESULTS
 from gradeorsell.modules.buying.rules import (
     LEAST_GAIN,
-    SHARE_OF_RATE,
     Caution,
     Offer,
     Price,
@@ -117,6 +117,23 @@ class SearchProgress(BaseModel):
     checked_at: datetime | None
 
 
+class OwnResults(BaseModel):
+    """What the user's own grades from PSA say about the chance of a 10."""
+
+    is_used: bool
+    """Whether the share of `plan` rests on them. Not when another one was asked for."""
+    results: int
+    """Whose printing has a known rate of tens. Only these count."""
+    needed: int
+    """So many of them, until they count at all."""
+    without_rate: int
+    tens: int
+    expected: Result
+    """Tens that the same cards get at PSA's rates."""
+    share: Ratio
+    """By the results, or as assumed while there are too few."""
+
+
 class Assumptions(BaseModel):
     """What counted, in the user's currency."""
 
@@ -141,6 +158,7 @@ class WorthBuying(BaseModel):
     """Of releases that are looked through."""
     currency: Currency
     plan: Assumptions
+    own: OwnResults
     progress: SearchProgress
 
 
@@ -171,7 +189,8 @@ class BuyQuery(BaseModel):
     pays_on_average: bool = False
     max_price: Amount | None = None
     """Of the raw card. All amounts are in the user's currency."""
-    share_of_rate: Fraction = SHARE_OF_RATE
+    share_of_rate: Fraction | None = None
+    """Null: by the user's own results, once there are enough of them."""
     least_gain: Annotated[Decimal, Field(ge=0, le=100)] = LEAST_GAIN
     """With a PSA 10: 0.5 is 50% on everything that is paid."""
     shipping: Amount | None = None
@@ -193,8 +212,9 @@ def list_worth_buying(
     def dollars(amount: Decimal | None, usual: Decimal) -> Decimal:
         return usual if amount is None else amount / per_dollar
 
+    own = service.share_of(db, actor)
     plan = Terms(
-        share_of_rate=query.share_of_rate,
+        share_of_rate=own.share if query.share_of_rate is None else query.share_of_rate,
         least_gain=query.least_gain,
         shipping=dollars(query.shipping, service.SHIPPING),
         tax_rate=query.tax_rate,
@@ -228,6 +248,15 @@ def list_worth_buying(
             shipping=plan.shipping * per_dollar,
             tax_rate=plan.tax_rate,
             tax_from=plan.tax_from * per_dollar,
+        ),
+        own=OwnResults(
+            is_used=own.is_own and query.share_of_rate is None,
+            results=own.results,
+            needed=ENOUGH_RESULTS,
+            without_rate=own.without_rate,
+            tens=own.tens,
+            expected=own.expected,
+            share=own.share,
         ),
         progress=SearchProgress(
             sets=progress.sets,

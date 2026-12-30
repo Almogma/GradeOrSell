@@ -4574,11 +4574,17 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "examples": [
-                "0.13"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "examples": [
+                    "0.13"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
               ],
-              "default": "0.6",
               "title": "Share Of Rate"
             }
           },
@@ -14384,6 +14390,56 @@
         ],
         "title": "OwnResult"
       },
+      "OwnResults": {
+        "properties": {
+          "is_used": {
+            "type": "boolean",
+            "title": "Is Used"
+          },
+          "results": {
+            "type": "integer",
+            "title": "Results"
+          },
+          "needed": {
+            "type": "integer",
+            "title": "Needed"
+          },
+          "without_rate": {
+            "type": "integer",
+            "title": "Without Rate"
+          },
+          "tens": {
+            "type": "integer",
+            "title": "Tens"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "share": {
+            "type": "string",
+            "title": "Share",
+            "examples": [
+              "0.7726"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_used",
+          "results",
+          "needed",
+          "without_rate",
+          "tens",
+          "expected",
+          "share"
+        ],
+        "title": "OwnResults",
+        "description": "What the user's own grades from PSA say about the chance of a 10."
+      },
       "OwnedSet": {
         "properties": {
           "name": {
@@ -19621,6 +19677,9 @@
           "plan": {
             "$ref": "#/components/schemas/Assumptions"
           },
+          "own": {
+            "$ref": "#/components/schemas/OwnResults"
+          },
           "progress": {
             "$ref": "#/components/schemas/SearchProgress"
           }
@@ -19636,6 +19695,7 @@
           "years",
           "currency",
           "plan",
+          "own",
           "progress"
         ],
         "title": "WorthBuying"

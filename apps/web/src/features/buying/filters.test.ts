@@ -21,14 +21,14 @@ describe("the filters of what to buy", () => {
     expect(parseFilters(odd)).toEqual(noFilters);
   });
 
-  it("send the assumptions with every request", () => {
+  it("leave the chance of a 10 to the server until one is chosen", () => {
     expect(toQuery({ ...noFilters, budget: "50", page: 2 })).toEqual({
       sort: "average",
-      share_of_rate: "0.6",
       least_gain: "0.5",
       limit: 25,
       offset: 25,
       max_price: "50",
     });
+    expect(toQuery({ ...noFilters, share: "0.4" })).toMatchObject({ share_of_rate: "0.4" });
   });
 });

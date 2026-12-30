@@ -8,6 +8,8 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Added
 
+- “What to buy” takes the chance of a PSA 10 from your own recorded PSA results, once there are 20 of
+  them. Until then it assumes 60% of PSA's rate as before, and says so.
 - An owned promotional card of One Piece finds its PSA sales by itself, by the occasion it was given
   out at. Most of them had to be chosen by hand.
 - Prices for Japanese One Piece starter decks (1 to 4 and 9 to 28), their cards, and closed

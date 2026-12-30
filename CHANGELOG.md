@@ -18,6 +18,8 @@ What a user or an administrator notices, newest first, in the form of
 - The page of a card with sales no longer scrolls sideways on a phone in Hebrew.
 - Offers of eBay on “What to buy”: anniversary prints, printed binder pages, sets of two cards and more
   words for other languages are no longer shown as the card itself.
+- A new password chosen through the link in an email is refused when it is the own email address or name,
+  as it is everywhere else. The link then still works.
 
 ## 0.1.0 (2026-12-30)
 

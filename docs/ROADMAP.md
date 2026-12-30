@@ -60,8 +60,9 @@ Known limits:
    *Built:* TCGCSV and Cardmarket.
 3. **Matching** and the review queue. *Built.*
 4. **Price history.** *Built*, with past prices since March 2024.
-5. **Japanese One Piece cards.** *Built* for booster sets, from Cardmarket. Its promos,
-   starter decks and box toppers have no price yet.
+5. **Japanese One Piece cards.** *Built* for booster sets, starter decks and closed products,
+   from Cardmarket. Single promos and box toppers have no price: the source does not say which
+   version is which ([ADR 0063](adr/0063-japanese-decks-and-promos.md)).
 6. **Exchange rates.** *Built.*
 7. **Market analysis** of recorded sales, with confidence. *Built.*
 8. **Look-ups of single cards** at eBay, PSA and PriceCharting. *Built*, off without keys and

@@ -37,6 +37,8 @@ _SAYS_NOTHING = frozenset({"delta species", "sec", "secret", "sr"})
 """Remarks that repeat the rarity or the name of the set, and tell no two cards apart."""
 _PERSON = re.compile(r"^professor \w+$")
 """Who is on "Professor's Research". The number says it already."""
+_DECK_NUMBER = re.compile(r"^starter deck (\d+)\b")
+"""Of a set's name. The code of the deck is ST and this number."""
 _BUNDLE = re.compile(r"\(sealed promotional bundle\)")
 _SEALED_NOISE = frozenset({"bottom"})
 """The first Romance Dawn box is "Blue Bottom" or just "Blue"."""
@@ -357,13 +359,23 @@ def _is_same(card: Printing, product: Printing) -> bool:
     return (
         _same_set(card, product)
         and _same_details(card.details, product.details)
-        and card.is_reprint == product.is_reprint
+        and (card.is_reprint == product.is_reprint or _is_guest_in_deck(product))
         and (
             # Some sources do not say the finish.
             not card.finish
             or not product.finish
             or normalize(card.finish) == normalize(product.finish)
         )
+    )
+
+
+def _is_guest_in_deck(product: Printing) -> bool:
+    """A card of another set in a deck is always a reprint, and not everybody says so."""
+    return (
+        product.set_code != ""
+        and re.search(r"\bdeck\b", product.set_name, re.IGNORECASE) is not None
+        and "-" in product.number
+        and _letters(product.number.split("-")[0]) != _letters(product.set_code)
     )
 
 
@@ -386,6 +398,9 @@ def _same_set(card: Printing, product: Printing) -> bool:
         return True
     if not card.set_name:
         return False
+    deck = _DECK_NUMBER.match(normalize(card.set_name))
+    if deck and _letters(product.set_code) == f"st{int(deck[1]):02}":
+        return True
     # Sources write "OP05: Awakening of the New Era" or "SM - Ultra Prism". Collectors often
     # leave the code out.
     names = {product.set_name, _SET_PREFIX.sub("", product.set_name)}

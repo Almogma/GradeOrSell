@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterator, Sequence
 from decimal import Decimal
 from typing import Any
 
+from gradeorsell.modules.catalog.games import BY_SLUG
 from gradeorsell.modules.catalog.identity import Kind
 from gradeorsell.modules.catalog.naming import SPECIAL_VERSION
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
@@ -21,9 +22,14 @@ ONE_PIECE = "18"
 GAME, LANGUAGE = "one-piece", "ja"
 
 # Japanese cards have expansions of their own. Only the names of the packs say which.
-_JAPANESE = " (Non-English)"
+_JAPANESE = re.compile(r" \((?:Non-English|Japanese)\)$")
 _PACK = re.compile(r"^(?P<set>.+?) Booster(?: Box)?$")
-_NUMBERED = re.compile(r"^(?P<name>.+?)\s*\((?P<number>(?P<code>[A-Z]+\d*)-\d+)\)$")
+_DECK = re.compile(r"^(?P<kind>Starter|Ultra|Ultimate) Deck: (?P<deck>.+)$")
+_DECK_CODE = re.compile(r"^ST\d+$")
+PROMOTIONS = BY_SLUG[GAME].promo_set
+"""Where closed products belong that are of no set. The cards of these expansions are left out:
+one number has several versions there, in several languages, and nothing says which is which."""
+_NUMBERED = re.compile(r"^(?P<name>.+?)\s*\(\s*(?P<number>(?P<code>[A-Z]+\d*)-\d+)\)$")
 # A special version costs many times the plain one. Closer prices do not tell them apart.
 CLEAR_DIFFERENCE = 2
 
@@ -67,6 +73,11 @@ class CardmarketProvider:
                 *_sealed(set_name, _of(expansion, packs), quotes),
                 *_cards(set_name, _of(expansion, cards), quotes),
             ]
+        yield _sealed(
+            PROMOTIONS,
+            [product for product in packs if product["idExpansion"] not in names],
+            quotes,
+        )
 
 
 def _of(expansion: int, products: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -74,14 +85,23 @@ def _of(expansion: int, products: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def japanese_sets(packs: list[dict[str, Any]]) -> dict[int, str]:
-    """The name of each Japanese expansion that is sold in boosters, by its id."""
+    """The name of each Japanese expansion that is a set or a deck, by its id."""
     names: dict[int, str] = {}
     for product in packs:
-        name = product["name"]
-        if name.endswith(_JAPANESE) and (pack := _PACK.match(name.removesuffix(_JAPANESE))):
-            # Promotional packs of the same set have a longer name.
-            known = names.get(product["idExpansion"], pack["set"])
-            names[product["idExpansion"]] = min(known, pack["set"], key=len)
+        name, is_japanese = _JAPANESE.subn("", product["name"])
+        if not is_japanese:
+            continue
+        if deck := _DECK.match(name):
+            # The two Ultimate Decks are called Ultra Decks everywhere else.
+            found = f"{deck['kind'].replace('Ultimate', 'Ultra')} Deck: {deck['deck']}"
+        elif pack := _PACK.match(name):
+            found = pack["set"]
+        else:
+            continue
+        # Promotional packs of the same set have a longer name.
+        names[product["idExpansion"]] = min(
+            names.get(product["idExpansion"], found), found, key=len
+        )
     return names
 
 
@@ -94,10 +114,10 @@ def _sealed(
             quotes,
             kind="sealed",
             set_name=set_name,
-            name=product["name"].removesuffix(_JAPANESE),
+            name=_JAPANESE.sub("", product["name"]),
         )
         for product in packs
-        if product["name"].endswith(_JAPANESE)
+        if _JAPANESE.search(product["name"])
     ]
 
 
@@ -112,6 +132,8 @@ def _cards(
             versions[printed["code"], printed["number"], printed["name"]].append(card["idProduct"])
     if not versions:
         return []
+    if _DECK.match(set_name):
+        return _deck(set_name, versions, quotes)
     [(code, count)] = Counter(code for code, _, _ in versions).most_common(1)
     # A reprint set takes cards from everywhere, so it has no code and no guests.
     is_reprint_set = count < len(versions) / 2
@@ -122,6 +144,38 @@ def _cards(
         # Another set's card in this one is there because of its new artwork.
         is_guest = not is_reprint_set and own_code != code
         for product_id, label in tell_apart(sorted(ids), quotes, is_guest=is_guest).items():
+            listed.append(
+                _listed(
+                    product_id,
+                    quotes,
+                    kind="card",
+                    set_code=code,
+                    set_name=set_name,
+                    name=f"{name} ({label})" if label else name,
+                    number=number,
+                )
+            )
+    return listed
+
+
+def _deck(
+    set_name: str, versions: dict[tuple[str, str, str], list[int]], quotes: dict[int, Quote | None]
+) -> list[ListedProduct]:
+    """Cards of other sets are in a deck as they are, so most of a deck can be such cards."""
+    codes = Counter(code for code, _, _ in versions if _DECK_CODE.match(code))
+    if not codes:
+        return []
+    [(code, _)] = codes.most_common(1)
+    # Some decks have a parallel of most cards. In the others a second version is something else,
+    # and nothing says what.
+    has_parallels = sum(len(ids) > 1 for ids in versions.values()) > len(versions) / 2
+    listed = []
+    for (_, number, name), ids in versions.items():
+        labels = tell_apart(sorted(ids), quotes, is_guest=False)
+        for place, product_id in enumerate(sorted(ids), 1):
+            label = labels[product_id]
+            if label == SPECIAL_VERSION and not has_parallels:
+                label = f"Version {place}"
             listed.append(
                 _listed(
                     product_id,

@@ -40,4 +40,5 @@ neither the set nor the artwork.
 - There is no archive, so price history starts with the first sync.
 - When a source is turned off and another takes over a card, a person's choice in the old
   source is replaced.
-- Promos, starter decks and DON!! cards have no price yet.
+- Promos and DON!! cards have no price yet. Starter decks: see
+  [ADR 0063](0063-japanese-decks-and-promos.md).

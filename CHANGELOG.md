@@ -8,6 +8,8 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Added
 
+- Prices for Japanese One Piece starter decks (1 to 4 and 9 to 28), their cards, and closed
+  promotional products such as the Premium Card Collections.
 - “What to buy” looks for promotional cards of One Piece too, each by the occasion it was given out
   at. One that is not surely the same card at the grading company stays out.
 - Browser tests of every page, every choice above a list and every feature, on a desktop and a phone,

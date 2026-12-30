@@ -18,7 +18,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.db import session_scope
+from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.modules.buying import facts
 from gradeorsell.modules.buying.models import MarketCard, MarketSet
 from gradeorsell.modules.buying.rules import promise
@@ -31,9 +31,11 @@ from gradeorsell.modules.graded_sales.set_lists import Found, NamedSet
 from gradeorsell.modules.graded_sales.source import KnownSet, Listed
 from gradeorsell.modules.grading.fees import PSA
 from gradeorsell.modules.grading.scenario import RETURN_SHIPPING, SELLING_RATE, SENDING
+from gradeorsell.modules.identity.service import owner_of, workspace_ids
+from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 from gradeorsell.modules.pricing import service as pricing
-from gradeorsell.modules.pricing.models import PriceProduct
+from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 
 log = structlog.get_logger("gradeorsell.buying")
 
@@ -91,6 +93,7 @@ def run(source: Assetra, budget: Budget) -> str:
             packs, failed = _read_promos(source, budget)
             sets += packs
             failures += failed
+        link_owned_promos()
         for product_id, entry in cards_to_ask(utcnow()):
             if failures >= MOST_FAILURES:
                 break
@@ -277,6 +280,30 @@ def store_pack(wanted: NamedSet, pack: KnownSet, found: Found, now: datetime) ->
         _store_cards(session, entries)
         name = f"{wanted.name}: {pack.name}"
         _mark_read(session, NamedSet(wanted.language, name, wanted.game), pack.key, now)
+
+
+def link_owned_promos() -> None:
+    """An owned promotional card is what its product is. So nobody has to search for it again."""
+    with session_scope() as session:
+        workspaces = workspace_ids(session)
+    for workspace_id in workspaces:
+        with session_scope() as session:
+            bind_workspace(session, workspace_id)
+            rows = session.execute(
+                select(PriceMatch.variant_id, MarketCard.entry)
+                .join(PriceProduct, PriceProduct.id == PriceMatch.product_id)
+                .join(MarketCard, MarketCard.product_id == PriceProduct.id)
+                .where(
+                    PriceMatch.workspace_id == workspace_id,
+                    pricing.is_current(),
+                    PriceMatch.variant_id.in_(
+                        select(OwnedCard.variant_id).where(held_by(workspace_id))
+                    ),
+                    PriceProduct.set_name.in_(PROMO_SETS),
+                )
+            )
+            entries = {variant_id: Listed(**entry) for variant_id, entry in rows}
+            service.link_known(session, owner_of(session, workspace_id), entries)
 
 
 def _of_set(wanted: NamedSet) -> tuple[ColumnElement[bool], ...]:

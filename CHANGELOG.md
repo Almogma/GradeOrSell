@@ -126,6 +126,8 @@
 
 ### Fixed
 
+- While the server restarts after an update, pages wait and ask again for about a minute instead of
+  showing an error, and then say that the server is not ready.
 - A PSA price that mixes the first and the corrected print of a card says so and no longer counts as
   sure.
 - More cards and sealed products find their price by themselves: names and sets in another spelling,

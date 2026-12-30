@@ -31,13 +31,20 @@ from gradeorsell.core import web_push
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings, SmtpSecurity, get_settings
 from gradeorsell.core.db import bind_workspace, session_scope
+from gradeorsell.core.ids import uuid7
 from gradeorsell.core.queue import get_queue
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.identity import notices, password_links
 from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.messaging import service, texts
 from gradeorsell.modules.notifications.models import Alert
-from gradeorsell.modules.notifications.values import Details, GainMove, GradedMove, PriceMove
+from gradeorsell.modules.notifications.values import (
+    Details,
+    GainMove,
+    GradedMove,
+    PriceMove,
+    WorthThePrice,
+)
 from gradeorsell.worker.app import app as worker
 
 MESSAGES = "/api/v1/messages"
@@ -230,13 +237,31 @@ def test_every_kind_of_alert_has_a_sentence() -> None:
         ("Nami", PriceMove(**price, fraction=Decimal("0.5"))),
         ("Nami", GradedMove(**price, fraction=Decimal("-0.5"))),
         ("Nami", GainMove(**price)),
+        (
+            "",
+            WorthThePrice(
+                **price,
+                product_id=uuid7(),
+                name="Nami",
+                number="016",
+                version="Parallel",
+                set_name="Romance Dawn",
+                language="ja",
+                most=Decimal("16.5"),
+                gain=Decimal("0.634"),
+                average=Decimal("-0.123"),
+                wanted=Decimal("0.5"),
+            ),
+        ),
     ]
     for locale, expected in (
-        ("en", ["raw price up", "top grade down", "expected gain"]),
-        ("he", ["RAW", "ירד", "הרווח הצפוי"]),
+        ("en", ["raw price up", "top grade down", "expected gain", "This is no offer"]),
+        ("he", ["RAW", "ירד", "הרווח הצפוי", "זו לא הצעת מכירה"]),
     ):
-        lines = texts.alerts(locale, news, 3, "").body.splitlines()
+        lines = texts.alerts(locale, news, len(news), "").body.splitlines()
         assert all(part in line for part, line in zip(expected, lines, strict=True))
+        for part in ("Nami 016 Parallel", "15.00 USD", "16.50 USD", "+63%", "-12%"):
+            assert part in lines[-1]
 
 
 def test_alerts_that_were_read_or_are_old_stay_inside(

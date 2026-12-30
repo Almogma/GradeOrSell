@@ -259,7 +259,7 @@ def check_alerts() -> None:
 
 @app.task(name="notifications.check_workspace")
 def check_workspace_alerts(workspace_id: str) -> None:
-    check(UUID(workspace_id))
+    check(UUID(workspace_id), get_settings())
     # Also when nothing is new: an earlier message may have failed.
     messaging.send_alerts(UUID(workspace_id), get_settings())
     # Its own task, so that an error in one of them does not stop the other.

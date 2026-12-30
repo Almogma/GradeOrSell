@@ -22,6 +22,7 @@ from gradeorsell.modules.notifications.values import (
     PriceMove,
     SilentSource,
     TargetReached,
+    WorthThePrice,
 )
 from gradeorsell.modules.recommendations.rules import Category
 
@@ -45,6 +46,8 @@ class _Texts:
     advice: str
     target_above: str
     target_below: str
+    buy: str
+    language: Mapping[str, str]
     source: str
     backup: str
     offsite: str
@@ -89,6 +92,11 @@ _TEXTS: dict[Locale, _Texts] = {
         advice="{card}: the advice changed from “{before}” to “{now}”.",
         target_above="{card}: the raw price reached your target of {target}. It is now {now}.",
         target_below=("{card}: the raw price fell to your target of {target}. It is now {now}."),
+        buy=(
+            "{card} fell to your price to buy. TCGplayer's market price is {now}, pay {most} at "
+            "most. With a PSA 10: {gain}. On average over all grades: {average}. This is no offer."
+        ),
+        language={"ja": "Japanese"},
         source="{name} has sent no prices since {date}. Values can be out of date.",
         backup="The server has made no backup since {date}.",
         offsite="The encrypted copy of the backups elsewhere has not worked since {date}.",
@@ -150,6 +158,11 @@ _TEXTS: dict[Locale, _Texts] = {
         advice='{card}: ההמלצה השתנתה מ"{before}" ל"{now}".',
         target_above="{card}: מחיר ה־RAW הגיע ליעד שלך, {target}. עכשיו הוא {now}.",
         target_below="{card}: מחיר ה־RAW ירד ליעד שלך, {target}. עכשיו הוא {now}.",
+        buy=(
+            "{card} ירד למחיר הקנייה שלך. מחיר השוק ב־TCGplayer הוא {now}, לשלם עד {most}. "
+            "רווח עם PSA 10: {gain}. בממוצע על כל הציונים: {average}. זו לא הצעת מכירה."
+        ),
+        language={"ja": "יפני"},
         source="לא הגיעו מחירים מ־{name} מאז {date}. ייתכן שהשווי לא מעודכן.",
         backup="השרת לא יצר גיבוי מאז {date}.",
         offsite="ההעתק המוצפן של הגיבויים במקום אחר לא מצליח מאז {date}.",
@@ -333,6 +346,16 @@ def _line(texts: _Texts, card: str, item: Details) -> str:
                 card=_ltr(card),
                 target=_money(item.target, item.currency),
                 now=_money(item.amount, item.currency),
+            )
+        case WorthThePrice():
+            name = " ".join(filter(None, (item.name, item.number, item.version)))
+            language = texts.language.get(item.language)
+            return texts.buy.format(
+                card=_ltr(name) + (f" ({language})" if language else ""),
+                now=_money(item.amount, item.currency),
+                most=_money(item.most, item.currency),
+                gain=_ltr(f"{item.gain:+.0%}"),
+                average=_ltr(f"{item.average:+.0%}"),
             )
         case SilentSource():
             return texts.source.format(

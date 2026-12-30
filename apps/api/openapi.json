@@ -6093,7 +6093,8 @@
                     "advice",
                     "source",
                     "server",
-                    "target"
+                    "target",
+                    "buy"
                   ],
                   "type": "string"
                 },
@@ -8379,7 +8380,8 @@
               "advice",
               "source",
               "server",
-              "target"
+              "target",
+              "buy"
             ],
             "title": "Kind"
           },
@@ -8471,6 +8473,16 @@
                 "type": "null"
               }
             ]
+          },
+          "buy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorthThePrice"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -8486,7 +8498,8 @@
           "advice",
           "source",
           "server",
-          "target"
+          "target",
+          "buy"
         ],
         "title": "AlertOut",
         "description": "The field with the name of the kind has the details. The others are null."
@@ -8567,6 +8580,19 @@
             "type": "boolean",
             "title": "Server",
             "default": true
+          },
+          "buying": {
+            "type": "boolean",
+            "title": "Buying",
+            "default": true
+          },
+          "min_buy_gain": {
+            "type": "string",
+            "title": "Min Buy Gain",
+            "default": "0.5",
+            "examples": [
+              "129.90"
+            ]
           },
           "summary": {
             "type": "boolean",
@@ -19825,6 +19851,109 @@
           "currency"
         ],
         "title": "WorthSelling"
+      },
+      "WorthThePrice": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "set_name": {
+            "type": "string",
+            "title": "Set Name"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "most": {
+            "type": "string",
+            "title": "Most",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "gain": {
+            "type": "string",
+            "title": "Gain",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "average": {
+            "type": "string",
+            "title": "Average",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "wanted": {
+            "type": "string",
+            "title": "Wanted",
+            "examples": [
+              "0.7726"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "name",
+          "number",
+          "version",
+          "set_name",
+          "language",
+          "before",
+          "amount",
+          "most",
+          "currency",
+          "gain",
+          "average",
+          "wanted"
+        ],
+        "title": "WorthThePrice",
+        "description": "The market price of a raw card fell to where a PSA 10 brings the gain that is wanted.\n\nIt is no offer. The card is named here, because it may be in no collection."
       }
     }
   }

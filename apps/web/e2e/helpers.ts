@@ -31,10 +31,16 @@ export async function openPage(page: Page, name: string) {
 export async function expectAccessible(page: Page) {
   // The title arrives a moment after a page that was opened by a link.
   await expect(page).toHaveTitle(/\S/);
+  // With the whole page in the window. Otherwise the bar at the bottom of a phone covers half of
+  // whatever a user can scroll away from it, and that counts as a target that is too small.
+  const size = page.viewportSize();
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  if (size) await page.setViewportSize({ ...size, height: Math.max(size.height, height) });
   // The size of targets is the one automatic rule of WCAG 2.2, and axe leaves it off by itself.
   const { violations } = await new AxeBuilder({ page })
     .options({ rules: { "target-size": { enabled: true } } })
     .analyze();
+  if (size) await page.setViewportSize(size);
   expect(violations.map((item) => `${item.id}: ${item.nodes[0]?.html}`)).toEqual([]);
 }
 

@@ -61,7 +61,7 @@ _SAYS = {version: re.compile(rf"\b(?:{words})\b") for version, words in _VERSION
 _OTHER_PRINT = re.compile(
     r"\b(?:promos?|winner|champion(?:ship)?|judge|stamped|stamp|pre ?release|regionals?|"
     r"serial(?:ized)?|autographe?d?|signed|errata|box topper|jolly roger|tournament|"
-    r"store events?|treasure cup)\b"
+    r"store events?|event packs?|anniversary|illustration box|treasure cup)\b"
 )
 _FOILS = {
     "master": re.compile(r"\bmaster ?ball\b"),
@@ -230,4 +230,6 @@ def _plain(text: str) -> str:
     """Without capitals and accents, and with single spaces for most signs."""
     letters = unicodedata.normalize("NFKD", text.casefold())
     letters = "".join(letter for letter in letters if not unicodedata.combining(letter))
+    # Titles are cut to fit: "PRB-01Japanese".
+    letters = re.sub(r"(?<=\d)(?=[a-z]{4})", " ", letters)
     return " ".join(re.sub(r"[^\w/-]+|_", " ", letters.replace("'", "")).split())

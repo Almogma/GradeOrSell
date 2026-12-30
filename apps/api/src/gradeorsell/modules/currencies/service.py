@@ -55,14 +55,16 @@ def on_days(session: Session, days: Collection[date]) -> dict[date, Rates]:
     """The rates that were valid on each of these days. Leaves out days without any."""
     if not days:
         return {}
+    # Not before the first day that a date can have.
+    first = max(min(days), date.min + LONGEST_GAP) - LONGEST_GAP
     published = session.scalars(
         select(ExchangeRate.rate_date)
-        .where(ExchangeRate.rate_date.between(min(days) - LONGEST_GAP, max(days)))
+        .where(ExchangeRate.rate_date.between(first, max(days)))
         .distinct()
     ).all()
     valid = {}
     for day in days:
-        earlier = [item for item in published if day - LONGEST_GAP <= item <= day]
+        earlier = [item for item in published if timedelta(0) <= day - item <= LONGEST_GAP]
         if earlier:
             valid[day] = max(earlier)
     rows: dict[date, list[ExchangeRate]] = {}

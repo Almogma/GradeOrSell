@@ -1,0 +1,11 @@
+# Groups the notes that GitHub writes for a release. See docs/WORKFLOW.md.
+changelog:
+  categories:
+    - title: New
+      labels: [story, feature]
+    - title: Corrected
+      labels: [bug]
+    - title: Upkeep
+      labels: [chore, dependencies]
+    - title: Other
+      labels: ["*"]

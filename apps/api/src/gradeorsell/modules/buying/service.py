@@ -1,6 +1,6 @@
 """Raw cards that bring a chosen gain when they get a PSA 10, whether or not the user has them."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
@@ -147,6 +147,35 @@ def search(
     ]
     shown = [pick for pick in able if wanted.with_unsure or pick.offer.caution != "unsure"]
     return Picks(sorted(shown, key=lambda pick: _order(pick, wanted.sort)), len(able) - len(shown))
+
+
+@dataclass(frozen=True)
+class Ten:
+    """What a PSA 10 of a printing sells for."""
+
+    price: Price
+    checked_at: datetime
+
+
+def tens_of(session: Session, products: Collection[UUID]) -> dict[UUID, Ten]:
+    """By completed sales in dollars, of those that have some."""
+    source = source_in_use()
+    if source is None or not products:
+        return {}
+    today = utcnow().date()
+    found = {}
+    for card in session.scalars(
+        select(MarketCard).where(
+            MarketCard.product_id.in_(products),
+            MarketCard.provider == source.key,
+            MarketCard.facts.is_not(None),
+        )
+    ):
+        sold = facts.from_store(card.facts or {}).sold.get("10", ())
+        price = careful_price(sold, today, enough=ENOUGH_TENS)
+        if price and card.checked_at:
+            found[card.product_id] = Ten(price, card.checked_at)
+    return found
 
 
 def picks_of(

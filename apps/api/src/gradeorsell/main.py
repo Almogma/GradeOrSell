@@ -59,6 +59,7 @@ from gradeorsell.modules.selling.listing_api import router as listing_router
 from gradeorsell.modules.selling.worth_api import router as worth_selling_router
 from gradeorsell.modules.submissions.api import router as submissions_router
 from gradeorsell.modules.system.api import admin_router, health_router
+from gradeorsell.modules.watchlist.api import router as watchlist_router
 
 log = structlog.get_logger("gradeorsell")
 
@@ -207,6 +208,7 @@ def create_app() -> FastAPI:
         graded_sales_router,
         buying_router,
         intelligence_router,
+        watchlist_router,
         purchases_router,
         selling_router,
         worth_selling_router,

@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.modules.recommendations.rules import Category
 
-Kind = Literal["price", "graded", "gain", "advice", "source", "server", "target", "buy"]
+Kind = Literal["price", "graded", "gain", "advice", "source", "server", "target", "buy", "watch"]
 
 
 class AlertSettings(BaseModel):
@@ -102,6 +102,25 @@ class WorthThePrice(BaseModel):
     """The gain that the user had asked for."""
 
 
+class WatchReached(BaseModel):
+    """A card of the watchlist rose or fell to the price that the user waits for."""
+
+    product_id: UUID
+    name: str
+    number: str
+    version: str
+    set_name: str
+    language: str
+    grade: Literal["raw", "10"]
+    direction: Direction
+    target: Amount
+    amount: Amount
+    """Today, in the currency of the target."""
+    currency: Currency
+    sales: int | None
+    """That it rests on. Null: the market price of a raw copy."""
+
+
 class SilentSource(BaseModel):
     provider: str
     last_seen: datetime
@@ -120,6 +139,7 @@ Details = (
     | AdviceChange
     | TargetReached
     | WorthThePrice
+    | WatchReached
     | SilentSource
     | LateBackup
 )
@@ -130,6 +150,7 @@ DETAILS: Mapping[Kind, type[Details]] = {
     "advice": AdviceChange,
     "target": TargetReached,
     "buy": WorthThePrice,
+    "watch": WatchReached,
     "source": SilentSource,
     "server": LateBackup,
 }

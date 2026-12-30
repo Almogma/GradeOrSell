@@ -4912,6 +4912,155 @@
         }
       }
     },
+    "/api/v1/watchlist": {
+      "get": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "List Watches",
+        "operationId": "list_watches_api_v1_watchlist_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Watchlist"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Watch",
+        "description": "Waits for a price of a card, raw or with a PSA 10. It replaces the last one of the same.",
+        "operationId": "watch_api_v1_watchlist_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/watchlist/cards": {
+      "get": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Search Cards",
+        "description": "Cards of the market, whether or not they are in the collection.",
+        "operationId": "search_cards_api_v1_watchlist_cards_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MarketCardOut"
+                  },
+                  "title": "Response Search Cards Api V1 Watchlist Cards Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/watchlist/{watch_id}": {
+      "delete": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Stop Watching",
+        "operationId": "stop_watching_api_v1_watchlist__watch_id__delete",
+        "parameters": [
+          {
+            "name": "watch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Watch Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/purchases/missing": {
       "get": {
         "tags": [
@@ -6352,7 +6501,8 @@
                     "source",
                     "server",
                     "target",
-                    "buy"
+                    "buy",
+                    "watch"
                   ],
                   "type": "string"
                 },
@@ -8639,7 +8789,8 @@
               "source",
               "server",
               "target",
-              "buy"
+              "buy",
+              "watch"
             ],
             "title": "Kind"
           },
@@ -8741,6 +8892,16 @@
                 "type": "null"
               }
             ]
+          },
+          "watch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchReached"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -8757,7 +8918,8 @@
           "source",
           "server",
           "target",
-          "buy"
+          "buy",
+          "watch"
         ],
         "title": "AlertOut",
         "description": "The field with the name of the kind has the details. The others are null."
@@ -14071,6 +14233,40 @@
         "title": "MarketAnalysis",
         "description": "What the history of the estimate says. See docs/MARKET_ANALYSIS.md."
       },
+      "MarketCardOut": {
+        "properties": {
+          "printing": {
+            "$ref": "#/components/schemas/RankedPrinting"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceNow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ten": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceNow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "printing",
+          "raw",
+          "ten"
+        ],
+        "title": "MarketCardOut"
+      },
       "MarketIntelligence": {
         "properties": {
           "is_on": {
@@ -15143,6 +15339,46 @@
           "amount"
         ],
         "title": "NewTarget"
+      },
+      "NewWatch": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "raw",
+              "10"
+            ],
+            "title": "Grade"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Direction"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "grade",
+          "direction",
+          "amount"
+        ],
+        "title": "NewWatch"
       },
       "OffsiteCopy": {
         "properties": {
@@ -16621,6 +16857,52 @@
           "fraction"
         ],
         "title": "PriceMove"
+      },
+      "PriceNow": {
+        "properties": {
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "is_sure": {
+            "type": "boolean",
+            "title": "Is Sure"
+          },
+          "sales": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "is_sure",
+          "sales",
+          "at"
+        ],
+        "title": "PriceNow"
       },
       "PricePoint": {
         "properties": {
@@ -21318,6 +21600,232 @@
           "stability"
         ],
         "title": "VolatilityOut"
+      },
+      "WatchOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "printing": {
+            "$ref": "#/components/schemas/RankedPrinting"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "raw",
+              "10"
+            ],
+            "title": "Grade"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Direction"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "reached_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reached At"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceNow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "printing",
+          "grade",
+          "direction",
+          "amount",
+          "currency",
+          "created_at",
+          "reached_at",
+          "now"
+        ],
+        "title": "WatchOut"
+      },
+      "WatchReached": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "set_name": {
+            "type": "string",
+            "title": "Set Name"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "raw",
+              "10"
+            ],
+            "title": "Grade"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Direction"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "129.90"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "sales": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "name",
+          "number",
+          "version",
+          "set_name",
+          "language",
+          "grade",
+          "direction",
+          "target",
+          "amount",
+          "currency",
+          "sales"
+        ],
+        "title": "WatchReached",
+        "description": "A card of the watchlist rose or fell to the price that the user waits for."
+      },
+      "Watchlist": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WatchOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "most": {
+            "type": "integer",
+            "title": "Most"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "most",
+          "currency"
+        ],
+        "title": "Watchlist"
       },
       "WorthBuying": {
         "properties": {

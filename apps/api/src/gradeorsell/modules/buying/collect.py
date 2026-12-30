@@ -54,6 +54,7 @@ FEWEST = 5
 """Printings at such prices that make reading a set worth it."""
 READ_AGAIN = timedelta(days=14)
 ASK_AGAIN = timedelta(days=7)
+WATCHED_AGAIN = timedelta(hours=20)
 SETTLED = timedelta(days=60)
 """After its release, a set has the first copies back from the grading company. Collections of odds
 and ends, whose day the price source does not know, get the day of today and wait forever."""
@@ -62,7 +63,7 @@ GRADING = PSA.levels[0].fee + SENDING + RETURN_SHIPPING
 """The least that grading costs. It only decides what is asked about, and no result."""
 
 
-def collect(redis: Redis, wanted: Sequence[UUID] = ()) -> str:
+def collect(redis: Redis, wanted: Sequence[UUID] = (), watched: Sequence[UUID] = ()) -> str:
     kind = service.source_in_use()
     if kind is None:
         return "no source is on"
@@ -70,19 +71,25 @@ def collect(redis: Redis, wanted: Sequence[UUID] = ()) -> str:
         budget = service.budget_for_buying(redis, kind)
         # A few requests. What is on offer now is what somebody could buy today.
         collect_offers.refresh(source, budget, redis, GAMES)
-        return run(source, budget, [*collect_offers.to_look_up(), *wanted])
+        return run(source, budget, [*collect_offers.to_look_up(), *wanted], watched)
 
 
-def run(source: SalesSource, budget: Budget, wanted: Sequence[UUID] = ()) -> str:
+def run(
+    source: SalesSource,
+    budget: Budget,
+    wanted: Sequence[UUID] = (),
+    watched: Sequence[UUID] = (),
+) -> str:
     """Every answer is saved on its own, so it can stop anywhere.
 
     Sets come first: one request shows about sixty printings with an estimate. `wanted` are
-    products that other pages want to know the sales of, the most important first.
+    products that other pages want to know the sales of, the most important first. `watched` are
+    those that somebody waits for a price of: these are asked about every day, before all others.
     """
     sets = cards = failures = 0
     _forget_reading_of_others(source.key)
     try:
-        for named in chain(sets_to_read(utcnow()), sets_of(wanted, utcnow())):
+        for named in chain(sets_to_read(utcnow()), sets_of([*watched, *wanted], utcnow())):
             if failures >= MOST_FAILURES:
                 break
             try:
@@ -101,7 +108,12 @@ def run(source: SalesSource, budget: Budget, wanted: Sequence[UUID] = ()) -> str
             sets += packs
             failures += failed
         link_owned_promos(source.key)
-        for product_id, entry in _in_turn(cards_to_ask(utcnow()), cards_of(wanted, utcnow())):
+        now = utcnow()
+        asked = chain(
+            cards_of(watched, now, WATCHED_AGAIN),
+            _in_turn(cards_to_ask(now), cards_of([*watched, *wanted], now)),
+        )
+        for product_id, entry in dict(asked).items():
             if failures >= MOST_FAILURES:
                 break
             try:
@@ -476,8 +488,10 @@ def cards_to_ask(now: datetime) -> list[tuple[UUID, Listed]]:
     return [(card.product_id, Listed(**card.entry)) for card, _ in able]
 
 
-def cards_of(products: Sequence[UUID], now: datetime) -> list[tuple[UUID, Listed]]:
-    """Of these, in their order, those whose sales nobody asked about in the last week."""
+def cards_of(
+    products: Sequence[UUID], now: datetime, again: timedelta | None = None
+) -> list[tuple[UUID, Listed]]:
+    """Of these, in their order, those whose sales nobody asked about lately."""
     if not products:
         return []
     source = service.source_in_use()
@@ -488,7 +502,10 @@ def cards_of(products: Sequence[UUID], now: datetime) -> list[tuple[UUID, Listed
                 select(MarketCard).where(
                     MarketCard.product_id.in_(products),
                     MarketCard.provider == (source.key if source else ""),
-                    or_(MarketCard.checked_at.is_(None), MarketCard.checked_at < now - ASK_AGAIN),
+                    or_(
+                        MarketCard.checked_at.is_(None),
+                        MarketCard.checked_at < now - (again or ASK_AGAIN),
+                    ),
                 )
             )
         }

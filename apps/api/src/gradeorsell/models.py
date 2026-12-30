@@ -40,6 +40,7 @@ from gradeorsell.modules.saved_filters.models import SavedFilter
 from gradeorsell.modules.selling.models import CardDisposal
 from gradeorsell.modules.submissions.models import Submission, SubmissionItem
 from gradeorsell.modules.system.models import JobRun
+from gradeorsell.modules.watchlist.models import Watch
 
 __all__ = [
     "Alert",
@@ -95,6 +96,7 @@ __all__ = [
     "User",
     "UserPreferences",
     "UserSession",
+    "Watch",
     "Workspace",
     "WorkspaceMember",
 ]

@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Delta } from "@/components/ui/delta";
 import { Panel } from "@/components/ui/panel";
 import { useMoney } from "@/features/cards/describe";
+import { WatchButton } from "@/features/watchlist/watch-button";
 import { Figure, PrintingName, usePercent } from "./opportunity";
 import type { Found, Ready } from "./queries";
 
@@ -76,6 +77,14 @@ function Row({ offer, currency }: { offer: Ready; currency: string }) {
           {t("readyGo", { marketplace: offer.marketplace })}
           <ExternalLink size={14} aria-hidden="true" />
         </ButtonLink>
+        <WatchButton
+          card={offer.printing}
+          prices={{
+            raw: { amount: offer.raw, sales: null, is_sure: true },
+            "10": { amount: offer.graded.ten, sales: offer.graded.sales, is_sure: true },
+          }}
+          currency={currency}
+        />
       </div>
       <div className="grid gap-0.5 text-xs text-muted">
         <p className="wrap-anywhere">

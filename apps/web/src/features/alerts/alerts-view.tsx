@@ -28,7 +28,17 @@ import {
 } from "./queries";
 import { SettingsForm } from "./settings-form";
 
-const kinds = ["price", "graded", "gain", "advice", "target", "buy", "source", "server"] as const;
+const kinds = [
+  "price",
+  "graded",
+  "gain",
+  "advice",
+  "target",
+  "watch",
+  "buy",
+  "source",
+  "server",
+] as const;
 
 /** What changed in the market since the last visit, from the newest. */
 export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
@@ -156,8 +166,9 @@ function Row({ alert, onOpen }: { alert: Alert; onOpen: () => void }) {
   const format = useFormatter();
   const sentence = useSentence();
   const language = useLanguageName();
-  const { card, buy } = alert;
-  const href = card ? `/cards/${card.id}` : buy && placeToBuy(buy);
+  const { card, buy, watch } = alert;
+  const named = buy ?? watch;
+  const href = card ? `/cards/${card.id}` : buy ? placeToBuy(buy) : watch && "/watchlist";
   const content = (
     <>
       <span
@@ -174,13 +185,13 @@ function Row({ alert, onOpen }: { alert: Alert; onOpen: () => void }) {
             <CardLine card={card} />
           </span>
         )}
-        {buy && (
+        {named && (
           <span className="mt-1 block text-sm wrap-anywhere">
             <bdi className="font-medium">
-              {buy.name} {buy.number}
+              {named.name} {named.number}
             </bdi>{" "}
             <span className="text-muted">
-              {[buy.version, buy.set_name, language(buy.language)]
+              {[named.version, named.set_name, language(named.language)]
                 .filter(Boolean)
                 .map((part, index) => (
                   <span key={index}>
@@ -227,7 +238,17 @@ function useSentence() {
       format.number(Number(amount), { style: "currency", currency: move.currency });
     return { before: money(move.before), now: money(move.amount) };
   };
-  return ({ price, graded, gain, advice: change, source, server, target, buy }: Alert) => {
+  return ({ price, graded, gain, advice: change, source, server, target, buy, watch }: Alert) => {
+    if (watch) {
+      const money = (amount: string) =>
+        format.number(Number(amount), { style: "currency", currency: watch.currency });
+      const text = t(watch.direction === "above" ? "watchAbove" : "watchBelow", {
+        grade: watch.grade === "10" ? "PSA 10" : "RAW",
+        target: money(watch.target),
+        now: money(watch.amount),
+      });
+      return watch.sales === null ? text : `${text} ${t("watchSales", { count: watch.sales })}`;
+    }
     if (target) {
       const money = (amount: string) =>
         format.number(Number(amount), { style: "currency", currency: target.currency });

@@ -48,6 +48,7 @@ from gradeorsell.modules.pricing.service import SYNC_JOB
 from gradeorsell.modules.pricing.sync import ask_version, match_all_workspaces, sync
 from gradeorsell.modules.system import service as system
 from gradeorsell.modules.system.jobs import run_once
+from gradeorsell.modules.watchlist import service as watchlist
 
 PAST_DAYS_PER_RUN = 5
 
@@ -270,7 +271,7 @@ def look_for_cards_to_buy(hour: str | None = None) -> None:
         run_once(
             buying.JOB,
             hour or utcnow().strftime("%Y-%m-%dT%H"),
-            lambda _: buying.collect(get_redis(), _to_look_up()),
+            lambda _: buying.collect(get_redis(), _to_look_up(), watchlist.to_look_up()),
         )
 
 

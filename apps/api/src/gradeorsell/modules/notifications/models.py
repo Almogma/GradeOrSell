@@ -19,11 +19,13 @@ class Alert(Base):
     __table_args__ = (
         within_workspace("owned_card_id", "owned_cards", ondelete="CASCADE"),
         CheckConstraint(
-            "kind IN ('price', 'graded', 'gain', 'advice', 'source', 'server', 'target', 'buy')",
+            "kind IN ('price', 'graded', 'gain', 'advice', 'source', 'server', 'target', 'buy', "
+            "'watch')",
             name="kind",
         ),
         CheckConstraint(
-            "(kind IN ('source', 'server', 'buy')) = (owned_card_id IS NULL)", name="has_subject"
+            "(kind IN ('source', 'server', 'buy', 'watch')) = (owned_card_id IS NULL)",
+            name="has_subject",
         ),
         Index(None, "workspace_id", "created_at"),
         Index(None, "owned_card_id"),

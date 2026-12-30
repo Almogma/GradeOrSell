@@ -84,7 +84,7 @@ jobs:
       - run: uv sync --locked
       - name: Create the application role
         run: psql postgresql://gos_owner:owner@localhost/gos_test -v ON_ERROR_STOP=1 -v app_password=app -f ../../infrastructure/docker/postgres/roles.sql
-      - run: uv run python tests/upgrade.py f2b446d
+      - run: uv run python tests/upgrade.py "origin/$BASE"
         env:
           BASE: ${{ github.base_ref }}
 

@@ -29,6 +29,7 @@ function Change({ value, children }: { value: string | null; children: ReactNode
 
 /** The middle card of each market, and why most cards are not looked at. */
 export function Markets({ markets }: { markets: Found["markets"] }) {
+  const health = useTranslations("health");
   const t = useTranslations("intelligence");
   const name = useMarketName();
   const percent = usePercent();
@@ -68,6 +69,9 @@ export function Markets({ markets }: { markets: Found["markets"] }) {
                       {t("pricedOn", { date: day(market.priced_on) })}
                       {late !== null && ` ${t("late", { days: late })}`}
                     </span>
+                  )}
+                  {market.is_unusual && (
+                    <span className="font-medium text-danger">{health("unusualNote")}</span>
                   )}
                   <details>
                     <summary className="cursor-pointer">

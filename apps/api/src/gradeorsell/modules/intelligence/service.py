@@ -28,6 +28,7 @@ from gradeorsell.modules.intelligence.characters import Card as SoldCard
 from gradeorsell.modules.intelligence.characters import Following, followings
 from gradeorsell.modules.intelligence.gates import GATES, Gate, Reason
 from gradeorsell.modules.intelligence.heat import Moved, Pulse, State, by_character, pulse
+from gradeorsell.modules.intelligence.integrity import FRESH
 from gradeorsell.modules.intelligence.markets import MARKETS, Market
 from gradeorsell.modules.intelligence.models import (
     MarketHeat,
@@ -294,6 +295,12 @@ def _can_be_bought(signal: MarketSignal) -> bool:
     )
 
 
+def all_ranked(session: Session, actor: Actor) -> list[Assessed]:
+    """Also during a pause, to say how good the data is. It advises nothing."""
+    products = _ranked(session, Asked(budget=Decimal(0)))
+    return list(assess(session, products, buyer_of(session, actor), utcnow()).values())
+
+
 def _ranked(session: Session, asked: Asked) -> list[PriceProduct]:
     query = (
         select(PriceProduct)
@@ -312,6 +319,8 @@ def _heats(session: Session, asked: Asked) -> Sequence[MarketHeat]:
         select(MarketHeat)
         .join(MarketHeat.product)
         .options(contains_eager(MarketHeat.product))
+        # A move of last week is no news, and nobody should take it for one.
+        .where(MarketHeat.measured_on >= utcnow().date() - FRESH)
         .order_by(MarketHeat.product_id)
     )
     if asked.game:

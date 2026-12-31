@@ -262,6 +262,8 @@ class MarketRow(BaseModel):
     ranked: int
     left_out: dict[str, int]
     """How many cards were not ranked, by the reason."""
+    is_unusual: bool
+    """The ranking changed more than any did before, so no card passes the gates today."""
 
 
 class MoverRow(BaseModel):
@@ -604,6 +606,7 @@ def _market(state: service.MarketState) -> MarketRow:
         priced_on=ranking.priced_on if ranking else None,
         considered=ranking.considered if ranking else 0,
         ranked=ranking.ranked if ranking else 0,
+        is_unusual=ranking.is_unusual if ranking else False,
         left_out=ranking.left_out if ranking else {},
     )
 

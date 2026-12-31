@@ -33,7 +33,7 @@ from gradeorsell.modules.intelligence.identity import characters_of, oddity_of
 from gradeorsell.modules.intelligence.integrity import AGREES, fault_of
 from gradeorsell.modules.intelligence.markets import Market
 from gradeorsell.modules.intelligence.models import MarketHeat, MarketSignal
-from gradeorsell.modules.intelligence.ranking import look_at
+from gradeorsell.modules.intelligence.ranking import look_at, unusual_markets
 from gradeorsell.modules.intelligence.registry import is_validated
 from gradeorsell.modules.intelligence.signals import Listing
 from gradeorsell.modules.intelligence.trading import Route
@@ -109,6 +109,7 @@ def assess(
     signals = _by_product(session, MarketSignal, ids)
     heats = _by_product(session, MarketHeat, ids)
     picks = _picks(session, ids, buyer, today)
+    unusual = unusual_markets(session)
     demands = {item.product.id: item.demand.quarter for item in buying.counted(session)}
     found = {}
     for product, card in zip(products, look.listings, strict=True):
@@ -126,7 +127,8 @@ def assess(
             fault=fault,
             valuation=value,
             sold=None if graded is None and raw is None else (graded or 0) + (raw or 0),
-            warnings=_warnings(product, card, value, offer, pick),
+            warnings=_warnings(product, card, value, offer, pick)
+            | ({"unusual_ranking"} if market_of(product) in unusual else frozenset()),
             heat=None if heat is None or heat.place is None else float(heat.place),
             grading=range_,
             factors=float(signal.score) if signal else None,

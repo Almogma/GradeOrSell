@@ -8,7 +8,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, ForeignKeyConstraint, Index, Numeric, String
+from sqlalchemy import ForeignKey, ForeignKeyConstraint, Index, Numeric, String, false
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -77,6 +77,12 @@ class MarketRanking(Base):
     ranked: Mapped[int]
     # How many cards for each reason of `signals.left_out`.
     left_out: Mapped[dict[str, int]] = mapped_column(JSONB)
+    # Products that stood high. Only of the last weeks, to compare the next ranking with.
+    high: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True))
+    # The part of those of an earlier day that still stand high. Null: there is none to compare.
+    kept: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+    compared_on: Mapped[date | None]
+    is_unusual: Mapped[bool] = mapped_column(default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 

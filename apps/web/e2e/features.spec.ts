@@ -169,6 +169,7 @@ test("read every kind of notification", async ({ page }) => {
     target: null,
     buy: null,
     watch: null,
+    health: null,
   };
   const currency = "USD" as const;
   const rise = { before: "10.1234", amount: "15", currency, fraction: "0.4817" };
@@ -259,6 +260,32 @@ test("read every kind of notification", async ({ page }) => {
       "The encrypted copy of the backups elsewhere has not worked yet.",
       { kind: "server", server: { copy_kind: "elsewhere", last: null } },
     ],
+    [
+      "The ranking of One Piece Card Game (English) changed on Dec 30, 2026 more than any did",
+      {
+        kind: "health",
+        health: { problem: "unusual_ranking", subject: "one-piece en", since: "2026-12-30" },
+      },
+    ],
+    [
+      "Work of the server has not succeeded since Dec 27, 2026: Shadow portfolios.",
+      { kind: "health", health: { problem: "job", subject: "shadow", since: "2026-12-27" } },
+    ],
+    [
+      "The market data contradicts itself: Ranked cards without a ranking.",
+      {
+        kind: "health",
+        health: {
+          problem: "discrepancy",
+          subject: "ranked_without_ranking",
+          since: "2026-12-28",
+        },
+      },
+    ],
+    [
+      "Much work waits on the server and is not getting done.",
+      { kind: "health", health: { problem: "queue", subject: "", since: "2026-12-28" } },
+    ],
   ];
   const items: Schemas["AlertOut"][] = kinds.map(([, alert], index) => ({
     ...nothing,
@@ -281,8 +308,8 @@ test("read every kind of notification", async ({ page }) => {
   await page.goto("/alerts");
   const main = page.getByRole("main");
   for (const [text] of kinds) await expect(main).toContainText(text);
-  await expect(main.getByText("Unread (16)")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Notifications, 16 unread" })).toBeVisible();
+  await expect(main.getByText("Unread (20)")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Notifications, 20 unread" })).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
   await main.getByRole("button", { name: "Next" }).click();

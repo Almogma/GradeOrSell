@@ -51,6 +51,14 @@ class Budget:
         if self._within:
             self._within.require(requests, now)
 
+    def used_today(self, now: datetime) -> int:
+        """Requests, without those of other parts of the same source."""
+        return int(str(self._redis.get(f"{self._prefix}:{now:%Y-%m-%d}") or 0))
+
+    def is_waiting(self) -> bool:
+        """Because the source asked for it."""
+        return bool(self._redis.exists(f"{self._prefix}:wait"))
+
     def _limits(self, now: datetime) -> tuple[tuple[str, int], tuple[str, int]]:
         return (
             (f"{self._prefix}:{now:%Y-%m-%dT%H}", self._per_hour),

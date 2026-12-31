@@ -49,6 +49,8 @@ What a user or an administrator notices, newest first, in the form of
   how it does from now on. It forecasts no prices, and says when the money is better kept.
 - “Market and budget” shows how much a card is wanted: how many graded copies of it and of its character were
   sold in three months, and which characters sell the most. The list fills over some days.
+- “Data health” says how far the numbers of the market can be trusted today and which cards look odd. When a ranking turns around
+  overnight, nothing is recommended from it. Administrators also see which work is late, and are alerted.
 - “Market and budget” lists cards that have their PSA 10 already and cost at least 10% less than others really paid, with
   all costs, what a resale would leave and a link to the offer. Doubtful or suspiciously cheap ones are left
   out, so it is often empty. Each opportunity also says up to which price a ready PSA 10 pays, and eBay can be asked for one.

@@ -213,7 +213,8 @@ It is private to its workspace. See [ADR 0071](adr/0071-prices-that-a-user-waits
 one does not count. `market_sale_searches` says when a card was last asked about. See
 [ADR 0074](adr/0074-a-value-needs-sales.md).
 
-`market_rankings` says for each day and market which prices were ranked and how many cards were left out for which reason.
+`market_rankings` says for each day and market which prices were ranked and how many cards were left out for which reason, and
+whether it changed more than any did before ([ADR 0078](adr/0078-an-unusual-ranking-recommends-nothing.md)).
 `market_signals` holds how each card stood in the last ranking of its market, and `market_records` the first ranking
 of every month, which is never changed. Both are public data without a workspace. See
 [ADR 0068](adr/0068-a-ranking-that-was-tested.md).

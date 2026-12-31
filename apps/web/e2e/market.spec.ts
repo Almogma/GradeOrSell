@@ -518,3 +518,85 @@ test("see what became of shadow portfolios", async ({ page }) => {
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 });
+
+// Nothing is wrong on the test server, so its answers are made up here.
+test("see whether the market data can be trusted", async ({ page }) => {
+  const job = {
+    worker: "prices",
+    state: "good",
+    last_run: "2026-12-31T05:00:00Z",
+    last_success: "2026-12-31T05:00:00Z",
+    late_after_hours: 48,
+    failures: 0,
+  };
+  await page.route("**/api/v1/market-intelligence/health", (route) =>
+    route.fulfill({
+      json: {
+        checked_at: "2026-12-31T09:00:00Z",
+        is_paused: true,
+        markets: [
+          {
+            game: "one-piece",
+            language: "en",
+            priced_on: "2026-12-31",
+            moved: "0.41",
+            ranked_on: "2026-12-31",
+            considered: 900,
+            ranked: 520,
+            left_out: { stale: 12 },
+            kept: "0.12",
+            compared_on: "2026-12-30",
+            is_unusual: true,
+          },
+        ],
+        trust: {
+          cards: 520,
+          confidence: { low: 500, medium: 20 },
+          closed: { risk: 520, price: 480 },
+          statuses: { suspicious: 520 },
+          suspicious: [
+            {
+              reason: "unusual_ranking",
+              printing: {
+                id: "00000000-0000-4000-8000-000000000001",
+                name: "Nami",
+                number: "OP01-016",
+                version: "Parallel",
+                set_name: "Romance Dawn",
+                game: "one-piece",
+                language: "en",
+                rarity: "R",
+                finish: "Foil",
+                url: "https://www.tcgplayer.com/product/1",
+                picture_url: null,
+                large_picture_url: null,
+              },
+            },
+          ],
+          held_back: { worn: 14 },
+        },
+        research: [{ engine: "heat", version: 1, kind: "observation", state: "experimental" }],
+        workers: {
+          jobs: [job, { ...job, worker: "shadow", state: "failing", failures: 3 }],
+          queue: 640,
+          is_queue_long: true,
+          usage: [{ source: "PokeInvest", used: 10, allowed: 10, is_waiting: true }],
+          checks: [{ check: "counts_differ", count: 1 }],
+        },
+      },
+    }),
+  );
+  await register(page);
+  await page.goto("/market-intelligence/health");
+  const main = page.getByRole("main");
+  const markets = main.getByRole("region", { name: "Prices and rankings" });
+  await expect(markets).toContainText("This ranking changed more than any did in the past.");
+  await expect(markets).toContainText("520of 900 looked at");
+  await expect(main).toContainText("The whole ranking of its market changed too much at once.");
+  const services = main.getByRole("region", { name: "Services" });
+  await expect(services.getByRole("listitem").filter({ hasText: "Shadow" })).toContainText("Fails");
+  await expect(services).toContainText("3 failures this week");
+  await expect(services).toContainText("10 of 10");
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+});

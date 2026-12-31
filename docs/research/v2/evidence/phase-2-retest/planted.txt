@@ -1,0 +1,50 @@
+0 R1-01 TC-02 noticed: FAILED tests/test_market_intelligence.py::test_a_card_is_as_old_as_its_stored_prices_say  | 
+1 R1-01 TC-02 noticed: FAILED tests/test_market_intelligence.py::test_a_card_is_as_old_as_its_stored_prices_say  | first.get(product.id)
+2 R1-02 TC-04 noticed: FAILED tests/test_market_signals.py::test_a_pair_counts_for_both_of_its_characters  | for name in card.characters[:1])
+3 MD-01 noticed: FAILED tests/test_price_integrity.py::test_the_reason_is_named[changes11-unconfirmed]  | OLDER_THAN = 2016
+4 MD-01 noticed: FAILED tests/test_price_integrity.py::test_the_reason_is_named[changes11-unconfirmed]  | False
+5 MD-03 SURVIVED 54 passed in 14.29s  | 
+6 MD-03 SURVIVED 54 passed in 14.13s  | product.sold
+7 MD-03 noticed: FAILED tests/test_price_integrity.py::test_the_reason_is_named[changes14-contradicted]  | AGREES = Decimal("0.5")
+8 MD-04 SURVIVED 54 passed in 14.57s  | moved_on=today,
+9 MD-04 noticed: FAILED tests/test_price_integrity.py::test_the_reason_is_named[changes6-standing]  | STANDS = timedelta(weeks=12)
+10 MD-04 noticed: FAILED tests/test_market_intelligence.py::test_a_budget_buys_whole_cards_with_all_costs  | true
+11 AR-01 noticed: FAILED tests/test_market_intelligence.py::test_old_prices_are_not_ranked_under_todays_date  | priced_on=date(2999, 1, 1),
+12 AR-01 noticed: FAILED tests/test_price_integrity.py::test_the_reason_is_named[changes2-stale]  | FRESH = timedelta(days=6)
+13 AR-10 noticed: FAILED tests/test_price_integrity.py::test_the_reason_is_named[changes9-no_history]  | False
+14 AR-12? SURVIVED 54 passed in 13.94s  | 
+15 AR-04 noticed: FAILED tests/test_plausible.py::test_an_answer_that_breaks_off_is_no_success  | pass
+16 AR-05 noticed: FAILED tests/test_worker.py::test_new_prices_reach_the_cards_that_wait_for_them  | match_everything.delay()
+17 AR-05 noticed: FAILED tests/test_worker.py::test_the_same_prices_are_ranked_once_a_day - ass...  | {now:%Y-%m-%d}
+18 AR-06 SURVIVED 54 passed in 14.54s  | True,         )     )     if
+19 AR-07 BROKEN ERROR    gradeorsell.jobs:jobs.py:79 {'job': 'pricing.history', 'key': 'tcgcsv:2026-12-11', 'attempt': 1, 'exc  | 
+20 AR-07 BROKEN ERROR    gradeorsell.jobs:jobs.py:79 {'job': 'pricing.history', 'key': 'tcgcsv:2026-12-11', 'attempt': 1, 'exc  | raise
+21 AR-08 noticed: FAILED tests/test_market_intelligence.py::test_the_first_ranking_of_a_month_is_kept_and_judged_later  | if source is None:
+22 race SURVIVED 54 passed in 15.13s  | 
+23 AR-16 noticed: FAILED tests/test_plausible.py::test_what_cannot_be_right[after6] - Failed: D...  | MANY_TIMES = Decimal(3)
+24 AR-17? noticed: FAILED tests/test_plausible.py::test_what_cannot_be_right[after7] - Failed: D...  | False and
+25 MF-06 noticed: FAILED tests/test_market_signals.py::test_a_pump_of_all_others_is_no_trend - ...  | witnesses = settled
+26 MF-06 SURVIVED 154 passed in 23.51s  | len(others), fmean(others) if others
+27 MF-10 noticed: FAILED tests/test_price_integrity.py::test_a_price_without_a_market_is_no_witness_either[changes0]  | 
+28 MF-10? noticed: FAILED tests/test_market_signals.py::test_a_card_without_others_of_its_kind_has_no_comparison  | FEWEST_PEERS = 2
+29 MF-10? noticed: FAILED tests/test_market_signals.py::test_four_others_are_too_few_to_speak_for_a_character  | FEWEST_OTHERS = 3
+30 MM-01 SURVIVED 54 passed in 18.41s  | weekly_lows=(product.low,) * 4 if produc
+31 MM-01 noticed: FAILED tests/test_market_intelligence.py::test_the_offers_of_a_week_are_kept_once  | insert(PriceOffer).on_conflict_do_update
+32 MM-01 noticed: FAILED tests/test_market_signals.py::test_buying_the_cheapest_copy_changes_nothing_in_the_same_week  | max(lows)
+33 MM-08 noticed: FAILED tests/test_market_signals.py::test_offers_that_say_nothing_are_unknown[lows2]  | False
+34 MM-07 noticed: FAILED tests/test_market_signals.py::test_an_offer_above_the_price_is_no_sign_of_scarcity  | log(low / price)
+35 MM-04 SURVIVED 154 passed in 25.60s  | card.price / card.quarter_ago
+36 MM-04 noticed: FAILED tests/test_market_signals.py::test_a_card_lifted_for_a_week_does_not_make_a_character_popular  | card.price >= COMPARED
+37 MM-11 noticed: FAILED tests/test_market_signals.py::test_a_card_is_not_cheap_because_it_fell  | log(card.price)
+38 MM-10? noticed: FAILED tests/test_market_signals.py::test_a_jump_and_a_fall_are_marked[changes4-False-True]  | FALL, LONG_FALL = Decimal("0.6")
+39 MM-10? noticed: FAILED tests/test_market_intelligence.py::test_cards_that_mislead_are_ranked_and_never_chosen  | 
+40 MF-03? SURVIVED 154 passed in 23.94s  | value
+41 SA-08 noticed: FAILED tests/test_market_intelligence.py::test_a_record_cannot_be_changed_by_the_application[change1]  | BEFORE UPDATE
+42 SA-08 noticed: FAILED tests/test_market_intelligence.py::test_a_record_cannot_be_changed_by_the_application[change0]  | BEFORE DELETE
+43 AR-11 BROKEN ERROR    gradeorsell.jobs:jobs.py:79 {'job': 'intelligence.rank', 'key': '2', 'attempt': 1, 'exc_info': True,   | if False:
+44 AR-03 noticed: FAILED tests/test_notifications.py::test_one_market_that_stops_is_told_while_others_go_on  | in {}
+45 AR-14? noticed: FAILED tests/test_price_updates.py::test_a_clock_that_was_ahead_stops_nothing  | 
+46 AR-14 noticed: FAILED tests/test_worker.py::test_a_busy_worker_is_still_alive - assert None ...  | 
+47 AR-12 noticed: FAILED tests/test_marketplaces.py::test_tcgcsv_takes_only_some_of_the_past (run on its own)
+48 MM-04 noticed: FAILED tests/test_market_signals.py::test_a_jump_and_a_fall_are_marked[changes2-True-False]  | JUMP, LONG_JUMP = Decimal("0.25"), Decim
+49 TC-05 noticed: FAILED tests/test_market_signals.py::test_a_cheaper_card_than_its_peers_stands_higher  | for key, price in self._prices.get(self.

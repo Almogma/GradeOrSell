@@ -3412,7 +3412,7 @@ export interface components {
              */
             gate: "identity" | "price" | "fresh" | "confidence" | "risk";
             /** Reason */
-            reason: ("stale" | "currency" | "standing" | "no_history" | "unconfirmed" | "contradicted") | ("deck_copy" | "oversized" | "code_card" | "bundle" | "misprint" | "unconfirmed") | ("price_fault" | "no_sales" | "too_few" | "too_old" | "one_day" | "contradicted") | ("jumped" | "fell" | "one_day" | "cheap_offer" | "contradicted" | "few_sales" | "tens_flood" | "mixed_prints") | ("estimate" | "unsure" | "raw_price" | "too_new" | "flood") | ("low_confidence" | "few_sold" | "no_number");
+            reason: ("stale" | "currency" | "standing" | "no_history" | "unconfirmed" | "contradicted") | ("deck_copy" | "oversized" | "code_card" | "bundle" | "misprint" | "unnamed_rarity") | ("price_fault" | "no_sales" | "too_few" | "too_old" | "one_day" | "contradicted") | ("jumped" | "fell" | "one_day" | "cheap_offer" | "contradicted" | "few_sales" | "tens_flood" | "mixed_prints") | ("estimate" | "unsure" | "raw_price" | "too_new" | "flood") | ("low_confidence" | "few_sold" | "no_number");
         };
         /** Collected */
         Collected: {

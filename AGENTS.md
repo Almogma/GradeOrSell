@@ -17,13 +17,15 @@ workers, `apps/web` a Next.js application. Each has an `AGENTS.md` of its own.
 
 ## Commands
 
-Setup is in [CONTRIBUTING.md](CONTRIBUTING.md#setup). While you work, run only what you touch. The
-complete checks run in CI:
+Setup is in [CONTRIBUTING.md](CONTRIBUTING.md#setup). Speed comes first: run only what
+belongs to your change, once, after your last edit. Never run all tests, all browser tests or the update
+of a full database unless the owner asks ([what is tested, and when](docs/WORKFLOW.md#what-is-tested-and-when)).
 
-| Where | One test | Everything |
+| Where | While you work | Before the pull request |
 | --- | --- | --- |
-| `apps/api` | `uv run pytest tests/test_cards.py -k name` | `uv run ruff format . && uv run ruff check . && uv run mypy && uv run pytest` |
-| `apps/web` | `pnpm test src/lib/api/error.test.ts` | `pnpm lint && pnpm typecheck && pnpm test` |
+| `apps/api` | `uv run pytest tests/test_cards.py -k name` | `uv run ruff format . && uv run ruff check . && uv run mypy && uv run pytest $(python3 ../../scripts/related_tests.py)` |
+| `apps/web` | `pnpm test src/lib/api/error.test.ts` | `pnpm lint && pnpm typecheck && pnpm test --changed origin/main` |
+| Browser | `pnpm e2e e2e/lists.spec.ts -g "name"` | Only the test of the page you changed |
 | Documents | | `python3 scripts/check_docs.py` |
 
 ## Rules

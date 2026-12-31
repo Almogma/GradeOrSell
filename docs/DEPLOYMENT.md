@@ -298,7 +298,7 @@ versioning at its provider.
 Photos on the server are matched by name, so to restore them copy the files from `backups/photos` back
 into the `photos` volume, owned by user 10001.
 
-CI restores a backup on every change (`scripts/test-backup.sh`). Rehearse on the real
+CI restores a backup when something about backups changes (`scripts/test-backup.sh`). Rehearse on the real
 server every few months too.
 
 ## Monitoring

@@ -1,11 +1,16 @@
 name: CI
 
+# A pull request runs only what belongs to its change. Everything runs when the owner asks for it:
+# "Run workflow" on the page of this workflow. See docs/WORKFLOW.md.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      since:
+        description: The version to update from in the upgrade check, such as a commit that a server runs
+        default: origin/main
   schedule:
-    # New vulnerabilities appear without any change here.
+    # New vulnerabilities appear without any change here. Only the audit runs then.
     - cron: "0 5 * * 1"
 
 permissions:
@@ -16,7 +21,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.find.outputs.api }}
+      web: ${{ steps.find.outputs.web }}
+      local: ${{ steps.find.outputs.local }}
+      browser: ${{ steps.find.outputs.browser }}
+      backup: ${{ steps.find.outputs.backup }}
+      libraries: ${{ steps.find.outputs.libraries }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The merge of the pull request, and main before it.
+          fetch-depth: 2
+      - id: find
+        run: |
+          git diff --name-only --no-renames HEAD^1 HEAD | tee changed.txt
+          changed() { # name, pattern
+            if grep -qE "$2" changed.txt; then echo "$1=true"; else echo "$1=false"; fi >> "$GITHUB_OUTPUT"
+          }
+          changed api '^(apps/api/|scripts/related_tests\.py|\.github/workflows/ci\.yml)'
+          changed web '^(apps/web/|apps/api/openapi\.json|\.github/workflows/ci\.yml)'
+          changed local '^scripts/local/'
+          changed browser '^apps/web/(e2e/|playwright\.config\.ts)'
+          changed backup '^(docker-compose\.yml|infrastructure/docker/|scripts/(backup-loop|restore|test-backup)\.sh)'
+          changed libraries '^apps/(api/uv\.lock|web/pnpm-lock\.yaml)'
+
   documents:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -24,6 +59,8 @@ jobs:
       - run: python3 scripts/check_docs.py
 
   api:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.api == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -43,6 +80,8 @@ jobs:
         ports: ["6379:6379"]
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - uses: astral-sh/setup-uv@v7
         with:
           working-directory: apps/api
@@ -52,19 +91,23 @@ jobs:
       - run: uv run mypy
       - name: Create the application role
         run: psql postgresql://gos_owner:owner@localhost/gos_test -v ON_ERROR_STOP=1 -v app_password=app -f ../../infrastructure/docker/postgres/roles.sql
-      - run: uv run pytest --cov=gradeorsell --cov-report=term-missing:skip-covered --cov-fail-under=90
+      - name: Test what belongs to the change
+        if: github.event_name == 'pull_request'
+        run: |
+          tests=$(python3 ../../scripts/related_tests.py HEAD^1)
+          echo "$tests"
+          uv run pytest $tests
+      - name: Test everything
+        if: github.event_name == 'workflow_dispatch'
+        run: uv run pytest --cov=gradeorsell --cov-report=term-missing:skip-covered --cov-fail-under=90
       - name: Check that the API description is current
         run: uv run python -m gradeorsell.cli export-openapi | diff openapi.json -
-      - name: Check dependencies for known vulnerabilities
-        # CVE-2026-137940 is a crash in Pillow's ImageMath, which Ruff bans here. No release
-        # fixes it yet. Remove the exception when one does.
-        run: uv export --locked --no-emit-project --format requirements-txt -o /tmp/requirements.txt -q && uv run pip-audit -r /tmp/requirements.txt --disable-pip --ignore-vuln CVE-2026-137940
 
   # An update of a server that has data: see apps/api/tests/upgrade.py. It takes twice as long as all
   # tests of the older version, because nothing is cleared between them, and ends at once when no
   # migration is new.
   upgrade:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
@@ -94,12 +137,14 @@ jobs:
         run: psql postgresql://gos_owner:owner@localhost/gos_test -v ON_ERROR_STOP=1 -v app_password=app -f ../../infrastructure/docker/postgres/roles.sql
       - name: Do not wait for the disk, this database is thrown away
         run: psql postgresql://gos_owner:owner@localhost/gos_test -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" -c "SELECT pg_reload_conf()"
-      - run: uv run python tests/upgrade.py "origin/$BASE"
+      - run: uv run python tests/upgrade.py "$SINCE"
         env:
-          BASE: ${{ github.base_ref }}
+          SINCE: ${{ inputs.since }}
 
   # The way it runs on a Windows computer without Docker: see docs/LOCAL.md.
   local:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.local == 'true') }}
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -123,6 +168,8 @@ jobs:
           & "$tools/pytest" -q -p no:cacheprovider --rootdir . -c NUL ; if (-not $?) { exit 1 }
 
   web:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.web == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -130,6 +177,8 @@ jobs:
         working-directory: apps/web
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -137,13 +186,42 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      - name: Test what belongs to the change
+        if: github.event_name == 'pull_request'
+        run: pnpm test --changed HEAD^1 --passWithNoTests
+      - name: Test everything
+        if: github.event_name == 'workflow_dispatch'
+        run: pnpm test
+      - run: pnpm build
       - name: Check that the API types are current
         run: pnpm api:types && git diff --exit-code src/lib/api/schema.d.ts
-      - name: Check dependencies for known vulnerabilities
-        run: pnpm audit --audit-level high
+
+  audit:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.libraries == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          working-directory: apps/api
+      - name: Python libraries
+        working-directory: apps/api
+        # CVE-2026-137940 is a crash in Pillow's ImageMath, which Ruff bans here. No release
+        # fixes it yet. Remove the exception when one does.
+        run: uv export --locked --no-emit-project --format requirements-txt -o /tmp/requirements.txt -q && uv run pip-audit -r /tmp/requirements.txt --disable-pip --ignore-vuln CVE-2026-137940
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Libraries of the web application
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: npm install --global corepack@0.37.0 && corepack enable && pnpm audit --audit-level high
 
   end-to-end:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.browser == 'true' || needs.changes.outputs.backup == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -155,6 +233,8 @@ jobs:
       E2E_ADMIN_PASSWORD: correct horse battery
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - run: docker compose up --build --detach --wait --wait-timeout 180
       - name: Create an administrator
         run: |
@@ -165,18 +245,24 @@ jobs:
           node-version: 26
       - run: npm install --global corepack@0.37.0 && corepack enable
       - name: Run browser tests
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.browser == 'true'
         working-directory: apps/web
+        env:
+          # The test files that changed, or that use a file that changed.
+          ONLY: ${{ github.event_name == 'pull_request' && '--only-changed=HEAD^1 --pass-with-no-tests' || '' }}
         run: |
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
-          pnpm e2e
+          pnpm e2e $ONLY
       - name: Read the log files of a container that is gone
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.backup == 'true'
         run: |
           docker compose up --detach --wait --force-recreate --no-deps api worker
           docker compose exec -T api sh -c 'cat /var/log/gradeorsell/api-*.log | grep -q /api/v1/auth/register'
           docker compose exec -T api sh -c 'cat /var/log/gradeorsell/worker-*.log | grep -q "succeeded in"'
           docker compose exec -T api python -m gradeorsell.cli logs --last 5
       - name: Back up the database and restore it
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.backup == 'true'
         run: scripts/test-backup.sh
       - if: failure()
         run: docker compose logs --tail 200

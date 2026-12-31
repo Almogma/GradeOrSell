@@ -10,7 +10,7 @@ believing the comments, the documents or the last review. In eleven nights it ha
    is in.
 2. **The area of the night.** Read every file of the area that was read longest ago. Finish it; do not
    sample it.
-3. **The checks.** CI on `main` must be green. Run by hand what CI does not: `pnpm audit` without a
+3. **The checks.** The last complete run of CI on `main` must be green; do not start one. Run by hand what CI does not: `pnpm audit` without a
    level, and a vulnerability that CI ignores: is the reason still true?
 4. **Try it.** What looks wrong is tried before it is called a fault: a request, a value or a second
    account. What could not be tried is written down as a suspicion.

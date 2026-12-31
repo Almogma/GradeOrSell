@@ -1,7 +1,7 @@
 """What the shadow portfolios would have made on past weeks, by the application's own code.
 
     cd apps/api
-    uv run --with pandas,pyarrow python ../../scripts/research/shadow_past.py <directory>
+    uv run --with pyarrow python ../../scripts/research/shadow_past.py <directory>
 
 The directory is the one of download.py. Only the strategies that need nothing but prices can be
 tried: nobody kept past sales, so those that ask for a value from sales or for grading cannot.

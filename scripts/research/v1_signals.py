@@ -5,7 +5,7 @@ Version 1 is the audited commit 8dd7d15. It has a copy of its own, and the file 
     git worktree add --detach ../v1 8dd7d15
     cp scripts/research/v1_signals.py ../v1/scripts/research/
     cd ../v1/apps/api
-    uv run --with pandas,pyarrow python ../../scripts/research/v1_signals.py <directory> <file>
+    uv run --with pyarrow python ../../scripts/research/v1_signals.py <directory> <file>
 """
 
 import sys

@@ -1,5 +1,6 @@
 """Rules of the lists that the audit could break without any test noticing (SA-01)."""
 
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any
@@ -7,14 +8,15 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select, update
+from sqlalchemy import Engine, delete, select, update
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying.collect import collect
-from gradeorsell.modules.intelligence import service
+from gradeorsell.modules.intelligence import registry, service
 from gradeorsell.modules.intelligence.models import MarketHeat, MarketSignal
+from gradeorsell.modules.market_sales.models import MarketSale
 from gradeorsell.modules.market_sales.service import keep
 from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
 from test_currencies import forget_rates, set_rates  # noqa: F401
@@ -152,6 +154,8 @@ def test_the_record_shows_the_highest_band_apart_and_not_before_a_month(
 def grade(source: Source, tens: list[Any]) -> Any:  # noqa: F811
     """One card whose raw sales confirm its price, with these sales of a PSA 10."""
     source.sales["10"] = tens
+    # What a 10 sold for before, and how many more there are.
+    source.months, source.month_value, source.new_tens = 2, tens[0]["price_usd"], 1
     with session_scope() as session:
         product = session.scalars(select(PriceProduct).where(PriceProduct.amount == 20)).one()
         product.low = Decimal(20)
@@ -200,6 +204,192 @@ def test_grading_is_only_advised_when_it_pays_at_worst_and_the_price_will_hold(
     assert (found["grading"]["closed"] == []) is (amount == 125 or is_chosen)
     chosen = seen(ada, budget="1000")["explorer"]["cards"]
     assert [one["printing"]["id"] for one in chosen] == ([card] if is_chosen else [])
+
+
+def test_a_pause_hides_the_score_of_grading_too(
+    to_grade: Source,  # noqa: F811
+    ada: TestClient,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """R4-06: "Grading: High" is the same advice."""
+    card = grade(to_grade, [sold_ten(400, day) for day in range(1, 7)])
+    monkeypatch.setattr(service, "IS_PAUSED", False)
+    assert evidence(ada, card)["card"]["scores"]["grading_economics"] == "high"
+    monkeypatch.setattr(service, "IS_PAUSED", True)
+    found = evidence(ada, card)["card"]
+    assert (found["grading"], found["deal"]) == (None, None)
+    assert "grading_economics" not in found["scores"]
+    assert found["scores"]["liquidity"] == "medium"
+
+
+def test_graded_and_raw_sales_are_counted_together(
+    to_grade: Source,  # noqa: F811
+    ada: TestClient,  # noqa: F811
+) -> None:
+    to_grade.counts = {"9": 3, "10": 4}
+    # Six raw sales and seven graded ones: one a week.
+    card = grade(to_grade, [sold_ten(400, day) for day in range(1, 7)])
+    assert evidence(ada, card)["card"]["scores"]["liquidity"] == "high"
+    with session_scope() as session:
+        session.execute(delete(MarketSale))
+    assert evidence(ada, card)["card"]["scores"]["liquidity"] == "medium"
+
+
+@pytest.mark.parametrize(
+    ("changes", "reason"),
+    [
+        ({"number": ""}, "no_number"),
+        ({"name": "Nami (Oversized)"}, "oversized"),
+        ({"rarity": "Unconfirmed"}, "unnamed_rarity"),
+        ({"set_name": "Jumbo Cards"}, "oversized"),
+    ],
+)
+def test_a_product_that_is_no_ordinary_card_closes_the_first_gate(
+    market: None,  # noqa: F811
+    ada: TestClient,  # noqa: F811
+    changes: dict[str, str],
+    reason: str,
+) -> None:
+    [card] = sell(1, low="0.76", part="1.24")
+    ranked()
+    before = len(heated())
+    assert evidence(ada, card)["card"]["refusal"] is None
+    with session_scope() as session:
+        for name, value in changes.items():
+            setattr(session.get_one(PriceProduct, UUID(card)), name, value)
+    found = evidence(ada, card)["card"]
+    assert (found["closed"], found["status"]) == (
+        [{"gate": "identity", "reason": reason}],
+        "rejected",
+    )
+    ranked()
+    # Nor does its price say anything about the market. A missing number does not matter for that.
+    assert (UUID(card) in heated()) is (reason == "no_number")
+    assert len(heated()) == before - (reason != "no_number")
+
+
+def test_an_old_price_is_named_as_the_reason(market: None, ada: TestClient) -> None:  # noqa: F811
+    [card] = sell(1, low="0.76", part="1.24")
+    ranked()
+    with session_scope() as session:
+        session.get_one(PriceProduct, UUID(card)).seen_at = utcnow() - timedelta(days=5)
+    found = evidence(ada, card)["card"]
+    assert (found["value"], found["refusal"], found["status"]) == (None, "price_fault", "stale")
+
+
+def test_without_a_price_of_last_month_there_is_no_value(market: None, ada: TestClient) -> None:  # noqa: F811
+    """Nobody can say then whether it just jumped, whatever six sales of this week say."""
+    [card] = sell(1, low="0.76", part="1.24")
+    ranked()
+    with session_scope() as session:
+        session.execute(
+            delete(PriceSnapshot).where(
+                PriceSnapshot.product_id == UUID(card),
+                PriceSnapshot.observed_at < utcnow() - timedelta(days=20),
+            )
+        )
+    found = evidence(ada, card)["card"]
+    assert (found["value"], found["refusal"], found["deal"]) == (None, "price_fault", None)
+    assert {"gate": "fresh", "reason": "no_history"} in found["closed"]
+
+
+def test_each_list_of_the_page_asks_its_own_engine(
+    to_grade: Source,  # noqa: F811
+    ada: TestClient,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """R4-02."""
+    monkeypatch.setattr(service, "IS_PAUSED", False)
+    card = grade(to_grade, [sold_ten(400, day) for day in range(1, 7)])
+
+    def shown(*engines: str) -> list[str]:
+        models = {
+            name: replace(model, state="validated" if name in engines else "experimental")
+            for name, model in registry.MODELS.items()
+        }
+        monkeypatch.setattr(registry, "MODELS", models)
+        found = seen(ada, budget="1000", mode="validated")
+        assert [one["printing"]["id"] for one in seen(ada, budget="1000")["grading"]] == [card]
+        # What was looked at is told in both modes.
+        assert found["explorer"]["considered"] == 1
+        return [one["printing"]["id"] for one in found["grading"]]
+
+    assert shown("valuation", "undervalued") == []
+    assert shown("valuation", "grading") == [card]
+
+
+def heated() -> set[UUID]:
+    with session_scope() as session:
+        return set(session.scalars(select(MarketHeat.product_id)))
+
+
+def test_the_moves_of_another_market_are_not_shown(market: None, ada: TestClient) -> None:  # noqa: F811
+    japanese = PriceProduct.external_id.like("0%")
+    with session_scope() as session:
+        session.execute(
+            update(PriceProduct).where(japanese).values(game_slug="pokemon", language="ja")
+        )
+    ranked()
+    for query, count in (
+        ({"language": "ja"}, 6),
+        ({"game": "pokemon"}, 6),
+        ({"language": "en"}, 54),
+        ({"game": "one-piece"}, 54),
+        ({"game": "pokemon", "language": "en"}, 0),
+    ):
+        pulses = [one["pulse"]["cards"] for one in seen(ada, **query)["markets"]]
+        assert sum(pulses) == count
+
+
+def test_only_cards_of_the_source_in_use_have_evidence(market: None, ada: TestClient) -> None:  # noqa: F811
+    ranked()
+    with session_scope() as session:
+        product = session.scalars(select(PriceProduct).limit(1)).one()
+        key, address = product.id, f"/api/v1/market-intelligence/cards/{product.id}"
+    assert ada.get(address).status_code == 200
+    for changes in ({"provider": "cardmarket"}, {"kind": "sealed"}, {"amount": None}):
+        with session_scope() as session:
+            product = session.get_one(PriceProduct, key)
+            before = {name: getattr(product, name) for name in changes}
+            for name, value in changes.items():
+                setattr(product, name, value)
+        assert ada.get(address).status_code == 404
+        with session_scope() as session:
+            for name, value in before.items():
+                setattr(session.get_one(PriceProduct, key), name, value)
+
+
+def test_the_change_of_a_month_is_not_that_of_a_week(market: None) -> None:  # noqa: F811
+    past(PriceProduct.id.is_not(None), {8: "0.9", 31: "0.8"})
+    ranked()
+    with session_scope() as session:
+        for signal in session.scalars(select(MarketSignal)):
+            assert signal.week_ago is not None
+            assert signal.month_ago is not None
+            assert signal.month_ago < signal.week_ago < signal.price
+
+
+def test_the_page_marks_the_sales_that_are_in_the_value(market: None, ada: TestClient) -> None:  # noqa: F811
+    """R4-08: all sales of a year were called sales that count."""
+    [card] = sell(1, low="0.8")
+    with session_scope() as session:
+        product = session.get_one(PriceProduct, UUID(card))
+        old = [
+            replace(
+                one,
+                sale=replace(
+                    one.sale,
+                    external_id=f"old-{n}",
+                    sold_on=one.sale.sold_on - timedelta(days=100),
+                ),
+            )
+            for n, one in enumerate(sold(product, "1", 2))
+        ]
+        keep(session, "pokeinvest", old, utcnow())
+    ranked()
+    found = evidence(ada, card)
+    assert [sale["in_value"] for sale in found["sales"]] == [True] * 6 + [False] * 2
+    assert found["card"]["value"]["sales"] == 6
 
 
 def test_a_card_that_pays_is_no_choice_while_a_gate_is_closed(

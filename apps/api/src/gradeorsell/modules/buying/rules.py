@@ -13,7 +13,7 @@ from typing import Literal, Self
 
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.worth import SHARE_OF_RATE, Graded, Odds, odds_of
-from gradeorsell.modules.pricing.analysis import RECENT_SALES, WIDE
+from gradeorsell.modules.pricing.analysis import RECENT_SALES, WIDE, is_of_one_day
 
 ZERO, ONE = Decimal(0), Decimal(1)
 
@@ -43,6 +43,8 @@ below it."""
 AHEAD = Decimal("1.25")
 """Of the months before. Ten sales can all be of one week, and six of them at a made up price."""
 MONTHS_BEFORE = 3
+ENOUGH_BEFORE = 3
+"""Sales of these months. A price can be doubted by fewer than it takes to make one."""
 
 
 @dataclass(frozen=True)
@@ -151,9 +153,10 @@ def careful_price(sales: Sequence[Sold], today: date, *, enough: int) -> Price |
     and one that is rising does not count yet.
     """
     newest = sorted(sales, key=lambda sale: sale.day, reverse=True)
-    recent = [sale.amount for sale in newest if today - sale.day <= RECENT_SALES]
+    recent = [sale for sale in newest if today - sale.day <= RECENT_SALES]
     is_recent = len(recent) >= enough
-    used = recent if is_recent else [sale.amount for sale in newest]
+    counted = recent if is_recent else newest
+    used = [sale.amount for sale in counted]
     if len(used) < ENOUGH_NINES:
         return None
     middle = median(used)
@@ -161,7 +164,10 @@ def careful_price(sales: Sequence[Sold], today: date, *, enough: int) -> Price |
     return Price(
         value=min(middle, median(used[:NEWEST_SALES])),
         sales=len(used),
-        is_sure=is_recent and spread <= WIDE * middle,
+        is_sure=is_recent
+        and spread <= WIDE * middle
+        # Of three sales two are easily of one day.
+        and not (len(used) >= ENOUGH_TENS and is_of_one_day([sale.day for sale in counted])),
     )
 
 
@@ -173,7 +179,7 @@ def held_against(price: Price | None, months: Sequence[Decimal], sales: int) -> 
     """
     if price is None:
         return None
-    is_ahead = sales >= ENOUGH_TENS and price.value > median(months) * AHEAD
+    is_ahead = sales >= ENOUGH_BEFORE and price.value > median(months) * AHEAD
     return replace(price, is_sure=price.is_sure and price.value >= LEAST_SEEN and not is_ahead)
 
 

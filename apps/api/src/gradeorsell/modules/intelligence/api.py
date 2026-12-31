@@ -225,7 +225,7 @@ class AssessedRow(BaseModel):
     """How far to trust it. It says nothing about how good it is."""
     closed: list[ClosedGate]
     scores: dict[Score, Level]
-    """Beside each other and never added up."""
+    """Beside each other and never added up. Without the one of grading during a pause."""
     warnings: list[Warning_]
     price: Result
     """The market price of the price source. An estimate."""
@@ -352,6 +352,8 @@ class SaleRow(BaseModel):
     provider: str
     retrieved_at: datetime
     held_back: str | None
+    in_value: bool
+    """Whether the value is made of it. The others are older or of another kind."""
 
 
 class RankRow(BaseModel):
@@ -468,13 +470,14 @@ def get_card_evidence(
     card, signal = found.card, found.card.signal
     row = _assessed(card, rate)
     if service.IS_PAUSED:
-        row = row.model_copy(update={"deal": None, "grading": None})
+        told = {name: level for name, level in row.scores.items() if name != "grading_economics"}
+        row = row.model_copy(update={"deal": None, "grading": None, "scores": told})
     return CardEvidence(
         currency=currency,
         card=row,
         is_paused=service.IS_PAUSED,
-        sales=[_sale(sale, rate) for sale in found.sales],
-        held_back=[_sale(sale, rate) for sale in found.held_back],
+        sales=[_sale(sale, rate, card.valuation.value) for sale in found.sales],
+        held_back=[_sale(sale, rate, None) for sale in found.held_back],
         history=[
             PastPrice(at=at, value=value * then[at.date()])
             for at, value in found.history
@@ -630,7 +633,7 @@ def _mover(item: service.Mover, rate: Decimal) -> MoverRow:
     )
 
 
-def _sale(sale: MarketSale, rate: Decimal) -> SaleRow:
+def _sale(sale: MarketSale, rate: Decimal, value: Value | None) -> SaleRow:
     return SaleRow(
         sold_on=sale.sold_on,
         price=sale.price * rate,
@@ -641,6 +644,7 @@ def _sale(sale: MarketSale, rate: Decimal) -> SaleRow:
         provider=sale.provider,
         retrieved_at=sale.retrieved_at,
         held_back=sale.held_back,
+        in_value=service.is_in(value, sale),
     )
 
 

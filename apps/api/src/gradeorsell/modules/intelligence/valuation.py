@@ -5,7 +5,6 @@ rests on, nor when. It is shown beside the value and has to agree with it. The l
 reasons are in docs/research/v2/05_MARKET_VALUATION_MODEL.md.
 """
 
-from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -15,6 +14,7 @@ from statistics import median
 from typing import Literal
 
 from gradeorsell.modules.intelligence.integrity import AGREES, Fault, agrees
+from gradeorsell.modules.pricing.analysis import is_of_one_day
 
 COUNTED = timedelta(days=90)
 """Older sales say what the card was worth."""
@@ -29,8 +29,6 @@ SURE = 0.9
 MANY = 20
 NARROW, WIDE = Decimal("0.15"), Decimal("0.35")
 """How far the range may lie below the value for a high and for a medium confidence."""
-MOST_OF_A_DAY = Decimal("0.5")
-"""One day may not make up more than half of the sales."""
 
 Confidence = Literal["high", "medium", "low"]
 Basis = Literal["near_mint", "condition_not_stated", "median"]
@@ -108,34 +106,39 @@ class Valuation:
 
 
 def valuation(evidence: Evidence, today: date) -> Valuation:
-    """What was paid, when the market price does not deny it."""
+    """What was paid, when neither the market price nor another kind of sales denies it."""
     if evidence.fault not in (None, "unconfirmed", "contradicted", "standing"):
         return Valuation(None, "price_fault")
     found = paid_for(evidence, today)
     if not isinstance(found, Value):
         return Valuation(None, found)
     # Two numbers for one card that lie far apart: at least one is of something else.
-    is_same = agrees(evidence.price, found.amount)
+    others = [one.amount for one in _attempts(evidence, today) if isinstance(one, Value)]
+    is_same = all(agrees(other, found.amount) for other in (evidence.price, *others))
     return Valuation(found, None) if is_same else Valuation(None, "contradicted")
 
 
 def paid_for(evidence: Evidence, today: date) -> Value | Refusal:
     """By the best kind of evidence that there is enough of, whatever the market price says."""
-    near_mint = [sale for sale in evidence.sales if sale.is_near_mint]
-    unstated = [sale for sale in evidence.sales if not sale.is_near_mint]
-    attempts = [
-        _of_sales(near_mint, "near_mint", today),
-        _of_sales(unstated, "condition_not_stated", today),
-        *([_of_middle(evidence.middle, today)] if evidence.middle else []),
-    ]
     refusals: list[Refusal] = []
-    for found in attempts:
+    for found in _attempts(evidence, today):
         if isinstance(found, Value):
             return found
         refusals.append(found)
     # The one that came the closest to a value.
     order: tuple[Refusal, ...] = ("one_day", "too_old", "too_few", "no_sales")
     return min(refusals, key=order.index)
+
+
+def _attempts(evidence: Evidence, today: date) -> list[Value | Refusal]:
+    """What each kind of evidence says by itself, the best kind first."""
+    near_mint = [sale for sale in evidence.sales if sale.is_near_mint]
+    unstated = [sale for sale in evidence.sales if not sale.is_near_mint]
+    return [
+        _of_sales(near_mint, "near_mint", today),
+        _of_sales(unstated, "condition_not_stated", today),
+        *([_of_middle(evidence.middle, today)] if evidence.middle else []),
+    ]
 
 
 def denied_by(evidence: Evidence, today: date) -> Decimal | None:
@@ -164,7 +167,7 @@ def _of_sales(sales: Sequence[Paid], basis: Basis, today: date) -> Value | Refus
     newest = max(sale.day for sale in counted)
     if today - newest > RECENT:
         return "too_old"
-    if max(Counter(sale.day for sale in counted).values()) > MOST_OF_A_DAY * len(counted):
+    if is_of_one_day([sale.day for sale in counted]):
         return "one_day"
     amounts = sorted(sale.amount for sale in counted)
     low, high = range_of(amounts)

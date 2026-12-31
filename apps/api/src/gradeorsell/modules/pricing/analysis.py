@@ -3,6 +3,7 @@
 The limits are explained in docs/MARKET_ANALYSIS.md. Nothing here predicts a price.
 """
 
+from collections import Counter
 from collections.abc import Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -20,6 +21,8 @@ STALE = timedelta(days=14)
 SHORT_HISTORY = timedelta(days=90)
 
 RECENT_SALES = timedelta(days=90)
+MOST_OF_A_DAY = Decimal("0.5")
+"""One day may not make up more than half of the sales."""
 FEW_SALES = 5
 ENOUGH_FOR_UNUSUAL = 5
 WIDE = Decimal("0.25")
@@ -52,6 +55,11 @@ Doubt = Literal[
     "one_source",
     "above_sales",
 ]
+
+
+def is_of_one_day(days: Sequence[date]) -> bool:
+    """Whether most of these sales are of a single day. One person can make them all."""
+    return bool(days) and max(Counter(days).values()) > MOST_OF_A_DAY * len(days)
 
 
 @dataclass(frozen=True)

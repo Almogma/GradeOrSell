@@ -53,6 +53,8 @@ SERIOUS: frozenset[Warning_] = frozenset(
     {"jumped", "fell", "one_day", "contradicted", "mixed_prints", "cheap_offer", "unusual_ranking"}
 )
 Status = Literal["verified", "insufficient", "experimental", "suspicious", "stale", "rejected"]
+Unknown = Literal["ten_unknown"]
+"""Of the 10: its price, how fast their number grows, the age of the set, or earlier sales."""
 Reason = (
     Fault
     | Oddity
@@ -60,6 +62,7 @@ Reason = (
     | Warning_
     | Caution
     | Literal["low_confidence", "few_sold", "no_number"]
+    | Unknown
 )
 
 MANY_SOLD, SOME_SOLD = 13, 3
@@ -123,7 +126,7 @@ def judge(card: Known, today: date) -> Verdict:
     return Verdict({gate: closed[gate] for gate in GATES if gate in closed})
 
 
-def for_grading(verdict: Verdict, caution: Caution | None) -> Verdict:
+def for_grading(verdict: Verdict, caution: Caution | Unknown | None) -> Verdict:
     """Grading also needs a price of a 10 that will hold."""
     if caution is None or "confidence" in verdict.closed:
         return verdict

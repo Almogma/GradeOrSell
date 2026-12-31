@@ -293,9 +293,11 @@ def test_six_sales_at_a_made_up_price_are_held_against_the_months_before() -> No
     # As before, when the months say the same.
     calm = replace(facts, months=(Month("2025-12", D(190), 9),))
     assert calm.price_of_ten(TODAY) == Price(D(200), 6, is_sure=True)
-    # Three sales in all these months doubt nothing.
-    few = replace(facts, months=(Month("2025-12", D(100), 3),))
-    assert few.price_of_ten(TODAY) == Price(D(200), 6, is_sure=True)
+    # Two sales in all these months doubt nothing, and three do. R4-04
+    for sales, is_sure in ((2, True), (3, False)):
+        few = replace(facts, months=(Month("2025-12", D(100), sales),))
+        assert few.price_of_ten(TODAY) == Price(D(200), 6, is_sure=is_sure)
+        assert few.has_past(TODAY) is not is_sure
 
 
 def test_an_offer_has_to_be_cheaper_by_itself_and_not_only_by_the_tax() -> None:

@@ -26,7 +26,7 @@ from gradeorsell.modules.intelligence.assessment import Assessed, Buyer, assess,
 from gradeorsell.modules.intelligence.budget import Basket, Choice, fill
 from gradeorsell.modules.intelligence.characters import Card as SoldCard
 from gradeorsell.modules.intelligence.characters import Following, followings
-from gradeorsell.modules.intelligence.gates import GATES, Gate, Reason
+from gradeorsell.modules.intelligence.gates import GATES, Gate, Reason, Status
 from gradeorsell.modules.intelligence.heat import Moved, Pulse, State, by_character, pulse
 from gradeorsell.modules.intelligence.integrity import FRESH
 from gradeorsell.modules.intelligence.markets import MARKETS, Market
@@ -36,8 +36,8 @@ from gradeorsell.modules.intelligence.models import (
     MarketRecord,
     MarketSignal,
 )
-from gradeorsell.modules.intelligence.registry import is_validated
 from gradeorsell.modules.intelligence.signals import NEAR
+from gradeorsell.modules.intelligence.valuation import Value
 from gradeorsell.modules.market_sales import service as market_sales
 from gradeorsell.modules.market_sales.models import MarketSale
 from gradeorsell.modules.marketplaces.registry import near_mint_source
@@ -153,14 +153,14 @@ def look(session: Session, actor: Actor, settings: Settings, asked: Asked) -> Br
     buyer = buyer_of(session, actor)
     heats = _heats(session, asked)
     known = [] if IS_PAUSED else list(assess(session, _ranked(session, asked), buyer, now).values())
-    if asked.mode == "validated":
-        known = [card for card in known if "verified" in (card.for_resale, card.for_grading)]
     return Brain(
         markets=_markets(session, heats) if is_available(settings) else [],
         movers=_movers(heats),
         characters=_characters(session, heats),
-        undervalued=undervalued(known)[:SHOWN],
-        grading=to_grade(known)[:SHOWN],
+        undervalued=[card for card in undervalued(known) if is_shown(card.for_resale, asked)][
+            :SHOWN
+        ],
+        grading=[card for card in to_grade(known) if is_shown(card.for_grading, asked)][:SHOWN],
         ready=ready_offers.search(
             session,
             actor,
@@ -181,7 +181,7 @@ class Evidence:
 
     card: Assessed
     sales: Sequence[MarketSale]
-    """That count, the newest first."""
+    """Of a year that nothing speaks against, the newest first."""
     held_back: Sequence[MarketSale]
     history: list[tuple[datetime, Decimal]] = field(default_factory=list)
 
@@ -203,6 +203,19 @@ def evidence_of(session: Session, actor: Actor, settings: Settings, product_id: 
         held_back=[sale for sale in sales if sale.held_back is not None],
         history=_history(session, [product_id]).get(product_id, []),
     )
+
+
+def is_in(value: Value | None, sale: MarketSale) -> bool:
+    """Whether the value rests on this sale. Nobody here has seen those behind a median."""
+    if value is None or sale.held_back is not None:
+        return False
+    kind = "near_mint" if sale.condition == "near_mint" else "condition_not_stated"
+    return value.basis == kind and value.since <= sale.sold_on <= value.until
+
+
+def is_shown(status: Status, asked: Asked) -> bool:
+    """By the engine that the list is of. One that is validated does not vouch for another."""
+    return asked.mode == "research" or status == "verified"
 
 
 def undervalued(cards: Iterable[Assessed]) -> list[Assessed]:
@@ -231,18 +244,22 @@ def explore(cards: Sequence[Assessed], asked: Asked) -> Explorer:
     """Only cards that passed every gate, for resale first, and never one more to fill it up."""
     chosen: dict[UUID, tuple[Decimal, Assessed]] = {}
     for card in undervalued(cards):
-        if card.deal and card.deal.pays and card.verdict.is_eligible:
+        if (
+            card.deal
+            and card.deal.pays
+            and card.verdict.is_eligible
+            and is_shown(card.for_resale, asked)
+        ):
             chosen[card.product.id] = card.deal.cost, card
     for card in to_grade(cards):
         if (
             card.grading
             and card.grading.verdict == "pays"
             and card.grading_verdict.is_eligible
+            and is_shown(card.for_grading, asked)
             and card.product.id not in chosen
         ):
             chosen[card.product.id] = card.grading.usual.paid, card
-    if asked.mode == "validated" and not (is_validated("undervalued") or is_validated("grading")):
-        chosen = {}
     basket = fill(
         (
             Choice(key, cost, card.characters, card.product.set_name, market_of(card.product))

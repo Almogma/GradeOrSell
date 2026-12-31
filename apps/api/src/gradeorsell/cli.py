@@ -19,7 +19,10 @@ from gradeorsell.main import create_app
 from gradeorsell.modules.buying import collect as buying
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.graded_sales import collect as graded_sales
+from gradeorsell.modules.graded_sales.registry import SALES
 from gradeorsell.modules.identity import service, two_factor
+from gradeorsell.modules.market_sales import service as market_sales
+from gradeorsell.modules.market_sales.registry import TRANSACTIONS
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
 from gradeorsell.modules.messaging import service as messaging
 from gradeorsell.modules.pricing import comparing
@@ -109,6 +112,10 @@ def main() -> None:
     commands.add_parser(
         "purge-graded-sales", help="delete all sales that were collected from a source"
     )
+    raw_sales = commands.add_parser(
+        "purge-market-sales", help="delete all single raw sales from a source"
+    )
+    raw_sales.add_argument("provider", choices=sorted(TRANSACTIONS))
     commands.add_parser(
         "copy-photos", help="copy the photos of this server into the bucket, which stays in use"
     )
@@ -160,6 +167,13 @@ def main() -> None:
     if args.command == "purge-graded-sales":
         buying.purge()
         print(f"Deleted {graded_sales.purge()} sales.")
+        with session_scope() as session:
+            for key in SALES:
+                print(f"{key}: {market_sales.purge(session, key)} of the market.")
+        return
+    if args.command == "purge-market-sales":
+        with session_scope() as session:
+            print(f"Deleted {market_sales.purge(session, args.provider)} sales.")
         return
     try:
         if args.command == "turn-off-two-factor":

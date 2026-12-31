@@ -8,11 +8,12 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, select, text
 
 from conftest import Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
+from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying import collect
 from gradeorsell.modules.buying.rules import (
@@ -30,6 +31,7 @@ from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.source import Allowance
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.worth import Graded
+from gradeorsell.modules.market_sales.models import MarketSale
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 from gradeorsell.modules.marketplaces.provider import ListedProduct
 from test_cards import NAMI, URL, add, make_collection
@@ -237,6 +239,12 @@ def test_the_list_fills_itself_without_a_collection(market: Source, ada: TestCli
     assert row["picture_url"] == picture(2)
     assert row["large_picture_url"] == picture(2).replace("_200w", "_in_1000x1000")
     assert found["progress"]["sets"] == found["progress"]["checked"] == 1
+    # Each sale is also kept by itself, with its place and address.
+    with session_scope() as session:
+        kept = session.scalars(select(MarketSale)).all()
+        assert {sale.grade for sale in kept} == {Decimal(9), Decimal(10)}
+        assert all(sale.url and sale.grading_company == "PSA" for sale in kept)
+        assert all(sale.held_back is None for sale in kept)
     # Nothing is due for a while, once what is for sale was looked at.
     collect.collect(get_redis())
     asked = len(market.asked)

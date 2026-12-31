@@ -64,6 +64,8 @@ class SoldRaw:
     sales: int
     days: int
     source: str
+    seen_on: date | None = None
+    """When the source was asked."""
 
 
 @dataclass(frozen=True)

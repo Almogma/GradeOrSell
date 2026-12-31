@@ -5,6 +5,7 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,6 +21,9 @@ from gradeorsell.modules.buying.collect import collect
 from gradeorsell.modules.buying.models import MarketCard
 from gradeorsell.modules.intelligence import ranking, service
 from gradeorsell.modules.intelligence.models import MarketRanking, MarketRecord, MarketSignal
+from gradeorsell.modules.market_sales.checking import Checked
+from gradeorsell.modules.market_sales.service import keep
+from gradeorsell.modules.market_sales.source import Transaction
 from gradeorsell.modules.pricing.history import moved_on, weekly_offers
 from gradeorsell.modules.pricing.models import PriceOffer, PriceProduct, PriceSnapshot
 from gradeorsell.worker.app import rank_the_market
@@ -75,7 +79,7 @@ def market(
     yield
     with owner_engine.begin() as connection:
         connection.execute(text("TRUNCATE market_signals, market_records, market_rankings"))
-        connection.execute(text("TRUNCATE price_offers"))
+        connection.execute(text("TRUNCATE price_offers, market_sales, graded_medians"))
 
 
 @pytest.fixture
@@ -379,12 +383,25 @@ def one_card(change: str) -> tuple[Any, Any, dict[str, int]]:
 
     before = signal()
     with session_scope() as session:
-        session.execute(text(change), {"key": key})
+        for part in change.split("; "):
+            session.execute(text(part), {"key": key})
     return before, signal(), left_out_now()[1]
 
 
 SNAPSHOTS = "UPDATE price_snapshots SET {} WHERE product_id = :key"
 PRODUCT = "UPDATE price_products SET {} WHERE id = :key"
+OLD = "released_on = '2016-12-31'"
+# Five sales of this week that a source reported one by one.
+SALES = """INSERT INTO market_sales (provider, external_id, product_id, marketplace, listing_id,
+    url, title, sold_on, price, currency, condition, sale_format, record, retrieved_at)
+    SELECT 'pokeinvest', day, id, 'TCGplayer', '', '', '', current_date - day, {}, 'USD',
+    'near_mint', 'unknown', '{{}}', now()
+    FROM price_products, generate_series(0, 4) AS day WHERE id = :key"""
+# The middle of twenty sales that nobody can see, at half the price.
+MIDDLE = """INSERT INTO graded_medians (provider, product_id, ungraded, currency, seen_at)
+    SELECT 'oneprice', split_part(external_id, ':', 1),
+    jsonb_build_object('value', amount / 2, 'sales', 20, 'days', 30), 'USD', now()
+    FROM price_products WHERE id = :key"""
 
 
 @pytest.mark.parametrize(
@@ -397,18 +414,22 @@ PRODUCT = "UPDATE price_products SET {} WHERE id = :key"
             SNAPSHOTS.format("amount = (SELECT amount FROM price_products WHERE id = :key)"),
             "standing",
         ),
-        (PRODUCT.format("released_on = '2016-12-31'"), "unconfirmed"),
-        (PRODUCT.format("sold = amount / 2"), "contradicted"),
+        (PRODUCT.format(OLD), "unconfirmed"),
+        (SALES.format("amount / 2"), "contradicted"),
+        (MIDDLE, "contradicted"),
         # The sales are of two prints, so they contradict nothing. MD-03
-        (PRODUCT.format("sold = amount / 2, sold_mixes_prints = true"), None),
+        (f"{MIDDLE}; {PRODUCT.format('sold_mixes_prints = true')}", None),
         # A second source that agrees is enough for an old set.
-        (PRODUCT.format("released_on = '2016-12-31', sold = amount"), None),
+        (f"{SALES.format('amount')}; {PRODUCT.format(OLD)}", None),
         (PRODUCT.format("low = NULL"), "no_offer"),
         (PRODUCT.format("rarity = 'Unconfirmed'"), "unnamed_rarity"),
     ],
 )
-def test_each_reason_reaches_the_ranking(market: None, change: str, reason: str | None) -> None:
+def test_each_reason_reaches_the_ranking(
+    market: None, settings: Settings, change: str, reason: str | None
+) -> None:
     """R2-02: what is known about a price could get lost between the tables and the rules."""
+    settings.graded_sales = "oneprice"
     before, after, left = one_card(change)
     assert before
     assert (after is None) == (reason is not None)
@@ -523,3 +544,39 @@ def test_cards_to_grade_need_a_sure_price_and_an_average_that_pays(
         session.execute(update(MarketCard).values(checked_at=None))
     collect(get_redis())
     assert seen(ada)["grading"] == []
+
+
+def test_what_was_paid_confirms_a_price_or_denies_it(market: None, owner_engine: Engine) -> None:
+    today = utcnow().date()
+
+    def sold(product: PriceProduct, part: str) -> list[Checked[UUID]]:
+        assert product.amount is not None
+        price = product.amount * Decimal(part)
+        return [
+            Checked(
+                Transaction(
+                    external_id=f"{product.external_id}-{n}",
+                    marketplace="TCGplayer",
+                    sold_on=today - timedelta(days=n),
+                    price=price,
+                    currency="USD",
+                    title="",
+                    condition="near_mint",
+                ),
+                product.id,
+                None,
+            )
+            for n in range(5)
+        ]
+
+    with session_scope() as session:
+        session.execute(update(PriceProduct).values(released_on=date(2012, 1, 1)))
+        one, other = session.scalars(select(PriceProduct).order_by(PriceProduct.name)).all()[:2]
+        keep(session, "pokeinvest", [*sold(one, "0.9"), *sold(other, "0.5")], utcnow())
+        confirmed = one.id
+    assert ranked() == "1 cards ranked"
+    assert left_out_now() == (1, {"unconfirmed": 58, "contradicted": 1})
+    with session_scope() as session:
+        assert session.scalars(select(MarketSignal.product_id)).all() == [confirmed]
+    with owner_engine.begin() as connection:
+        connection.execute(text("TRUNCATE market_sales"))

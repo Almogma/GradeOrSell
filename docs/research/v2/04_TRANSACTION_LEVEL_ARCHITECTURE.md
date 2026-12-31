@@ -51,3 +51,41 @@ does: its level is in doubt, its change is not.
 | Record | The first ranking of a month from fresh prices, for each market. The database refuses to change it | AR-06, SA-08 |
 | Watch | An alert when one market stops, and when the ranking fails for a day | AR-03, AR-11 |
 | | The heartbeat comes from the worker itself, not from its queue | AR-14 |
+
+## Single sales
+`market_sales` holds one row for each completed sale, and the application never writes one that no source reported.
+
+| Asked for in the brief | Column | When the source does not say it |
+| --- | --- | --- |
+| Canonical card | `product_id`: a printing with its set, number, language and finish ([02](02_CANONICAL_CARD_IDENTITY.md)) | The sale is held back as `unclear` |
+| Marketplace, listing, address | `marketplace`, `listing_id`, `url` | Empty |
+| Day of the sale | `sold_on`. The sources give no time of day | Refused |
+| Price, original price, accepted offer | `price`, `list_price`, `is_accepted_offer` | Null |
+| Currency, shipping, buyer's premium | `currency`, `shipping`, `buyer_premium` | Null. Never estimated here |
+| Condition, company, grade | `condition` only as the marketplace states it, `grading_company`, `grade` | Null, and not “near mint” |
+| Kind of sale | `sale_format` | `unknown` |
+| State | `held_back`: null when it counts, else the reason | |
+| Retrieved, original record | `retrieved_at`, `record` | |
+
+The five kinds of number have tables of their own, so none can pass for another:
+
+| Kind | Where |
+| --- | --- |
+| Completed sales | `market_sales`, and what users recorded themselves in `sales` |
+| Asking prices | `price_offers`, `market_offers`, the column `low` |
+| Aggregates | `price_products.amount`, `graded_medians` |
+| A provider's own value | `market_cards.ten_estimate`. It only decides what to ask about first |
+| Unverified observations | `market_sales` with a reason in `held_back` |
+
+A sale is held back when it has no price, lies in the future, has another currency, is of a graded copy, is marked by its
+source as odd, is of another card or lot, leaves its printing open, is of a worn copy, or is the same listing on the same
+day for the same amount. It stays in the table, and is judged again whenever its source reports it again.
+
+| Source | What it adds | State |
+| --- | --- | --- |
+| Assetra | Each PSA 9 and 10 sale that is read for cards to buy, with its place and address | On, wherever graded sales are on |
+| PokeInvest | Raw sales of English Pokémon cards, 9 cards a day without a key and 16 with a free one | Built, off until the owner says yes |
+| OnePrice | No single sales, but medians with their number. Now also for One Piece cards that nobody owns | On, wherever graded sales are on |
+
+Not proven: with the invented answers of the tests everything arrives. The real interface was read by hand on
+two cards, and has not run for a day.

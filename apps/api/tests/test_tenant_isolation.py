@@ -23,6 +23,8 @@ NOT_ISOLATED = {
     "market_cards",
     "market_offers",
     "market_rankings",
+    "market_sale_searches",
+    "market_sales",
     "market_records",
     "price_offers",
     "market_sets",

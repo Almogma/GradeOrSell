@@ -21,6 +21,7 @@ from gradeorsell.modules.importing.models import ImportJob, ImportRow, SaleImpor
 from gradeorsell.modules.inspection.models import AssessedSide, CardImage, ConditionAssessment
 from gradeorsell.modules.intelligence.models import MarketRanking, MarketRecord, MarketSignal
 from gradeorsell.modules.inventory.models import CardAcquisition, OwnedCard
+from gradeorsell.modules.market_sales.models import MarketSale, MarketSaleSearch
 from gradeorsell.modules.messaging.models import Destination
 from gradeorsell.modules.notifications.models import Alert, AlertPreferences
 from gradeorsell.modules.plans.models import Plan
@@ -73,6 +74,8 @@ __all__ = [
     "MarketOffer",
     "MarketRanking",
     "MarketRecord",
+    "MarketSale",
+    "MarketSaleSearch",
     "MarketSet",
     "MarketSignal",
     "OwnedCard",

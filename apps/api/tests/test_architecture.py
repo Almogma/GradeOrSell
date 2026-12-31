@@ -45,6 +45,9 @@ RULES = [
     "intelligence/outlook.py",
     "intelligence/signals.py",
     "intelligence/species.py",
+    "intelligence/valuation.py",
+    "market_sales/checking.py",
+    "market_sales/source.py",
     "marketplaces/plausible.py",
     "messaging/texts.py",
     "notifications/rules.py",
@@ -187,6 +190,7 @@ def test_every_query_says_whether_sold_copies_count() -> None:
 SOURCES = {
     "marketplaces/registry.py": ("tcgcsv", "cardmarket"),
     "graded_sales/registry.py": ("assetra", "oneprice"),
+    "market_sales/registry.py": ("pokeinvest",),
 }
 """Where each source of prices is named, besides in a file of its own."""
 

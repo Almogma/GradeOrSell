@@ -72,6 +72,14 @@ def test_each_strategy_takes_its_own_cards_the_best_first() -> None:
     assert chosen("benchmark", *market) == chosen("cash", *market) == []
 
 
+def test_spread_out_means_one_card_of_a_character_and_little_in_each() -> None:
+    dear = [card(str(n), 140, score=90.0 - n, characters=("one",)) for n in range(3)]
+    # 150 of 1000 is the most that one card may take, and of one character there is one.
+    assert chosen("diversified", *dear, budget=1000) == ["0"]
+    assert chosen("diversified", *dear, budget=990) == []
+    assert chosen("long_term", *dear, budget=990) == ["0"]
+
+
 def test_a_gate_for_selling_does_not_open_the_one_for_grading() -> None:
     assert chosen("grading", card("a", grading_rate=D(1), is_eligible=True)) == []
     assert chosen("undervalued", card("a", margin=D(1), is_gradable=True)) == []

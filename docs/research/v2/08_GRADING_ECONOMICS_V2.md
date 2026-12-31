@@ -41,5 +41,6 @@ sample](../BUYING_GRADED.md) from June to December 2026. It was one half year, a
 
 ## Gates
 Besides [identity, price, freshness, confidence and risk](11_MODEL_GOVERNANCE.md), the price of a 10 has to be sure: no estimate, no
-new set, no flood of tens. More than half of five or more sales on one day are not sure either, and what is not known closes the gate as
-well: no price of a 10, no release date, no growth of the tens, or fewer than three earlier sales to hold the price against (R4-04, GE-11).
+new set, no flood of tens. When it is not sure stands in [BUYING.md](../../BUYING.md#what-speaks-against-a-price):
+the lists, the alerts and this engine have one rule (R5-04). What is not known closes the gate as well: no price of a 10, no release date, or
+no growth of the tens (GE-11).

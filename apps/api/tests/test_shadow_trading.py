@@ -1,7 +1,7 @@
 """Weekly shadow portfolios in the database, with the invented market of the ranking."""
 
 from collections.abc import Iterator
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import session_scope
-from gradeorsell.modules.intelligence import ranking, shadow_report, shadow_trading
+from gradeorsell.modules.intelligence import laboratory, ranking, shadow_report, shadow_trading
 from gradeorsell.modules.intelligence.models import (
     MarketSignal,
     ShadowCandidate,
@@ -26,9 +26,11 @@ from gradeorsell.modules.intelligence.models import (
 )
 from gradeorsell.modules.intelligence.registry import versions
 from gradeorsell.modules.intelligence.shadow import BUDGETS, STRATEGIES, Strategy
+from gradeorsell.modules.market_sales.service import keep
 from gradeorsell.modules.pricing.models import PriceProduct
 from gradeorsell.worker.app import app, rank_the_market
-from test_market_intelligence import ada, market, ranked  # noqa: F401
+from test_engine_lists import VALUE, assessed
+from test_market_intelligence import ada, market, ranked, sold  # noqa: F401
 from test_pricing import publish  # noqa: F401
 
 TABLES = "results", "marks", "looks", "portfolios", "candidates", "rounds"
@@ -162,6 +164,8 @@ def test_a_result_comes_only_when_its_days_have_passed(ada: TestClient) -> None:
     prices(now + timedelta(days=1))
     assert go(now + timedelta(days=1)) == "1 looks"
     assert count(ShadowResult) == 0
+    # What it bought is known now. Until the week is over somebody could take it for advice.
+    assert (shown(ada)["bought_on"], shown(ada)["purchases"]) == (None, [])
     week = now + timedelta(days=7)
     prices(week, "2")
     assert go(week) == "1 looks"
@@ -301,10 +305,10 @@ def test_graded_cards_are_asked_about_before_they_are_looked_at() -> None:
     with session_scope() as session:
         found = [
             shadow_trading.to_look_up(session, now.date() + timedelta(days))
-            for days in (100, 172, 173, 183, 184, 358)
+            for days in (7, 30, 90, 100, 172, 173, 183, 184, 358)
         ]
     sent = [UUID(int=1)]
-    assert found == [[], [], sent, sent, [], sent]
+    assert found == [[], [], [], [], [], sent, sent, [], sent]
 
 
 def test_the_worker_keeps_them_after_each_ranking(at_once: None) -> None:
@@ -344,3 +348,69 @@ def test_a_price_that_the_source_gave_days_ago_is_no_price_of_the_day(
         marks = session.scalars(select(ShadowMark).where(ShadowMark.days == 7)).all()
         assert len(marks) == 60
         assert [mark.product_id for mark in marks if mark.price is None] == [silent]
+
+
+def test_a_price_that_the_sales_contradict_is_never_written_down() -> None:
+    now = utcnow()
+    ranked(now)
+    go(now)
+    prices(now + timedelta(days=1))
+    with session_scope() as session:
+        product = session.scalars(select(PriceProduct).order_by(PriceProduct.id).limit(1)).one()
+        keep(session, "pokeinvest", sold(product, "0.5"), now)
+        doubted = product.id
+    assert go(now + timedelta(days=1)) == "1 looks"
+    with session_scope() as session:
+        marks = session.scalars(select(ShadowMark)).all()
+        assert [mark.product_id for mark in marks if mark.price is None] == [doubted]
+
+
+def test_the_margin_is_what_a_careful_sale_leaves() -> None:
+    route = shadow_trading.standard_buyer().route
+    offered = assessed()
+    offered.product.low, offered.product.seen_at = Decimal(58), utcnow()
+    facts = shadow_trading.facts_of(offered, route)
+    low, cost = route.resale(VALUE.low), Decimal(facts["cost"])
+    assert VALUE.low < VALUE.amount
+    assert Decimal(facts["margin"]) == pytest.approx((low - cost) / cost, abs=Decimal("0.0001"))
+
+
+def test_chance_draws_other_cards_every_week() -> None:
+    now = utcnow()
+    for days in (0, 7):
+        prices(now + timedelta(days=days))
+        ranked(now + timedelta(days=days))
+        go(now + timedelta(days=days))
+    with session_scope() as session:
+        drawn = session.scalars(
+            select(ShadowPortfolio.cards).where(
+                ShadowPortfolio.strategy == "random", ShadowPortfolio.budget == 1000
+            )
+        ).all()
+        first, second = ([card["id"] for card in cards] for cards in drawn)
+        assert len(first) > 5
+        assert first != second
+
+
+def test_results_by_older_rules_are_not_mixed_in(
+    ada: TestClient,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = utcnow() - timedelta(days=7)
+    for days in (0, 1, 7):
+        prices(now + timedelta(days=days))
+        if not days:
+            ranked(now)
+        go(now + timedelta(days=days))
+    assert record(shown(ada), "long_term")["performances"]
+    monkeypatch.setattr(laboratory, "VERSION", laboratory.VERSION + 1)
+    assert record(shown(ada), "long_term")["performances"] == []
+
+
+def test_the_deepest_fall_of_all_portfolios_is_shown() -> None:
+    rows = [
+        ShadowResult(made_on=date(2027, 1, day), net=Decimal(net))
+        for day, net in ((4, "-0.1"), (11, "-0.4"), (18, "0.2"))
+    ]
+    assert shadow_report._deepest(rows) == Decimal("0.4")
+    assert shadow_report._deepest([]) is None

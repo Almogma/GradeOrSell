@@ -57,10 +57,13 @@ A price of a PSA 10 is also not sure:
 
 - **Under $75.** Since May 2026 the source has hardly any sale under $50. The middle of the rest is then too high: 24% above a
   second source below this price, and 3% below it from there on.
-- **When it is more than 25% above the three months before**, if at least three copies were sold in them. The newest ten sales can all be of one
+- **When fewer than three copies were sold in the three months before.** Then there is nothing to hold the price against. A card that is new
+  to the source has no sure price at first.
+- **When it is more than 25% above these three months.** The newest ten sales can all be of one
   week, and six of them at a made up price. Of 305 cards this held back 14 while it asked for five earlier copies.
-- **When more than half of five or more sales are of one day.** One seller can make those up. It also holds back very busy cards at times,
-  because the source names only the ten newest sales.
+- **When more than half of five or more sales are of one day.** One seller can make those up. This does not count for a
+  card with 360 or more counted sales of the grade in 90 days, four a day. The source names the ten newest, and of such a card these are always
+  of a day or two ([R5-03](research/v2/reviews/phase-5-to-8.md)).
 
 When the growth of the tens is not known, the page says that. It is no reason to leave the card out.
 
@@ -154,7 +157,9 @@ cheaper by     =  landed(usual price) - landed(asking price)
 
 - They cost at least 10% less than the usual price, both by themselves and after shipping and tax. Around the limit of the tax
   only one of the two is taxed, and that is no bargain.
-- At most one in five of the last sales was as low. Without this rule every fifth ordinary sale would have been one.
+- None of the last sales, up to ten, was as low. Real sales do not all cost the same: of 1,224 judged by the ones before them, 22% would
+  have been called cheap without this rule, 18% if a fifth may be as low, and [11%](research/v2/reviews/phase-5-to-8.md) this way. So **one ordinary
+  sale in nine still looks like a bargain**, and this list never proves one.
 - The usual price is sure and rests on at least five sales. It is the careful price from above.
 - The title names this printing and a 10 of PSA (`buying/titles.py`). Only an unnamed language is told instead. “PSA 10 candidate”, an empty case, a label or a mystery pack is none.
 - They cost more than 60% of the usual price and more than a raw copy. What is cheaper is mostly another card, or a fake.

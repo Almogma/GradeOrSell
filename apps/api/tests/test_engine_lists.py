@@ -128,7 +128,6 @@ def assessed(
         pick=pick,
         heat=None,
         signal=None,
-        today=TODAY,
     )
 
 
@@ -259,11 +258,6 @@ def test_no_engine_vouches_for_another(monkeypatch: pytest.MonkeyPatch) -> None:
         # What nobody knows is no good news. GE-11
         ({"growth": None}, "ten_unknown"),
         ({"released_on": None}, "ten_unknown"),
-        ({"months": ()}, "ten_unknown"),
-        ({"months": (Month("2026-11", D(2000), 2),)}, "ten_unknown"),
-        ({"months": (Month("2026-11", D(2000), 3),)}, None),
-        # The month that runs is no past.
-        ({"months": (Month("2026-12", D(2000), 9),)}, "ten_unknown"),
     ],
 )
 def test_what_is_not_known_about_a_ten_closes_grading(

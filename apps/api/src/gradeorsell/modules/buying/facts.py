@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any
 
 from gradeorsell.modules.buying.rules import (
-    ENOUGH_BEFORE,
+    ENOUGH_NINES,
     ENOUGH_TENS,
     MONTHS_BEFORE,
     Price,
@@ -35,21 +35,20 @@ class Facts:
 
     def price_of_ten(self, today: date) -> Price | None:
         """By its sales, and held against the months before them."""
-        price = careful_price(self.sold.get("10", ()), today, enough=ENOUGH_TENS)
-        before = self._before(today)
+        price = self._price("10", today, enough=ENOUGH_TENS)
+        this_month = today.strftime("%Y-%m")
+        whole = [month for month in self.months if month.month < this_month and month.sales]
+        before = whole[-MONTHS_BEFORE:]
         return held_against(
             price, [month.value for month in before], sum(month.sales for month in before)
         )
 
-    def has_past(self, today: date) -> bool:
-        """Whether there is anything to hold the price of a 10 against."""
-        return sum(month.sales for month in self._before(today)) >= ENOUGH_BEFORE
+    def price_of_nine(self, today: date) -> Price | None:
+        return self._price("9", today, enough=ENOUGH_NINES)
 
-    def _before(self, today: date) -> list[Month]:
-        """The last whole months with a sale."""
-        this_month = today.strftime("%Y-%m")
-        whole = [month for month in self.months if month.month < this_month and month.sales]
-        return whole[-MONTHS_BEFORE:]
+    def _price(self, grade: Grade, today: date, *, enough: int) -> Price | None:
+        sold, quarter = self.sold.get(grade, ()), self.quarter.get(grade, 0)
+        return careful_price(sold, today, enough=enough, quarter=quarter)
 
 
 def to_store(known: Known) -> dict[str, Any]:

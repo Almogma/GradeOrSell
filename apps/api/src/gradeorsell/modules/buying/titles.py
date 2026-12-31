@@ -39,9 +39,10 @@ _NO_SLAB = re.compile(
     r"\b(?:candidates?|contender|potential(?:ly)?|possible|ready|worthy|quality|raw|ungraded|"
     r"(?:not|no|non|never|like|looks|should|could|hopefully|maybe) (?:an? )?psa|"
     r"(?:case|label|slab|box|insert) only|(?:case|label) for|mystery|repack|facsimile|"
-    r"cracked|replacement)\b"
+    r"cracked|replacement|read desc(?:ription)?|oc|pre-?order|slab guard|break spot|spot break|"
+    r"(?<!alt )(?<!alternate )art print|tribute|magnet|ai art)\b"
 )
-"""Around the words "PSA 10" of something that has none."""
+"""Around the words "PSA 10" of something that has none, or not a full one: "OC" is off center."""
 _SEVERAL = re.compile(
     r"\b(?:lots?|bundle|playset|choose|you pick|u pick|pick (?:your|a|from)|complete set|"
     r"singles|x ?[2-9]|[2-9] ?x|\d+ cards|set \d{1,3} (?=\d{1,3}/))\b"

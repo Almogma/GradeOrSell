@@ -1,7 +1,7 @@
 # 14. For the independent reviewer
 
 Whoever wrote version 2 does not approve it. This page is for somebody from outside: a person who knows the market or statistics, or
-a model of another family. So far one auditor has looked at four phases. It is a model of the same family as the
+a model of another family. So far one auditor has looked at all phases. It is a model of the same family as the
 author, and it says itself that this is no external validation.
 
 ## State of the review
@@ -10,12 +10,12 @@ author, and it says itself that this is no external validation.
 | 1 | Who and what a card is | Passed after repairs | [1](reviews/phase-1.md) |
 | 2 | Whether a price is sound | Passed after repairs | [2](reviews/phase-2.md), [repairs](reviews/phase-2-repairs.md) |
 | 3 | Sales and the value from them | Passed after repairs | [3](reviews/phase-3.md), [repairs](reviews/phase-3-repairs.md) |
-| 4 | Four engines and gates | Not passed yet. R4-01 to R4-08 are repaired and wait for the retest | [4](reviews/phase-4-engines.md) |
-| 4 | Lists to buy | Not looked at | |
-| 5 | Planted faults of the engines | The reviewer's 67 are in the script. Waits for the retest | [4](reviews/phase-4-engines.md) |
-| 6 | Shadow portfolios and laboratory | Not looked at | |
-| 7 | New backtest | Not looked at | |
-| 8 | Monitoring | Not looked at | |
+| 4 | Four engines and gates | Passed after repairs | [4](reviews/phase-4-engines.md), [last retest](reviews/phase-5-to-8.md) |
+| 4 | Lists to buy | Not passed yet. R5-01 to R5-06 are repaired, and the planted faults will be run again | [last retest](reviews/phase-5-to-8.md) |
+| 5 | Planted faults of the engines | Passed | [last retest](reviews/phase-5-to-8.md) |
+| 6 | Shadow portfolios and laboratory | The numbers are right. Not passed yet, because of missing tests (R5-01), which are written now | [last retest](reviews/phase-5-to-8.md) |
+| 7 | New backtest | Passed | [last retest](reviews/phase-5-to-8.md) |
+| 8 | Monitoring | Passed, except for the missing tests of R5-01 | [last retest](reviews/phase-5-to-8.md) |
 
 `IS_PAUSED` in `intelligence/service.py` stays on until the reviewer of phase 4 takes it off. The owner decides about `main`.
 

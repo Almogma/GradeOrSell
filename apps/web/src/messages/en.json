@@ -2130,7 +2130,7 @@
     "gradingNote": "Average over all grades and many copies, by three assumptions about the chance of a 10",
     "gradingNone": "No card pays, not even with hopeful assumptions.",
     "ready": "Ready PSA 10 below recent sales",
-    "readyNote": "Copies that have their PSA 10 already, at least 10% cheaper than others paid, and where at most one in five sales was that low. Asking prices, and no sales",
+    "readyNote": "Copies that have their PSA 10 already, at least 10% cheaper than others paid, and below each of the last sales. One ordinary sale in nine looks like that too. Asking prices, and no sales",
     "readyNone": "None now within this budget. {count, plural, =0 {No offers are known yet.} one {# offer was compared.} other {# offers were compared.}}",
     "readyWaiting": "{count, plural, one {# offer waits} other {# offers wait}} until the sales of the card are looked up.",
     "readyPrice": "Asking price",
@@ -2351,7 +2351,7 @@
     "howFactors": "The signals of past prices went together with later prices before, mostly while the whole market rose. They are shown as evidence and open no gate.",
     "record_method": "Method",
     "reason_raw_price": "The RAW price cannot be relied on.",
-    "reason_ten_unknown": "Not enough is known about the 10: earlier sales, how many there are, or the age of the set.",
+    "reason_ten_unknown": "Not enough is known about the 10: how many there are, or the age of the set.",
     "inValue": "In the value",
     "reason_unusual_ranking": "The whole ranking of its market changed too much at once."
   },

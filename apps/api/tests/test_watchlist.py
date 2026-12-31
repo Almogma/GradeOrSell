@@ -20,6 +20,7 @@ from gradeorsell.modules.notifications.values import WatchReached
 from gradeorsell.modules.pricing.models import PriceProduct
 from gradeorsell.modules.watchlist import service
 from test_buy_alerts import Price, price  # noqa: F401
+from test_currencies import forget_rates, set_rates  # noqa: F401
 from test_graded_sales import Source, sold, source  # noqa: F401
 from test_notifications import alerts, check
 from test_pricing import publish  # noqa: F401
@@ -325,3 +326,35 @@ def test_a_card_that_the_source_does_not_know_is_not_waited_for(
     assert watched(ada)[0]["is_unknown"] is True
     watch("raw", "below", "10")
     assert [row["is_unknown"] for row in watched(ada) if row["grade"] == "raw"] == [False]
+
+
+def test_a_watched_ten_is_told_in_the_currency_of_the_user(
+    nami: str,
+    ada: TestClient,  # noqa: F811
+) -> None:
+    set_rates(utcnow().date(), USD="1", ILS="4")
+    ada.patch("/api/v1/me/preferences", json={"currency": "ILS"})
+    look_up()
+    assert found(ada, "nami parallel")[0]["ten"]["amount"] == "1600"
+    body = {"product_id": nami, "grade": "10", "direction": "below", "amount": "1500"}
+    assert ada.post(LIST, json=body).status_code == 204
+    assert (watched(ada)[0]["now"]["amount"], check()) == ("1600", 0)
+    ada.post(LIST, json=body | {"amount": "1700"})
+    assert check() == 1
+
+
+def test_a_watch_on_a_card_that_sells_all_day_long_goes_off(
+    watch: Watch,
+    market: Source,  # noqa: F811
+    ada: TestClient,  # noqa: F811
+) -> None:
+    """R5-03: ten sales of one day were never sure, and nobody was told."""
+    market.sales["10"] = [sold(400, 1) for _ in range(10)]
+    watch("10", "below", "450")
+    look_up()
+    assert (watched(ada)[0]["now"]["is_sure"], check()) == (False, 0)
+    market.counts = {"10": 1494}
+    with session_scope() as session:
+        session.execute(update(MarketCard).values(checked_at=utcnow() - timedelta(days=1)))
+    look_up()
+    assert (watched(ada)[0]["now"]["is_sure"], check()) == (True, 1)

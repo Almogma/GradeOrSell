@@ -164,3 +164,19 @@ def test_a_week_knows_nothing_of_later_ones() -> None:
 def test_the_download_uses_what_the_project_has() -> None:
     """PM-21."""
     assert download.httpx.__name__ == "httpx2"
+
+
+def test_a_card_is_sold_the_weeks_after_it_was_bought() -> None:
+    """It is bought a week after it was chosen, so the sale is a week later too."""
+    prices = pd.DataFrame({"a": [float(week) for week in range(1, 61)]}, index=days(60))
+    some = SimpleNamespace(
+        days=prices.index,
+        cards=pd.DataFrame(index=["a"]),
+        **dict.fromkeys(("raw", "low", "mid", "market"), prices),
+    )
+    rows = pd.DataFrame({"day": [FIRST], "key": ["a"], "jumped": [False]})
+    found = backtest.with_outcomes(some, rows).iloc[0]
+    assert found.now == 1
+    for weeks in backtest.HORIZONS:
+        for name in ("raw", "last", "low"):
+            assert found[f"{name}{weeks}"] == 2 + weeks

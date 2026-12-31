@@ -82,3 +82,4 @@ a new one says that it replaces it, and the old one links to the new.
 | [0073](0073-prices-have-to-be-sound-first.md) | A price has to be sound before anything is concluded from it |
 | [0074](0074-a-value-needs-sales.md) | A value needs sales, and a sale keeps its record |
 | [0075](0075-four-questions-behind-gates.md) | Four questions behind gates, instead of one score |
+| [0076](0076-one-doubt-for-every-list.md) | A price that cannot be relied on counts nowhere |

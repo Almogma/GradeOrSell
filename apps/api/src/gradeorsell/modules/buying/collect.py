@@ -65,6 +65,8 @@ FEWEST = 5
 READ_AGAIN = timedelta(days=14)
 ASK_AGAIN = timedelta(days=7)
 WATCHED_AGAIN = timedelta(hours=20)
+MOST_WATCHED = 100
+"""Asked about every day, of all watched ones together. The others take their turn."""
 SETTLED = timedelta(days=60)
 """After its release, a set has the first copies back from the grading company. Collections of odds
 and ends, whose day the price source does not know, get the day of today and wait forever."""
@@ -94,7 +96,8 @@ def run(
 
     Sets come first: one request shows about sixty printings with an estimate. `wanted` are
     products that other pages want to know the sales of, the most important first. `watched` are
-    those that somebody waits for a price of: these are asked about every day, before all others.
+    those that somebody waits for a price of. The first are asked about every day, before all
+    others.
     """
     sets = cards = failures = 0
     _forget_reading_of_others(source.key)
@@ -120,7 +123,7 @@ def run(
         link_owned_promos(source.key)
         now = utcnow()
         asked = chain(
-            cards_of(watched, now, WATCHED_AGAIN),
+            cards_of(watched[:MOST_WATCHED], now, WATCHED_AGAIN),
             _in_turn(cards_to_ask(now), cards_of([*watched, *wanted], now)),
         )
         for product_id, entry in dict(asked).items():

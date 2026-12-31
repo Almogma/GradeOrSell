@@ -1518,7 +1518,7 @@
     "title": "Grading opportunities",
     "intro": "Cards that are expected to bring more graded than sold RAW, after all costs.",
     "included": "PSA fee, shipping both ways and other costs",
-    "sharesNote": "The percentages are how often PSA gave each grade to copies of the same card. People mostly send their best copies, so check the condition of yours first.",
+    "sharesNote": "The percentages are how often PSA gave each grade to copies of the same card. People mostly send their best copies, so the expected benefit counts with {share} of that rate of 10s. Check the condition of yours first.",
     "sort": "Sort by",
     "sort_return": "Highest return",
     "sort_gain": "Highest benefit",
@@ -2067,7 +2067,10 @@
     "sort_gain": "Highest profit in %",
     "chance": "{chance} for a 10",
     "needed": "Pays on average from a {needed} chance of a 10",
-    "howGain": "The profit counts what is left of a PSA 10 after selling fees, against the card, shipping, tax and grading. “Pay up to” is the RAW price at which a 10 still brings {least}."
+    "howGain": "The profit counts what is left of a PSA 10 after selling fees, against the card, shipping, tax and grading. “Pay up to” is the RAW price at which a 10 still brings {least}.",
+    "raw_price": "RAW price not sure",
+    "why_raw_price": "Something speaks against the RAW price: it has not moved for months, a second source or real sales say something else, or it is in another currency.",
+    "growthUnknown": "How many new PSA 10 copies came lately is not known."
   },
   "intelligence": {
     "title": "Market intelligence",
@@ -2121,7 +2124,7 @@
     "gradingNote": "Average over all grades and many copies, by three assumptions about the chance of a 10",
     "gradingNone": "No card pays, not even with hopeful assumptions.",
     "ready": "Ready PSA 10 below recent sales",
-    "readyNote": "Copies that have their PSA 10 already, at least 10% cheaper than others paid. Asking prices, and no sales",
+    "readyNote": "Copies that have their PSA 10 already, at least 10% cheaper than others paid, and where at most one in five sales was that low. Asking prices, and no sales",
     "readyNone": "None now within this budget. {count, plural, =0 {No offers are known yet.} one {# offer was compared.} other {# offers were compared.}}",
     "readyWaiting": "{count, plural, one {# offer waits} other {# offers wait}} until the sales of the card are looked up.",
     "readyPrice": "Asking price",
@@ -2340,7 +2343,8 @@
     "howGates": "Identity, price, freshness, confidence and risk each have to pass. No high score makes up for one that does not, and what nobody knows does not pass.",
     "howValue": "A value needs several real sales on different days. Asking prices are shown as such and are never counted as sales.",
     "howFactors": "The signals of past prices went together with later prices before, mostly while the whole market rose. They are shown as evidence and open no gate.",
-    "record_method": "Method"
+    "record_method": "Method",
+    "reason_raw_price": "The RAW price cannot be relied on."
   },
   "watchlist": {
     "title": "Watchlist",
@@ -2376,6 +2380,10 @@
     "now": "Now",
     "notKnown": "not known yet",
     "stop": "Stop watching",
-    "stopOf": "Stop watching {name}, {grade}"
+    "stopOf": "Stop watching {name}, {grade}",
+    "isThere": "The price is there already, so you will be told within the hour, without any change.",
+    "isThereUnsure": "Today’s price is there already. You will be told once it is sure enough.",
+    "noSales": "The source of the sales does not have this card, so no alert will come.",
+    "lastSold": "The newest on {date}."
   }
 }

@@ -226,12 +226,14 @@ class WorthRow(BaseModel):
     price: PriceRow
     verdict: Verdict
     average: Result | None
-    """The gain against selling raw when many copies get the grades that were given so far."""
+    """The gain against selling raw over many copies, with fewer tens than were given so far."""
     average_return: Ratio | None
     """Of what selling raw would bring and grading costs, together."""
     needed_share: Ratio | None
     """The chance of a 10 at which both choices are equal, when every other copy gets a 9."""
     shares: SharesOut | None
+    share_of_rate: Ratio
+    """Of the company's rate of tens, what the average counts with."""
     cost: Result | None
     """Of grading one copy: the fee, both ways and what else the user counts."""
 
@@ -395,6 +397,7 @@ def _worth_rows(db: Session, actor: Actor, picks: Sequence[worth_list.Pick]) -> 
             average_return=pick.worth.average_return,
             needed_share=pick.worth.needed_share,
             shares=_shares(pick.row.graded),
+            share_of_rate=pick.share_of_rate,
             cost=pick.row.item.advice.grading_cost,
         )
         for price, pick in zip(shown, picks, strict=True)

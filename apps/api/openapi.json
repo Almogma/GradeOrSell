@@ -9810,6 +9810,7 @@
                 "enum": [
                   "estimate",
                   "unsure",
+                  "raw_price",
                   "too_new",
                   "flood"
                 ]
@@ -9826,6 +9827,10 @@
             "examples": [
               "-12.5"
             ]
+          },
+          "is_price_sound": {
+            "type": "boolean",
+            "title": "Is Price Sound"
           },
           "most": {
             "type": "string",
@@ -9958,6 +9963,7 @@
           "owned",
           "caution",
           "price",
+          "is_price_sound",
           "most",
           "most_dollars",
           "paid",
@@ -10968,6 +10974,7 @@
                 "enum": [
                   "estimate",
                   "unsure",
+                  "raw_price",
                   "too_new",
                   "flood"
                 ]
@@ -13422,6 +13429,7 @@
                 "enum": [
                   "estimate",
                   "unsure",
+                  "raw_price",
                   "too_new",
                   "flood"
                 ]
@@ -17361,6 +17369,18 @@
               }
             ],
             "title": "At"
+          },
+          "last_sold_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sold On"
           }
         },
         "type": "object",
@@ -17368,7 +17388,8 @@
           "amount",
           "is_sure",
           "sales",
-          "at"
+          "at",
+          "last_sold_on"
         ],
         "title": "PriceNow"
       },
@@ -18558,6 +18579,10 @@
               "-12.5"
             ]
           },
+          "is_raw_sound": {
+            "type": "boolean",
+            "title": "Is Raw Sound"
+          },
           "graded": {
             "$ref": "#/components/schemas/IfGraded"
           }
@@ -18577,6 +18602,7 @@
           "warnings",
           "owned",
           "raw",
+          "is_raw_sound",
           "graded"
         ],
         "title": "ReadyRow",
@@ -22452,6 +22478,10 @@
                 "type": "null"
               }
             ]
+          },
+          "is_unknown": {
+            "type": "boolean",
+            "title": "Is Unknown"
           }
         },
         "type": "object",
@@ -22464,7 +22494,8 @@
           "currency",
           "created_at",
           "reached_at",
-          "now"
+          "now",
+          "is_unknown"
         ],
         "title": "WatchOut"
       },
@@ -22549,6 +22580,18 @@
               }
             ],
             "title": "Sales"
+          },
+          "last_sold_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sold On"
           }
         },
         "type": "object",
@@ -22823,6 +22866,13 @@
               }
             ]
           },
+          "share_of_rate": {
+            "type": "string",
+            "title": "Share Of Rate",
+            "examples": [
+              "0.7726"
+            ]
+          },
           "cost": {
             "anyOf": [
               {
@@ -22846,6 +22896,7 @@
           "average_return",
           "needed_share",
           "shares",
+          "share_of_rate",
           "cost"
         ],
         "title": "WorthRow"

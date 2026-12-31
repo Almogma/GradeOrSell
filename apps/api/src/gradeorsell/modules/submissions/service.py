@@ -33,6 +33,7 @@ from gradeorsell.modules.pricing.sale_values import Bucket
 from gradeorsell.modules.recommendations import service as recommendations
 from gradeorsell.modules.recommendations.service import Opportunity, Wanted
 from gradeorsell.modules.submissions.models import Submission, SubmissionItem
+from gradeorsell.modules.submissions.own_share import OwnShare, own_share
 from gradeorsell.modules.submissions.returns import (
     Candidate,
     Return,
@@ -600,6 +601,11 @@ def printing_names(session: Session, submission: Submission) -> dict[UUID, tuple
         .where(CardVariant.id.in_({item.variant_id for item in submission.items}))
     )
     return {variant_id: (name, number) for variant_id, name, number in rows}
+
+
+def share_of_rate(session: Session, actor: Actor) -> OwnShare:
+    """How much of PSA's rate of tens to give a copy: by the user's results, or as assumed."""
+    return own_share(returned_by_psa(session, actor))
 
 
 def returned_by_psa(session: Session, actor: Actor) -> list[Returned]:

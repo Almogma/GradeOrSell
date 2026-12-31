@@ -17,7 +17,7 @@ from gradeorsell.core.config import Settings
 from gradeorsell.modules.intelligence import evidence
 from gradeorsell.modules.intelligence.heat import DAY, MONTH, QUARTER, WEEK, Moved, heats
 from gradeorsell.modules.intelligence.identity import oddity_of, shown_on
-from gradeorsell.modules.intelligence.integrity import FRESH, price_fault
+from gradeorsell.modules.intelligence.integrity import FRESH, fault_of, price_fault
 from gradeorsell.modules.intelligence.markets import MARKETS, Market
 from gradeorsell.modules.intelligence.models import (
     MarketHeat,
@@ -139,6 +139,9 @@ def _rank(
         _row(signal, by_id[UUID(str(signal.key))], earlier, now) for signal in rank(listings, today)
     ]
     _keep_heat(session, listings, earlier, today)
+    for listing in listings:
+        # Lists and alerts elsewhere rest on the same price.
+        by_id[UUID(str(listing.key))].fault = fault_of(listing, today)
     reasons = Counter(reason for listing in listings if (reason := left_out(listing, today)))
     found = {
         "ranked_on": today,

@@ -40,6 +40,7 @@ from gradeorsell.modules.market_sales import service as market_sales
 from gradeorsell.modules.market_sales.models import MarketSale
 from gradeorsell.modules.marketplaces.registry import near_mint_source
 from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
+from gradeorsell.modules.submissions import service as submissions
 
 IS_PAUSED = True
 """Nothing is listed as cheap, as worth grading or for a budget until the reviewer has retested the
@@ -141,7 +142,7 @@ def buyer_of(session: Session, actor: Actor) -> Buyer:
     return Buyer(
         terms=buying.usual_terms(session, actor, ANY_GAIN),
         usual=buying.usual_costs(session, actor),
-        own=buying.share_of(session, actor),
+        own=submissions.share_of_rate(session, actor),
     )
 
 

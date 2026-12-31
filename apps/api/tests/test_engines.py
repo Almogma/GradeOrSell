@@ -9,7 +9,6 @@ from typing import Any
 
 import pytest
 
-from gradeorsell.modules.buying.own_share import OwnShare, own_share
 from gradeorsell.modules.buying.rules import Card, Price, Terms
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.worth import Graded
@@ -46,6 +45,7 @@ from gradeorsell.modules.intelligence.places import places_of
 from gradeorsell.modules.intelligence.trading import POSTAGE, Route
 from gradeorsell.modules.intelligence.undervalued import deal
 from gradeorsell.modules.intelligence.valuation import Valuation, Value
+from gradeorsell.modules.submissions.own_share import OwnShare, own_share
 
 TODAY = date(2026, 12, 31)
 D = Decimal

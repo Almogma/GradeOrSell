@@ -99,11 +99,12 @@ _TEXTS: dict[Locale, _Texts] = {
         target_below=("{card}: the raw price fell to your target of {target}. It is now {now}."),
         buy=(
             "{card} fell to your price to buy. TCGplayer's market price is {now}, pay {most} at "
-            "most. With a PSA 10: {gain}. On average over all grades: {average}. This is no offer."
+            "most. If it gets a PSA 10: {gain}. On average over all grades, with an assumed "
+            "chance of a 10: {average}. Not proven, and no offer."
         ),
-        watch_above="{card} {grade} rose to the price you wait for, {target}. It is now {now}.",
-        watch_below="{card} {grade} fell to the price you wait for, {target}. It is now {now}.",
-        watch_sales=" By {count} recent sales. This is no offer.",
+        watch_above="{card} {grade} is at the price you wait for, {target}, or above: {now}.",
+        watch_below="{card} {grade} is at the price you wait for, {target}, or below: {now}.",
+        watch_sales=" By {count} sales, the newest on {date}. This is no offer.",
         language={"ja": "Japanese"},
         source="{name} has sent no prices since {date}. Values can be out of date.",
         backup="The server has made no backup since {date}.",
@@ -169,11 +170,12 @@ _TEXTS: dict[Locale, _Texts] = {
         target_below="{card}: מחיר ה־RAW ירד ליעד שלך, {target}. עכשיו הוא {now}.",
         buy=(
             "{card} ירד למחיר הקנייה שלך. מחיר השוק ב־TCGplayer הוא {now}, לשלם עד {most}. "
-            "רווח עם PSA 10: {gain}. בממוצע על כל הציונים: {average}. זו לא הצעת מכירה."
+            "אם יקבל PSA 10: {gain}. בממוצע על כל הציונים, בהנחה על הסיכוי ל־10: {average}. "
+            "לא הוכח, וזו לא הצעת מכירה."
         ),
-        watch_above="{card} {grade} עלה למחיר שחיכית לו, {target}. עכשיו הוא {now}.",
-        watch_below="{card} {grade} ירד למחיר שחיכית לו, {target}. עכשיו הוא {now}.",
-        watch_sales=" לפי {count} מכירות אחרונות. זו לא הצעת מכירה.",
+        watch_above="{card} {grade} במחיר שחיכית לו, {target}, או מעליו: {now}.",
+        watch_below="{card} {grade} במחיר שחיכית לו, {target}, או מתחתיו: {now}.",
+        watch_sales=" לפי {count} מכירות, האחרונה ב־{date}. זו לא הצעת מכירה.",
         language={"ja": "יפני"},
         source="לא הגיעו מחירים מ־{name} מאז {date}. ייתכן שהשווי לא מעודכן.",
         backup="השרת לא יצר גיבוי מאז {date}.",
@@ -367,7 +369,14 @@ def _line(texts: _Texts, card: str, item: Details) -> str:
                 grade=_ltr("PSA 10" if item.grade == "10" else "RAW"),
                 target=_money(item.target, item.currency),
                 now=_money(item.amount, item.currency),
-            ) + (texts.watch_sales.format(count=item.sales) if item.sales else "")
+            ) + (
+                texts.watch_sales.format(
+                    count=item.sales,
+                    date=_ltr(item.last_sold_on.isoformat()) if item.last_sold_on else "?",
+                )
+                if item.sales
+                else ""
+            )
         case WorthThePrice():
             return texts.buy.format(
                 card=_market_card(texts, item),

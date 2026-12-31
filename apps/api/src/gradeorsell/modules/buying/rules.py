@@ -12,7 +12,7 @@ from statistics import median
 from typing import Literal, Self
 
 from gradeorsell.modules.grading.economics import Costs
-from gradeorsell.modules.grading.worth import Graded
+from gradeorsell.modules.grading.worth import SHARE_OF_RATE, Graded, Odds, odds_of
 from gradeorsell.modules.pricing.analysis import RECENT_SALES, WIDE
 
 ZERO, ONE = Decimal(0), Decimal(1)
@@ -20,8 +20,6 @@ ZERO, ONE = Decimal(0), Decimal(1)
 type Upcharge = Callable[[Decimal], Decimal]
 """What the grading company adds when the card turns out to be worth this much."""
 
-SHARE_OF_RATE = Decimal("0.6")
-"""Of PSA's rate of tens, what a copy bought unseen is given. An assumption: nobody publishes it."""
 LEAST_GAIN = Decimal("0.5")
 """What a PSA 10 has to bring on everything that is paid, after all costs."""
 LOWER_GRADE = Decimal("0.5")
@@ -35,9 +33,16 @@ NEW_SET = timedelta(days=90)
 """Prices of a new set usually fall while its first cards are being graded."""
 FLOOD = Decimal("0.15")
 """Growth of the number of tens in 30 days, above which the price of today will hardly hold."""
-Caution = Literal["estimate", "unsure", "too_new", "flood"]
-"""Why the price of a 10 may not hold until the card is back: the source's own estimate instead of
-sales, few or scattered sales, a new set, or many new tens."""
+Caution = Literal["estimate", "unsure", "raw_price", "too_new", "flood"]
+"""Why no advice rests on it: the source's own estimate instead of sales, few or scattered sales, a
+raw price that cannot be relied on, a new set, or many new tens."""
+LEAST_SEEN = Decimal(75)
+"""Since May 2026 the source of graded sales has hardly any sale under $50. The middle of what is
+left is then too high: below this price it was 24% above a second source, and from here on 3%
+below it."""
+AHEAD = Decimal("1.25")
+"""Of the months before. Ten sales can all be of one week, and six of them at a made up price."""
+MONTHS_BEFORE = 3
 
 
 @dataclass(frozen=True)
@@ -93,13 +98,7 @@ class Card:
     growth: Decimal | None
     """Of the number of tens in 30 days. None: not known."""
     released_on: date | None
-
-
-@dataclass(frozen=True)
-class Odds:
-    ten: Decimal
-    nine: Decimal
-    lower: Decimal
+    is_price_sound: bool = True
 
 
 @dataclass(frozen=True)
@@ -166,15 +165,16 @@ def careful_price(sales: Sequence[Sold], today: date, *, enough: int) -> Price |
     )
 
 
-def odds_of(graded: Graded, share_of_rate: Decimal) -> Odds:
-    """PSA's grades of this printing, with fewer tens, because people send their best copies.
+def held_against(price: Price | None, months: Sequence[Decimal], sales: int) -> Price | None:
+    """The price of a 10, unsure where the source sees too little, and when it is far above what the
+    source says of the whole months before.
 
-    The tens that are taken away become nines and lower grades, as often as these two occur.
+    `sales` are those of these months. A few say too little to doubt anything.
     """
-    ten = min(ONE, graded.shares[0] * share_of_rate)
-    others = graded.total - graded.ten
-    nine = (ONE - ten) * (Decimal(graded.nine) / others if others else ONE)
-    return Odds(ten, nine, ONE - ten - nine)
+    if price is None:
+        return None
+    is_ahead = sales >= ENOUGH_TENS and price.value > median(months) * AHEAD
+    return replace(price, is_sure=price.is_sure and price.value >= LEAST_SEEN and not is_ahead)
 
 
 def left(value: Decimal, costs: Costs, upcharge: Upcharge) -> Decimal:
@@ -261,6 +261,8 @@ def _nine(card: Card, ten: Price, lower: Decimal) -> Decimal:
 def _caution(card: Card, today: date) -> Caution | None:
     if card.ten is None or not card.ten.is_sure:
         return "unsure"
+    if not card.is_price_sound:
+        return "raw_price"
     if card.released_on and today - card.released_on < NEW_SET:
         return "too_new"
     if card.growth is not None and card.growth > FLOOD:

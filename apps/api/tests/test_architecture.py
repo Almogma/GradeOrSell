@@ -16,7 +16,6 @@ FILES = [path for path in sorted(MODULES.rglob("*.py")) if path.name != "__init_
 RULES = [
     "buying/demand.py",
     "buying/facts.py",
-    "buying/own_share.py",
     "buying/ready.py",
     "buying/rules.py",
     "buying/titles.py",
@@ -68,6 +67,7 @@ RULES = [
     "selling/listing.py",
     "selling/results.py",
     "selling/worth.py",
+    "submissions/own_share.py",
     "submissions/returns.py",
 ]
 """Money, matching and wording. They take values and return values."""

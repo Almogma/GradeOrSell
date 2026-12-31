@@ -3040,12 +3040,14 @@ export interface components {
             /** Owned */
             owned: number;
             /** Caution */
-            caution: ("estimate" | "unsure" | "too_new" | "flood") | null;
+            caution: ("estimate" | "unsure" | "raw_price" | "too_new" | "flood") | null;
             /**
              * Price
              * @example -12.5
              */
             price: string;
+            /** Is Price Sound */
+            is_price_sound: boolean;
             /**
              * Most
              * @example -12.5
@@ -3410,7 +3412,7 @@ export interface components {
              */
             gate: "identity" | "price" | "fresh" | "confidence" | "risk";
             /** Reason */
-            reason: ("stale" | "currency" | "standing" | "no_history" | "unconfirmed" | "contradicted") | ("deck_copy" | "oversized" | "code_card" | "bundle" | "misprint" | "unnamed_rarity") | ("price_fault" | "no_sales" | "too_few" | "too_old" | "one_day" | "contradicted") | ("jumped" | "fell" | "one_day" | "cheap_offer" | "contradicted" | "few_sales" | "tens_flood" | "mixed_prints") | ("estimate" | "unsure" | "too_new" | "flood") | ("low_confidence" | "few_sold" | "no_number");
+            reason: ("stale" | "currency" | "standing" | "no_history" | "unconfirmed" | "contradicted") | ("deck_copy" | "oversized" | "code_card" | "bundle" | "misprint" | "unnamed_rarity") | ("price_fault" | "no_sales" | "too_few" | "too_old" | "one_day" | "contradicted") | ("jumped" | "fell" | "one_day" | "cheap_offer" | "contradicted" | "few_sales" | "tens_flood" | "mixed_prints") | ("estimate" | "unsure" | "raw_price" | "too_new" | "flood") | ("low_confidence" | "few_sold" | "no_number");
         };
         /** Collected */
         Collected: {
@@ -4336,7 +4338,7 @@ export interface components {
             /** Sales */
             sales: number;
             /** Caution */
-            caution: ("estimate" | "unsure" | "too_new" | "flood") | null;
+            caution: ("estimate" | "unsure" | "raw_price" | "too_new" | "flood") | null;
             /**
              * If Ten
              * @example -12.5
@@ -5748,6 +5750,8 @@ export interface components {
             sales: number | null;
             /** At */
             at: string | null;
+            /** Last Sold On */
+            last_sold_on: string | null;
         };
         /** PricePoint */
         PricePoint: {
@@ -6153,6 +6157,8 @@ export interface components {
              * @example -12.5
              */
             raw: string;
+            /** Is Raw Sound */
+            is_raw_sound: boolean;
             graded: components["schemas"]["IfGraded"];
         };
         /** ReasonOut */
@@ -7556,6 +7562,8 @@ export interface components {
             /** Reached At */
             reached_at: string | null;
             now: components["schemas"]["PriceNow"] | null;
+            /** Is Unknown */
+            is_unknown: boolean;
         };
         /**
          * WatchReached
@@ -7604,6 +7612,8 @@ export interface components {
             currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
             /** Sales */
             sales: number | null;
+            /** Last Sold On */
+            last_sold_on?: string | null;
         };
         /** Watchlist */
         Watchlist: {
@@ -7675,6 +7685,11 @@ export interface components {
             /** Needed Share */
             needed_share: string | null;
             shares: components["schemas"]["SharesOut"] | null;
+            /**
+             * Share Of Rate
+             * @example 0.7726
+             */
+            share_of_rate: string;
             /** Cost */
             cost: string | null;
         };

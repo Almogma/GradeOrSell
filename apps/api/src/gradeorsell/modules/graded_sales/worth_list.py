@@ -18,6 +18,7 @@ from gradeorsell.modules.grading.worth import Result, Verdict, Worth, judge
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.recommendations import service as recommendations
+from gradeorsell.modules.submissions import service as submissions
 
 Sort = Literal["return", "gain"]
 WORTH: tuple[Verdict, ...] = ("safe", "likely")
@@ -29,6 +30,8 @@ ZERO = Decimal(0)
 class Pick:
     row: Row
     worth: Worth
+    share_of_rate: Decimal
+    """Of the company's rate of tens, what a copy was given."""
 
 
 @dataclass(frozen=True)
@@ -73,7 +76,8 @@ def judged(
 ) -> list[Pick]:
     """Every ungraded card that fits, whatever comes out of it."""
     rows, _ = prices.search(session, actor, settings, cards, currency, without=without)
-    return [Pick(row, _judge(row)) for row in rows]
+    share = submissions.share_of_rate(session, actor).share
+    return [Pick(row, _judge(row, share), share) for row in rows]
 
 
 def of_card(
@@ -82,13 +86,14 @@ def of_card(
     """The same for one card, whatever comes out of it."""
     found = recommendations.of_card(session, actor, card_id, currency)
     [row] = prices.rows_of(session, actor, settings, [found])
-    return Pick(row, _judge(row))
+    share = submissions.share_of_rate(session, actor).share
+    return Pick(row, _judge(row, share), share)
 
 
-def _judge(row: Row) -> Worth:
+def _judge(row: Row, share: Decimal) -> Worth:
     ten, nine = map(_result, row.prices)
     advice = row.item.advice
-    return judge(ten, nine, advice.raw_net, advice.grading_cost, row.graded)
+    return judge(ten, nine, advice.raw_net, advice.grading_cost, row.graded, share)
 
 
 def _result(price: GradePrice) -> Result | None:

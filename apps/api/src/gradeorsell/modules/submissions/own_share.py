@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-from gradeorsell.modules.buying.rules import SHARE_OF_RATE
+from gradeorsell.modules.grading.worth import SHARE_OF_RATE
 from gradeorsell.modules.submissions.returns import Returned
 
 ENOUGH_RESULTS = 20

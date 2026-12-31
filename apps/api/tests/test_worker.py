@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from datetime import timedelta
 
 import pytest
+from celery.signals import heartbeat_sent
 from sqlalchemy import Engine, text
 
 from conftest import Register
@@ -12,11 +13,12 @@ from gradeorsell.core.config import Settings
 from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.currencies import sync as currencies
+from gradeorsell.modules.intelligence import ranking
 from gradeorsell.modules.marketplaces import registry
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 from gradeorsell.modules.pricing.service import SYNC_JOB, last_seen
 from gradeorsell.modules.system import service as system
-from gradeorsell.worker.app import app
+from gradeorsell.worker.app import _beaten, app
 from test_cards import URL, add, make_collection
 from test_currencies import client, quote
 from test_pricing import PLAIN, InventedSource
@@ -64,7 +66,9 @@ def test_new_prices_reach_the_cards_that_wait_for_them(
 
     app.tasks["pricing.sync"].delay()
     assert ada.get(f"{URL}/{card}").json()["estimate"]["amount"] == "2.5"
-    assert [status for status, _ in runs(owner_engine).values()] == ["succeeded"]
+    assert {status for status, _ in runs(owner_engine).values()} == {"succeeded"}
+    # New prices are ranked at once, and never before they came (AR-05).
+    assert ranking.JOB in runs(owner_engine)
 
 
 def test_a_failed_part_is_fetched_again_an_hour_later(
@@ -82,7 +86,9 @@ def test_a_failed_part_is_fetched_again_an_hour_later(
 
     monkeypatch.setattr(InventedSource, "products", works)
     app.tasks["pricing.sync"].delay()
-    assert [status for status, _ in runs(owner_engine).values()] == ["succeeded"]
+    assert {status for status, _ in runs(owner_engine).values()} == {"succeeded"}
+    # New prices are ranked at once, and never before they came (AR-05).
+    assert ranking.JOB in runs(owner_engine)
 
 
 class Silent(InventedSource):
@@ -130,3 +136,26 @@ def test_the_heartbeat_says_that_the_worker_is_there() -> None:
     seen = system.last_heartbeat(get_redis())
     assert seen is not None
     assert utcnow() - seen < timedelta(minutes=1)
+
+
+def test_a_busy_worker_is_still_alive() -> None:
+    """AR-14: the main process says it, and not a task that waits in the queue."""
+    get_redis().delete(system.HEARTBEAT_KEY)
+    _beaten.clear()
+    heartbeat_sent.send(sender=None)  # type: ignore[no-untyped-call]
+    first = system.last_heartbeat(get_redis())
+    assert first is not None
+    heartbeat_sent.send(sender=None)  # type: ignore[no-untyped-call]
+    assert system.last_heartbeat(get_redis()) == first
+
+
+def test_the_same_prices_are_ranked_once_a_day(owner_engine: Engine) -> None:
+    """AR-05: a ranking without prices used up its turn, and the page stayed empty for hours."""
+    app.tasks[ranking.JOB].delay()
+    app.tasks["pricing.sync"].delay()
+    app.tasks[ranking.JOB].delay()
+    with owner_engine.connect() as connection:
+        keys = connection.execute(
+            text("SELECT idempotency_key FROM job_runs WHERE job = 'intelligence.rank'")
+        ).scalars()
+        assert [key.endswith(":none") for key in sorted(keys)] == [False, True]

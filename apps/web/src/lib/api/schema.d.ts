@@ -4463,13 +4463,16 @@ export interface components {
             /** Summary */
             summary: string | null;
         };
-        /** LateBackup */
+        /**
+         * LateBackup
+         * @description Work of the server that is overdue: a backup, or the daily ranking of the market.
+         */
         LateBackup: {
             /**
              * Copy Kind
              * @enum {string}
              */
-            copy_kind: "here" | "elsewhere";
+            copy_kind: "here" | "elsewhere" | "ranking";
             /** Last */
             last: string | null;
         };
@@ -6676,6 +6679,10 @@ export interface components {
              * Format: date-time
              */
             last_seen: string;
+            /** Game */
+            game?: string | null;
+            /** Language */
+            language?: string | null;
         };
         /** Slice */
         Slice: {

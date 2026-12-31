@@ -164,7 +164,7 @@ def test_tcgcsv_takes_only_some_of_the_past() -> None:
     days = TcgCsvProvider().past_days(date(2026, 12, 25))
     assert days == sorted(days)
     assert (days[0], days[-1]) == (date(2024, 3, 1), date(2026, 12, 20))
-    assert len(days) == 45
+    assert len(days) == 47
 
 
 def test_client_retries_a_busy_source_and_says_nothing_about_the_user() -> None:

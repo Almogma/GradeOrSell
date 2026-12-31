@@ -13733,7 +13733,8 @@
             "type": "string",
             "enum": [
               "here",
-              "elsewhere"
+              "elsewhere",
+              "ranking"
             ],
             "title": "Copy Kind"
           },
@@ -13755,7 +13756,8 @@
           "copy_kind",
           "last"
         ],
-        "title": "LateBackup"
+        "title": "LateBackup",
+        "description": "Work of the server that is overdue: a backup, or the daily ranking of the market."
       },
       "LevelOut": {
         "properties": {
@@ -20006,6 +20008,28 @@
             "type": "string",
             "format": "date-time",
             "title": "Last Seen"
+          },
+          "game": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
           }
         },
         "type": "object",

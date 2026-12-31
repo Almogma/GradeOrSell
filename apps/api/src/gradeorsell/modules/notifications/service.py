@@ -1,7 +1,7 @@
 """Checks a workspace for changes that its owner should know about."""
 
 from collections.abc import Collection, Mapping, Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Literal, cast
 from uuid import UUID
@@ -19,6 +19,7 @@ from gradeorsell.modules.buying import service as buying
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.identity.service import Actor, owner_of
+from gradeorsell.modules.intelligence.ranking import JOB as RANKING_JOB
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.inventory.service import CardFilter
@@ -58,6 +59,8 @@ _BACKUPS: Mapping[Literal["here", "elsewhere"], str] = {
     "here": system.BACKUP_JOB,
     "elsewhere": system.OFFSITE_JOB,
 }
+RANKING_LATE = timedelta(days=1)
+"""It runs whenever prices came, so a day with nothing but errors is no accident."""
 _ONE_AT_A_TIME = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 
 
@@ -387,17 +390,22 @@ def _source_alerts(
     return [
         alert
         for provider in pricing.current_sources()
-        if (alert := _source_alert(session, actor, provider, now))
+        for silence in _silences(session, provider, now)
+        if (alert := _told_once(session, actor, "source", silence, now))
     ]
 
 
-def _source_alert(session: Session, actor: Actor, provider: str, now: datetime) -> Alert | None:
+def _silences(session: Session, provider: str, now: datetime) -> list[SilentSource]:
+    """The source as a whole, or the markets of it that stopped while others go on."""
     last_seen = pricing.last_seen(session, provider)
-    if last_seen is None or now - last_seen <= pricing.SILENT_AFTER:
-        return None
-    return _told_once(
-        session, actor, "source", SilentSource(provider=provider, last_seen=last_seen), now
-    )
+    if last_seen is None:
+        return []
+    if now - last_seen > pricing.SILENT_AFTER:
+        return [SilentSource(provider=provider, last_seen=last_seen)]
+    return [
+        SilentSource(provider=provider, last_seen=seen, game=game, language=language)
+        for (game, language), seen in pricing.silent_markets(session, provider, now).items()
+    ]
 
 
 def _server_alerts(
@@ -412,6 +420,10 @@ def _server_alerts(
         if system.was_tried(session, job)
         and not system.backup_is_recent(last := system.last_success(session, job), now)
     ]
+    if system.last_run_failed(session, RANKING_JOB):
+        last = system.last_success(session, RANKING_JOB)
+        if last is None or now - last > RANKING_LATE:
+            late.append(LateBackup(copy_kind="ranking", last=last))
     return [alert for item in late if (alert := _told_once(session, actor, "server", item, now))]
 
 

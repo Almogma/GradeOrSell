@@ -36,7 +36,7 @@ from gradeorsell.modules.market_sales.source import Transaction
 from gradeorsell.modules.pricing.history import moved_on, weekly_offers
 from gradeorsell.modules.pricing.models import PriceOffer, PriceProduct, PriceSnapshot
 from gradeorsell.worker.app import rank_the_market
-from test_currencies import set_rates
+from test_currencies import forget_rates, set_rates  # noqa: F401
 from test_graded_sales import Source, source  # noqa: F401
 from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401
 from test_worth_buying import market as to_grade  # noqa: F401

@@ -1064,6 +1064,9 @@ LAST: dict[str, Fault | str] = {
     "r5-busy-by-another-grade": Fault(
         "buying/facts.py", "self.quarter.get(grade, 0)", "max(self.quarter.values(), default=0)"
     ),
+    "r5-nine-by-the-ten": Fault(
+        "buying/facts.py", "self.quarter.get(grade, 0)", 'self.quarter.get("10", 0)'
+    ),
     "r5-without-a-past": Fault(
         "buying/rules.py",
         "is_held = sales >= ENOUGH_BEFORE and",

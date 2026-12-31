@@ -32,18 +32,20 @@ CURRENCY = "USD"
 _OF_THE_PRINTING: frozenset[Doubt] = frozenset({"version", "set", "number", "name"})
 _ENGLISH = "English"
 _EDITIONS = {
-    "first": re.compile(r"\b(?:1st|first) ?-?ed(?:ition|\b)|\b1st\b", re.IGNORECASE),
-    "shadowless": re.compile(r"\bshadow ?less\b", re.IGNORECASE),
+    "first": re.compile(r"\b(?:1st|first|1\.) ?-?ed(?:ition|\b)|\b1st\b", re.IGNORECASE),
+    "shadowless": re.compile(r"\bshadow ?less\b|\bno shadow\b", re.IGNORECASE),
     "unlimited": re.compile(r"\bunlimited\b", re.IGNORECASE),
 }
 """Printings of one number that cost many times one another."""
 _ANOTHER = re.compile(
     r"\b(?:signed|signature|auto(?:graph(?:ed)?)?|altered|alteration|stamped|staff|pre-?release|"
     r"celebrations?|classic collection|25th|30th|anniversary|misprint(?:ed)?|error|miscut|"
-    r"no rarity|test print|world championships?|trophy)\b",
+    r"no rarity|test print|4th print|world championships?|trophy)\b",
     re.IGNORECASE,
 )
 """Copies and reprints that are not the ordinary card."""
+_USED = re.compile(r"\b(?:ex|good|inked|used|marked)\b(?!-?\d)", re.IGNORECASE)
+"""Words for a played copy that can also be of the name: "Charizard ex", "Good Rod"."""
 
 
 @dataclass(frozen=True)
@@ -85,7 +87,9 @@ def mismatch(sale: Transaction, printing: Printing) -> Reason | None:
         return other
     if _OF_THE_PRINTING & set(doubts):
         return "unclear"
-    return "worn" if "condition" in doubts else None
+    named = {word.casefold() for word in _USED.findall(printing.name)}
+    is_used = {word.casefold() for word in _USED.findall(sale.title)} - named
+    return "worn" if is_used or "condition" in doubts else None
 
 
 def _edition(title: str, printing: Printing) -> Reason | None:

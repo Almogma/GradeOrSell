@@ -58,6 +58,8 @@ CATALOG = replace(
     language="English",
     condition="near_mint",
 )
+USED = "EX", "EX-NM", "Good", "inked", "used"
+OLD = "1. Edition", "no shadow", "4th print UK"
 
 
 @pytest.mark.parametrize(
@@ -94,6 +96,8 @@ CATALOG = replace(
         (replace(SOLD, title="Charizard 4/102 Base Set PL"), "worn"),
         (replace(SOLD, title="Charizard 4/102 Base Set EX condition"), "worn"),
         (replace(SOLD, title="Charizard 4/102 Base Set Excellent"), "worn"),
+        *((replace(SOLD, title=f"Charizard 4/102 Base Set {word}"), "worn") for word in USED),
+        *((replace(SOLD, title=f"Charizard 4/102 Base Set {word}"), "other_card") for word in OLD),
         (replace(CATALOG, condition="not_understood"), "unclear"),
     ],
 )
@@ -138,6 +142,13 @@ def test_an_edition_has_to_be_named(title: str, product: str, reason: Reason | N
     silent = replace(SOLD, title="Flareon 3/64 Jungle Holo")
     [found] = check([silent], {"first": both["first"]}, TODAY)
     assert found.reason == "unclear"
+
+
+def test_a_word_of_the_name_is_no_condition() -> None:
+    card = replace(PLAIN, name="Charizard ex", number="6/165", set_name="151")
+    sales = [replace(SOLD, title=f"Charizard ex 6/165 151 {word}") for word in ("NM", "inked")]
+    found = [check([sale], {"plain": card}, TODAY)[0].reason for sale in sales]
+    assert found == [None, "worn"]
 
 
 def test_a_reprint_is_told_by_the_name_of_its_set() -> None:

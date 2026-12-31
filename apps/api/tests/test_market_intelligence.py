@@ -638,7 +638,9 @@ def test_past_prices_are_at_the_rate_of_their_day(market: None, ada: TestClient)
     # The day without a rate of the weeks before is left out.
     assert set(history) == {then.isoformat(), today.isoformat()}
     assert history[then.isoformat()] == pytest.approx((stored[then] or 0) * 4, abs=Decimal("0.01"))
-    assert history[today.isoformat()] == pytest.approx((stored[today] or 0) * 3, abs=Decimal("0.01"))
+    assert history[today.isoformat()] == pytest.approx(
+        (stored[today] or 0) * 3, abs=Decimal("0.01")
+    )
 
 
 def test_a_large_budget_in_a_small_currency_is_accepted(market: None, ada: TestClient) -> None:

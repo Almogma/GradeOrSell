@@ -175,7 +175,7 @@ def confidence_of(card: Known) -> Confidence:
 def _by_place(place: float | None) -> Level:
     if place is None:
         return "unknown"
-    return "high" if place >= 80 else "medium" if place >= 50 else "low"
+    return "high" if place >= HIGH_PLACE else "medium" if place >= MIDDLE else "low"
 
 
 def _by_sales(sold: int | None) -> Level:

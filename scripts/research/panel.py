@@ -42,6 +42,9 @@ class Panel:
             for name in ("low", "mid")
         )
         self.days = self.market.index
+        first = table["mkt"].where(table["mkt"] > 0).apply(pd.Series.first_valid_index)
+        # Whoever has a price in the first four weeks may be older than the prices reach.
+        self.first = first.where(first > self.days[4])
         assert set(np.diff(self.days)) == {np.timedelta64(timedelta(weeks=1))}
 
 
@@ -61,6 +64,7 @@ def _cards(directory: Path) -> pd.DataFrame:
                     "released": pd.Timestamp(group["publishedOn"][:10]),
                     "number": details.get("Number", ""),
                     "rarity": details.get("Rarity", ""),
+                    "type": details.get("CardType") or details.get("Card Type", ""),
                 }
             )
     return pd.DataFrame(rows).drop_duplicates("pid").set_index("pid")
@@ -84,6 +88,8 @@ def _ranked(task: tuple[pd.Timestamp, int, pd.DataFrame]) -> pd.DataFrame:
             row.released.date(),
             _money(row.month),
             _money(row.quarter),
+            row.type,
+            None if pd.isna(row.first) else row.first.date(),
         )
         for row in frame.itertuples(name="Row")
     ]
@@ -94,7 +100,8 @@ def _ranked(task: tuple[pd.Timestamp, int, pd.DataFrame]) -> pd.DataFrame:
                 "day": day,
                 "market": market,
                 "score": signal.score,
-                "whom": signal.character,
+                # A card of nobody is like no other.
+                "whom": next(iter(signal.characters), signal.key),
                 "jumped": signal.jumped,
                 "unknown": len(signal.unknown),
                 **signal.parts,
@@ -114,6 +121,7 @@ def signals(panel: Panel, every: int = 2) -> pd.DataFrame:
             low=panel.low.iloc[index],
             month=panel.market.iloc[index - MONTH],
             quarter=panel.market.iloc[index - QUARTER],
+            first=panel.first,
         )
         frame = frame[frame.price >= 5]
         tasks += [(panel.days[index], cat, part) for cat, part in frame.groupby("cat")]

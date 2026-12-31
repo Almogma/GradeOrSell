@@ -95,6 +95,7 @@ test("a budget buys cards, or stays", async ({ page }) => {
       json: {
         ...answer,
         is_on: true,
+        is_paused: false,
         ranked_on: "2026-12-30",
         markets: [
           { game: "one-piece", language: "en", ranked: 700, week: "0", month: "-0.09", worth: 40 },
@@ -168,6 +169,34 @@ test("a budget buys cards, or stays", async ({ page }) => {
   await expect(tens).toContainText("None now within this budget. 12 offers were compared.");
   await expect(main.getByRole("region", { name: /^Best opportunities/ })).toHaveCount(0);
   await expectAccessible(page);
+});
+
+test("withdrawn advice says so, and the rest of the page stays", async ({ page }) => {
+  await page.route("**/api/v1/market-intelligence?*", async (route) => {
+    const answer = await (await route.fetch()).json();
+    await route.fulfill({
+      json: {
+        ...answer,
+        is_on: true,
+        is_paused: true,
+        ranked_on: "2026-12-30",
+        month: [{ printing, price: "60", change: "0.4", score: "97" }],
+      },
+    });
+  });
+  await register(page);
+  await page.goto("/market-intelligence");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("region", { name: "What the budget buys" })).toContainText(
+    "Recommendations are withdrawn until they are repaired",
+  );
+  await expect(main).toContainText("Test Captain");
+  await expect(main).not.toContainText("Best opportunities");
+  await expect(main).not.toContainText("One card or several?");
+  await expect(page.getByRole("button", { name: "3 months" })).toHaveCount(0);
+  await expect(main).not.toContainText("The top fifth of each market.");
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
 });
 
 // The market of the test server is empty, so its answers are made up here.

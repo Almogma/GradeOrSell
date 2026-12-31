@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import ARRAY, Integer, Numeric, String, Uuid, bindparam, select, text
+from sqlalchemy import ARRAY, Integer, Numeric, String, Uuid, any_, bindparam, func, select, text
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
@@ -169,6 +169,19 @@ def earlier_prices(
     ):
         found.setdefault(product_id, {})[days] = before
     return found
+
+
+def first_priced(session: Session, products: Sequence[PriceProduct]) -> dict[UUID, date]:
+    """The day of the first price of each that is known here."""
+    ids = [item.id for item in products]
+    rows = session.execute(
+        select(PriceSnapshot.product_id, func.min(PriceSnapshot.observed_at))
+        .where(PriceSnapshot.product_id == any_(bindparam("ids", type_=ARRAY(Uuid))))
+        .where(PriceSnapshot.amount > 0)
+        .group_by(PriceSnapshot.product_id),
+        {"ids": ids},
+    )
+    return {product_id: first.date() for product_id, first in rows}
 
 
 # The price at the start of the year counts too. Without one the year is not known.

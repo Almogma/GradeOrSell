@@ -220,7 +220,7 @@ def chosen_baskets(rows: pd.DataFrame) -> pd.DataFrame:
                         card.score,
                         seen.cost,
                         seen.net,
-                        card.whom,
+                        (card.whom,),
                         card.set,
                         market,
                         len(PARTS) - card.unknown,

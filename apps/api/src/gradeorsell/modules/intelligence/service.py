@@ -46,6 +46,10 @@ from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
 
 type Change = Callable[[MarketSignal], Decimal | None]
 
+IS_PAUSED = True
+"""No card is recommended until the critical findings of the audit are repaired, see ADR 0072. The
+ranking itself goes on."""
+
 WEEKS: Mapping[str, Horizon] = {str(weeks): weeks for weeks in HORIZONS}
 SHOWN = 20
 MOVERS = 5
@@ -160,7 +164,7 @@ def look(session: Session, actor: Actor, settings: Settings, asked: Asked) -> In
             signal,
             appraise(pay, float(signal.score), _market(signal.product), asked.weeks, costs, terms),
         )
-        for signal in signals
+        for signal in ([] if IS_PAUSED else signals)
         if signal.score >= profile.least_score and (pay := _price_to_pay(signal)) is not None
     ]
     candidates = {
@@ -180,7 +184,13 @@ def look(session: Session, actor: Actor, settings: Settings, asked: Asked) -> In
     counted = buying.counted(session)
     demands = {item.product.id: item.demand for item in counted}
     following = followings(
-        SoldCard(item.product.game_slug, item.product.name, item.demand) for item in counted
+        SoldCard(
+            item.product.game_slug,
+            item.product.name,
+            item.demand,
+            " ".join(item.product.traits.get("type", [])),
+        )
+        for item in counted
     )
 
     def found(key: UUID) -> Found:
@@ -278,7 +288,7 @@ def _candidate(signal: MarketSignal, appraisal: Appraisal) -> Candidate:
         score=float(signal.score),
         cost=appraisal.cost,
         net=appraisal.net,
-        character=signal.character,
+        characters=tuple(signal.facts.get("characters", [signal.character])),
         set_name=signal.product.set_name,
         market=_market(signal.product),
         known_parts=len(PARTS) - len(signal.facts["unknown"]),

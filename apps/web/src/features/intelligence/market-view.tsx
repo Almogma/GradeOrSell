@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { PiggyBank, SearchX } from "lucide-react";
+import { CirclePause, PiggyBank, SearchX } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -43,8 +43,17 @@ export function MarketView() {
   const { data } = found;
   return (
     <>
-      <PageHeader title={t("title")} intro={t("intro")} actions={<UsualCostsButton />} />
-      <BudgetPicker choices={choices} currency={data?.currency ?? "USD"} onChange={show} />
+      <PageHeader
+        title={t("title")}
+        intro={t(data?.is_paused ? "introPaused" : "intro")}
+        actions={<UsualCostsButton />}
+      />
+      <BudgetPicker
+        choices={choices}
+        currency={data?.currency ?? "USD"}
+        isPaused={data?.is_paused}
+        onChange={show}
+      />
       {found.isPending && <Skeleton className="h-96" />}
       {found.isError && <ErrorNotice error={found.error} onRetry={() => void found.refetch()} />}
       {data && !data.ranked_on && (
@@ -63,12 +72,22 @@ export function MarketView() {
               }),
             })}
           </p>
-          <Basket found={data} weeks={choices.weeks} rankedOn={data.ranked_on} />
-          <Opportunities found={data} weeks={choices.weeks} rankedOn={data.ranked_on} />
+          {data.is_paused ? (
+            <Panel title={t("basket")}>
+              <Empty icon={CirclePause} title={t("paused")}>
+                <p>{t("pausedWhy")}</p>
+              </Empty>
+            </Panel>
+          ) : (
+            <>
+              <Basket found={data} weeks={choices.weeks} rankedOn={data.ranked_on} />
+              <Opportunities found={data} weeks={choices.weeks} rankedOn={data.ranked_on} />
+            </>
+          )}
           <ReadyTens ready={data.ready} currency={data.currency} />
           <div className="grid items-start gap-4 xl:grid-cols-2">
             <Grading found={data} />
-            <Evidence />
+            {!data.is_paused && <Evidence />}
           </div>
           <Markets found={data} />
           <div className="grid items-start gap-4 lg:grid-cols-2 min-[90rem]:grid-cols-3">
@@ -273,7 +292,7 @@ function Evidence() {
   );
 }
 
-function Markets({ found: { markets } }: { found: Found }) {
+function Markets({ found: { markets, is_paused } }: { found: Found }) {
   const t = useTranslations("intelligence");
   const language = useLanguageName();
   const change = (value: string | null, label: ReactNode) =>
@@ -295,7 +314,11 @@ function Markets({ found: { markets } }: { found: Found }) {
                 {change(market.month, t("inMonth"))}
               </span>
             }
-            note={t("marketNote", { ranked: market.ranked, worth: market.worth })}
+            note={
+              is_paused
+                ? t("marketRanked", { ranked: market.ranked })
+                : t("marketNote", { ranked: market.ranked, worth: market.worth })
+            }
           />
         ))}
       </StatStrip>

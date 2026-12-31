@@ -58,13 +58,13 @@ function Row({ offer, currency }: { offer: Ready; currency: string }) {
             <bdi className="font-semibold">{money(offer.price, currency)}</bdi>
           </Figure>
           <Figure label={t("readyUsual")} note={t("sales", { count: graded.sales })}>
-            <bdi>{money(graded.ten, currency)}</bdi>
+            <bdi>{money(graded.ten, currency, true)}</bdi>
           </Figure>
           <Figure label={t("readySaved")} note={t("readySavedNote")}>
-            <bdi>{money(offer.saved, currency)}</bdi> ({percent(offer.saving)})
+            <bdi>{money(offer.saved, currency, true)}</bdi> ({percent(offer.saving)})
           </Figure>
           <Figure label={t("readyResold")} note={t("readyResoldNote")}>
-            <Delta amount={Number(offer.if_resold)} currency={currency} isUnsure />
+            <Delta amount={Number(offer.if_resold)} currency={currency} isUnsure isEstimate />
           </Figure>
         </dl>
         <ButtonLink

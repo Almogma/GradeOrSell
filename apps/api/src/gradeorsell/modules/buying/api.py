@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
-from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient
+from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient, WholeMarket
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.core.rate_limit import Limit, enforce
 from gradeorsell.modules.buying import collect, offers, service
@@ -204,7 +204,7 @@ class BuyQuery(BaseModel):
     offset: Annotated[int, Field(ge=0)] = 0
 
 
-@router.get("/worth-buying")
+@router.get("/worth-buying", dependencies=[WholeMarket])
 def list_worth_buying(
     query: Annotated[BuyQuery, Query()], actor: CurrentActor, db: Db, settings: Config
 ) -> WorthBuying:

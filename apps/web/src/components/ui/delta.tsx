@@ -14,6 +14,7 @@ export function Delta({
   currency,
   isUnsure = false,
   digits = 0,
+  isEstimate = false,
   className,
 }: {
   amount?: number | undefined;
@@ -22,6 +23,8 @@ export function Delta({
   isUnsure?: boolean;
   /** Of the percentage. */
   digits?: number;
+  /** Not known to the cent, so shown in whole units. */
+  isEstimate?: boolean;
   className?: string;
 }) {
   const format = useFormatter();
@@ -29,9 +32,16 @@ export function Delta({
   const direction =
     amount === undefined || !currency
       ? Math.sign(Number(((fraction ?? 0) * 100).toFixed(digits)))
-      : Math.sign(Number(amount.toFixed(2)));
+      : Math.sign(Number(amount.toFixed(isEstimate ? 0 : 2)));
   const money = amount !== undefined && currency && (
-    <bdi>{format.number(amount, { style: "currency", currency, signDisplay: "exceptZero" })}</bdi>
+    <bdi>
+      {format.number(amount, {
+        style: "currency",
+        currency,
+        signDisplay: "exceptZero",
+        ...(isEstimate && { maximumFractionDigits: 0 }),
+      })}
+    </bdi>
   );
   const percent = fraction !== undefined && (
     <bdi className={cn(money && "text-xs")}>

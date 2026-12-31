@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 from pydantic import AfterValidator, BaseModel
 
-from gradeorsell.api_deps import Config, CurrentActor, Db
+from gradeorsell.api_deps import Config, CurrentActor, Db, WholeMarket
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.money import Ratio, Result
 from gradeorsell.modules.intelligence import service, shadow_report
@@ -143,7 +143,7 @@ class ShadowQuery(BaseModel):
     strategy: StrategyName = "long_term"
 
 
-@router.get("/market-intelligence/shadow")
+@router.get("/market-intelligence/shadow", dependencies=[WholeMarket])
 def get_shadow_portfolios(
     query: Annotated[ShadowQuery, Query()], actor: CurrentActor, db: Db, settings: Config
 ) -> ShadowReport:

@@ -2,6 +2,7 @@
 
 from collections import Counter
 from collections.abc import Iterator
+from contextlib import ExitStack
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -17,6 +18,7 @@ from conftest import Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings, get_settings
 from gradeorsell.core.db import session_scope
+from gradeorsell.core.rate_limit import one_of_few
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying.collect import collect
 from gradeorsell.modules.buying.models import MarketCard
@@ -34,6 +36,7 @@ from gradeorsell.modules.market_sales.source import Transaction
 from gradeorsell.modules.pricing.history import moved_on, weekly_offers
 from gradeorsell.modules.pricing.models import PriceOffer, PriceProduct, PriceSnapshot
 from gradeorsell.worker.app import rank_the_market
+from test_currencies import forget_rates, set_rates  # noqa: F401
 from test_graded_sales import Source, source  # noqa: F401
 from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401
 from test_worth_buying import market as to_grade  # noqa: F401
@@ -611,6 +614,55 @@ def test_the_evidence_of_a_card_can_be_read(market: None, ada: TestClient) -> No
     assert found["heat"]["month"] is not None
     assert len(found["history"]) >= 2
     assert ada.get(f"/api/v1/market-intelligence/cards/{uuid4()}").status_code == 404
+
+
+def test_past_prices_are_at_the_rate_of_their_day(market: None, ada: TestClient) -> None:
+    """MD-07."""
+    today = utcnow().date()
+    set_rates(today, USD="1", ILS="3")
+    set_rates((utcnow() - timedelta(days=100)).date(), USD="1", ILS="4")
+    assert ada.patch("/api/v1/me/preferences", json={"currency": "ILS"}).status_code == 200
+    ranked()
+    with session_scope() as session:
+        product = session.scalars(select(PriceProduct)).first()
+        assert product
+        stored = {
+            snapshot.observed_at.date(): snapshot.amount
+            for snapshot in session.scalars(
+                select(PriceSnapshot).where(PriceSnapshot.product_id == product.id)
+            )
+        }
+        card = str(product.id)
+    history = {row["at"][:10]: Decimal(row["value"]) for row in evidence(ada, card)["history"]}
+    then = (utcnow() - timedelta(days=100)).date()
+    # The day without a rate of the weeks before is left out.
+    assert set(history) == {then.isoformat(), today.isoformat()}
+    assert history[then.isoformat()] == pytest.approx((stored[then] or 0) * 4, abs=Decimal("0.01"))
+    assert history[today.isoformat()] == pytest.approx(
+        (stored[today] or 0) * 3, abs=Decimal("0.01")
+    )
+
+
+def test_a_large_budget_in_a_small_currency_is_accepted(market: None, ada: TestClient) -> None:
+    """PO-14: $10,000 in yen."""
+    assert seen(ada, budget="1600000")["budget"] == "1600000"
+    refused = ada.get("/api/v1/market-intelligence", params={"budget": "1000000001"})
+    assert refused.status_code == 422
+
+
+def test_a_fourth_page_of_a_market_waits_for_the_others(market: None, ada: TestClient) -> None:
+    ranked()
+    seen(ada)
+    # One that was answered leaves its place.
+    assert not get_redis().keys("gos:busy:market:*")
+    user = ada.get("/api/v1/me").json()["id"]
+    with ExitStack() as three:
+        for _ in range(3):
+            three.enter_context(one_of_few(get_redis(), "market", 3, user))
+        for page in ("market-intelligence", "market-intelligence/health", "worth-buying"):
+            refused = ada.get(f"/api/v1/{page}")
+            assert (refused.status_code, refused.headers["Retry-After"]) == (429, "1")
+    seen(ada)
 
 
 def test_the_amounts_are_in_the_currency_of_the_user(

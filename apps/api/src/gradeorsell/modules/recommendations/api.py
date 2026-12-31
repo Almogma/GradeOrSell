@@ -7,7 +7,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from gradeorsell.api_deps import CurrentActor, Db
+from gradeorsell.api_deps import CurrentActor, Db, WholeMarket
 from gradeorsell.core.money import Amount, Calculated, Currency, Ratio, Result
 from gradeorsell.modules.grading.api import ExpectedResult
 from gradeorsell.modules.identity.service import Actor
@@ -115,7 +115,7 @@ def with_cards(
     ]
 
 
-@router.get("/opportunities")
+@router.get("/opportunities", dependencies=[WholeMarket])
 def list_opportunities(
     query: Annotated[OpportunityQuery, Query()], actor: CurrentActor, db: Db
 ) -> OpportunityPage:

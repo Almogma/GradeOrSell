@@ -23,7 +23,7 @@ describe("the choices of the budget page", () => {
   });
 
   it("ignore what is not a choice", () => {
-    for (const budget of ["-5", "0", "", "abc", "1e9", "Infinity"])
+    for (const budget of ["-5", "0", "", "abc", "10000000000", "Infinity"])
       expect(parseChoices(new URLSearchParams({ budget, mode: "wild" }))).toEqual(usual);
   });
 

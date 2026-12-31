@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
-from gradeorsell.api_deps import Config, CurrentActor, Db
+from gradeorsell.api_deps import Config, CurrentActor, Db, WholeMarket
 from gradeorsell.core.money import Currency, Ratio, Result
 from gradeorsell.modules.buying import service as buying
 from gradeorsell.modules.buying.demand import Demand, Pace
@@ -371,6 +371,7 @@ class CardEvidence(BaseModel):
     sales: list[SaleRow]
     held_back: list[SaleRow]
     history: list[PastPrice]
+    """What the card cost then, at the rate of that day. Days without a rate are left out."""
     """Of a year. Each price holds until the next one."""
     heat: MoverRow | None
     rank: RankRow | None
@@ -378,16 +379,17 @@ class CardEvidence(BaseModel):
 
 
 class MarketQuery(BaseModel):
-    budget: Annotated[Decimal, Field(gt=0, le=1_000_000, max_digits=12, decimal_places=2)] = (
+    budget: Annotated[Decimal, Field(gt=0, le=1_000_000_000, max_digits=12, decimal_places=2)] = (
         Decimal(500)
     )
-    """In the user's currency, with all costs of buying."""
+    """In the user's currency, with all costs of buying. The limit is above a million dollars in
+    all of them."""
     mode: Mode = "research"
     game: str | None = None
     language: Language | None = None
 
 
-@router.get("/market-intelligence")
+@router.get("/market-intelligence", dependencies=[WholeMarket])
 def get_market_intelligence(
     query: Annotated[MarketQuery, Query()], actor: CurrentActor, db: Db, settings: Config
 ) -> MarketIntelligence:
@@ -454,7 +456,7 @@ def get_market_intelligence(
     )
 
 
-@router.get("/market-intelligence/cards/{product_id}")
+@router.get("/market-intelligence/cards/{product_id}", dependencies=[WholeMarket])
 def get_card_evidence(
     product_id: UUID, actor: CurrentActor, db: Db, settings: Config
 ) -> CardEvidence:
@@ -462,6 +464,7 @@ def get_card_evidence(
     currency = cast(Currency, actor.user.preferences.currency)
     rate = buying.dollar_rate(db, currency)
     found = service.evidence_of(db, actor, settings, product_id)
+    then = buying.dollar_rates(db, currency, {at.date() for at, _ in found.history})
     card, signal = found.card, found.card.signal
     row = _assessed(card, rate)
     if service.IS_PAUSED:
@@ -472,7 +475,11 @@ def get_card_evidence(
         is_paused=service.IS_PAUSED,
         sales=[_sale(sale, rate) for sale in found.sales],
         held_back=[_sale(sale, rate) for sale in found.held_back],
-        history=[PastPrice(at=at, value=value * rate) for at, value in found.history],
+        history=[
+            PastPrice(at=at, value=value * then[at.date()])
+            for at, value in found.history
+            if at.date() in then
+        ],
         heat=_mover(service.Mover(card.product, card.heat), rate) if card.heat else None,
         rank=RankRow(
             score=signal.score,

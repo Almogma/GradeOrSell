@@ -396,6 +396,19 @@ def dollar_rate(session: Session, currency: Currency) -> Decimal:
     return rate
 
 
+def dollar_rates(
+    session: Session, currency: Currency, days: Collection[date]
+) -> Mapping[date, Decimal]:
+    """The same on each of these days. Leaves out days without a rate."""
+    if currency == PSA.currency:
+        return dict.fromkeys(days, Decimal(1))
+    return {
+        day: rate
+        for day, rates in currencies.on_days(session, days).items()
+        if (rate := rates.convert(Decimal(1), PSA.currency, currency)) is not None
+    }
+
+
 def owned_copies(session: Session, actor: Actor) -> Mapping[UUID, int]:
     """Ungraded copies that the user has, by product."""
     rows = session.execute(

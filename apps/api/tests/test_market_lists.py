@@ -17,7 +17,7 @@ from gradeorsell.modules.intelligence import service
 from gradeorsell.modules.intelligence.models import MarketHeat, MarketSignal
 from gradeorsell.modules.market_sales.service import keep
 from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
-from test_currencies import set_rates
+from test_currencies import forget_rates, set_rates  # noqa: F401
 from test_graded_sales import Source, source  # noqa: F401
 from test_graded_sales import sold as sold_ten
 from test_market_intelligence import (  # noqa: F401

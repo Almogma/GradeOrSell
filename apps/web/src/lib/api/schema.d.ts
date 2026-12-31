@@ -4632,6 +4632,8 @@ export interface components {
         MarketIntelligence: {
             /** Is On */
             is_on: boolean;
+            /** Is Paused */
+            is_paused: boolean;
             /** Ranked On */
             ranked_on: string | null;
             /**

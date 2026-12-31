@@ -239,6 +239,8 @@ class RecordRow(BaseModel):
 
 class MarketIntelligence(BaseModel):
     is_on: bool
+    is_paused: bool
+    """No card is chosen or listed as an opportunity until the ranking is repaired."""
     ranked_on: date | None
     """Null: the first ranking is still to come."""
     currency: Currency
@@ -297,6 +299,7 @@ def get_market_intelligence(
     found = service.look(db, actor, settings, asked)
     return MarketIntelligence(
         is_on=service.is_available(settings),
+        is_paused=service.IS_PAUSED,
         ranked_on=found.ranked_on,
         currency=currency,
         budget=query.budget,

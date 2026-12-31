@@ -14273,6 +14273,10 @@
             "type": "boolean",
             "title": "Is On"
           },
+          "is_paused": {
+            "type": "boolean",
+            "title": "Is Paused"
+          },
           "ranked_on": {
             "anyOf": [
               {
@@ -14405,6 +14409,7 @@
         "type": "object",
         "required": [
           "is_on",
+          "is_paused",
           "ranked_on",
           "currency",
           "budget",

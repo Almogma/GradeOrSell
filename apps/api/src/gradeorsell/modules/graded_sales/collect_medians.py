@@ -1,7 +1,9 @@
 """Asks a source of medians about all owned cards that it can know, a few times a week."""
 
+from collections.abc import Sequence
 from datetime import timedelta
 from itertools import batched
+from uuid import UUID
 
 from redis import Redis
 
@@ -24,16 +26,17 @@ SILENT_AFTER = timedelta(hours=26)
 ASK_AGAIN = timedelta(days=3)
 
 
-def collect(redis: Redis) -> str:
+def collect(redis: Redis, wanted: Sequence[UUID] = ()) -> str:
+    """The owned cards first, and then these: their prices matter somewhere too."""
     kind = median_source(get_settings())
     if kind is None:
         return "no source is on"
-    wanted = _due(kind)
+    asking = _due(kind, wanted)
     calls = kind.calls_per_day
     budget = Budget(redis, kind.key, per_hour=calls, per_day=calls)
     asked = priced = 0
     with kind() as source:
-        for product_ids in batched(wanted, kind.per_call, strict=False):
+        for product_ids in batched(asking, kind.per_call, strict=False):
             try:
                 budget.spend(utcnow())
                 found = source.medians(product_ids)
@@ -54,7 +57,7 @@ def collect(redis: Redis) -> str:
     return f"{asked} cards, {priced} with a price"
 
 
-def _due(kind: type[MedianSource]) -> list[str]:
+def _due(kind: type[MedianSource], wanted: Sequence[UUID]) -> list[str]:
     """The ones that were never asked for first, then those that wait the longest."""
     owned: set[str] = set()
     with session_scope() as session:
@@ -64,10 +67,19 @@ def _due(kind: type[MedianSource]) -> list[str]:
         with session_scope() as session:
             bind_workspace(session, workspace_id)
             owned |= medians.owned_products(session, workspace_id, kind.game, kind.language)
+    with session_scope() as session:
+        others = [
+            number
+            for number in medians.numbers_of(session, wanted, kind.game, kind.language)
+            if number not in owned
+        ]
     now = utcnow()
-    never = sorted(owned - seen.keys())
-    again = sorted(
-        (item for item in owned & seen.keys() if now - seen[item] >= ASK_AGAIN),
-        key=lambda item: seen[item],
-    )
-    return [*never, *again]
+
+    def due(numbers: Sequence[str]) -> list[str]:
+        again = [item for item in numbers if item in seen and now - seen[item] >= ASK_AGAIN]
+        return [
+            *(item for item in numbers if item not in seen),
+            *sorted(again, key=lambda item: seen[item]),
+        ]
+
+    return [*due(sorted(owned)), *due(others)]

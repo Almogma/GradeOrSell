@@ -5,6 +5,7 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,6 +21,9 @@ from gradeorsell.modules.buying.collect import collect
 from gradeorsell.modules.buying.models import MarketCard
 from gradeorsell.modules.intelligence import ranking, service
 from gradeorsell.modules.intelligence.models import MarketRanking, MarketRecord, MarketSignal
+from gradeorsell.modules.market_sales.checking import Checked
+from gradeorsell.modules.market_sales.service import keep
+from gradeorsell.modules.market_sales.source import Transaction
 from gradeorsell.modules.pricing.history import moved_on, weekly_offers
 from gradeorsell.modules.pricing.models import PriceOffer, PriceProduct, PriceSnapshot
 from gradeorsell.worker.app import rank_the_market
@@ -400,3 +404,39 @@ def test_cards_to_grade_need_a_sure_price_and_an_average_that_pays(
         session.execute(update(MarketCard).values(checked_at=None))
     collect(get_redis())
     assert seen(ada)["grading"] == []
+
+
+def test_what_was_paid_confirms_a_price_or_denies_it(market: None, owner_engine: Engine) -> None:
+    today = utcnow().date()
+
+    def sold(product: PriceProduct, part: str) -> list[Checked[UUID]]:
+        assert product.amount is not None
+        price = product.amount * Decimal(part)
+        return [
+            Checked(
+                Transaction(
+                    external_id=f"{product.external_id}-{n}",
+                    marketplace="TCGplayer",
+                    sold_on=today - timedelta(days=n),
+                    price=price,
+                    currency="USD",
+                    title="",
+                    condition="near_mint",
+                ),
+                product.id,
+                None,
+            )
+            for n in range(5)
+        ]
+
+    with session_scope() as session:
+        session.execute(update(PriceProduct).values(released_on=date(2012, 1, 1)))
+        one, other = session.scalars(select(PriceProduct).order_by(PriceProduct.name)).all()[:2]
+        keep(session, "pokeinvest", [*sold(one, "0.9"), *sold(other, "0.5")], utcnow())
+        confirmed = one.id
+    assert ranked() == "1 cards ranked"
+    assert left_out_now() == (1, {"unconfirmed": 58, "contradicted": 1})
+    with session_scope() as session:
+        assert session.scalars(select(MarketSignal.product_id)).all() == [confirmed]
+    with owner_engine.begin() as connection:
+        connection.execute(text("TRUNCATE market_sales"))

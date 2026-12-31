@@ -9,6 +9,7 @@ notices that, and what to do. Whether a source may be used at all is decided bef
 | Prices of raw cards and sealed products, set lists, pictures | `PriceProvider` in `marketplaces/provider.py` | `tcgcsv`, `cardmarket` | `marketplaces/registry.py` | `GOS_PRICE_PROVIDERS` |
 | Completed sales of graded cards, how many were graded | `SalesSource` in `graded_sales/source.py` | `assetra` | `SALES` in `graded_sales/registry.py` | `GOS_GRADED_SALES` |
 | Medians of graded and raw sales, by product | `MedianSource` in `graded_sales/source.py` | `oneprice` | `MEDIANS` in `graded_sales/registry.py` | `GOS_GRADED_SALES` |
+| Single sales of raw cards | `TransactionSource` in `market_sales/source.py` | `pokeinvest` | `TRANSACTIONS` in `market_sales/registry.py` | `GOS_MARKET_SALES`, off |
 | Exchange rates | None: one file, `currencies/sync.py` | The European Central Bank's | | `GOS_EXCHANGE_RATES` |
 
 ## When a source fails
@@ -17,7 +18,8 @@ notices that, and what to do. Whether a source may be used at all is decided bef
 - An answer that cannot be right is refused: see `marketplaces/plausible.py`. The last good prices stay.
 - The page “System” shows the source as failing at once, and as late after some days. Users get an alert when
   prices of raw cards are three days old.
-- Nothing is deleted. Only the commands `purge-prices` and `purge-graded-sales` do that.
+- Nothing is deleted. Only the commands `purge-prices`, `purge-graded-sales` and
+  `purge-market-sales` do that.
 
 First look at what the source says now. If only its format changed, correct its file and the examples in
 its test. The rest of this page is for a source that is gone.
@@ -59,3 +61,7 @@ again, within its limits: with 2,000 cards that can take days. Until then the sa
 For the days that both report, the old source's sales give way, so that none counts twice.
 “What to buy” is read again set by set too. The line under PSA's counts names the source: `popSource` in
 the messages.
+
+**Single raw sales.** They are kept with the source's own record, and those that are not surely one ordinary copy are held
+back with a reason: see [the architecture](research/v2/04_TRANSACTION_LEVEL_ARCHITECTURE.md). Two sources that report the
+same marketplace would count its sales twice, so only one can be on.

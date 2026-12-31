@@ -148,6 +148,17 @@ cards are sent as search words, or their product ids, and nothing about you. See
 To remove everything from both, turn them off and run
 `gos exec api python -m gradeorsell.cli purge-graded-sales`. Sales that users recorded stay.
 
+## Single sales of raw cards
+
+Off, and not needed for anything else. `gos connect market-sales` turns on [PokeInvest](https://www.pokeinvest.io), which has
+single sales of English Pokémon cards, on TCGplayer with their condition. Without a key it allows 10 requests a day, with a
+free one 500 a month; each request is one card. It asks for “Prices by PokeInvest” with a link where its prices show, and
+does not allow passing them on, so the application refuses it where anyone can register. Product ids of cards that may be
+worth buying are sent, and nothing about you.
+
+To remove everything from it, turn it off and run
+`gos exec api python -m gradeorsell.cli purge-market-sales pokeinvest`.
+
 ## Looking up single cards
 
 These add buttons to the page of a card. Nothing they answer is stored or used in a calculation:

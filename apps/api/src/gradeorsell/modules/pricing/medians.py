@@ -1,7 +1,7 @@
 """Medians of graded sales that a source took, by the product at TCGplayer."""
 
 from collections import Counter
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -50,6 +50,22 @@ def owned_products(session: Session, workspace_id: UUID, game: str, language: st
         )
     )
     return {found for item in rows if (found := product_id_of(item))}
+
+
+def numbers_of(session: Session, products: Sequence[UUID], game: str, language: str) -> list[str]:
+    """TCGplayer's ids of those of this game and language, in the same order and each once."""
+    found = {
+        item.id: item
+        for item in session.scalars(
+            select(PriceProduct).where(
+                one_of(PriceProduct.id, products),
+                PriceProduct.game_slug == game,
+                PriceProduct.language == language,
+            )
+        )
+    }
+    numbers = (product_id_of(found[key]) for key in products if key in found)
+    return [number for number in dict.fromkeys(numbers) if number]
 
 
 def seen(session: Session, provider: str) -> dict[str, datetime]:
@@ -252,6 +268,7 @@ def of_ungraded(session: Session, products: Iterable[PriceProduct | None]) -> di
             sales=row.ungraded["sales"],
             days=row.ungraded["days"],
             source=row.provider,
+            seen_on=row.seen_at.date(),
         )
         for ours, row in known.items()
         if row.ungraded and listed[providers[ours], row.product_id] == 1

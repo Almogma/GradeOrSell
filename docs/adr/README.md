@@ -80,3 +80,4 @@ a new one says that it replaces it, and the old one links to the new.
 | [0071](0071-prices-that-a-user-waits-for.md) | Prices that a user waits for, of any card |
 | [0072](0072-advice-withdrawn-after-an-audit.md) | Buying advice is withdrawn after an audit |
 | [0073](0073-prices-have-to-be-sound-first.md) | A price has to be sound before anything is concluded from it |
+| [0074](0074-a-value-needs-sales.md) | A value needs sales, and a sale keeps its record |

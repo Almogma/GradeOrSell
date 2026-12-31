@@ -39,6 +39,8 @@ from gradeorsell.modules.inspection.service import remove_unclaimed_files
 from gradeorsell.modules.intelligence import ranking
 from gradeorsell.modules.intelligence import service as intelligence
 from gradeorsell.modules.intelligence.signals import METHOD
+from gradeorsell.modules.market_sales import collect as market_sales
+from gradeorsell.modules.market_sales.registry import transaction_source
 from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
 from gradeorsell.modules.messaging import service as messaging
 from gradeorsell.modules.messaging.channels import ChannelError
@@ -93,6 +95,12 @@ app.conf.update(
         "look-for-cards-to-buy": {
             "task": buying.JOB,
             "schedule": crontab(minute="37"),
+            "options": {"expires": 1800},
+        },
+        # Its source allows a few requests a day, and one round uses them up.
+        "collect-raw-sales": {
+            "task": market_sales.JOB,
+            "schedule": crontab(minute="33", hour="*/6"),
             "options": {"expires": 1800},
         },
         # A few past days at a time, until all are here. Then this does nothing.
@@ -315,8 +323,23 @@ def collect_graded_medians(hour: str | None = None) -> None:
         run_once(
             collect_medians.JOB,
             hour or utcnow().strftime("%Y-%m-%dT%H"),
-            lambda _: collect_medians.collect(get_redis()),
+            lambda _: collect_medians.collect(get_redis(), _to_confirm()),
         )
+
+
+@app.task(name=market_sales.JOB)
+def collect_raw_sales(hour: str | None = None) -> None:
+    if transaction_source(get_settings()):
+        run_once(
+            market_sales.JOB,
+            hour or utcnow().strftime("%Y-%m-%dT%H"),
+            lambda _: market_sales.collect(get_redis(), _to_confirm()),
+        )
+
+
+def _to_confirm() -> list[UUID]:
+    with session_scope() as session:
+        return ranking.to_confirm(session, get_settings())
 
 
 @app.task(name=assistant.ANSWER_TASK)

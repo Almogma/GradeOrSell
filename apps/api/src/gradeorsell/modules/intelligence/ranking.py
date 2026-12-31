@@ -14,6 +14,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.config import Settings
+from gradeorsell.modules.intelligence import evidence
 from gradeorsell.modules.intelligence.integrity import FRESH
 from gradeorsell.modules.intelligence.models import MarketRanking, MarketRecord, MarketSignal
 from gradeorsell.modules.intelligence.outlook import MARKETS, Market
@@ -33,6 +34,8 @@ from gradeorsell.modules.pricing.models import PriceProduct
 JOB = "intelligence.rank"
 WEEK, MONTH, QUARTER = 7, 30, 91
 CENT = Decimal("0.01")
+LEAST_CONFIRMED = Decimal(20)
+"""In dollars. Below it, costs eat what could be won."""
 
 
 def refresh(session: Session, settings: Settings, now: datetime) -> str:
@@ -55,6 +58,24 @@ def refresh(session: Session, settings: Settings, now: datetime) -> str:
     return f"{ranked} cards ranked"
 
 
+def to_confirm(session: Session, settings: Settings) -> list[UUID]:
+    """Cards whose price needs what others paid beside it: the ranked ones, and then the dear."""
+    source = near_mint_source(settings)
+    if source is None:
+        return []
+    ranked = session.scalars(
+        select(MarketSignal.product_id).order_by(MarketSignal.score.desc(), MarketSignal.product_id)
+    )
+    others = (
+        product
+        for market in MARKETS
+        for product in _products(session, source, market)
+        if product.amount and product.amount >= LEAST_CONFIRMED
+    )
+    dear = sorted(others, key=lambda item: (-(item.amount or 0), item.id))
+    return list(dict.fromkeys([*ranked, *(item.id for item in dear)]))
+
+
 def newest_prices(session: Session, settings: Settings) -> str:
     """Changes when there are other prices to rank."""
     source = near_mint_source(settings)
@@ -74,12 +95,14 @@ def _rank(
     first = history.first_priced(session, products)
     moved = history.moved_on(session, products)
     lows = history.weekly_offers(session, products, today, OFFER_WEEKS)
+    known = evidence.gather(session, products, moved, today)
     listings = [
         # Without a price of the past nobody can say how old a card is.
         replace(
             _listing(product, earlier.get(product.id, {}), first.get(product.id, today)),
             moved_on=moved.get(product.id),
             weekly_lows=lows.get(product.id, ()),
+            second=evidence.second(known[product.id], today),
         )
         for product in products
     ]
@@ -137,7 +160,6 @@ def _listing(product: PriceProduct, earlier: Mapping[int, Decimal], first: date)
         first_priced_on=first,
         priced_on=product.seen_at.date(),
         currency=product.currency or "",
-        second=None if product.sold_mixes_prints else product.sold,
     )
 
 

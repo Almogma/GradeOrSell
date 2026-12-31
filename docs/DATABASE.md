@@ -209,6 +209,10 @@ It is public data without a workspace. See [ADR 0070](adr/0070-graded-copies-bel
 `watches` holds the prices that a user waits for, of any printing of the market, raw or with a PSA 10, and when one was reached.
 It is private to its workspace. See [ADR 0071](adr/0071-prices-that-a-user-waits-for.md).
 
+`market_sales` holds single completed sales of raw and graded copies, each with the record of its source, and the reason when
+one does not count. `market_sale_searches` says when a card was last asked about. See
+[ADR 0074](adr/0074-a-value-needs-sales.md).
+
 `market_rankings` says for each day and market which prices were ranked and how many cards were left out for which reason.
 `market_signals` holds how each card stood in the last ranking of its market, and `market_records` the first ranking
 of every month, which is never changed. Both are public data without a workspace. See

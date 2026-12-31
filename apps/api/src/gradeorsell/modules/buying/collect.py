@@ -28,11 +28,21 @@ from gradeorsell.modules.catalog.naming import is_artwork
 from gradeorsell.modules.graded_sales import matching, promos, service
 from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.graded_sales.set_lists import Found, NamedSet
-from gradeorsell.modules.graded_sales.source import KnownSet, Listed, SalesSource
+from gradeorsell.modules.graded_sales.source import (
+    Grade,
+    Known,
+    KnownSet,
+    Listed,
+    SalesSource,
+    Sold,
+)
 from gradeorsell.modules.grading.fees import PSA
 from gradeorsell.modules.grading.scenario import RETURN_SHIPPING, SELLING_RATE, SENDING
 from gradeorsell.modules.identity.service import owner_of, workspace_ids
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
+from gradeorsell.modules.market_sales import service as market_sales
+from gradeorsell.modules.market_sales.checking import Checked
+from gradeorsell.modules.market_sales.source import Transaction
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 from gradeorsell.modules.marketplaces.registry import near_mint_source
 from gradeorsell.modules.pricing import service as pricing
@@ -123,7 +133,7 @@ def run(
                 log.warning("market_card_failed", error=str(error))
                 failures += 1
                 continue
-            _save(product_id, facts.to_store(known), utcnow())
+            _save(source.key, product_id, known, utcnow())
             cards += 1
     except SpentError:
         # The next hour goes on.
@@ -513,10 +523,35 @@ def cards_of(
     return [(key, cards[key]) for key in products if key in cards and cards[key].url]
 
 
-def _save(product_id: UUID, answer: dict[str, object], now: datetime) -> None:
+def _save(provider: str, product_id: UUID, known: Known, now: datetime) -> None:
     with session_scope() as session:
         if card := session.get(MarketCard, product_id):
-            card.facts, card.checked_at = answer, now
+            card.facts, card.checked_at = facts.to_store(known), now
+            market_sales.keep(
+                session,
+                provider,
+                [
+                    Checked(_transaction(sale, grade), product_id, None)
+                    for grade, sales in known.sold.items()
+                    for sale in sales
+                ],
+                now,
+            )
+
+
+def _transaction(sale: Sold, grade: Grade) -> Transaction:
+    """With the marketplace, the day and the address, which `facts` does not keep."""
+    return Transaction(
+        external_id=sale.url,
+        marketplace=sale.marketplace,
+        sold_on=sale.sold_on,
+        price=sale.amount,
+        currency=sale.currency,
+        title="",
+        url=sale.url,
+        grading_company=PSA.company,
+        grade=Decimal(grade),
+    )
 
 
 def purge() -> None:

@@ -43,7 +43,7 @@ does: its level is in doubt, its change is not.
 | --- | --- | --- |
 | Fetch | About one set at a time: prices that mostly moved threefold, lost their value or changed their currency are held back, and the rest is saved | AR-16, MM-10, R2-01 |
 | | When this is most of the answer, all of it is refused, until a person trusts it | AR-16 |
-| | Held back for three days while the rest goes on, a set is taken as it is. Its cards jumped or fell, so no list shows them for a month | R2-01 |
+| | Once the source has said the same for three days since it was first held back, and the rest goes on, a set is taken as it is. Its cards jumped or fell, so no list shows them for a month | R2-01, R2-06 |
 | | An answer that breaks off is kept, its job fails and it is asked for again | AR-04 |
 | Past days | One damaged file no longer stops the days before it. It is given up after five times | AR-07 |
 | Rank | Starts when prices came, not beside them. A killed run is made up for within the hour | AR-05, AR-15 |

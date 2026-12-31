@@ -2,8 +2,9 @@
 
 from collections.abc import Iterator
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
+from typing import cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +13,7 @@ from sqlalchemy import func, select, update
 from conftest import Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import bind_workspace, session_scope
+from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.catalog.models import CardSet
 from gradeorsell.modules.graded_sales import set_lists
 from gradeorsell.modules.graded_sales.source import Listed
@@ -144,14 +146,64 @@ def test_one_set_that_cannot_be_right_does_not_stop_the_others(publish: Sync) ->
     assert said.startswith("39 products, 39 price changes, 1 sets held back: 21 of 21 prices")
     assert stored()[:2] == (60, Decimal("169.5"))
     # It is still so days later, while everything else goes on. Then it is the new price.
-    with session_scope() as session:
-        session.execute(
-            update(PriceProduct)
-            .where(PriceProduct.external_id.in_([item.external_id for item in odd]))
-            .values(seen_at=utcnow() - timedelta(days=3))
-        )
+    days_pass(2)
+    assert "1 sets held back" in sync(InBatches(*odd, *rest), "all")
+    days_pass(1)
     assert sync(InBatches(*odd, *rest), "all") == "60 products, 21 price changes"
     assert stored()[:2] == (60, Decimal("127.5"))
+
+
+def days_pass(days: int) -> None:
+    """For the prices that are held back."""
+    [key] = get_redis().scan_iter("pricing:held:*")
+    held = cast(dict[str, str], get_redis().hgetall(key))
+    for name, entry in held.items():
+        day, said = entry.split(" ")
+        first = datetime.fromisoformat(day) - timedelta(days=days)
+        get_redis().hset(key, name, f"{first.isoformat()} {said}")
+
+
+def test_an_outage_is_no_proof_of_a_strange_price(publish: Sync) -> None:  # noqa: F811
+    """R2-06: every set was last seen days ago, so the first wrong answer was taken."""
+    publish(*MANY)
+    with session_scope() as session:
+        session.execute(update(PriceProduct).values(seen_at=utcnow() - timedelta(days=4)))
+    odd = [replace(item, quote=usd("250")) for item in MANY[:21]]
+    assert "1 sets held back" in sync(InBatches(*odd, *MANY[21:]), "all")
+    assert stored()[:2] == (60, Decimal(150))
+
+
+def test_a_mistake_waits_from_its_own_first_day(publish: Sync) -> None:  # noqa: F811
+    publish(*MANY)
+    odd, odder = ([replace(item, quote=usd(p)) for item in MANY[:21]] for p in ("250", "2500"))
+    sync(InBatches(*odd, *MANY[21:]), "all")
+    days_pass(4)
+    # Another strange price is another mistake.
+    assert "held back" in sync(InBatches(*odder, *MANY[21:]), "all")
+    days_pass(4)
+    # The source was right in between, so the days before do not count.
+    assert "held back" not in sync(InBatches(*MANY), "all")
+    assert "held back" in sync(InBatches(*odder, *MANY[21:]), "all")
+    assert stored()[:2] == (60, Decimal(150))
+
+
+def test_prices_that_are_gone_for_good_are_gone_after_days(publish: Sync) -> None:  # noqa: F811
+    publish(*MANY)
+    without = [*(replace(item, quote=None) for item in MANY[:21]), *MANY[21:]]
+    assert "held back" in sync(InBatches(*without), "all")
+    days_pass(3)
+    sync(InBatches(*without), "all")
+    assert stored()[0] == 39
+
+
+def test_many_wrong_prices_do_not_stop_a_source_that_is_mostly_right(
+    publish: Sync,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    publish(*MANY)
+    monkeypatch.setattr("gradeorsell.modules.pricing.sync.GIVE_UP", 20)
+    odd = [replace(item, quote=usd("250")) for item in MANY[21:42]]
+    assert sync(InBatches(*MANY[:21], *odd, *MANY[42:]), "all").startswith("39 products")
 
 
 def test_a_source_that_is_broken_as_a_whole_does_not_heal_by_waiting(

@@ -2,6 +2,8 @@
 
 from collections.abc import Collection, Iterable, Iterator
 from datetime import datetime, timedelta
+from decimal import Decimal
+from typing import cast
 
 from sqlalchemy import func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
@@ -10,9 +12,11 @@ from sqlalchemy.orm import Session
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.core.ids import uuid7
+from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.marketplaces.plausible import (
+    MANY_TIMES,
     Comparison,
     ImplausibleAnswerError,
     Price,
@@ -31,6 +35,9 @@ NOT_COLLECTED = {"Code Card"}
 LISTED_LATELY = timedelta(days=30)
 HELD_FOR = timedelta(days=3)
 """Prices that a source keeps giving for so long are taken, if the rest of its answer is right."""
+FORGOTTEN = timedelta(days=30)
+_HELD = "pricing:held:{}"
+"""By product: since when its price is held back, and what the source said then."""
 GIVE_UP = 1000
 """Prices that cannot be right, after which nobody asks a broken source for the rest."""
 
@@ -128,6 +135,7 @@ def _plausible(
                 break
         else:
             good += compared.had
+            _forget_held(provider, waiting)
             yield from waiting
         waiting, compared = [], Comparison()
     if is_empty and _has_products(provider):
@@ -138,24 +146,46 @@ def _plausible(
     yield from waiting
     for fault, some in held:
         if _was_held_for_days(provider, some):
+            _forget_held(provider, some)
             yield from some
         else:
             held_back.append(fault)
 
 
 def _was_held_for_days(provider: str, batches: Batches) -> bool:
-    """A mistake of the source is gone by then. While all others go on, what still stands is the new
-    price. The ranking leaves the cards out for a month anyway, because they jumped or fell."""
-    keys = [product.external_id for batch in batches for product in batch]
-    with session_scope() as session:
-        seen = session.scalar(
-            select(func.max(PriceProduct.seen_at)).where(
-                PriceProduct.provider == provider,
-                PriceProduct.external_id.in_(keys),
-                PriceProduct.amount.is_not(None),
-            )
-        )
-    return seen is not None and utcnow() - seen >= HELD_FOR
+    """A mistake of the source is gone by then. What it still says days after it was first held back
+    is the new price. The ranking leaves the cards out for a month anyway, because they jumped or
+    fell.
+
+    The day on which a card was last seen says nothing here: after an outage that is days ago for
+    all of them, also when the first answer is wrong.
+    """
+    key, now = _HELD.format(provider), utcnow()
+    prices = {product.external_id: _price(product)[0] for batch in batches for product in batch}
+    kept = cast(list[str | None], get_redis().hmget(key, list(prices)))
+    since = {}
+    for (external_id, amount), entry in zip(prices.items(), kept, strict=True):
+        day, _, said = (entry or "").partition(" ")
+        is_same = bool(said) and _is_like(amount, Decimal(said))
+        since[external_id] = (day, said) if is_same else (now.isoformat(), str(amount or 0))
+    get_redis().hset(key, mapping={name: " ".join(entry) for name, entry in since.items()})
+    get_redis().expire(key, FORGOTTEN)
+    waited = sum(now - datetime.fromisoformat(day) >= HELD_FOR for day, _ in since.values())
+    return waited * 2 > len(prices)
+
+
+def _is_like(amount: Decimal | None, said: Decimal) -> bool:
+    """Zero stands for no price."""
+    if not amount or not said:
+        return not amount and not said
+    return said <= amount * MANY_TIMES and amount <= said * MANY_TIMES
+
+
+def _forget_held(provider: str, batches: Batches) -> None:
+    """Their prices are right, so another mistake waits from its own first day."""
+    names = [product.external_id for batch in batches for product in batch]
+    if names:
+        get_redis().hdel(_HELD.format(provider), *names)
 
 
 def _has_products(provider: str) -> bool:

@@ -96,4 +96,8 @@ disallow_untyped_calls = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers --strict-config"
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    # Python 3.14 counts references differently, and Hypothesis then warns about its own generator.
+    "ignore:It looks like .register_random. was passed:hypothesis.errors.HypothesisWarning",
+]

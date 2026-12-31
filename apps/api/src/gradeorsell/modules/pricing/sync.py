@@ -2,6 +2,8 @@
 
 from collections.abc import Collection, Iterable, Iterator
 from datetime import datetime, timedelta
+from decimal import Decimal
+from typing import cast
 
 from sqlalchemy import func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
@@ -10,9 +12,11 @@ from sqlalchemy.orm import Session
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.core.ids import uuid7
+from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.identity.service import workspace_ids
 from gradeorsell.modules.marketplaces.plausible import (
+    MANY_TIMES,
     Comparison,
     ImplausibleAnswerError,
     Price,
@@ -29,6 +33,13 @@ from gradeorsell.modules.system.jobs import forget_runs, run_once
 # A card with a code for the online game is in every pack, and belongs to no set.
 NOT_COLLECTED = {"Code Card"}
 LISTED_LATELY = timedelta(days=30)
+HELD_FOR = timedelta(days=3)
+"""Prices that a source keeps giving for so long are taken, if the rest of its answer is right."""
+FORGOTTEN = timedelta(days=30)
+_HELD = "pricing:held:{}"
+"""By product: since when its price is held back, and what the source said then."""
+GIVE_UP = 1000
+"""Prices that cannot be right, after which nobody asks a broken source for the rest."""
 
 
 def ask_version(provider: PriceProvider) -> str:
@@ -59,14 +70,18 @@ def sync(provider: PriceProvider, part: str, *, is_trusted: bool = False) -> str
     started, products, changes = utcnow(), 0, 0
     markets: set[tuple[str, str]] = set()
     batches = provider.products(part)
-    for batch in batches if is_trusted else _plausible(provider.key, part, batches):
+    held_back: list[str] = []
+    if not is_trusted:
+        batches = _plausible(provider.key, part, batches, held_back)
+    for batch in batches:
         with session_scope() as session:
             changes += save(session, provider.key, batch, seen_at=utcnow())
         products += len(batch)
         markets |= {(product.game, product.language) for product in batch}
     if not is_trusted:
         _check_whole(provider.key, part, markets, started)
-    return f"{products} products, {changes} price changes"
+    found = f"{products} products, {changes} price changes"
+    return f"{found}, {len(held_back)} sets held back: {held_back[0]}" if held_back else found
 
 
 def _check_whole(provider: str, part: str, markets: set[tuple[str, str]], since: datetime) -> None:
@@ -85,13 +100,22 @@ def _check_whole(provider: str, part: str, markets: set[tuple[str, str]], since:
         raise ImplausibleAnswerError(f"{provider}, part {part}: {seen} of {listed} came")
 
 
+type Batches = list[list[ListedProduct]]
+
+
 def _plausible(
-    provider: str, part: str, batches: Iterable[list[ListedProduct]]
+    provider: str, part: str, batches: Iterable[list[ListedProduct]], held_back: list[str]
 ) -> Iterator[list[ListedProduct]]:
-    """The same batches, each only after enough prices were compared with those before."""
+    """The same batches, each only after enough prices were compared with those before.
+
+    What cannot be right is held back, and the rest goes on: one set may not stop a whole game. It
+    is compared again with the next answer, and `held_back` gets the reason. When most of all is
+    like that, the source is broken, and only a person can say otherwise.
+    """
     what = f"{provider}, part {part}"
-    waiting: list[list[ListedProduct]] = []
-    compared, is_empty = Comparison(), True
+    waiting: Batches = []
+    held: list[tuple[str, Batches]] = []
+    compared, is_empty, good, bad = Comparison(), True, 0, 0
     for batch in batches:
         is_empty = is_empty and not batch
         with session_scope() as session:
@@ -102,13 +126,66 @@ def _plausible(
             continue
         compared.add(before, ((product.external_id, _price(product)) for product in batch))
         waiting.append(batch)
-        if compared.is_enough:
-            compared.check(what)
+        if not compared.is_enough:
+            continue
+        if fault := compared.fault:
+            bad += compared.had
+            held.append((fault, waiting))
+            if bad >= GIVE_UP and bad > good:
+                break
+        else:
+            good += compared.had
+            _forget_held(provider, waiting)
             yield from waiting
-            waiting, compared = [], Comparison()
+        waiting, compared = [], Comparison()
     if is_empty and _has_products(provider):
         raise ImplausibleAnswerError(f"{what}: no products")
+    # The last ones are too few to judge alone, and still a part of the whole.
+    if held and bad >= good + compared.had:
+        raise ImplausibleAnswerError(f"{what}: {held[0][0]}")
     yield from waiting
+    for fault, some in held:
+        if _was_held_for_days(provider, some):
+            _forget_held(provider, some)
+            yield from some
+        else:
+            held_back.append(fault)
+
+
+def _was_held_for_days(provider: str, batches: Batches) -> bool:
+    """A mistake of the source is gone by then. What it still says days after it was first held back
+    is the new price. The ranking leaves the cards out for a month anyway, because they jumped or
+    fell.
+
+    The day on which a card was last seen says nothing here: after an outage that is days ago for
+    all of them, also when the first answer is wrong.
+    """
+    key, now = _HELD.format(provider), utcnow()
+    prices = {product.external_id: _price(product)[0] for batch in batches for product in batch}
+    kept = cast(list[str | None], get_redis().hmget(key, list(prices)))
+    since = {}
+    for (external_id, amount), entry in zip(prices.items(), kept, strict=True):
+        day, _, said = (entry or "").partition(" ")
+        is_same = bool(said) and _is_like(amount, Decimal(said))
+        since[external_id] = (day, said) if is_same else (now.isoformat(), str(amount or 0))
+    get_redis().hset(key, mapping={name: " ".join(entry) for name, entry in since.items()})
+    get_redis().expire(key, FORGOTTEN)
+    waited = sum(now - datetime.fromisoformat(day) >= HELD_FOR for day, _ in since.values())
+    return waited * 2 > len(prices)
+
+
+def _is_like(amount: Decimal | None, said: Decimal) -> bool:
+    """Zero stands for no price."""
+    if not amount or not said:
+        return not amount and not said
+    return said <= amount * MANY_TIMES and amount <= said * MANY_TIMES
+
+
+def _forget_held(provider: str, batches: Batches) -> None:
+    """Their prices are right, so another mistake waits from its own first day."""
+    names = [product.external_id for batch in batches for product in batch]
+    if names:
+        get_redis().hdel(_HELD.format(provider), *names)
 
 
 def _has_products(provider: str) -> bool:

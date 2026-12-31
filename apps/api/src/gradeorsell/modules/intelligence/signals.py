@@ -100,8 +100,8 @@ class Listing:
 
     @property
     def usual_low(self) -> Decimal | None:
-        """The middle of the last weekly offers, the lower one of two. Buying the cheapest copy does
-        not change it before the third week."""
+        """The middle of the last weekly offers, the lower one of two. Buying the cheapest copy
+        moves it at most to the next one of the offers of the weeks before."""
         lows = self.weekly_lows[-OFFER_WEEKS:]
         return median_low(lows) if len(lows) >= FEWEST_OFFERS else None
 
@@ -214,7 +214,7 @@ def rank(cards: Sequence[Listing], today: date) -> list[Signal]:
         raw["breadth"].append(others_of_it if character else None)
         raw["character"].append(known_change)
         # A card that fell is not cheap because it fell.
-        own = log(max(card.price, card.quarter_ago or card.price))
+        own = log(max(card.price, card.month_ago or card.price, card.quarter_ago or card.price))
         raw["comparables"].append(None if fair is None else fair - own)
         found.append(
             (

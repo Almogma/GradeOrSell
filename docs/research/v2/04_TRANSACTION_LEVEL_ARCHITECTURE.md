@@ -17,7 +17,7 @@ answered is a fault. On the prices of 2026-12-29, between $20 and $2,000:
 | No offer | None up to 1.1 times the price | 63 | 52 | 64 | |
 | **Ranked** | | **1,035** | **614** | **490** | |
 
-“Not run”: the copy of the market used here holds no second source. The live server has one for One Piece.
+“Not run”: the copy of the market used by the author holds no second source.
 
 Why these limits:
 - **3 days.** The source publishes daily, and two missed days are no reason to stop.
@@ -26,13 +26,24 @@ Why these limits:
   agreed in the middle. It is a line drawn by a sample, not a law.
 - **25%.** The auditor's own measure of agreement.
 
+**Why threefold.** The limit was twofold for a day, and the independent retest found that it refuses ordinary releases: before a set is out its
+prices are guesses of few sellers, and on the day itself most cards of 3 of 10 releases of 2026 fell by half. At three times none
+of them is refused. A source that gives euros or pounds as dollars is not seen by this check. No limit could tell that from a market.
+
+**With a second source** for One Piece, the retest found that 435 of 614 ranked cards have one, and that 84 of them are left out, all because
+the price is above the sales.
+
+For the first three weeks after an update no card has weekly offers, so its score rests on three parts and names the fourth as unknown.
+
 A price that is stale, stands or has another currency does not speak for other cards either. An unconfirmed old card
 does: its level is in doubt, its change is not.
 
 ## The way of a price
 | Step | Guard | Finding |
 | --- | --- | --- |
-| Fetch | An answer whose prices mostly moved twofold, lost their value or changed their currency is refused | AR-16, MM-10 |
+| Fetch | About one set at a time: prices that mostly moved threefold, lost their value or changed their currency are held back, and the rest is saved | AR-16, MM-10, R2-01 |
+| | When this is most of the answer, all of it is refused, until a person trusts it | AR-16 |
+| | Once the source has said the same for three days since it was first held back, and the rest goes on, a set is taken as it is. Its cards jumped or fell, so no list shows them for a month | R2-01, R2-06 |
 | | An answer that breaks off is kept, its job fails and it is asked for again | AR-04 |
 | Past days | One damaged file no longer stops the days before it. It is given up after five times | AR-07 |
 | Rank | Starts when prices came, not beside them. A killed run is made up for within the hour | AR-05, AR-15 |

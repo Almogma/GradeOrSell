@@ -43,6 +43,11 @@ def clean_state(owner_engine: Engine) -> None:
         connection.execute(text(
             "UPDATE job_runs SET idempotency_key = id::text WHERE idempotency_key <> id::text"
         ))
+        # Otherwise each round of prices seems to have lost what the tests before it saved.
+        connection.execute(text(
+            "UPDATE price_products SET seen_at = now() - interval '60 days' "
+            "WHERE seen_at > now() - interval '60 days'"
+        ))
     get_redis().flushdb()
 """
 

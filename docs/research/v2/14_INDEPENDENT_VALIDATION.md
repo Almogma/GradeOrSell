@@ -40,7 +40,7 @@ git clone https://github.com/Almogma/GradeOrSell && cd GradeOrSell
 git checkout feature/tcg-intelligence-brain-v2
 cd apps/api && uv sync
 ```
-[TESTING.md](../../TESTING.md) says how to start the database. Then:
+[CONTRIBUTING.md](../../../CONTRIBUTING.md) says how to start the database. Then:
 
 | For | Run |
 | --- | --- |

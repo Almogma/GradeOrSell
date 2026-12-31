@@ -1,7 +1,7 @@
 """Fetch one day a week of TCGCSV's archive for the backtest. Slowly: one person runs that site.
 
     cd apps/api
-    uv run --with pandas,pyarrow python ../../scripts/research/download.py <directory> <last day>
+    uv run --with pyarrow python ../../scripts/research/download.py <directory> <last day>
 
 The files stay on this computer. They must not be committed or passed on. Running it again goes on
 where it stopped.
@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from io import BytesIO
 from pathlib import Path
 
-import httpx
+import httpx2 as httpx
 import pandas as pd
 from py7zr import SevenZipFile
 from py7zr.io import BytesIOFactory

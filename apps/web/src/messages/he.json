@@ -2388,7 +2388,7 @@
     "marked": "לפי מחירי השוק",
     "markedNote": "את זה אי אפשר לקבל ביד",
     "ahead": "מול כל הקלפים",
-    "aheadNote": "אותו כסף בכל קלף",
+    "aheadNote": "אותו סכום, מפוזר על כל הקלפים",
     "positive": "סבבים שהרוויחו",
     "positiveNote": "{count, plural, one {מתוך אחד} other {מתוך #}}",
     "lost": "קלפים שהפסידו",

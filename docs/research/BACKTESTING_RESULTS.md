@@ -1,5 +1,8 @@
 # Backtesting results
 
+> Out of date. The audit found faults in this test (PM-03 to PM-11), and the rules have changed since. Read
+> [the new one](v2/10_BACKTESTING_METHODOLOGY.md). This is kept as it was, with its bad and its too good results.
+
 Made with `scripts/research/backtest.py` on 2026-12-30. Everything it printed is here, the bad results too.
 
 ## How it was done

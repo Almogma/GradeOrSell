@@ -95,9 +95,7 @@ def main(directory: Path) -> None:
     for market, cards in markets.items():
         reasons = Counter(left_out(card, today) for card in cards)
         print(f"{market}: {reasons.pop(None)} of {len(cards)} ranked. Left out: {dict(reasons)}")
-    tasks = [
-        (market, name, cards, today) for name in ATTACKS for market, cards in markets.items()
-    ]
+    tasks = [(market, name, cards, today) for name in ATTACKS for market, cards in markets.items()]
     with ProcessPoolExecutor() as pool:
         rows = [row for part in pool.map(_attacked, tasks) for row in part]
     table = pd.DataFrame(rows, columns=["market", "attack", "before", "after"])

@@ -215,8 +215,8 @@ def test_performance_over_several_rounds() -> None:
     assert (found.portfolios, found.periods, found.is_enough) == (3, 2, False)
     assert round(found.net, 4) == D("-0.0667")
     assert round(found.marked, 4) == D("0.1")
-    assert found.ahead is not None
-    assert round(found.ahead, 4) == D("-0.15")
+    # Half of the money was spent, so half of what the whole market did counts against it.
+    assert found.ahead == D("-0.125")
     assert round(found.positive, 4) == D("0.3333")
     assert (found.lowest, found.highest) == (D("-0.3"), D("0.1"))
     assert (found.used, found.fees) == (D("0.5"), D("0.2"))
@@ -224,6 +224,13 @@ def test_performance_over_several_rounds() -> None:
     assert found.lost is not None
     assert round(found.lost, 4) == D("0.6667")
     assert performance([], 30) is None
+
+
+def test_keeping_the_money_is_not_skill() -> None:
+    idle = Seen(date(2027, 1, 4), replace(FLAT, net=D(0), used=D(0)), D("-0.4"))
+    found = performance([idle], 30)
+    assert found is not None
+    assert found.ahead == 0
 
 
 def test_periods_that_overlap_count_once() -> None:

@@ -63,8 +63,12 @@ export function MarketView() {
 
 function HeaderActions() {
   const t = useTranslations("shadow");
+  const health = useTranslations("health");
   return (
     <>
+      <ButtonLink href="/market-intelligence/health" variant="secondary">
+        {health("open")}
+      </ButtonLink>
       <ButtonLink href="/market-intelligence/shadow" variant="secondary">
         {t("open")}
       </ButtonLink>

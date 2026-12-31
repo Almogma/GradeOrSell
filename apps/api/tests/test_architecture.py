@@ -54,6 +54,7 @@ RULES = [
     "intelligence/trading.py",
     "intelligence/undervalued.py",
     "intelligence/valuation.py",
+    "intelligence/watching.py",
     "market_sales/checking.py",
     "market_sales/source.py",
     "marketplaces/plausible.py",

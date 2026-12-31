@@ -18,6 +18,7 @@ from gradeorsell.modules.notifications.values import (
     Details,
     GainMove,
     GradedMove,
+    HealthProblem,
     LateBackup,
     PriceMove,
     SilentSource,
@@ -57,6 +58,9 @@ class _Texts:
     offsite: str
     ranking: str
     never: str
+    health: Mapping[str, str]
+    workers: Mapping[str, str]
+    checks: Mapping[str, str]
     test_title: str
     test_body: str
     password_title: str
@@ -111,6 +115,29 @@ _TEXTS: dict[Locale, _Texts] = {
         offsite="The encrypted copy of the backups elsewhere has not worked since {date}.",
         ranking="The daily ranking of the market fails since {date}.",
         never="it was set up",
+        health={
+            "unusual_ranking": (
+                "The ranking of {subject} changed on {date} more than any did in the past. No card "
+                "of it is recommended until the next ranking agrees."
+            ),
+            "job": "Work of the server has not succeeded since {date}: {subject}.",
+            "queue": "Much work waits on the server and is not getting done.",
+            "discrepancy": "The market data contradicts itself: {subject}.",
+        },
+        workers={
+            "raw_sales": "collecting sales of raw cards",
+            "graded_sales": "collecting sales of graded cards",
+            "graded_medians": "collecting medians of graded cards",
+            "grading": "looking for cards worth grading",
+            "shadow": "the shadow portfolios",
+            "rates": "exchange rates",
+        },
+        checks={
+            "ranked_without_ranking": "ranked cards without a ranking",
+            "ranked_with_fault": "ranked cards whose price has a fault",
+            "counts_differ": "a ranking with another number of cards than it says",
+            "from_the_future": "prices or sales of a day that has not come",
+        },
         test_title="GradeOrSell: it works",
         test_body="Alerts about your cards will arrive here.",
         password_title="GradeOrSell: choose a new password",  # noqa: S106
@@ -182,6 +209,29 @@ _TEXTS: dict[Locale, _Texts] = {
         offsite="ההעתק המוצפן של הגיבויים במקום אחר לא מצליח מאז {date}.",
         ranking="הדירוג היומי של השוק נכשל מאז {date}.",
         never="שהוגדר",
+        health={
+            "unusual_ranking": (
+                "הדירוג של {subject} השתנה ב־{date} יותר מכל דירוג בעבר. שום קלף ממנו לא יומלץ "
+                "עד שהדירוג הבא יאשר אותו."
+            ),
+            "job": "עבודה של השרת לא הצליחה מאז {date}: {subject}.",
+            "queue": "הרבה עבודה ממתינה בשרת ולא מתבצעת.",
+            "discrepancy": "נתוני השוק סותרים את עצמם: {subject}.",
+        },
+        workers={
+            "raw_sales": "איסוף מכירות של קלפי RAW",
+            "graded_sales": "איסוף מכירות של קלפים מדורגים",
+            "graded_medians": "איסוף חציונים של קלפים מדורגים",
+            "grading": "חיפוש קלפים ששווה לדרג",
+            "shadow": "תיקי הצל",
+            "rates": "שערי מטבע",
+        },
+        checks={
+            "ranked_without_ranking": "קלפים מדורגים בלי דירוג",
+            "ranked_with_fault": "קלפים מדורגים שהמחיר שלהם פגום",
+            "counts_differ": "דירוג עם מספר קלפים שונה ממה שרשום בו",
+            "from_the_future": "מחירים או מכירות של יום שעוד לא הגיע",
+        },
         test_title="GradeOrSell: זה עובד",
         test_body="ההתראות על הקלפים שלך יגיעו לכאן.",
         password_title="GradeOrSell: בחירת סיסמה חדשה",  # noqa: S106
@@ -391,6 +441,8 @@ def _line(texts: _Texts, card: str, item: Details) -> str:
                 name=_ltr(item.provider.upper() + market),
                 date=_ltr(item.last_seen.date().isoformat()),
             )
+        case HealthProblem():
+            return _problem(texts, item)
         case LateBackup():
             text = {"here": texts.backup, "elsewhere": texts.offsite, "ranking": texts.ranking}[
                 item.copy_kind
@@ -398,6 +450,14 @@ def _line(texts: _Texts, card: str, item: Details) -> str:
             return text.format(
                 date=_ltr(item.last.date().isoformat()) if item.last else texts.never
             )
+
+
+def _problem(texts: _Texts, item: HealthProblem) -> str:
+    names = {"job": texts.workers, "discrepancy": texts.checks}.get(item.problem, {})
+    return texts.health[item.problem].format(
+        subject=names.get(item.subject) or _ltr(item.subject),
+        date=_ltr(item.since.isoformat()) if item.since else texts.never,
+    )
 
 
 def _market_card(texts: _Texts, item: WorthThePrice | WatchReached) -> str:

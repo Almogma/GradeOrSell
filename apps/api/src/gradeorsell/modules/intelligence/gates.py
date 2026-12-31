@@ -40,6 +40,7 @@ Warning_ = Literal[
     "few_sales",
     "tens_flood",
     "mixed_prints",
+    "unusual_ranking",
 ]
 """What a price that somebody pushed looks like, and what a mistake looks like. `few_sales` and
 `tens_flood` are told and close nothing."""
@@ -49,7 +50,7 @@ _GRADING_LEVEL: Mapping[GradingVerdict, Level] = {
     "loses": "low",
 }
 SERIOUS: frozenset[Warning_] = frozenset(
-    {"jumped", "fell", "one_day", "contradicted", "mixed_prints", "cheap_offer"}
+    {"jumped", "fell", "one_day", "contradicted", "mixed_prints", "cheap_offer", "unusual_ranking"}
 )
 Status = Literal["verified", "insufficient", "experimental", "suspicious", "stale", "rejected"]
 Reason = (

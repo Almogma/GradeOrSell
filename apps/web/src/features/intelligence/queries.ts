@@ -18,6 +18,11 @@ export type Printing = components["schemas"]["RankedPrinting"];
 export type ShadowReport = components["schemas"]["ShadowReport"];
 export type Purchase = components["schemas"]["PurchaseRow"];
 
+export type Health = components["schemas"]["Health"];
+export type Workers = components["schemas"]["WorkersRow"];
+export type Job = components["schemas"]["JobRow"];
+export type Check = components["schemas"]["CheckRow"]["check"];
+
 const key = [...cardsKey, "market-intelligence"] as const;
 
 /** The prices change a few times a day, and the costs of the user at any time. */
@@ -39,6 +44,11 @@ export const cardEvidence = (id: string) =>
         }),
       ),
   });
+
+export const marketHealth = queryOptions({
+  queryKey: [...key, "health"],
+  queryFn: () => unwrap(api.GET("/api/v1/market-intelligence/health")),
+});
 
 /** It changes once a day at most. */
 export const shadowReport = (budget: number, strategy: Strategy) =>

@@ -78,6 +78,10 @@ def last_success(session: Session, job: str) -> datetime | None:
     ).one()
 
 
+def last_run(session: Session, job: str) -> datetime | None:
+    return session.scalars(select(func.max(JobRun.started_at)).where(JobRun.job == job)).one()
+
+
 def last_run_failed(session: Session, job: str) -> bool:
     return (
         session.scalar(

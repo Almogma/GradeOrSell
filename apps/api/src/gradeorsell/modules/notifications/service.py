@@ -14,11 +14,13 @@ from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
 from gradeorsell.core.db import bind_workspace, one_of, session_scope
 from gradeorsell.core.money import Currency
+from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.buying import service as buying
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.identity.service import Actor, owner_of
+from gradeorsell.modules.intelligence import monitoring
 from gradeorsell.modules.intelligence.ranking import JOB as RANKING_JOB
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
@@ -39,6 +41,7 @@ from gradeorsell.modules.notifications.values import (
     Direction,
     GainMove,
     GradedMove,
+    HealthProblem,
     Kind,
     LateBackup,
     PriceMove,
@@ -59,6 +62,8 @@ _BACKUPS: Mapping[Literal["here", "elsewhere"], str] = {
     "here": system.BACKUP_JOB,
     "elsewhere": system.OFFSITE_JOB,
 }
+_TOLD_ELSEWHERE = frozenset[monitoring.Worker]({"prices", "ranking"})
+"""A silent source and a late ranking have alerts of their own."""
 RANKING_LATE = timedelta(days=1)
 """It runs whenever prices came, so a day with nothing but errors is no accident."""
 _ONE_AT_A_TIME = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
@@ -85,6 +90,7 @@ def check(workspace_id: UUID, settings: Settings, *, now: datetime | None = None
             *_buy_alerts(session, actor, settings, wanted, now),
             *_source_alerts(session, actor, wanted, now),
             *_server_alerts(session, actor, wanted, now),
+            *_health_alerts(session, actor, settings, wanted, now),
         ]
         session.add_all(found)
     return len(found)
@@ -427,6 +433,47 @@ def _server_alerts(
         if last is None or now - last > RANKING_LATE:
             late.append(LateBackup(copy_kind="ranking", last=last))
     return [alert for item in late if (alert := _told_once(session, actor, "server", item, now))]
+
+
+def _health_alerts(
+    session: Session, actor: Actor, settings: Settings, wanted: AlertSettings, now: datetime
+) -> list[Alert]:
+    """One for each time that something breaks. What stays broken without a known beginning is told
+    once a week."""
+    if not wanted.server or not actor.is_admin:
+        return []
+    today = now.date()
+    monday = today - timedelta(days=today.weekday())
+    queue = monitoring.waiting(get_redis())
+    problems = [
+        *(
+            HealthProblem(
+                problem="unusual_ranking",
+                subject=f"{ranking.game_slug} {ranking.language}",
+                since=ranking.ranked_on,
+            )
+            for ranking in monitoring.latest_unusual(session)
+        ),
+        *(
+            HealthProblem(
+                problem="job",
+                subject=job.worker,
+                since=job.last_success.date() if job.last_success else None,
+            )
+            for job in monitoring.jobs(session, settings, now)
+            if job.state in ("failing", "late") and job.worker not in _TOLD_ELSEWHERE
+        ),
+        *(
+            HealthProblem(problem="discrepancy", subject=check, since=monday)
+            for check, count in monitoring.checks(session, now).items()
+            if count
+        ),
+    ]
+    if queue is not None and queue > monitoring.LONG_QUEUE:
+        problems.append(HealthProblem(problem="queue", subject="", since=monday))
+    return [
+        alert for item in problems if (alert := _told_once(session, actor, "health", item, now))
+    ]
 
 
 def _told_once(

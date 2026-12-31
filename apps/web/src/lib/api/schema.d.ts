@@ -1353,6 +1353,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/market-intelligence/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Health */
+        get: operations["get_health_api_v1_market_intelligence_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/market-intelligence/shadow": {
         parameters: {
             query?: never;
@@ -2679,7 +2696,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "price" | "graded" | "gain" | "advice" | "source" | "server" | "target" | "buy" | "watch";
+            kind: "price" | "graded" | "gain" | "advice" | "source" | "server" | "target" | "buy" | "watch" | "health";
             /**
              * Created At
              * Format: date-time
@@ -2697,6 +2714,7 @@ export interface components {
             target: components["schemas"]["TargetReached"] | null;
             buy: components["schemas"]["WorthThePrice"] | null;
             watch: components["schemas"]["WatchReached"] | null;
+            health: components["schemas"]["HealthProblem"] | null;
         };
         /** AlertPage */
         AlertPage: {
@@ -2797,7 +2815,7 @@ export interface components {
                 [key: string]: "high" | "medium" | "low" | "unknown";
             };
             /** Warnings */
-            warnings: ("jumped" | "fell" | "one_day" | "cheap_offer" | "contradicted" | "few_sales" | "tens_flood" | "mixed_prints")[];
+            warnings: ("jumped" | "fell" | "one_day" | "cheap_offer" | "contradicted" | "few_sales" | "tens_flood" | "mixed_prints" | "unusual_ranking")[];
             /**
              * Price
              * @example -12.5
@@ -3403,6 +3421,16 @@ export interface components {
              */
             amount: string;
         };
+        /** CheckRow */
+        CheckRow: {
+            /**
+             * Check
+             * @enum {string}
+             */
+            check: "ranked_without_ranking" | "ranked_with_fault" | "counts_differ" | "from_the_future";
+            /** Count */
+            count: number;
+        };
         /** Checklist */
         Checklist: {
             /** Name */
@@ -3432,7 +3460,7 @@ export interface components {
              */
             gate: "identity" | "price" | "fresh" | "confidence" | "risk";
             /** Reason */
-            reason: ("stale" | "currency" | "standing" | "no_history" | "unconfirmed" | "contradicted") | ("deck_copy" | "oversized" | "code_card" | "bundle" | "misprint" | "unnamed_rarity") | ("price_fault" | "no_sales" | "too_few" | "too_old" | "one_day" | "contradicted") | ("jumped" | "fell" | "one_day" | "cheap_offer" | "contradicted" | "few_sales" | "tens_flood" | "mixed_prints") | ("estimate" | "unsure" | "raw_price" | "too_new" | "flood") | ("low_confidence" | "few_sold" | "no_number");
+            reason: ("stale" | "currency" | "standing" | "no_history" | "unconfirmed" | "contradicted") | ("deck_copy" | "oversized" | "code_card" | "bundle" | "misprint" | "unnamed_rarity") | ("price_fault" | "no_sales" | "too_few" | "too_old" | "one_day" | "contradicted") | ("jumped" | "fell" | "one_day" | "cheap_offer" | "contradicted" | "few_sales" | "tens_flood" | "mixed_prints" | "unusual_ranking") | ("estimate" | "unsure" | "raw_price" | "too_new" | "flood") | ("low_confidence" | "few_sold" | "no_number");
         };
         /** Collected */
         Collected: {
@@ -4345,6 +4373,37 @@ export interface components {
              */
             fee: string;
         };
+        /** Health */
+        Health: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Is Paused */
+            is_paused: boolean;
+            /** Markets */
+            markets: components["schemas"]["MarketHealthRow"][];
+            trust: components["schemas"]["TrustRow"];
+            /** Research */
+            research: components["schemas"]["ResearchRow"][];
+            workers: components["schemas"]["WorkersRow"] | null;
+        };
+        /**
+         * HealthProblem
+         * @description Why the numbers of the market may be wrong or old. Only administrators can do something.
+         */
+        HealthProblem: {
+            /**
+             * Problem
+             * @enum {string}
+             */
+            problem: "unusual_ranking" | "job" | "queue" | "discrepancy";
+            /** Subject */
+            subject: string;
+            /** Since */
+            since: string | null;
+        };
         /** HorizonRow */
         HorizonRow: {
             /** Days */
@@ -4615,6 +4674,27 @@ export interface components {
             /** Actual Gain */
             actual_gain: string | null;
         };
+        /** JobRow */
+        JobRow: {
+            /**
+             * Worker
+             * @enum {string}
+             */
+            worker: "prices" | "raw_sales" | "graded_sales" | "graded_medians" | "grading" | "ranking" | "shadow" | "rates";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "off" | "waiting" | "good" | "failing" | "late";
+            /** Last Run */
+            last_run: string | null;
+            /** Last Success */
+            last_success: string | null;
+            /** Late After Hours */
+            late_after_hours: number;
+            /** Failures */
+            failures: number;
+        };
         /** JobRunOut */
         JobRunOut: {
             /**
@@ -4809,6 +4889,39 @@ export interface components {
             raw: components["schemas"]["PriceNow"] | null;
             ten: components["schemas"]["PriceNow"] | null;
         };
+        /** MarketHealthRow */
+        MarketHealthRow: {
+            /** Game */
+            game: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id";
+            /** Priced On */
+            priced_on: string | null;
+            /** Moved */
+            moved: string | null;
+            /**
+             * Ranked On
+             * Format: date
+             */
+            ranked_on: string;
+            /** Considered */
+            considered: number;
+            /** Ranked */
+            ranked: number;
+            /** Left Out */
+            left_out: {
+                [key: string]: number;
+            };
+            /** Kept */
+            kept: string | null;
+            /** Compared On */
+            compared_on: string | null;
+            /** Is Unusual */
+            is_unusual: boolean;
+        };
         /** MarketIntelligence */
         MarketIntelligence: {
             /** Is On */
@@ -4876,6 +4989,8 @@ export interface components {
             left_out: {
                 [key: string]: number;
             };
+            /** Is Unusual */
+            is_unusual: boolean;
         };
         /** Messages */
         Messages: {
@@ -6415,6 +6530,31 @@ export interface components {
             /** Ids */
             ids: string[];
         };
+        /**
+         * ResearchRow
+         * @description A calculation, how far it is proven, and the report about it.
+         */
+        ResearchRow: {
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "valuation" | "heat" | "undervalued" | "grading" | "factors";
+            /** Version */
+            version: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "observation" | "relationship" | "hypothesis" | "model";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "validated" | "experimental" | "rejected";
+            /** Document */
+            document: string;
+        };
         /** ResultInput */
         ResultInput: {
             /**
@@ -7446,6 +7586,12 @@ export interface components {
             /** Items */
             items: components["schemas"]["SummaryPick"][];
         };
+        /** Suspicious */
+        Suspicious: {
+            printing: components["schemas"]["RankedPrinting"];
+            /** Reason */
+            reason: string;
+        };
         /** SystemStatus */
         SystemStatus: {
             /** Database Ready */
@@ -7560,6 +7706,29 @@ export interface components {
             /** Actual Of */
             actual_of: number;
         };
+        /** TrustRow */
+        TrustRow: {
+            /** Cards */
+            cards: number;
+            /** Confidence */
+            confidence: {
+                [key: string]: number;
+            };
+            /** Closed */
+            closed: {
+                [key: string]: number;
+            };
+            /** Statuses */
+            statuses: {
+                [key: string]: number;
+            };
+            /** Suspicious */
+            suspicious: components["schemas"]["Suspicious"][];
+            /** Held Back */
+            held_back: {
+                [key: string]: number;
+            };
+        };
         /** TwoFactorSetup */
         TwoFactorSetup: {
             /** Secret */
@@ -7593,6 +7762,17 @@ export interface components {
             questions_today: components["schemas"]["Used"] | null;
             /** Without */
             without: ("assistant" | "photos" | "messages")[];
+        };
+        /** UsageRow */
+        UsageRow: {
+            /** Source */
+            source: string;
+            /** Used */
+            used: number;
+            /** Allowed */
+            allowed: number;
+            /** Is Waiting */
+            is_waiting: boolean;
         };
         /** Used */
         Used: {
@@ -7859,6 +8039,19 @@ export interface components {
              * @enum {string}
              */
             currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+        };
+        /** WorkersRow */
+        WorkersRow: {
+            /** Jobs */
+            jobs: components["schemas"]["JobRow"][];
+            /** Queue */
+            queue: number | null;
+            /** Is Queue Long */
+            is_queue_long: boolean;
+            /** Usage */
+            usage: components["schemas"]["UsageRow"][];
+            /** Checks */
+            checks: components["schemas"]["CheckRow"][];
         };
         /** WorthBuying */
         WorthBuying: {
@@ -10801,6 +10994,35 @@ export interface operations {
             };
         };
     };
+    get_health_api_v1_market_intelligence_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_shadow_portfolios_api_v1_market_intelligence_shadow_get: {
         parameters: {
             query?: {
@@ -11790,7 +12012,7 @@ export interface operations {
     list_alerts_api_v1_alerts_get: {
         parameters: {
             query?: {
-                kind?: ("price" | "graded" | "gain" | "advice" | "source" | "server" | "target" | "buy" | "watch") | null;
+                kind?: ("price" | "graded" | "gain" | "advice" | "source" | "server" | "target" | "buy" | "watch" | "health") | null;
                 unread?: boolean;
                 limit?: number;
                 offset?: number;

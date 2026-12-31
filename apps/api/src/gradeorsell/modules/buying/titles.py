@@ -47,7 +47,8 @@ _SEVERAL = re.compile(
     r"singles|x ?[2-9]|[2-9] ?x|\d+ cards|set \d{1,3} (?=\d{1,3}/))\b"
 )
 _WORN = re.compile(
-    r"\b(?:damaged?|dmg|lp|mp|(?:lightly|moderately|heavily) played|played|poor|creased?|bent|"
+    r"\b(?:damaged?|dmg|lp|mp|pl|(?:light|moderate|heavy|heavily)(?:ly)? play(?:ed)?|played|poor|"
+    r"creased?|bent|(?:ex(?:cellent)?|good|fair) condition|excellent|vg|"
     r"scratch(?:ed|es)?|whitening|dents?|dented|flaws?)\b|(?<!\d)(?<!\d )\bhp\b(?! ?\d)"
 )
 _LANGUAGES = {

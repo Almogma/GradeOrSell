@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from datetime import timedelta
 from uuid import UUID
 
+import structlog
 from redis import Redis
 from sqlalchemy import select
 
@@ -16,13 +17,20 @@ from gradeorsell.modules.market_sales import service
 from gradeorsell.modules.market_sales.checking import check
 from gradeorsell.modules.market_sales.registry import transaction_source
 from gradeorsell.modules.market_sales.source import TransactionSource
-from gradeorsell.modules.marketplaces.client import AskedToWaitError
+from gradeorsell.modules.marketplaces.client import AskedToWaitError, SourceUnavailableError
 from gradeorsell.modules.marketplaces.registry import with_product_ids_of
 from gradeorsell.modules.pricing import medians
 from gradeorsell.modules.pricing.models import PriceProduct
 
 JOB = "market_sales.collect"
 ASK_AGAIN = timedelta(days=28)
+FAILED_AGAIN = timedelta(days=1)
+"""A card whose answer could not be read waits, and the others get their turn."""
+MOST_FAILURES = 3
+"""In a row. Then the source itself has a problem."""
+_FAILED = "market_sales:failed:{}:{}"
+
+log = structlog.get_logger("gradeorsell.market_sales")
 
 
 def collect(redis: Redis, wanted: Sequence[UUID]) -> str:
@@ -34,9 +42,12 @@ def collect(redis: Redis, wanted: Sequence[UUID]) -> str:
     has_key = bool(settings.market_sales_key.get_secret_value())
     calls = source.calls_per_day(has_key=has_key)
     budget = Budget(redis, source.key, per_hour=calls, per_day=calls)
-    asked = kept = 0
+    asked = kept = failures = 0
     with source:
         for number in _due(source, wanted):
+            failed = _FAILED.format(source.key, number)
+            if redis.exists(failed):
+                continue
             try:
                 budget.spend(utcnow())
                 found = source.raw_sales(number)
@@ -45,6 +56,14 @@ def collect(redis: Redis, wanted: Sequence[UUID]) -> str:
             except AskedToWaitError as error:
                 budget.wait(error.seconds)
                 break
+            except SourceUnavailableError as error:
+                log.warning("market_sales_failed", card=number, error=str(error))
+                redis.set(failed, 1, ex=FAILED_AGAIN)
+                failures += 1
+                if failures >= MOST_FAILURES:
+                    break
+                continue
+            failures = 0
             now = utcnow()
             with session_scope() as session:
                 products = session.scalars(
@@ -59,6 +78,8 @@ def collect(redis: Redis, wanted: Sequence[UUID]) -> str:
                 kept += service.keep(session, source.key, checked, now)
                 service.note_search(session, source.key, number, len(found), now)
             asked += 1
+    if failures >= MOST_FAILURES or (failures and not asked):
+        raise SourceUnavailableError("the source does not answer")
     return f"{asked} cards, {kept} sales"
 
 

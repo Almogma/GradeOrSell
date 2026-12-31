@@ -32,10 +32,12 @@ PURE = (
     "test_price_integrity",
     "test_shadow",
     "test_valuation",
-    "test_own_share",
     "test_economics",
 )
+"""They need no database, and without the fixtures of the others they take seconds."""
 STORED = (
+    "test_market_lists",
+    "test_own_share",
     "test_market_intelligence",
     "test_shadow_trading",
     "test_ready",
@@ -271,7 +273,7 @@ NEW: dict[str, Fault] = {
     "lab-graded-early": Fault(LABORATORY, "not strategy.is_graded or days >= GRADED_AFTER", "True"),
     "weekly-late": Fault(WEEKLY, "<= passed <= timedelta(days=days) + LATE", "<= passed"),
     "weekly-no-prices": Fault(WEEKLY, "if priced < LEAST_PRICED * len(ids):", "if False:"),
-    "weekly-old-price": Fault(WEEKLY, "now.date() - product.seen_at.date() > FRESH or", ""),
+    "weekly-old-price": Fault(WEEKLY, 'frozenset({"stale", ', "frozenset({"),
     "weekly-replay": Fault(WEEKLY, "is_replay=made_on != now.date()", "is_replay=False"),
     "weekly-every-day": Fault(WEEKLY, "if last and today - last < EVERY:", "if last == today:"),
 }
@@ -299,8 +301,8 @@ def main() -> None:
             API, copy, ignore=shutil.ignore_patterns(".venv", "__pycache__", ".*_cache")
         )
         (Path(folder) / "docs").symlink_to(ROOT / "docs")
-        if not _passes(copy):
-            sys.exit("The tests fail without any fault")
+        if by := _noticed_by(copy):
+            sys.exit(f"This one fails without any fault: {by}")
         for name in names:
             began, one = time.monotonic(), planted[name]
             path = copy / MODULES / one.file
@@ -311,18 +313,15 @@ def main() -> None:
             print(f"{name:28} {by or 'MISSED':80} {time.monotonic() - began:4.0f} s", flush=True)
 
 
-def _passes(copy: Path) -> bool:
-    return not _noticed_by(copy)
-
-
 def _noticed_by(copy: Path) -> str:
     """The first test that fails, or nothing. Those without a database go first, in seconds."""
-    for tests in (PURE, STORED):
+    for tests, options in ((PURE, ["--noconftest"]), (STORED, [])):
         # The interpreter of the environment, with the code of the copy.
         run = subprocess.run(  # noqa: S603
             [
                 str(API / ".venv/bin/python"),
                 *("-m", "pytest", "-qx", "--no-header", "--tb=no", "-p", "no:cacheprovider"),
+                *options,
                 *(f"tests/{name}.py" for name in tests),
             ],
             cwd=copy,

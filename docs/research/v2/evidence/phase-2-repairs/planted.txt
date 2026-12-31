@@ -1,0 +1,19 @@
+5 MD-03 noticed: FAILED tests/test_market_intelligence.py::test_each_reason_reaches_the_ranking[UPDATE price_products SET sold   | 
+6 MD-03 noticed: FAILED tests/test_market_intelligence.py::test_each_reason_reaches_the_ranking[UPDATE price_products SET sold   | product.sold
+8 MD-04 noticed: FAILED tests/test_market_intelligence.py::test_each_reason_reaches_the_ranking[change2-standing]  | moved_on=today,
+14 AR-12? noticed: FAILED tests/test_market_intelligence.py::test_each_reason_reaches_the_ranking[UPDATE price_products SET curre  | 
+18 AR-06 noticed: FAILED tests/test_market_intelligence.py::test_each_market_keeps_its_own_first_ranking_of_a_month  | True,         )     )     if
+23 R2-01 noticed: FAILED tests/test_plausible.py::test_what_can_be_right[after5] - AssertionErr...  | MANY_TIMES = Decimal(2)
+24 AR-16 noticed: FAILED tests/test_plausible.py::test_what_cannot_be_right[after4] - Assertion...  | MANY_TIMES = Decimal(5)
+25 R2-01 noticed: FAILED tests/test_plausible.py::test_one_set_that_cannot_be_right_does_not_stop_the_others  | False
+26 R2-01 noticed: FAILED tests/test_plausible.py::test_one_set_that_cannot_be_right_does_not_stop_the_others  | True
+27 R2-01 noticed: FAILED tests/test_plausible.py::test_a_broken_answer_replaces_nothing - Asser...  | if False:
+28 R2-01 SURVIVED (only a test failed that the copy cannot run)  | if bad >= GIVE_UP:
+29 R2-01 noticed: FAILED tests/test_plausible.py::test_one_set_that_cannot_be_right_does_not_stop_the_others  | raise ImplausibleAnswerError
+38 MM-01 noticed: FAILED tests/test_market_intelligence.py::test_the_weekly_offers_reach_the_score  | weekly_lows=(product.low,) * 4 if produc
+22 race SURVIVED 66 passed in 15.74s  | 
+30 R2-05 noticed: FAILED tests/test_market_intelligence.py::test_the_worker_ranks_again_when_a_source_is_back  | pass
+31 MF-09 noticed: FAILED tests/test_market_signals.py::test_a_card_is_not_cheap_because_it_fell  | card.quarter_ago or card.price))
+34 MF-06 noticed: FAILED tests/test_market_signals.py::test_a_character_is_judged_by_the_middle_of_its_cards  | len(others), fmean(others) if others
+43 MM-04 noticed: FAILED tests/test_market_signals.py::test_a_rise_that_is_too_small_for_a_jump_has_to_last_a_month  | card.price / card.quarter_ago
+48 MF-03? noticed: FAILED tests/test_market_signals.py::test_differences_in_the_last_digit_are_none  | value

@@ -13,6 +13,7 @@ from gradeorsell.modules.intelligence.signals import (
     PARTS,
     Listing,
     Signal,
+    _percentiles,
     rank,
 )
 
@@ -118,6 +119,40 @@ def test_a_pump_of_all_others_is_no_trend() -> None:
     assert (found.character_change, found.others) == (None, 0)
 
 
+def test_a_rise_that_is_too_small_for_a_jump_has_to_last_a_month() -> None:
+    """MM-03: the attack rises by 24%, under the limit of a jump."""
+
+    def change(month_ago: int) -> float | None:
+        pumped = [
+            listing(f"Target ({n})", "49.6", month_ago=Decimal(month_ago), quarter_ago=D40)
+            for n in "abcdef"
+        ]
+        found = by_name([listing("Target (x)"), *pumped])["Target (x)"]
+        assert found.others == 6
+        return found.character_change
+
+    assert change(40) == pytest.approx(0)
+    # Who holds it for a month has shown a trend, or paid for one.
+    assert change(48) == pytest.approx(0.2)
+
+
+def test_a_character_is_judged_by_the_middle_of_its_cards() -> None:
+    """MF-06: with an average, one card that lost much speaks for all."""
+    others = [listing(f"Target ({n})") for n in "abcde"]
+    fell = listing("Target (f)", "12", quarter_ago=D40)
+    found = by_name([listing("Target (x)"), *others, fell])["Target (x)"]
+    assert found.others == 6
+    assert found.character_change == pytest.approx(0)
+
+
+def test_differences_in_the_last_digit_are_none() -> None:
+    """MF-03: two sums of the same numbers in another order."""
+    first, second, lower = _percentiles([0.1 + 0.2, 0.3, 0.2])
+    assert first == second > lower
+    first, second = _percentiles([0.3, 0.300001])
+    assert first < second
+
+
 def test_a_card_lifted_for_a_week_does_not_make_a_character_popular() -> None:
     old = [listing(f"Known ({n})") for n in "abc"]
     new = [listing(f"Known ({n})", "10.01", quarter_ago=Decimal(8)) for n in "defg"]
@@ -141,6 +176,9 @@ def test_a_card_is_not_cheap_because_it_fell() -> None:
     fell = by_name([*peers, listing("Fell", "60", quarter_ago=Decimal(100))])["Fell"]
     assert fell.parts["comparables"] <= whole.parts["comparables"]
     assert (whole.fell, fell.fell) == (False, True)
+    # Also when it was dear for a month only.
+    back = listing("Fell", "60", month_ago=Decimal(100), quarter_ago=Decimal(60))
+    assert by_name([*peers, back])["Fell"].parts["comparables"] <= whole.parts["comparables"]
 
 
 def test_a_card_without_others_of_its_kind_has_no_comparison() -> None:

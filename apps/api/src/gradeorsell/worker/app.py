@@ -41,7 +41,7 @@ from gradeorsell.modules.intelligence import service as intelligence
 from gradeorsell.modules.intelligence.signals import METHOD
 from gradeorsell.modules.market_sales import collect as market_sales
 from gradeorsell.modules.market_sales.registry import transaction_source
-from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
+from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers, near_mint_source
 from gradeorsell.modules.messaging import service as messaging
 from gradeorsell.modules.messaging.channels import ChannelError
 from gradeorsell.modules.notifications.service import check
@@ -51,7 +51,7 @@ from gradeorsell.modules.pricing.history import fill, has_products
 from gradeorsell.modules.pricing.service import SYNC_JOB
 from gradeorsell.modules.pricing.sync import ask_version, match_all_workspaces, sync
 from gradeorsell.modules.system import service as system
-from gradeorsell.modules.system.jobs import run_once
+from gradeorsell.modules.system.jobs import forget_runs, run_once
 from gradeorsell.modules.watchlist import service as watchlist
 
 PAST_DAYS_PER_RUN = 5
@@ -310,6 +310,9 @@ def rank_the_market() -> None:
     now = utcnow()
     with session_scope() as session:
         newest = ranking.newest_prices(session, get_settings())
+        if near_mint_source(get_settings()) is None:
+            # Its ranking goes, so the same prices have to be ranked again when it is back.
+            forget_runs(session, ranking.JOB, "")
     run_once(
         ranking.JOB,
         f"{METHOD}:{now:%Y-%m-%d}:{newest}",

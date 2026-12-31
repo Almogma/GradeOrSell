@@ -19,6 +19,10 @@ fixed seed. “Before” is the audit's own number for English Pokémon on versi
 
 A few percent always pass, because a place among others moves by itself when one card changes.
 
+The independent retest chose targets nearer to 80 and the best of eight other cards. There 5 to 20% passed with one bought offer,
+and [25 to 30%](reviews/phase-2.md) with two weekly looks and three others that are held for a month. So a patient buyer can still move
+one card in four. That is why the score alone is no reason to buy.
+
 What is left:
 - **All others by 24%** still works for One Piece, because many of its cards fell in the last month and the attack
   lifts them back. It takes sales of every other card of the character: a median of $341 in fees by the audit's count.

@@ -1,0 +1,112 @@
+== again.py
+R5-02 ordinary sales called a bargain 137 of 1272 10.8%
+R5-03 sure but for one day 345 held back now 11 [42, 84, 95, 131, 151, 167, 216, 296, 323, 332, 353] | facts with months 0
+chance of being held back, by sales a quarter 45 0%
+chance of being held back, by sales a quarter 90 0%
+chance of being held back, by sales a quarter 135 2%
+chance of being held back, by sales a quarter 180 5%
+chance of being held back, by sales a quarter 225 11%
+chance of being held back, by sales a quarter 270 18%
+chance of being held back, by sales a quarter 315 29%
+chance of being held back, by sales a quarter 359 39%
+R5-04
+[] Price(value=Decimal('200'), sales=10, is_sure=False)
+[(100, 2)] Price(value=Decimal('200'), sales=10, is_sure=False)
+[(100, 9)] Price(value=Decimal('200'), sales=10, is_sure=False)
+busy card pushed by one seller in a day, no past / past of 100: [False, False]
+PSA 10                           ()
+PSA 10 GEM MINT                  ()
+read description PSA 10          None
+PSA 10 (OC)                      None
+pre-order PSA 10                 None
+slab guard for PSA 10            None
+break spot PSA 10                None
+art print PSA 10                 None
+PSA 10 tribute                   None
+PSA 10 magnet                    None
+AI art PSA 10                    None
+PSA 10 with magnetic case        ()
+PSA 10 custom                    None
+PSA 10 digital                   None
+PSA 10 Graded Gem Mint Pop 12    ()
+PSA 10 magnetic holder           ()
+
+== plant_faults.py r5-*
+r5-shadow-random-is-not-random test_shadow.py::test_chance_is_the_same_on_every_machine_and_in_any_order           7 s
+r5-shadow-diversified-uses-the-usual-limits test_shadow.py::test_spread_out_means_one_card_of_a_character_and_little_in_each    6 s
+r5-lab-ahead-ignores-idle-cash test_shadow.py::test_performance_over_several_rounds                                6 s
+r5-lab-lost-counts-at-market-price test_shadow.py::test_a_result_counts_every_cost_and_the_money_that_was_kept         6 s
+r5-trade-stale-price-believed test_shadow_trading.py::test_a_look_that_came_too_late_or_without_prices_is_not_made   63 s
+r5-trade-margin-from-the-middle-of-the-value test_shadow_trading.py::test_the_margin_is_what_a_careful_sale_leaves              67 s
+r5-report-cards-shown-at-once test_shadow_trading.py::test_a_result_comes_only_when_its_days_have_passed         62 s
+r5-watching-least-kept       test_monitoring.py::test_a_ranking_is_unusual_beyond_everything_seen_in_the_past[0.29-1000-True]  109 s
+r5-ranking-high-too-few-compared test_monitoring.py::test_too_few_high_cards_are_not_compared                      110 s
+r5-monitor-suspicious-cheapest-first test_monitoring.py::test_after_an_unusual_change_nothing_of_the_market_is_recommended  118 s
+r5-ready-price-itself-10-cheaper test_ready.py::test_an_offer_has_to_be_cheaper_by_itself_and_not_only_by_the_tax   80 s
+r5-rules-ahead-1-25-to-2     test_ready.py::test_six_sales_at_a_made_up_price_are_held_against_the_months_before   85 s
+r5-watch-70-to-30            test_watchlist.py::test_a_few_cheap_sales_do_not_use_up_a_watch                   165 s
+r5-watch-ten-not-converted   test_watchlist.py::test_a_watched_ten_is_told_in_the_currency_of_the_user         162 s
+r5-backtest-jumped-too       test_backtest.py::test_every_way_chooses_from_the_same_cards                        6 s
+r5-worth-list-full-rate      test_worth_grading.py::test_the_list_has_only_what_is_worth_sending               146 s
+r5-busy-soon                 test_market_lists.py::test_the_record_shows_the_highest_band_apart_and_not_before_a_month   24 s
+r5-shadow-heat-takes-every-trend test_shadow.py::test_each_strategy_takes_its_own_cards_the_best_first               6 s
+r5-shadow-dearer-5-to-50     test_shadow.py::test_a_card_is_bought_a_day_later_if_it_is_still_there[105.01-dearer-None]    6 s
+r5-lab-drawdown-from-the-start-only test_shadow.py::test_the_deepest_fall_is_from_the_height_before_it                  6 s
+r5-lab-grading-free-in-the-order test_shadow.py::test_a_graded_card_counts_what_all_grades_bring_together            6 s
+r5-trade-vanished-cards-forgotten test_shadow_trading.py::test_a_card_that_vanished_stays_in_the_record              64 s
+r5-trade-same-cards-for-each-strategy-seed test_shadow_trading.py::test_chance_draws_other_cards_every_week                   67 s
+r5-report-missed-looks-hidden test_shadow_trading.py::test_a_look_that_came_too_late_or_without_prices_is_not_made   63 s
+r5-watching-least-ranked     test_monitoring.py::test_a_ranking_is_unusual_beyond_everything_seen_in_the_past[0.9-749-True]  111 s
+r5-monitor-fault-check-looks-at-nothing test_monitoring.py::test_data_that_contradicts_itself_is_told                     119 s
+r5-monitor-future-prices     test_monitoring.py::test_data_that_contradicts_itself_is_told                     120 s
+r5-ready-below-raw           test_ready.py::test_without_a_sure_price_nothing_is_recommended[known3]            74 s
+r5-facts-this-month-counts-as-before test_ready.py::test_six_sales_at_a_made_up_price_are_held_against_the_months_before   81 s
+r5-watch-old-sales-sure      test_watchlist.py::test_old_prices_tell_nothing                                   159 s
+r5-alerts-target-by-the-value test_notifications.py::test_a_price_that_changes_over_to_the_sales_is_no_fall     148 s
+r5-backtest-sold-a-week-early test_backtest.py::test_a_card_is_sold_the_weeks_after_it_was_bought                 7 s
+r5-none-as-low               test_ready.py::test_what_one_of_the_last_buyers_paid_is_no_bargain                 78 s
+r5-busy-by-another-grade     test_ready.py::test_a_card_that_sells_all_day_long_can_have_a_sure_price           74 s
+r5-shadow-gated-grading-by-the-sale-gate test_shadow.py::test_each_strategy_takes_its_own_cards_the_best_first               6 s
+r5-lab-fees-miss-the-card    test_shadow.py::test_a_result_counts_every_cost_and_the_money_that_was_kept         6 s
+r5-lab-periods-too-near      test_shadow.py::test_periods_that_overlap_count_once                                6 s
+r5-lab-alike-counts-one-side test_shadow.py::test_how_much_of_a_portfolio_stays                                  6 s
+r5-trade-graded-mark-is-the-gain test_market_lists.py::test_a_shadow_portfolio_marks_a_graded_card_by_what_its_sale_leaves   33 s
+r5-trade-look-up-any-round   test_shadow_trading.py::test_graded_cards_are_asked_about_before_they_are_looked_at   65 s
+r5-report-deepest-is-the-mildest test_shadow_trading.py::test_the_deepest_fall_of_all_portfolios_is_shown           66 s
+r5-watching-failing-is-good  test_monitoring.py::test_the_state_of_a_job[True-0-None-True-failing]             112 s
+r5-monitor-count-check       test_monitoring.py::test_data_that_contradicts_itself_is_told                     115 s
+r5-monitor-prices-late-after-20-days test_monitoring.py::test_prices_are_late_after_two_days                           119 s
+r5-ready-falling-said-never  test_ready.py::test_what_speaks_against_the_usual_price_is_said                    73 s
+r5-buying-cheapest-offer-ignored test_worth_buying.py::test_nobody_can_pay_less_than_the_cheapest_offer             96 s
+r5-watch-fault-ignored       test_watchlist.py::test_a_raw_price_that_may_be_wrong_tells_nothing[values0]      158 s
+r5-backtest-unsold-forgotten test_backtest.py::test_a_card_without_a_price_at_the_end_was_still_bought           7 s
+r5-backtest-no-tax           test_backtest.py::test_a_card_without_a_price_at_the_end_was_still_bought           6 s
+r5-equal-is-as-low           test_ready.py::test_what_one_of_the_last_buyers_paid_is_no_bargain                 88 s
+r5-without-a-past            test_ready.py::test_six_sales_at_a_made_up_price_are_held_against_the_months_before   85 s
+r5-shadow-high-80-to-60      test_shadow.py::test_each_strategy_takes_its_own_cards_the_best_first               6 s
+r5-lab-benchmark-counts-cards-not-money test_shadow.py::test_the_benchmark_puts_the_same_into_every_card_and_pays_the_same_costs    6 s
+r5-lab-few-periods-3-to-1    test_backtest.py::test_two_periods_say_nothing                                      6 s
+r5-trade-contradicted-price-believed test_shadow_trading.py::test_a_price_that_the_sales_contradict_is_never_written_down   66 s
+r5-trade-result-without-the-first-look test_shadow_trading.py::test_a_look_that_came_too_late_or_without_prices_is_not_made   64 s
+r5-trade-candidates-of-another-shop test_shadow_trading.py::test_a_result_comes_only_when_its_days_have_passed         62 s
+r5-report-old-rules-counted-too test_shadow_trading.py::test_results_by_older_rules_are_not_mixed_in               72 s
+r5-watching-late-is-never    test_monitoring.py::test_the_state_of_a_job[True-0-3-True-failing]                109 s
+r5-monitor-oldest-ranking-shown test_monitoring.py::test_a_ranking_is_compared_with_the_one_before                119 s
+r5-monitor-shadow-late-after-20-days test_monitoring.py::test_work_that_fails_for_days_is_told_once                    121 s
+r5-rules-least-seen-75-to-30 test_ready.py::test_below_75_dollars_the_source_sees_too_little_to_call_anything_cheap   85 s
+r5-buying-fault-of-the-price-ignored test_worth_buying.py::test_nobody_can_pay_less_than_the_cheapest_offer             96 s
+r5-watch-silent-source-ignored test_watchlist.py::test_old_prices_tell_nothing                                   160 s
+r5-backtest-ties-by-the-score test_backtest.py::test_equal_cards_are_not_chosen_by_their_score                    6 s
+r5-backtest-offer-of-next-week test_backtest.py::test_a_week_knows_nothing_of_later_ones                           7 s
+r5-busy-never                test_ready.py::test_a_card_that_sells_all_day_long_can_have_a_sure_price           82 s
+r5-off-center                test_ready.py::test_a_title_that_denies_the_grade_is_no_ten[PSA 10 (OC)]           82 s
+
+== planted_faults.py. The first one stopped at an error of the test database, and was noticed when it ran again: test_a_card_that_sells_all_day_long_can_have_a_sure_price
+busy counts from nothing | SURVIVED 23 passed, 1 error in 8.57s
+busy never | FAILED tests/test_ready.py::test_a_card_that_sells_all_day_long_can_have_a_sure_price
+quarter not passed | FAILED tests/test_ready.py::test_a_card_that_sells_all_day_long_can_have_a_sure_price
+no past is sure | FAILED tests/test_ready.py::test_six_sales_at_a_made_up_price_are_held_against_the_months_before
+this month is a past | FAILED tests/test_ready.py::test_six_sales_at_a_made_up_price_are_held_against_the_months_before
+as low as another is fine | FAILED tests/test_ready.py::test_what_one_of_the_last_buyers_paid_is_no_bargain
+the nine by the tens | SURVIVED 195 passed in 61.97s (0:01:01)
+off center passes | FAILED tests/test_ready.py::test_a_title_that_denies_the_grade_is_no_ten[PSA 10 (OC)]

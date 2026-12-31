@@ -93,6 +93,8 @@ class Value:
     since: date
     last_sold_on: date | None
     """None: a median does not say it."""
+    until: date
+    """The newest sale, or the day on which the source took its median."""
     confidence: Confidence
 
 
@@ -156,6 +158,7 @@ def _of_sales(sales: Sequence[Paid], basis: Basis, today: date) -> Value | Refus
         sales=len(amounts),
         since=min(sale.day for sale in counted),
         last_sold_on=newest,
+        until=newest,
         confidence=_confidence(
             amount,
             low,
@@ -182,6 +185,7 @@ def _of_middle(found: Middle, today: date) -> Value | Refusal:
         sales=found.sales,
         since=found.seen_on - timedelta(days=found.days),
         last_sold_on=None,
+        until=found.seen_on,
         confidence="medium" if found.sales >= MANY else "low",
     )
 

@@ -27,6 +27,7 @@ from gradeorsell.modules.buying.rules import (
     Offer,
     Price,
     Terms,
+    Upcharge,
     careful_price,
     estimate,
     judge,
@@ -37,7 +38,7 @@ from gradeorsell.modules.graded_sales.service import is_on, source_in_use
 from gradeorsell.modules.grading import service as grading
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.fees import PSA, charge_for
-from gradeorsell.modules.grading.scenario import UsualCosts
+from gradeorsell.modules.grading.scenario import UsualCosts, starting_costs
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.marketplaces.registry import near_mint_source
@@ -50,6 +51,10 @@ Sort = Literal["average", "gain", "profit"]
 
 # What buying one card from abroad costs, in dollars. Sources are in docs/BUYING.md.
 SHIPPING, READY_SHIPPING, TAX_RATE, TAX_FROM = Decimal(5), Decimal(20), Decimal("0.18"), Decimal(75)
+
+STANDARD = Terms(
+    shipping=SHIPPING, ready_shipping=READY_SHIPPING, tax_rate=TAX_RATE, tax_from=TAX_FROM
+)
 
 
 class MissingRateError(AppError):
@@ -253,14 +258,7 @@ def counted(session: Session) -> list[Counted]:
 
 
 def usual_terms(session: Session, actor: Actor, least_gain: Decimal) -> Terms:
-    return Terms(
-        share_of_rate=share_of(session, actor).share,
-        least_gain=least_gain,
-        shipping=SHIPPING,
-        ready_shipping=READY_SHIPPING,
-        tax_rate=TAX_RATE,
-        tax_from=TAX_FROM,
-    )
+    return replace(STANDARD, share_of_rate=share_of(session, actor).share, least_gain=least_gain)
 
 
 def share_of(session: Session, actor: Actor) -> OwnShare:
@@ -294,8 +292,30 @@ class UsualDollars:
     others: Costs
     """Everything but the fee."""
 
-    def of(self, fee: Decimal) -> Costs:
-        return replace(self.others, grading=self.others.grading + fee)
+    def at(self, price: Decimal) -> tuple[Costs, Upcharge]:
+        """All of them for a raw card of this price, and what a higher value adds."""
+        level = charge_for(price, has_bulk=self.has_bulk).amount
+
+        def upcharge(value: Decimal) -> Decimal:
+            extra = charge_for(value, has_bulk=self.has_bulk).amount - level
+            return max(Decimal(0), extra) if self.fee is None else Decimal(0)
+
+        fee = level if self.fee is None else self.fee
+        return replace(self.others, grading=self.others.grading + fee), upcharge
+
+
+def standard_costs() -> UsualDollars:
+    """Those of somebody who has not entered any, for work that belongs to no user."""
+    usual = starting_costs(PSA.currency, lambda dollars: dollars)
+    return UsualDollars(
+        fee=None,
+        has_bulk=usual.has_bulk,
+        others=Costs(
+            grading=usual.sending + usual.shipping,
+            selling_rate=usual.selling_rate,
+            selling_fixed=usual.selling_fixed,
+        ),
+    )
 
 
 def usual_costs(session: Session, actor: Actor) -> UsualDollars:
@@ -320,6 +340,14 @@ def _costs(usual: UsualCosts, rates: Rates) -> UsualDollars:
             selling_fixed=dollars(usual.selling_fixed),
         ),
     )
+
+
+def picks_for(
+    cards: Iterable[MarketCard], costs: UsualDollars, plan: Terms, today: date
+) -> dict[UUID, Pick]:
+    """The same for somebody with these costs, who owns none of them."""
+    found = (_pick(card, costs, plan, today, 0) for card in cards)
+    return {pick.product.id: pick for pick in found if pick}
 
 
 def dollar_rate(session: Session, currency: Currency) -> Decimal:
@@ -373,14 +401,7 @@ def _pick(
         growth=known.growth if known else None,
         released_on=collect.released_on(product, found.entry),
     )
-    has_bulk, fee = costs.has_bulk, costs.fee
-    level = charge_for(product.amount, has_bulk=has_bulk).amount
-
-    def upcharge(value: Decimal) -> Decimal:
-        extra = charge_for(value, has_bulk=has_bulk).amount - level
-        return max(Decimal(0), extra) if fee is None else Decimal(0)
-
-    all_costs = costs.of(level if fee is None else fee)
+    all_costs, upcharge = costs.at(product.amount)
     offer: Gains | None = None
     ten = card.ten
     if known:

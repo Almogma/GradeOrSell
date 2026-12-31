@@ -123,3 +123,16 @@ def purge(session: Session, provider: str) -> int:
         delete(MarketSale).where(MarketSale.provider == provider).returning(MarketSale.external_id)
     )
     return len(gone.all())
+
+
+def all_raw_sales(session: Session, product_id: UUID, since: date) -> Sequence[MarketSale]:
+    """Also those that are held back, the newest first."""
+    return session.scalars(
+        select(MarketSale)
+        .where(
+            MarketSale.product_id == product_id,
+            MarketSale.sold_on >= since,
+            MarketSale.grade.is_(None),
+        )
+        .order_by(MarketSale.sold_on.desc(), MarketSale.external_id)
+    ).all()

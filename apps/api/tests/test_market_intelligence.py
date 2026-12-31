@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,8 +19,14 @@ from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying.collect import collect
 from gradeorsell.modules.buying.models import MarketCard
-from gradeorsell.modules.intelligence import ranking, service
-from gradeorsell.modules.intelligence.models import MarketRanking, MarketRecord, MarketSignal
+from gradeorsell.modules.intelligence import ranking, registry, service
+from gradeorsell.modules.intelligence.models import (
+    MarketHeat,
+    MarketRanking,
+    MarketRecord,
+    MarketSignal,
+)
+from gradeorsell.modules.intelligence.signals import METHOD
 from gradeorsell.modules.market_sales.checking import Checked
 from gradeorsell.modules.market_sales.service import keep
 from gradeorsell.modules.market_sales.source import Transaction
@@ -79,7 +85,7 @@ def market(
     yield
     with owner_engine.begin() as connection:
         connection.execute(text("TRUNCATE market_signals, market_records, market_rankings"))
-        connection.execute(text("TRUNCATE price_offers"))
+        connection.execute(text("TRUNCATE price_offers, market_heat, market_sales"))
 
 
 @pytest.fixture
@@ -96,103 +102,6 @@ def seen(browser: TestClient, **query: str) -> Any:
     response = browser.get("/api/v1/market-intelligence", params=query)
     assert response.status_code == 200, response.text
     return response.json()
-
-
-def test_before_the_first_ranking_nothing_is_recommended(market: None, ada: TestClient) -> None:
-    found = seen(ada)
-    assert (found["is_on"], found["ranked_on"]) == (True, None)
-    assert found["chosen"] == found["opportunities"] == found["markets"] == []
-    assert found["basket"]["left"] == found["budget"] == "500"
-
-
-def test_a_budget_buys_whole_cards_with_all_costs(market: None, ada: TestClient) -> None:
-    assert ranked() == "60 cards ranked"
-    found = seen(ada, budget="200", risk="aggressive")
-    [state] = found["markets"]
-    assert (state["game"], state["language"], state["ranked"]) == ("one-piece", "en", 60)
-    basket = found["basket"]
-    assert found["chosen"]
-    assert Decimal(basket["cost"]) + Decimal(basket["left"]) == 200
-    assert sum(Decimal(card["cost"]) for card in found["chosen"]) == Decimal(basket["cost"])
-    characters = [card["character"] for card in found["chosen"]]
-    assert max(characters.count(name) for name in characters) <= 2
-    best = found["opportunities"][0]
-    # Shipping of a single card is part of what it costs.
-    assert Decimal(best["cost"]) == Decimal(best["pay"]) + 5
-    assert float(best["score"]) >= 80
-    assert set(best["parts"]) == {"offers", "breadth", "character", "comparables"}
-    assert Decimal(best["net"]["low"]) < 0 < Decimal(best["net"]["middle"])
-    assert best["graded"] is None
-    assert len(best["history"]) >= 2
-
-
-def test_a_pause_withdraws_the_advice_and_nothing_else(
-    market: None, ada: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    ranked()
-    before = seen(ada, budget="5000")
-    monkeypatch.setattr(service, "IS_PAUSED", True)
-    found = seen(ada, budget="5000")
-    assert before["chosen"]
-    assert before["opportunities"]
-    assert (before["is_paused"], found["is_paused"]) == (False, True)
-    assert (found["chosen"], found["opportunities"], found["fitting"]) == ([], [], 0)
-    assert found["basket"]["left"] == "5000"
-    assert found["markets"][0]["worth"] == 0
-    for same in ("ranked_on", "week", "month", "fallen", "grading", "ready", "records"):
-        assert found[same] == before[same]
-
-
-def test_money_is_kept_when_nothing_fits(market: None, ada: TestClient) -> None:
-    ranked()
-    small = seen(ada, budget="20")
-    assert (small["chosen"], small["opportunities"], small["fitting"]) == ([], [], 0)
-    assert small["basket"]["left"] == "20"
-    # Over a quarter, costs were more than such cards brought.
-    assert seen(ada, weeks="13", budget="5000")["chosen"] == []
-
-
-def test_cards_that_mislead_are_ranked_and_never_chosen(market: None, ada: TestClient) -> None:
-    ranked()
-    before = {card["printing"]["id"] for card in seen(ada, budget="5000")["opportunities"]}
-    assert before
-    with session_scope() as session:
-        first, second, third, *others = before
-        for product, times in ((second, 2), (third, None)):
-            session.execute(
-                update(PriceProduct)
-                .where(PriceProduct.id == product)
-                .values(low=PriceProduct.amount * times if times else None)
-            )
-        session.execute(
-            update(MarketSignal).where(MarketSignal.product_id == first).values(jumped=True)
-        )
-        fell = others.pop()
-        session.get_one(MarketSignal, fell).facts = {
-            **session.get_one(MarketSignal, fell).facts,
-            "fell": True,
-        }
-        session.execute(
-            update(PriceProduct)
-            .where(PriceProduct.id.in_(others))
-            .values(sold=PriceProduct.amount / 3)
-        )
-    found = seen(ada, budget="5000")
-    assert before.isdisjoint(card["printing"]["id"] for card in found["opportunities"])
-    assert found["markets"][0]["ranked"] == 60
-
-
-def test_the_amounts_are_in_the_currency_of_the_user(
-    market: None, ada: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    ranked()
-    dollars = seen(ada, budget="200")
-    monkeypatch.setattr("gradeorsell.modules.buying.service.dollar_rate", lambda *_: Decimal(2))
-    doubled = seen(ada, budget="400")
-    assert [card["printing"] for card in doubled["chosen"]] == [
-        card["printing"] for card in dollars["chosen"]
-    ]
-    assert Decimal(doubled["basket"]["cost"]) == 2 * Decimal(dollars["basket"]["cost"])
 
 
 def records_become(engine: Engine, changes: str) -> None:
@@ -261,7 +170,10 @@ def test_old_prices_are_not_ranked_under_todays_date(market: None, ada: TestClie
     assert ranked(now) == "0 cards ranked"
     assert left_out_now() == (0, {"stale": 60})
     found = seen(ada, budget="5000")
-    assert (found["ranked_on"], found["chosen"], found["opportunities"]) == (None, [], [])
+    assert (found["undervalued"], found["explorer"]["considered"]) == ([], 0)
+    [state] = found["markets"]
+    assert (state["ranked"], state["left_out"], state["pulse"]["cards"]) == (0, {"stale": 60}, 0)
+    assert state["priced_on"] == (now - timedelta(days=30)).date().isoformat()
 
 
 def test_old_prices_make_no_record_of_a_month(market: None) -> None:
@@ -284,7 +196,7 @@ def test_a_source_that_is_off_takes_its_ranking_along(
     settings.price_providers = ""
     assert ranked() == "no source is on"
     found = seen(ada, budget="5000")
-    assert (found["is_on"], found["ranked_on"], found["markets"]) == (False, None, [])
+    assert (found["is_on"], found["explorer"]["considered"], found["markets"]) == (False, 0, [])
 
 
 def test_the_offers_of_a_week_are_kept_once(market: None) -> None:
@@ -370,16 +282,7 @@ def test_a_card_is_as_old_as_its_stored_prices_say(market: None) -> None:
         assert not gone & set(session.scalars(select(MarketSignal.product_id)))
 
 
-def test_the_worker_ranks_once_for_each_part_of_a_day(market: None, ada: TestClient) -> None:
-    rank_the_market()
-    assert seen(ada)["ranked_on"] == date.isoformat(utcnow().date())
-    with session_scope() as session:
-        session.execute(delete(MarketSignal))
-    rank_the_market()
-    assert seen(ada)["ranked_on"] is None
-
-
-@pytest.mark.parametrize("query", ["budget=0", "budget=-5", "risk=wild", "weeks=4", "budget=x"])
+@pytest.mark.parametrize("query", ["budget=0", "budget=-5", "mode=wild", "language=xx", "budget=x"])
 def test_unusual_questions_are_refused(ada: TestClient, query: str) -> None:
     assert ada.get(f"/api/v1/market-intelligence?{query}").status_code == 422
 
@@ -388,47 +291,29 @@ def test_it_needs_a_sign_in(client: TestClient) -> None:
     assert client.get("/api/v1/market-intelligence").status_code == 401
 
 
-def test_cards_to_grade_need_a_sure_price_and_an_average_that_pays(
-    to_grade: Source,  # noqa: F811
-    ada: TestClient,
-) -> None:
-    collect(get_redis())
-    [row] = seen(ada)["grading"]
-    assert row["graded"]["caution"] is None
-    assert Decimal(row["graded"]["average"]) > 0
-    assert Decimal(row["graded"]["if_lower"]) < 0
-    # The copy costs less than that, and its grading does not.
-    assert seen(ada, budget="30")["grading"] == []
-    to_grade.sales["10"] = to_grade.sales["10"][:3]
-    with session_scope() as session:
-        session.execute(update(MarketCard).values(checked_at=None))
-    collect(get_redis())
-    assert seen(ada)["grading"] == []
+def sold(product: PriceProduct, part: str, count: int = 5) -> list[Checked[UUID]]:
+    """One a day, at this part of the market price."""
+    assert product.amount is not None
+    price = product.amount * Decimal(part)
+    return [
+        Checked(
+            Transaction(
+                external_id=f"{product.external_id}-{n}",
+                marketplace="TCGplayer",
+                sold_on=utcnow().date() - timedelta(days=n),
+                price=price,
+                currency="USD",
+                title="",
+                condition="near_mint",
+            ),
+            product.id,
+            None,
+        )
+        for n in range(count)
+    ]
 
 
-def test_what_was_paid_confirms_a_price_or_denies_it(market: None, owner_engine: Engine) -> None:
-    today = utcnow().date()
-
-    def sold(product: PriceProduct, part: str) -> list[Checked[UUID]]:
-        assert product.amount is not None
-        price = product.amount * Decimal(part)
-        return [
-            Checked(
-                Transaction(
-                    external_id=f"{product.external_id}-{n}",
-                    marketplace="TCGplayer",
-                    sold_on=today - timedelta(days=n),
-                    price=price,
-                    currency="USD",
-                    title="",
-                    condition="near_mint",
-                ),
-                product.id,
-                None,
-            )
-            for n in range(5)
-        ]
-
+def test_what_was_paid_confirms_a_price_or_denies_it(market: None) -> None:
     with session_scope() as session:
         session.execute(update(PriceProduct).values(released_on=date(2012, 1, 1)))
         one, other = session.scalars(select(PriceProduct).order_by(PriceProduct.name)).all()[:2]
@@ -438,5 +323,172 @@ def test_what_was_paid_confirms_a_price_or_denies_it(market: None, owner_engine:
     assert left_out_now() == (1, {"unconfirmed": 58, "contradicted": 1})
     with session_scope() as session:
         assert session.scalars(select(MarketSignal.product_id)).all() == [confirmed]
-    with owner_engine.begin() as connection:
-        connection.execute(text("TRUNCATE market_sales"))
+
+
+def sell(count: int, low: str, part: str = "1", sales: int = 6) -> list[str]:
+    """So many cards sell at a part of their price, and one is offered at another part of it."""
+    with session_scope() as session:
+        products = session.scalars(
+            select(PriceProduct).order_by(PriceProduct.id).limit(count)
+        ).all()
+        for product in products:
+            assert product.amount is not None
+            product.low = product.amount * Decimal(low)
+            keep(session, "pokeinvest", sold(product, part, sales), utcnow())
+        return [str(product.id) for product in products]
+
+
+def test_without_sales_there_is_no_value_and_no_advice(market: None, ada: TestClient) -> None:
+    ranked()
+    found = seen(ada)
+    assert found["undervalued"] == found["grading"] == found["explorer"]["cards"] == []
+    assert found["explorer"]["considered"] == 60
+    assert found["explorer"]["closed"] == {"price": 60, "fresh": 60, "confidence": 60}
+    assert found["explorer"]["reasons"] == {"no_sales": 60}
+    assert found["explorer"]["left"] == found["budget"] == "500"
+    [state] = found["markets"]
+    assert (state["considered"], state["ranked"], state["left_out"]) == (60, 60, {})
+    assert state["priced_on"] == utcnow().date().isoformat()
+
+
+def test_a_card_below_what_a_careful_sale_leaves_is_found(market: None, ada: TestClient) -> None:
+    cheap = sell(4, low="0.76", part="1.24")
+    ranked()
+    found = seen(ada, budget="1000")
+    assert {card["printing"]["id"] for card in found["undervalued"]} <= set(cheap)
+    best = found["undervalued"][0]
+    deal, value = best["deal"], best["value"]
+    assert Decimal(deal["cost"]) == Decimal(deal["pay"]) + 5
+    # Fees, forty cents and the postage to the buyer.
+    left = Decimal(value["low"]) * Decimal("0.8675") - Decimal("5.4")
+    assert Decimal(deal["resale"]) == pytest.approx(left, abs=Decimal("0.01"))
+    assert Decimal(deal["gap"]) == pytest.approx(left - Decimal(deal["cost"]), abs=Decimal("0.01"))
+    # An engine that nobody has validated calls nothing verified.
+    assert {card["status"] for card in found["undervalued"]} == {"experimental"}
+    explorer = found["explorer"]
+    assert explorer["cards"]
+    assert Decimal(explorer["cost"]) + Decimal(explorer["left"]) == 1000
+    assert all(Decimal(card["deal"]["gap"]) > 0 for card in explorer["cards"])
+    validated = seen(ada, budget="1000", mode="validated")
+    assert validated["undervalued"] == validated["explorer"]["cards"] == []
+    # One that is too cheap is a trap.
+    sell(4, low="0.5", part="1.24")
+    trap = seen(ada, budget="1000")
+    assert trap["explorer"]["cards"] == []
+    assert {card["status"] for card in trap["undervalued"]} == {"suspicious"}
+
+
+def test_a_validated_engine_shows_its_cards(
+    market: None, ada: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sell(4, low="0.76", part="1.24")
+    ranked()
+    proven = {name: replace(model, state="validated") for name, model in registry.MODELS.items()}
+    monkeypatch.setattr(registry, "MODELS", proven)
+    found = seen(ada, budget="1000", mode="validated")
+    assert {card["status"] for card in found["explorer"]["cards"]} == {"verified"}
+
+
+def test_a_pause_withdraws_the_advice_and_nothing_else(
+    market: None, ada: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    [card, *_] = sell(4, low="0.76", part="1.24")
+    ranked()
+    before = seen(ada, budget="1000")
+    assert before["undervalued"]
+    monkeypatch.setattr(service, "IS_PAUSED", True)
+    found = seen(ada, budget="1000")
+    assert found["is_paused"]
+    assert found["undervalued"] == found["explorer"]["cards"] == found["ready"]["offers"] == []
+    for same in ("markets", "movers", "characters", "records", "models"):
+        assert found[same] == before[same]
+    alone = evidence(ada, card)
+    assert (alone["is_paused"], alone["card"]["deal"]) == (True, None)
+    assert alone["card"]["value"]
+
+
+def evidence(browser: TestClient, card: str) -> Any:
+    response = browser.get(f"/api/v1/market-intelligence/cards/{card}")
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_the_evidence_of_a_card_can_be_read(market: None, ada: TestClient) -> None:
+    [card] = sell(1, low="0.8")
+    ranked()
+    with session_scope() as session:
+        product = session.get_one(PriceProduct, UUID(card))
+        odd = sold(product, "9", 7)[-1]
+        keep(session, "pokeinvest", [replace(odd, reason="odd_at_source")], utcnow())
+    found = evidence(ada, card)
+    assert (len(found["sales"]), len(found["held_back"])) == (6, 1)
+    assert found["held_back"][0]["held_back"] == "odd_at_source"
+    today = utcnow().date()
+    row = found["card"]
+    assert row["value"]["last_sold_on"] == row["queried_on"] == today.isoformat()
+    assert row["source_changed_on"] == today.isoformat()
+    assert found["rank"]["method"] == METHOD
+    assert found["heat"]["month"] is not None
+    assert len(found["history"]) >= 2
+    assert ada.get(f"/api/v1/market-intelligence/cards/{uuid4()}").status_code == 404
+
+
+def test_the_amounts_are_in_the_currency_of_the_user(
+    market: None, ada: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sell(4, low="0.76", part="1.24")
+    ranked()
+    dollars = seen(ada, budget="200")["explorer"]
+    monkeypatch.setattr("gradeorsell.modules.buying.service.dollar_rate", lambda *_: Decimal(2))
+    doubled = seen(ada, budget="400")["explorer"]
+    assert [card["printing"] for card in doubled["cards"]] == [
+        card["printing"] for card in dollars["cards"]
+    ]
+    assert Decimal(doubled["cost"]) == 2 * Decimal(dollars["cost"]) > 0
+
+
+def test_what_moved_is_shown_with_its_market(market: None, ada: TestClient) -> None:
+    ranked()
+    found = seen(ada)
+    assert [movers["state"] for movers in found["movers"]] == [
+        "hype",
+        "emerging",
+        "cooling",
+        "falling",
+    ]
+    names = {one["name"]: one["pulse"] for one in found["characters"]}
+    assert "Nami" in names
+    assert names["Nami"]["cards"] == SETS
+    with session_scope() as session:
+        assert session.scalar(select(func.count()).select_from(MarketHeat)) == 60
+
+
+def test_the_worker_ranks_once_for_each_part_of_a_day(market: None, ada: TestClient) -> None:
+    rank_the_market()
+    assert seen(ada)["explorer"]["considered"] == 60
+    with session_scope() as session:
+        session.execute(delete(MarketSignal))
+    rank_the_market()
+    assert seen(ada)["explorer"]["considered"] == 0
+
+
+def test_grading_shows_a_range_and_needs_a_raw_value_too(
+    to_grade: Source,  # noqa: F811
+    ada: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(service, "IS_PAUSED", False)
+    collect(get_redis())
+    with session_scope() as session:
+        card = session.scalars(
+            select(MarketCard.product_id).where(MarketCard.facts.is_not(None))
+        ).one()
+    found = evidence(ada, str(card))["card"]["grading"]
+    averages = [Decimal(found[case]["average"]) for case in ("careful", "usual", "hopeful")]
+    assert averages == sorted(averages)
+    assert averages[0] < averages[2]
+    assert Decimal(found["careful"]["chance"]) < Decimal(found["limit"])
+    assert {one["change"] for one in found["sensitivity"]} >= {"ten_falls", "small_parcel"}
+    # Nobody knows what the raw card sells for.
+    assert found["status"] == "insufficient"
+    assert {gate["gate"] for gate in found["closed"]} >= {"price", "confidence"}

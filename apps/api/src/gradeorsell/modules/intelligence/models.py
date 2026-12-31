@@ -78,3 +78,30 @@ class MarketRanking(Base):
     # How many cards for each reason of `signals.left_out`.
     left_out: Mapped[dict[str, int]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class MarketHeat(Base):
+    """How the price of a card moved. All rows are replaced together, once a day.
+
+    Also of cards that cannot be ranked because nobody confirms their price: what a price did can be
+    said without knowing whether it is right.
+    """
+
+    __tablename__ = "market_heat"
+
+    product_id: Mapped[UUID] = mapped_column(
+        ForeignKey("price_products.id", ondelete="CASCADE"), primary_key=True
+    )
+    measured_on: Mapped[date]
+    version: Mapped[int]
+    characters: Mapped[list[str]] = mapped_column(JSONB)
+    # Changes since so many days ago. 0.1 is 10% more. Null: there was no price then.
+    day: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    week: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    month: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    quarter: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    # Of the month, among all cards of its market. 0 to 100.
+    place: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    state: Mapped[str | None] = mapped_column(String(10))
+
+    product: Mapped[PriceProduct] = relationship()

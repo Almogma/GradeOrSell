@@ -54,6 +54,7 @@ def test_a_value_says_what_it_rests_on() -> None:
         sales=5,
         since=TODAY - timedelta(days=5),
         last_sold_on=TODAY - timedelta(days=1),
+        until=TODAY - timedelta(days=1),
         confidence="medium",
     )
 

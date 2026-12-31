@@ -2,7 +2,7 @@
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
 from itertools import batched
@@ -15,25 +15,35 @@ from sqlalchemy.orm import Session
 
 from gradeorsell.core.config import Settings
 from gradeorsell.modules.intelligence import evidence
-from gradeorsell.modules.intelligence.integrity import FRESH
-from gradeorsell.modules.intelligence.models import MarketRanking, MarketRecord, MarketSignal
-from gradeorsell.modules.intelligence.outlook import MARKETS, Market
+from gradeorsell.modules.intelligence.heat import DAY, MONTH, QUARTER, WEEK, Moved, heats
+from gradeorsell.modules.intelligence.identity import oddity_of, shown_on
+from gradeorsell.modules.intelligence.integrity import FRESH, price_fault
+from gradeorsell.modules.intelligence.markets import MARKETS, Market
+from gradeorsell.modules.intelligence.models import (
+    MarketHeat,
+    MarketRanking,
+    MarketRecord,
+    MarketSignal,
+)
+from gradeorsell.modules.intelligence.registry import MODELS
 from gradeorsell.modules.intelligence.signals import (
     FOLLOWED,
     METHOD,
     OFFER_WEEKS,
+    RANKED,
     Listing,
     Signal,
     left_out,
     rank,
 )
+from gradeorsell.modules.intelligence.valuation import Evidence
 from gradeorsell.modules.marketplaces.registry import near_mint_source
 from gradeorsell.modules.pricing import history
 from gradeorsell.modules.pricing.models import PriceProduct
 
 JOB = "intelligence.rank"
-WEEK, MONTH, QUARTER = 7, 30, 91
 CENT = Decimal("0.01")
+PART = Decimal("0.000001")
 LEAST_CONFIRMED = Decimal(20)
 """In dollars. Below it, costs eat what could be won."""
 
@@ -45,6 +55,7 @@ def refresh(session: Session, settings: Settings, now: datetime) -> str:
     session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:job, 0))"), {"job": JOB})
     # An earlier ranking may not outlive the source of its prices.
     session.execute(delete(MarketSignal))
+    session.execute(delete(MarketHeat))
     if source is None:
         return "no source is on"
     ranked = 0
@@ -85,13 +96,19 @@ def newest_prices(session: Session, settings: Settings) -> str:
     return f"{seen:%Y-%m-%dT%H:%M}" if seen else "none"
 
 
-def _rank(
-    session: Session, market: Market, products: Sequence[PriceProduct], now: datetime
-) -> list[dict[str, Any]]:
+@dataclass(frozen=True)
+class Look:
+    """What is known about some products now."""
+
+    listings: list[Listing]
+    earlier: Mapping[UUID, Mapping[int, Decimal]]
+    """Prices so many days ago."""
+    evidence: Mapping[UUID, Evidence]
+
+
+def look_at(session: Session, products: Sequence[PriceProduct], now: datetime) -> Look:
     today = now.date()
-    fresh = [item for item in products if today - item.seen_at.date() <= FRESH]
-    history.keep_offers(session, fresh, today)
-    earlier = history.earlier_prices(session, products, [WEEK, MONTH, QUARTER], now)
+    earlier = history.earlier_prices(session, products, [DAY, WEEK, MONTH, QUARTER], now)
     first = history.first_priced(session, products)
     moved = history.moved_on(session, products)
     lows = history.weekly_offers(session, products, today, OFFER_WEEKS)
@@ -106,10 +123,22 @@ def _rank(
         )
         for product in products
     ]
+    return Look(listings, earlier, known)
+
+
+def _rank(
+    session: Session, market: Market, products: Sequence[PriceProduct], now: datetime
+) -> list[dict[str, Any]]:
+    today = now.date()
+    fresh = [item for item in products if today - item.seen_at.date() <= FRESH]
+    history.keep_offers(session, fresh, today)
+    look = look_at(session, products, now)
+    listings, earlier = look.listings, look.earlier
     by_id = {product.id: product for product in products}
     rows = [
         _row(signal, by_id[UUID(str(signal.key))], earlier, now) for signal in rank(listings, today)
     ]
+    _keep_heat(session, listings, earlier, today)
     reasons = Counter(reason for listing in listings if (reason := left_out(listing, today)))
     found = {
         "ranked_on": today,
@@ -128,6 +157,52 @@ def _rank(
         .on_conflict_do_update(index_elements=["ranked_on", "game_slug", "language"], set_=found)
     )
     return rows
+
+
+def _keep_heat(
+    session: Session,
+    listings: Sequence[Listing],
+    earlier: Mapping[UUID, Mapping[int, Decimal]],
+    today: date,
+) -> None:
+    """Of all cards whose price is of today, also of those that nobody can rank."""
+    moved = []
+    for card in listings:
+        if (
+            card.price < RANKED
+            or price_fault(card, today)
+            or oddity_of(card.name, card.set_name, card.rarity)
+        ):
+            continue
+        before = earlier.get(UUID(str(card.key)), {})
+        day, week, month, quarter = (
+            card.price / then - 1 if (then := before.get(days)) else None
+            for days in (DAY, WEEK, MONTH, QUARTER)
+        )
+        characters = shown_on(card.name, card.card_type)
+        moved.append(Moved(card.key, characters, day, week, month, quarter))
+    rows = [
+        {
+            "product_id": card.key,
+            "measured_on": today,
+            "version": MODELS["heat"].version,
+            "characters": list(card.characters),
+            "place": None if heat.place is None else Decimal(heat.place).quantize(CENT),
+            "state": heat.state,
+            **{
+                name: None if change is None else change.quantize(PART)
+                for name, change in (
+                    ("day", card.day),
+                    ("week", card.week),
+                    ("month", card.month),
+                    ("quarter", card.quarter),
+                )
+            },
+        }
+        for card, heat in zip(moved, heats(moved), strict=True)
+    ]
+    for some in batched(rows, 1000, strict=False):
+        session.execute(insert(MarketHeat), list(some))
 
 
 def _products(session: Session, source: str, market: Market) -> Sequence[PriceProduct]:

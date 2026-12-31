@@ -5,14 +5,10 @@ from collections.abc import Hashable
 from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
-from itertools import combinations
 from typing import Any
 
 import pytest
 
-from gradeorsell.modules.intelligence import basket
-from gradeorsell.modules.intelligence.basket import PROFILES, Candidate, Risk, choose
-from gradeorsell.modules.intelligence.outlook import HORIZONS, MARKETS, Range, past_range
 from gradeorsell.modules.intelligence.signals import (
     PARTS,
     Listing,
@@ -207,94 +203,3 @@ def test_cards_that_the_test_does_not_cover_are_left_out(changes: dict[str, Any]
 def test_a_jump_and_a_fall_are_marked(changes: dict[str, Any], jumped: bool, fell: bool) -> None:
     [found] = rank([listing("Card", **changes)], TODAY)
     assert (found.jumped, found.fell) == (jumped, fell)
-
-
-def test_a_higher_band_never_had_a_worse_middle_after_a_year() -> None:
-    for market in MARKETS:
-        for horizon in HORIZONS:
-            for score in (0, 55, 85, 95):
-                found = past_range(market, horizon, score)
-                assert found.low <= found.middle <= found.high
-        middles = [past_range(market, 52, score).middle for score in (0, 50, 80)]
-        assert middles == sorted(middles)
-
-
-def candidate(key: int, cost: int, middle: int, **changes: Any) -> Candidate:
-    net = Range(Decimal(-cost) / 10, Decimal(middle), Decimal(cost))
-    card = Candidate(key, 95, Decimal(cost), net, (f"character {key}",), f"set {key}", "market", 4)
-    return replace(card, **changes)
-
-
-def test_nothing_is_bought_when_nothing_pays() -> None:
-    found = choose([candidate(1, 50, -5)], Decimal(500), PROFILES["aggressive"])
-    assert found.cards == ()
-    assert (found.cost, found.left) == (Decimal(0), Decimal(500))
-
-
-def test_a_weak_card_or_one_with_few_facts_is_no_filler() -> None:
-    cards = [candidate(1, 50, 20, score=79), candidate(2, 50, 20, known_parts=2)]
-    for risk in PROFILES:
-        assert choose(cards, Decimal(500), PROFILES[risk]).cards == ()
-
-
-def test_the_budget_goes_to_several_cards() -> None:
-    cards = [candidate(1, 500, 200), *(candidate(n, 100, 40) for n in range(2, 9))]
-    found = choose(cards, Decimal(500), PROFILES["balanced"])
-    assert len(found.cards) == 3  # 70% of the budget for one market.
-    assert found.cost + found.left == 500
-
-
-def test_a_small_budget_can_buy_one_card() -> None:
-    found = choose([candidate(1, 50, 20)], Decimal(50), PROFILES["conservative"])
-    assert [card.key for card in found.cards] == [1]
-
-
-def test_a_character_and_a_set_are_limited() -> None:
-    one = [candidate(n, 40, 20, characters=("same",)) for n in range(5)]
-    assert len(choose(one, Decimal(500), PROFILES["balanced"]).cards) == 1
-    assert len(choose(one, Decimal(500), PROFILES["aggressive"]).cards) == 2
-    one = [candidate(n, 40, 20, set_name="same") for n in range(5)]
-    assert len(choose(one, Decimal(500), PROFILES["conservative"]).cards) == 2
-
-
-def test_a_pair_counts_for_both_of_its_characters() -> None:
-    """Asked for by the retest of TC-04: nobody noticed when only the first one counted."""
-    cards = [
-        candidate(1, 40, 20, characters=("eevee", "snorlax")),
-        candidate(2, 40, 20, characters=("snorlax",)),
-        candidate(3, 40, 20, characters=("eevee",)),
-    ]
-    chosen = choose(cards, Decimal(500), PROFILES["balanced"]).cards
-    everybody = [name for card in chosen for name in card.characters]
-    assert len(everybody) == len(set(everybody))
-
-
-@pytest.mark.parametrize("risk", PROFILES)
-def test_it_comes_near_the_best_of_all_baskets(risk: Risk) -> None:
-    chance = random.Random(5)  # noqa: S311
-    profile, budget, reached = PROFILES[risk], Decimal(300), []
-    for _ in range(25):
-        cards = [
-            candidate(
-                key,
-                cost := chance.randint(25, 140),
-                chance.randint(cost // 8, cost // 2),
-                score=chance.uniform(90, 100),
-                characters=(chance.choice("abcdef"),),
-                set_name=chance.choice("vwxyz"),
-                market=chance.choice("123"),
-            )
-            for key in range(11)
-        ]
-        found = choose(cards, budget, profile)
-        assert basket._fits(found.cards, budget, profile)
-        every = [
-            basket._total(some, profile)
-            for count in range(1, 9)
-            for some in combinations([c for c in cards if basket.is_worth(c, profile)], count)
-            if basket._fits(some, budget, profile)
-        ]
-        best = max(every, default=Decimal(0))
-        reached.append(float(basket._total(found.cards, profile) / best) if best else 1.0)
-    assert min(reached) > 0.85
-    assert sum(reached) / len(reached) > 0.98

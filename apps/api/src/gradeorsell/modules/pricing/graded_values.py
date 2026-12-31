@@ -66,6 +66,8 @@ class SoldRaw:
     source: str
     seen_on: date | None = None
     """When the source was asked."""
+    mixes_prints: bool = False
+    """Its sales are of the first and of the corrected print together."""
 
 
 @dataclass(frozen=True)

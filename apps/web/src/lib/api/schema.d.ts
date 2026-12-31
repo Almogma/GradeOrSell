@@ -6779,7 +6779,7 @@ export interface components {
             /** Marketplace */
             marketplace: string;
             /** Condition */
-            condition: ("near_mint" | "lightly_played" | "moderately_played" | "heavily_played" | "damaged") | null;
+            condition: ("near_mint" | "lightly_played" | "moderately_played" | "heavily_played" | "damaged" | "not_understood") | null;
             /** Title */
             title: string;
             /** Url */

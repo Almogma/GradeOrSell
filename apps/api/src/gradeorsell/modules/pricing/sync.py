@@ -29,6 +29,10 @@ from gradeorsell.modules.system.jobs import forget_runs, run_once
 # A card with a code for the online game is in every pack, and belongs to no set.
 NOT_COLLECTED = {"Code Card"}
 LISTED_LATELY = timedelta(days=30)
+HELD_FOR = timedelta(days=3)
+"""Prices that a source keeps giving for so long are taken, if the rest of its answer is right."""
+GIVE_UP = 1000
+"""Prices that cannot be right, after which nobody asks a broken source for the rest."""
 
 
 def ask_version(provider: PriceProvider) -> str:
@@ -59,14 +63,18 @@ def sync(provider: PriceProvider, part: str, *, is_trusted: bool = False) -> str
     started, products, changes = utcnow(), 0, 0
     markets: set[tuple[str, str]] = set()
     batches = provider.products(part)
-    for batch in batches if is_trusted else _plausible(provider.key, part, batches):
+    held_back: list[str] = []
+    if not is_trusted:
+        batches = _plausible(provider.key, part, batches, held_back)
+    for batch in batches:
         with session_scope() as session:
             changes += save(session, provider.key, batch, seen_at=utcnow())
         products += len(batch)
         markets |= {(product.game, product.language) for product in batch}
     if not is_trusted:
         _check_whole(provider.key, part, markets, started)
-    return f"{products} products, {changes} price changes"
+    found = f"{products} products, {changes} price changes"
+    return f"{found}, {len(held_back)} sets held back: {held_back[0]}" if held_back else found
 
 
 def _check_whole(provider: str, part: str, markets: set[tuple[str, str]], since: datetime) -> None:
@@ -85,13 +93,22 @@ def _check_whole(provider: str, part: str, markets: set[tuple[str, str]], since:
         raise ImplausibleAnswerError(f"{provider}, part {part}: {seen} of {listed} came")
 
 
+type Batches = list[list[ListedProduct]]
+
+
 def _plausible(
-    provider: str, part: str, batches: Iterable[list[ListedProduct]]
+    provider: str, part: str, batches: Iterable[list[ListedProduct]], held_back: list[str]
 ) -> Iterator[list[ListedProduct]]:
-    """The same batches, each only after enough prices were compared with those before."""
+    """The same batches, each only after enough prices were compared with those before.
+
+    What cannot be right is held back, and the rest goes on: one set may not stop a whole game. It
+    is compared again with the next answer, and `held_back` gets the reason. When most of all is
+    like that, the source is broken, and only a person can say otherwise.
+    """
     what = f"{provider}, part {part}"
-    waiting: list[list[ListedProduct]] = []
-    compared, is_empty = Comparison(), True
+    waiting: Batches = []
+    held: list[tuple[str, Batches]] = []
+    compared, is_empty, good, bad = Comparison(), True, 0, 0
     for batch in batches:
         is_empty = is_empty and not batch
         with session_scope() as session:
@@ -102,13 +119,43 @@ def _plausible(
             continue
         compared.add(before, ((product.external_id, _price(product)) for product in batch))
         waiting.append(batch)
-        if compared.is_enough:
-            compared.check(what)
+        if not compared.is_enough:
+            continue
+        if fault := compared.fault:
+            bad += compared.had
+            held.append((fault, waiting))
+            if bad >= GIVE_UP and bad > good:
+                break
+        else:
+            good += compared.had
             yield from waiting
-            waiting, compared = [], Comparison()
+        waiting, compared = [], Comparison()
     if is_empty and _has_products(provider):
         raise ImplausibleAnswerError(f"{what}: no products")
+    # The last ones are too few to judge alone, and still a part of the whole.
+    if held and bad >= good + compared.had:
+        raise ImplausibleAnswerError(f"{what}: {held[0][0]}")
     yield from waiting
+    for fault, some in held:
+        if _was_held_for_days(provider, some):
+            yield from some
+        else:
+            held_back.append(fault)
+
+
+def _was_held_for_days(provider: str, batches: Batches) -> bool:
+    """A mistake of the source is gone by then. While all others go on, what still stands is the new
+    price. The ranking leaves the cards out for a month anyway, because they jumped or fell."""
+    keys = [product.external_id for batch in batches for product in batch]
+    with session_scope() as session:
+        seen = session.scalar(
+            select(func.max(PriceProduct.seen_at)).where(
+                PriceProduct.provider == provider,
+                PriceProduct.external_id.in_(keys),
+                PriceProduct.amount.is_not(None),
+            )
+        )
+    return seen is not None and utcnow() - seen >= HELD_FOR
 
 
 def _has_products(provider: str) -> bool:

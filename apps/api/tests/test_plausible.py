@@ -35,13 +35,13 @@ DOLLAR: Price = (Decimal(1), "USD")
 NONE: Price = (None, None)
 
 
-def compare(*after: Price) -> None:
+def compare(*after: Price) -> str | None:
     compared = Comparison()
     compared.add(
         {str(n): DOLLAR for n in range(len(after))},
         ((str(n), price) for n, price in enumerate(after)),
     )
-    compared.check("invented")
+    return compared.fault
 
 
 @pytest.mark.parametrize(
@@ -55,11 +55,13 @@ def compare(*after: Price) -> None:
         [NONE] * (ENOUGH - 1),
         # Some in another currency is a mistake of the source, and the ranking leaves them out.
         [(Decimal(150), "JPY")] * 15 + [DOLLAR] * 15,
-        [(Decimal("1.99"), "USD")] * 30,
+        # R2-01: on the day of its release a set falls by half and more.
+        [(Decimal("0.4"), "USD")] * 30,
+        [(Decimal("2.9"), "USD")] * 30,
     ],
 )
 def test_what_can_be_right(after: list[Price]) -> None:
-    compare(*after)
+    assert compare(*after) is None
 
 
 @pytest.mark.parametrize(
@@ -73,15 +75,16 @@ def test_what_can_be_right(after: list[Price]) -> None:
         # AR-16: four times the prices, or a quarter of them.
         [(Decimal(4), "USD")] * 30,
         [(Decimal("0.25"), "USD")] * 30,
-        [(Decimal(2), "USD")] * 30,
+        [(Decimal(3), "USD")] * 30,
+        # A shekel for a dollar, without its label.
+        [(Decimal("3.7"), "USD")] * 30,
         # MM-10: a new label switched the comparison off.
         [(Decimal(150), "JPY")] * 30,
         [DOLLAR] * 9 + [(Decimal(1), "ILS")] * 21,
     ],
 )
 def test_what_cannot_be_right(after: list[Price]) -> None:
-    with pytest.raises(ImplausibleAnswerError):
-        compare(*after)
+    assert compare(*after)
 
 
 def test_most_of_enough() -> None:
@@ -129,6 +132,57 @@ def test_an_answer_that_breaks_off_is_no_success(publish: Sync) -> None:  # noqa
         sync(InBatches(*some), "all")
     # Those that came are right, so they stay.
     assert stored()[:2] == (60, Decimal(162))
+
+
+def test_one_set_that_cannot_be_right_does_not_stop_the_others(publish: Sync) -> None:  # noqa: F811
+    """R2-01: a new set stopped all prices of its game until a person helped."""
+    publish(*MANY)
+    # The source names the newest set first.
+    odd = [replace(item, quote=usd("0.5")) for item in MANY[:21]]
+    rest = [replace(item, quote=usd("3")) for item in MANY[21:]]
+    said = sync(InBatches(*odd, *rest), "all")
+    assert said.startswith("39 products, 39 price changes, 1 sets held back: 21 of 21 prices")
+    assert stored()[:2] == (60, Decimal("169.5"))
+    # It is still so days later, while everything else goes on. Then it is the new price.
+    with session_scope() as session:
+        session.execute(
+            update(PriceProduct)
+            .where(PriceProduct.external_id.in_([item.external_id for item in odd]))
+            .values(seen_at=utcnow() - timedelta(days=3))
+        )
+    assert sync(InBatches(*odd, *rest), "all") == "60 products, 21 price changes"
+    assert stored()[:2] == (60, Decimal("127.5"))
+
+
+def test_a_source_that_is_broken_as_a_whole_does_not_heal_by_waiting(
+    publish: Sync,  # noqa: F811
+) -> None:
+    publish(*MANY)
+    before = stored()
+    with session_scope() as session:
+        session.execute(update(PriceProduct).values(seen_at=utcnow() - timedelta(days=9)))
+    with pytest.raises(ImplausibleAnswerError):
+        sync(InBatches(*(replace(item, quote=usd("250")) for item in MANY)), "all")
+    assert stored() == before
+
+
+def test_a_broken_source_is_not_read_to_the_end(
+    publish: Sync,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    publish(*MANY)
+    monkeypatch.setattr("gradeorsell.modules.pricing.sync.GIVE_UP", 20)
+    read: list[int] = []
+
+    class Counting(InBatches):
+        def products(self, part: str) -> Iterator[list[ListedProduct]]:
+            for batch in super().products(part):
+                read.append(len(batch))
+                yield batch
+
+    with pytest.raises(ImplausibleAnswerError):
+        sync(Counting(*(replace(item, quote=usd("250")) for item in MANY)), "all")
+    assert sum(read) == 21
 
 
 def test_products_that_left_long_ago_are_not_missed(publish: Sync) -> None:  # noqa: F811

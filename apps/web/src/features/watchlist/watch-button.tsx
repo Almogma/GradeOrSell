@@ -50,6 +50,7 @@ function WatchForm({ card, prices, currency, onDone }: Props & { onDone: () => v
   const client = useQueryClient();
   const [grade, setGrade] = useState<NewWatch["grade"]>("raw");
   const [direction, setDirection] = useState<NewWatch["direction"]>("below");
+  const [amount, setAmount] = useState("");
   const list = useQuery(watchlist);
   const mine = list.data?.items.find(
     (item) => item.printing.id === card.id && item.grade === grade && !item.reached_at,
@@ -62,9 +63,14 @@ function WatchForm({ card, prices, currency, onDone }: Props & { onDone: () => v
     },
   });
   const now = prices[grade];
+  const isThere =
+    now !== null &&
+    Number(amount) > 0 &&
+    (direction === "below"
+      ? Number(now.amount) <= Number(amount)
+      : Number(now.amount) >= Number(amount));
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const amount = String(new FormData(event.currentTarget).get("amount"));
     save.mutate({ product_id: card.id, grade, direction, amount });
   };
   return (
@@ -106,6 +112,8 @@ function WatchForm({ card, prices, currency, onDone }: Props & { onDone: () => v
       </div>
       <TextField
         label={t("amount", { currency })}
+        value={amount}
+        onChange={(event) => setAmount(event.target.value)}
         hint={
           mine &&
           t(`waits_${mine.direction}`, {
@@ -121,6 +129,11 @@ function WatchForm({ card, prices, currency, onDone }: Props & { onDone: () => v
         required
         dir="ltr"
       />
+      {isThere && (
+        <p role="status" className="text-sm">
+          {t(now.is_sure ? "isThere" : "isThereUnsure")}
+        </p>
+      )}
       <ErrorNotice error={save.error} />
       <Button type="submit" busy={save.isPending} className="justify-self-start">
         {t("save")}

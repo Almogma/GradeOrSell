@@ -1,5 +1,6 @@
 """The daily ranking and what a budget can buy, with an invented market."""
 
+from collections import Counter
 from collections.abc import Iterator
 from dataclasses import replace
 from datetime import date, datetime, timedelta
@@ -323,6 +324,10 @@ def test_what_was_paid_confirms_a_price_or_denies_it(market: None) -> None:
     assert left_out_now() == (1, {"unconfirmed": 58, "contradicted": 1})
     with session_scope() as session:
         assert session.scalars(select(MarketSignal.product_id)).all() == [confirmed]
+        # The other lists and the alerts see the same.
+        faults = {item.id: item.fault for item in session.scalars(select(PriceProduct))}
+        assert faults[confirmed] is None
+        assert Counter(faults.values())["contradicted"] == 1
 
 
 def sell(count: int, low: str, part: str = "1", sales: int = 6) -> list[str]:

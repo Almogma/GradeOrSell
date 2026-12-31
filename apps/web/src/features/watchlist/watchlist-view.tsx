@@ -161,7 +161,7 @@ function Row({ item }: { item: Watch }) {
       </PrintingName>
       <dl className="text-sm">
         <Figure label={`${t("now")}, ${grade}`}>
-          <Today now={item.now} currency={currency} />
+          <Today now={item.now} currency={currency} isUnknown={item.is_unknown} />
         </Figure>
       </dl>
       <div>
@@ -179,15 +179,31 @@ function Row({ item }: { item: Watch }) {
   );
 }
 
-function Today({ now, currency }: { now: PriceNow | null; currency: string }): ReactNode {
+function Today({
+  now,
+  currency,
+  isUnknown,
+}: {
+  now: PriceNow | null;
+  currency: string;
+  isUnknown?: boolean;
+}): ReactNode {
+  const format = useFormatter();
   const t = useTranslations("watchlist");
   const money = useMoney();
-  if (!now) return <span className="text-muted">{t("notKnown")}</span>;
+  if (!now) return <span className="text-muted">{t(isUnknown ? "noSales" : "notKnown")}</span>;
   return (
     <>
       <bdi>{money(now.amount, currency)}</bdi>
       <span className="block text-xs text-muted">
         {now.sales === null ? t("byMarket") : t("bySales", { count: now.sales })}
+        {now.last_sold_on &&
+          ` ${t("lastSold", {
+            date: format.dateTime(new Date(now.last_sold_on), {
+              dateStyle: "medium",
+              timeZone: "UTC",
+            }),
+          })}`}
         {!now.is_sure && ` ${t("notSure")}`}
       </span>
     </>

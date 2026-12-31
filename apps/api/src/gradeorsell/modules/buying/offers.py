@@ -16,7 +16,6 @@ from gradeorsell.core.errors import NotFoundError
 from gradeorsell.modules.buying import facts
 from gradeorsell.modules.buying.collect import PROMO_SETS
 from gradeorsell.modules.buying.models import MarketCard
-from gradeorsell.modules.buying.rules import ENOUGH_TENS, careful_price
 from gradeorsell.modules.buying.titles import (
     ABOUT_THE_COPY,
     Doubt,
@@ -124,8 +123,7 @@ def _usual_price(card: MarketCard, *, is_ten: bool) -> Decimal | None:
     """Of a 10 by its sales, or by the source's estimate while these are not looked up."""
     if not is_ten:
         return card.product.amount
-    sold = facts.from_store(card.facts).sold.get("10", ()) if card.facts else ()
-    found = careful_price(sold, utcnow().date(), enough=ENOUGH_TENS)
+    found = facts.from_store(card.facts).price_of_ten(utcnow().date()) if card.facts else None
     return found.value if found else card.ten_estimate
 
 

@@ -318,6 +318,7 @@ function Row({ row, currency, hasOffers }: { row: BuyRow; currency: string; hasO
           {Number(average?.needed) > 0 && (
             <li>{t("needed", { needed: percent(average?.needed ?? "0") })}</li>
           )}
+          {average && row.growth === null && <li>{t("growthUnknown")}</li>}
           {isNineDoubtful && <li>{t("doubtfulNine")}</li>}
           {row.quarter !== null && <li>{t("quarter", { count: row.quarter })}</li>}
         </ul>
@@ -334,7 +335,7 @@ function Row({ row, currency, hasOffers }: { row: BuyRow; currency: string; hasO
           <WatchButton
             card={row}
             prices={{
-              raw: { amount: row.price, sales: null, is_sure: true },
+              raw: { amount: row.price, sales: null, is_sure: row.is_price_sound },
               "10": row.ten.sales > 0 ? { ...row.ten, amount: row.ten.value } : null,
             }}
             currency={currency}

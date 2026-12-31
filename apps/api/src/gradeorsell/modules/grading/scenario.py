@@ -119,7 +119,7 @@ class Scenario(UsualCosts):
 
 # Where nothing is filled in. In dollars, with where they come from in docs/GRADING_ECONOMICS.md.
 SENDING, RETURN_SHIPPING = Decimal("2.50"), Decimal("5.70")
-SELLING_RATE, SELLING_FIXED = Decimal("0.1325"), Decimal("0.4")
+SELLING_RATE, SELLING_FIXED = Decimal("0.1325"), Decimal("5.4")
 
 
 def starting_costs(currency: Currency, in_currency: Callable[[Decimal], Decimal]) -> UsualCosts:

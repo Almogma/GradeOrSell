@@ -40,10 +40,12 @@ from gradeorsell.modules.market_sales import service as market_sales
 from gradeorsell.modules.market_sales.models import MarketSale
 from gradeorsell.modules.marketplaces.registry import near_mint_source
 from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
+from gradeorsell.modules.submissions import service as submissions
 
 IS_PAUSED = True
 """Nothing is listed as cheap, as worth grading or for a budget until the reviewer has retested the
-repairs, see ADR 0072. What the market does is still shown, and shadow portfolios go on."""
+repairs, see ADR 0072. What the market does is still shown, and shadow portfolios go on. So are
+ready PSA 10: the owner decided on 2026-12-31 to keep them, and they pass checks of their own."""
 
 Mode = Literal["research", "validated"]
 """Research shows everything with its state. Validated shows only what passed every gate, by an
@@ -140,7 +142,7 @@ def buyer_of(session: Session, actor: Actor) -> Buyer:
     return Buyer(
         terms=buying.usual_terms(session, actor, ANY_GAIN),
         usual=buying.usual_costs(session, actor),
-        own=buying.share_of(session, actor),
+        own=submissions.share_of_rate(session, actor),
     )
 
 
@@ -157,9 +159,7 @@ def look(session: Session, actor: Actor, settings: Settings, asked: Asked) -> Br
         characters=_characters(session, heats),
         undervalued=undervalued(known)[:SHOWN],
         grading=to_grade(known)[:SHOWN],
-        ready=ReadyFound([], 0, 0, None)
-        if IS_PAUSED
-        else ready_offers.search(
+        ready=ready_offers.search(
             session,
             actor,
             settings,

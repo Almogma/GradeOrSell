@@ -2,8 +2,9 @@
 
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
+from itertools import chain, zip_longest
 from typing import Literal, cast
 from uuid import UUID
 
@@ -33,6 +34,10 @@ SHORTEST = 2
 """One letter fits thousands of cards."""
 OLD_SALES = timedelta(days=10)
 """Sales that were read longer ago say nothing about the price of today."""
+MOST_SALES = Decimal("0.7")
+"""Of the last sales of a PSA 10 have to be at the price that is waited for, or beyond it. By their
+middle alone, a watch at 10% below went off by chance for one card in seven within a month. This way
+it is one in 25, and a true fall of 25% is still found in six of seven cases."""
 
 Grade = Literal["raw", "10"]
 Direction = Literal["above", "below"]
@@ -54,6 +59,10 @@ class Now:
     sales: int | None
     """That it rests on. None: it is the market price of a raw copy."""
     at: datetime | None
+    last_sold_on: date | None = None
+    """The newest of these sales."""
+    amounts: tuple[Decimal, ...] = ()
+    """All of them."""
 
 
 @dataclass(frozen=True)
@@ -61,6 +70,8 @@ class Watched:
     watch: Watch
     now: Now | None
     """None: not known yet."""
+    is_unknown: bool = False
+    """The source of graded sales has no such card, so waiting does not help."""
 
 
 @dataclass(frozen=True)
@@ -164,14 +175,15 @@ def search(session: Session, settings: Settings, words: str, currency: Currency)
 
 
 def to_look_up() -> list[UUID]:
-    """Cards whose PSA 10 somebody waits for. Their sales are asked about before all others."""
+    """Cards whose PSA 10 somebody waits for, one of each workspace in turn. Their sales are asked
+    about before all others."""
     with session_scope() as session:
         workspaces = workspace_ids(session)
-    found: dict[UUID, None] = {}
+    lists: list[Sequence[UUID]] = []
     for workspace_id in workspaces:
         with session_scope() as session:
             bind_workspace(session, workspace_id)
-            found |= dict.fromkeys(
+            lists.append(
                 session.scalars(
                     select(Watch.product_id)
                     .where(
@@ -180,9 +192,9 @@ def to_look_up() -> list[UUID]:
                         Watch.reached_at.is_(None),
                     )
                     .order_by(Watch.created_at)
-                )
+                ).all()
             )
-    return list(found)
+    return list(dict.fromkeys(filter(None, chain.from_iterable(zip_longest(*lists)))))
 
 
 def _of_market(settings: Settings) -> tuple[ColumnElement[bool], ...]:
@@ -203,29 +215,48 @@ def _with_prices(session: Session, watches: Sequence[Watch]) -> list[Watched]:
             return _ten(tens.get(item.product_id), rates, currency)
         return _raw(item.product, rates, currency)
 
-    return [Watched(item, now(item)) for item in watches]
+    unknown = buying.unknown_at_source(session, graded)
+    return [
+        Watched(item, now(item), item.grade == "10" and item.product_id in unknown)
+        for item in watches
+    ]
 
 
 def _raw(product: PriceProduct, rates: Rates, currency: Currency) -> Now | None:
-    value = product.value and rates.convert(product.value, product.currency or "", currency)
+    """Always the market price. `product.value` changes over to the sales when the two lie apart,
+    and that would look like a fall."""
+    value = product.amount and rates.convert(product.amount, product.currency or "", currency)
     if not value:
         return None
     is_new = utcnow() - product.seen_at <= pricing.SILENT_AFTER
-    return Now(value, is_sure=is_new, sales=None, at=product.seen_at)
+    return Now(value, is_sure=is_new and product.is_sound, sales=None, at=product.seen_at)
 
 
 def _ten(found: buying.Ten | None, rates: Rates, currency: Currency) -> Now | None:
     if found is None:
         return None
-    value = rates.convert(found.price.value, PSA.currency, currency)
-    if value is None:
+    rate = rates.convert(Decimal(1), PSA.currency, currency)
+    if rate is None:
         return None
     is_new = utcnow() - found.checked_at <= OLD_SALES
-    return Now(value, found.price.is_sure and is_new, found.price.sales, found.checked_at)
+    return Now(
+        amount=found.middle * rate,
+        is_sure=found.is_sure and is_new,
+        sales=len(found.amounts),
+        at=found.checked_at,
+        last_sold_on=found.last_sold_on,
+        amounts=tuple(amount * rate for amount in found.amounts),
+    )
 
 
 def _is_reached(found: Watched) -> bool:
     item, now = found.watch, found.now
     if now is None:
         return False
-    return now.amount >= item.amount if item.direction == "above" else now.amount <= item.amount
+
+    def is_there(amount: Decimal) -> bool:
+        return amount >= item.amount if item.direction == "above" else amount <= item.amount
+
+    return is_there(now.amount) and (
+        sum(map(is_there, now.amounts)) >= len(now.amounts) * MOST_SALES
+    )

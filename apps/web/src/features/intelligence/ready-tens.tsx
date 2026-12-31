@@ -80,7 +80,7 @@ function Row({ offer, currency }: { offer: Ready; currency: string }) {
         <WatchButton
           card={offer.printing}
           prices={{
-            raw: { amount: offer.raw, sales: null, is_sure: true },
+            raw: { amount: offer.raw, sales: null, is_sure: offer.is_raw_sound },
             "10": { amount: offer.graded.ten, sales: offer.graded.sales, is_sure: true },
           }}
           currency={currency}

@@ -112,7 +112,7 @@ statistics PostgreSQL plans for almost empty tables and a search takes seconds.
 
 | Table | Notes |
 | --- | --- |
-| `price_products` | Shared. A printing in a source's catalog, with its newest estimate and when we last saw it. `sold` is the median of what raw copies sold for, and counts instead when the estimate is far above it. `card_key` is the same for all printings of a card, `traits` holds its colour, type and so on, and `picture_url` is where the source has its picture |
+| `price_products` | Shared. A printing in a source's catalog, with its newest estimate and when we last saw it. `sold` is the median of what raw copies sold for, and counts instead when the estimate is far above it. `fault` is why the last ranking of the market would not rely on the price. `card_key` is the same for all printings of a card, `traits` holds its colour, type and so on, and `picture_url` is where the source has its picture |
 | `price_offers` | Shared. The cheapest offer of each followed card on the first look of a week, kept for a year. An asking price, never a sale |
 | `price_snapshots` | Shared, append-only. One row for each change of an estimate. A null amount means that the source had no price |
 | `price_matches` | Private. Which product a card variant is, and whether a person decided it. One row for each variant, so only one source counts |

@@ -72,6 +72,9 @@ class PriceProduct(Base):
     low: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))
     currency: Mapped[str | None] = mapped_column(String(3))
     seen_at: Mapped[datetime]
+    # Why the last look at the market found that this price cannot be relied on, see
+    # `intelligence/integrity.py`. Null: nothing speaks against it, or nobody looked.
+    fault: Mapped[str | None] = mapped_column(String(12))
 
     @hybrid_property
     def value(self) -> Decimal | None:
@@ -95,6 +98,11 @@ class PriceProduct(Base):
             and self.sold is not None
             and self.amount > self.sold * ABOVE_SALES
         )
+
+    @property
+    def is_sound(self) -> bool:
+        """Nothing that is known speaks against the market price."""
+        return self.fault is None and not self.is_above_sales
 
     @property
     def is_by_sales(self) -> bool:

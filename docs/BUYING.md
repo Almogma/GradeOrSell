@@ -50,9 +50,19 @@ The first that fits is named beside the card.
 | --- | --- |
 | Price not sure | Fewer than five PSA 10 sales in 90 days, or prices far apart |
 | New set | Released less than 90 days ago |
+| RAW price not sure | The price check of [the ranking](research/v2/04_TRANSACTION_LEVEL_ARCHITECTURE.md) found a fault in it, or it is above what raw copies really sold for |
 | Supply is growing fast | The number of tens grew by more than 15% in 30 days |
 
-A card whose price is not sure is left out until it is asked for. The page says how many these are.
+A price of a PSA 10 is also not sure:
+
+- **Under $75.** Since May 2026 the source has hardly any sale under $50. The middle of the rest is then too high: 24% above a
+  second source below this price, and 3% below it from there on.
+- **When it is more than 25% above the three months before**, if at least five copies were sold in them. The newest ten sales can all be of one
+  week, and six of them at a made up price. Of 305 cards this holds back 14.
+
+When the growth of the tens is not known, the page says that. It is no reason to leave the card out.
+
+A card whose PSA 10 or RAW price is not sure is left out until it is asked for. The page says how many these are.
 
 ## What is assumed
 
@@ -63,7 +73,10 @@ A card whose price is not sure is left out until it is asked for. The page says 
 - **Tax is Israel's**, because sending is estimated from there too: 18% VAT above $75 for an order.
   The limit was read on 2026-12-29 at
   [a tax adviser's page](https://cpa-dray.com/en/blog/vat-on-parcels-israel/); the rate is not on it.
-- The raw price is TCGplayer's market price for a near mint copy. It is an estimate.
+- The raw price is TCGplayer's market price for a near mint copy, or its cheapest offer when that costs more, because nobody
+  can pay less. It is an estimate.
+- **The limit of the tax counts the shipping too.** The law does not when postage is billed apart, which a list cannot know. This is
+  the careful side: it makes cards between $70 and $75 look up to $14 dearer.
 
 ### Own results
 
@@ -137,9 +150,11 @@ cheaper by     =  landed(usual price) - landed(asking price)
 
 **Which copies are shown.** “Market and budget” lists offers of a PSA 10 (`buying/ready.py`) when all of this holds:
 
-- They cost at least 10% less than the usual price, after shipping and tax. Less than that is within what prices differ anyway.
+- They cost at least 10% less than the usual price, both by themselves and after shipping and tax. Around the limit of the tax
+  only one of the two is taxed, and that is no bargain.
+- At most one in five of the last sales was as low. Without this rule every fifth ordinary sale would have been one.
 - The usual price is sure and rests on at least five sales. It is the careful price from above.
-- The title names this printing and a 10 of PSA (`buying/titles.py`). Only an unnamed language is told instead.
+- The title names this printing and a 10 of PSA (`buying/titles.py`). Only an unnamed language is told instead. “PSA 10 candidate”, an empty case, a label or a mystery pack is none.
 - They cost more than 60% of the usual price and more than a raw copy. What is cheaper is mostly another card, or a fake.
 - The source saw them in the last three days, and they fit the budget with all costs.
 

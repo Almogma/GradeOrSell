@@ -35,6 +35,13 @@ _NOT_THE_CARD = re.compile(
     r"digital|code card|sleeves?|playmat|poster card|sticker|keychain|acrylic|toploader|"
     r"empty|jumbo|oversized|binder|9[ -]?pocket|extended art)\b"
 )
+_NO_SLAB = re.compile(
+    r"\b(?:candidates?|contender|potential(?:ly)?|possible|ready|worthy|quality|raw|ungraded|"
+    r"(?:not|no|non|never|like|looks|should|could|hopefully|maybe) (?:an? )?psa|"
+    r"(?:case|label|slab|box|insert) only|(?:case|label) for|mystery|repack|facsimile|"
+    r"cracked|replacement)\b"
+)
+"""Around the words "PSA 10" of something that has none."""
 _SEVERAL = re.compile(
     r"\b(?:lots?|bundle|playset|choose|you pick|u pick|pick (?:your|a|from)|complete set|"
     r"singles|x ?[2-9]|[2-9] ?x|\d+ cards|set \d{1,3} (?=\d{1,3}/))\b"
@@ -156,6 +163,8 @@ def doubts_of(
     """
     said = _plain(title)
     if is_ten:
+        if _NO_SLAB.search(said):
+            return None
         # Its 10 is no number of a card.
         said = " ".join(_TEN.sub(" ", said).split())
     if any(found.search(said) for found in (_OTHER_GRADE if is_ten else _GRADED, _SEVERAL)):

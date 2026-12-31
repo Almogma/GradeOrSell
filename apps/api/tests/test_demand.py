@@ -14,6 +14,7 @@ from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying import collect
+from gradeorsell.modules.buying import service as buying
 from gradeorsell.modules.buying.demand import Demand, Turnover, change_against, demand_of
 from gradeorsell.modules.buying.models import MarketCard
 from gradeorsell.modules.graded_sales.assetra import Assetra
@@ -143,8 +144,13 @@ def asked(
         connection.execute(text("TRUNCATE market_cards, market_sets"))
 
 
-def test_the_recommended_cards_are_looked_up(asked: Source, ada: TestClient) -> None:
-    assert seen(ada, budget="5000")["opportunities"][0]["sales"] is None
+def demands() -> list[Demand]:
+    with session_scope() as session:
+        return [item.demand for item in buying.counted(session)]
+
+
+def test_the_highest_ranked_cards_are_looked_up(asked: Source, ada: TestClient) -> None:
+    assert demands() == []
     look_for_cards_to_buy()
     with session_scope() as session:
         wanted = service.to_look_up(session)
@@ -155,13 +161,9 @@ def test_the_recommended_cards_are_looked_up(asked: Source, ada: TestClient) -> 
     assert set(wanted) == known
     assert 0 < len(wanted) < len(NAMES) * SETS
     found = seen(ada, budget="5000")
-    best = found["opportunities"][0]
-    assert best["sales"] == {"quarter": 42, "pace": "often", "recent": 30, "before": 30}
-    assert found["counted"] == len(known)
-    first = found["characters"][0]
-    assert first["sales"]["quarter"] == 42 * first["cards"]
-    assert first["change"] == "0"
-    assert best["following"]["cards"] >= 3
+    assert demands() == [Demand(42, Turnover(30, 30))] * len(known)
+    first = next(one for one in found["characters"] if one["sales"])
+    assert first["sales"]["quarter"] >= 3 * 42
     # They are too old for the page What to buy, and stay away from it.
     assert listed(ada, with_unsure="true")["total"] == 0
 
@@ -178,7 +180,7 @@ def test_what_was_asked_lately_is_not_asked_again(asked: Source) -> None:
     assert len(asked.asked) == count
 
 
-def test_an_answer_of_an_earlier_version_can_still_be_read(asked: Source, ada: TestClient) -> None:
+def test_an_answer_of_an_earlier_version_can_still_be_read(asked: Source) -> None:
     with session_scope() as session:
         wanted = service.to_look_up(session)
     collect.collect(get_redis(), wanted)
@@ -187,11 +189,10 @@ def test_an_answer_of_an_earlier_version_can_still_be_read(asked: Source, ada: T
             facts: dict[str, Any] = dict(card.facts or {})
             del facts["months"]
             card.facts = facts
-    sales = seen(ada, budget="5000")["opportunities"][0]["sales"]
-    assert (sales["quarter"], sales["recent"]) == (42, None)
+    assert set(demands()) == {Demand(42, None)}
 
 
-def test_a_month_of_another_grade_is_no_month_of_a_ten(asked: Source, ada: TestClient) -> None:
+def test_a_month_of_another_grade_is_no_month_of_a_ten(asked: Source) -> None:
     asked.history_grade = "9"
     look_for_cards_to_buy()
-    assert seen(ada, budget="5000")["opportunities"][0]["sales"]["recent"] is None
+    assert {one.turnover for one in demands()} == {None}

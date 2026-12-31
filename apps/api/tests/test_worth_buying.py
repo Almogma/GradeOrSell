@@ -4,11 +4,11 @@ from collections.abc import Iterator
 from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select, text
+from sqlalchemy import Engine, select, text, update
 
 from conftest import Register
 from gradeorsell.core.clock import utcnow
@@ -16,6 +16,7 @@ from gradeorsell.core.config import Settings
 from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying import collect
+from gradeorsell.modules.buying import service as buying
 from gradeorsell.modules.buying.rules import (
     Card,
     Offer,
@@ -24,16 +25,16 @@ from gradeorsell.modules.buying.rules import (
     Terms,
     careful_price,
     judge,
-    odds_of,
 )
 from gradeorsell.modules.graded_sales import set_lists
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.source import Allowance
 from gradeorsell.modules.grading.economics import Costs
-from gradeorsell.modules.grading.worth import Graded
+from gradeorsell.modules.grading.worth import Graded, odds_of
 from gradeorsell.modules.market_sales.models import MarketSale
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 from gradeorsell.modules.marketplaces.provider import ListedProduct
+from gradeorsell.modules.pricing.models import PriceProduct
 from test_cards import NAMI, URL, add, make_collection
 from test_graded_sales import Source, population, sold, source  # noqa: F401
 from test_pricing import PARALLEL, PLAIN, Sync, picture, publish, usd  # noqa: F401
@@ -113,6 +114,7 @@ def test_an_upcharge_for_a_ten_counts() -> None:
         ({"released_on": TODAY - timedelta(days=30)}, "too_new"),
         ({"released_on": None, "growth": None}, None),
         ({"growth": D("0.2")}, "flood"),
+        ({"is_price_sound": False}, "raw_price"),
     ],
 )
 def test_cautions(change: dict[str, Any], caution: str | None) -> None:
@@ -272,6 +274,29 @@ def test_a_card_is_shown_with_an_estimate_until_it_is_checked(
     # At the same price of a 10, only the doubt is gone.
     [checked] = listed(ada)["items"]
     assert (checked["caution"], checked["gain"]) == (None, row["gain"])
+
+
+def test_nobody_can_pay_less_than_the_cheapest_offer(market: Source, ada: TestClient) -> None:
+    collect.collect(get_redis())
+    [usual] = listed(ada)["items"]
+
+    def price(**values: Any) -> dict[str, Any]:
+        with session_scope() as session:
+            session.execute(update(PriceProduct).values(**values))
+        return cast(dict[str, Any], listed(ada, with_unsure="true", sort="gain")["items"][0])
+
+    assert (usual["price"], usual["is_price_sound"]) == ("20", True)
+    assert price(low=15)["price"] == "20"
+    dearer = price(low=40)
+    assert dearer["price"] == "40"
+    assert Decimal(dearer["paid"]) > Decimal(usual["paid"])
+    # More than twice what raw copies really sold for.
+    above = price(low=None, sold=8)
+    assert (above["caution"], above["is_price_sound"]) == ("raw_price", False)
+
+
+def test_a_sale_starts_with_the_postage_to_the_buyer() -> None:
+    assert buying.standard_costs().others.selling_fixed == D("5.4")
 
 
 def test_what_is_left_of_an_hour_goes_to_single_cards(

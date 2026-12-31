@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, cast
 from uuid import UUID
 
@@ -22,6 +22,8 @@ class PriceNow(BaseModel):
     """That it rests on. Null: the market price of a raw copy."""
     at: datetime | None
     """When it was read at the source."""
+    last_sold_on: date | None
+    """The newest of the sales."""
 
 
 class NewWatch(BaseModel):
@@ -45,6 +47,8 @@ class WatchOut(BaseModel):
     """Null while it is waited for."""
     now: PriceNow | None
     """In the currency of the watch. Null: not known yet."""
+    is_unknown: bool
+    """The source of graded sales has no such card. Nothing will come of waiting."""
 
 
 class MarketCardOut(BaseModel):
@@ -108,10 +112,17 @@ def _watch(found: Watched) -> WatchOut:
         created_at=item.created_at,
         reached_at=item.reached_at,
         now=_now(found.now),
+        is_unknown=found.is_unknown,
     )
 
 
 def _now(found: Now | None) -> PriceNow | None:
     if found is None:
         return None
-    return PriceNow(amount=found.amount, is_sure=found.is_sure, sales=found.sales, at=found.at)
+    return PriceNow(
+        amount=found.amount,
+        is_sure=found.is_sure,
+        sales=found.sales,
+        at=found.at,
+        last_sold_on=found.last_sold_on,
+    )

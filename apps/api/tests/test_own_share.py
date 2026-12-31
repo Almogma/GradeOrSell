@@ -10,7 +10,7 @@ from sqlalchemy import Engine, text
 from conftest import Register
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying import collect
-from gradeorsell.modules.buying.own_share import own_share
+from gradeorsell.modules.submissions.own_share import own_share
 from gradeorsell.modules.submissions.returns import Returned
 from test_cards import add, make_collection
 from test_graded_sales import Source, source  # noqa: F401

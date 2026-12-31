@@ -84,11 +84,15 @@ lowest first.
 
 ## Worth sending
 
-The page "Worth grading" shows only cards that pay after all costs, with PSA's shares of each
-grade. The rules are in `modules/grading/worth.py`, and the reasons in
+The page "Worth grading" shows only cards that pay after all costs, with fewer
+tens than PSA gives. The rules are in `modules/grading/worth.py`, and the reasons in
 [ADR 0040](adr/0040-which-cards-are-worth-sending.md).
 
-    average = share10 * D10 + share9 * D9 - share_lower * (N_raw + G)
+    p10     = share10 * share_of_rate
+    average = p10 * D10 + p9 * D9 - p_lower * (N_raw + G)
+
+`share_of_rate` is 60%, or what the user's own results say, as in [BUYING.md](BUYING.md#own-results).
+The tens that are taken away become nines and lower grades as often as PSA gives these.
 
 `D` is the gain of a grade over selling raw. A 9 without a price counts like a lower grade. The
 average has to be at least 10% of `N_raw + G`.

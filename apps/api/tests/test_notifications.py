@@ -23,6 +23,7 @@ from gradeorsell.modules.intelligence import ranking
 from gradeorsell.modules.notifications import service
 from gradeorsell.modules.notifications.rules import price_move
 from gradeorsell.modules.notifications.values import AlertSettings
+from gradeorsell.modules.pricing.models import PriceProduct
 from gradeorsell.modules.recommendations.rules import Facts, advise
 from gradeorsell.modules.system.jobs import run_once
 from gradeorsell.modules.system.models import JobRun
@@ -428,6 +429,22 @@ def test_a_target_is_told_once_when_it_is_reached(
     assert ada.get(target).json() is None
     publish(replace(PLAIN, quote=usd("50")))
     assert check() == 0
+
+
+def test_a_price_that_changes_over_to_the_sales_is_no_fall(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+) -> None:
+    publish(replace(PLAIN, quote=usd("114")))
+    with session_scope() as session:
+        session.execute(update(PriceProduct).values(sold=100))
+    [card] = add(ada, make_collection(ada)).json()
+    ada.put(f"{URL}/{card}/target", json={"direction": "below", "amount": "105"})
+    publish(replace(PLAIN, quote=usd("116")))
+    # The card counts for 100 now, though its price rose.
+    assert check() == 0
+    publish(replace(PLAIN, quote=usd("104")))
+    assert check() == 1
 
 
 def test_a_target_is_in_the_currency_it_was_set_in(

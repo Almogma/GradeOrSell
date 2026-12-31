@@ -48,9 +48,9 @@ export function MarketView() {
             <>
               <Undervalued found={data} />
               <Grading found={data} />
-              <ReadyTens ready={data.ready} currency={data.currency} />
             </>
           )}
+          <ReadyTens ready={data.ready} currency={data.currency} />
           <Movers found={data} />
           <Characters characters={data.characters} />
           <Research found={data} />

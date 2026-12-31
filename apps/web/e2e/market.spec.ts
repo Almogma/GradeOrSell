@@ -128,6 +128,7 @@ async function answer(page: Page, change: object, empty: object = {}) {
         budget: query.get("budget"),
         cheapest: "15",
         records: [],
+        ready: { offers: [], seen: 0, waiting: 0, seen_at: null },
         mode: query.get("mode"),
         models,
         markets: [
@@ -251,7 +252,7 @@ test("withdrawn advice says so, and the rest of the page stays", async ({ page }
     "Recommendations are withdrawn until they are repaired",
   );
   await expect(main).toContainText("Test Captain");
-  for (const name of ["Below what sales bring", "Buy raw, send to PSA", /^Ready PSA 10/])
+  for (const name of ["Below what sales bring", "Buy raw, send to PSA"])
     await expect(main.getByRole("region", { name })).toHaveCount(0);
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
@@ -325,7 +326,13 @@ test("a card shows what every conclusion rests on", async ({ page }) => {
 
 // The market of the test server is empty, so its answers are made up here.
 test("wait for a price of any card", async ({ page }) => {
-  const now = { amount: "310", is_sure: true, sales: 7, at: "2026-12-30T20:00:00Z" };
+  const now = {
+    amount: "310",
+    is_sure: true,
+    sales: 7,
+    at: "2026-12-30T20:00:00Z",
+    last_sold_on: "2026-12-28",
+  };
   const items: object[] = [];
   const asked: object[] = [];
   await page.route("**/api/v1/watchlist", async (route) => {
@@ -341,14 +348,21 @@ test("wait for a price of any card", async ({ page }) => {
       currency: "USD",
       created_at: now.at,
       reached_at: null,
-      now,
+      now: null,
+      is_unknown: true,
     });
     return route.fulfill({ status: 204 });
   });
   await page.route("**/api/v1/watchlist/cards?*", (route) =>
     route.fulfill({
       json: route.request().url().includes("captain")
-        ? [{ printing, raw: { ...now, amount: "60", sales: null }, ten: now }]
+        ? [
+            {
+              printing,
+              raw: { ...now, amount: "60", sales: null, last_sold_on: null, is_sure: false },
+              ten: now,
+            },
+          ]
         : [],
     }),
   );
@@ -367,19 +381,24 @@ test("wait for a price of any card", async ({ page }) => {
   await words.fill("captain");
   await words.press("Enter");
   const results = main.getByRole("list", { name: "Cards that fit" });
-  await expect(results).toContainText("$310.00By 7 sales.");
+  await expect(results).toContainText("$310.00By 7 sales. The newest on Dec 28, 2026.");
   await results.getByRole("button", { name: "Watch the price of Test Captain" }).click();
 
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Today $60.00. The market price.");
+  await expect(dialog).toContainText("Today $60.00. The market price. Not sure enough");
   await dialog.getByRole("button", { name: "PSA 10" }).click();
   await expect(dialog).toContainText("Today $310.00. By 7 sales.");
   await expectAccessible(page);
+  // Who waits for what is there already hears so before, and not as news.
+  await dialog.getByLabel("Price in USD").fill("320");
+  await expect(dialog.getByRole("status")).toContainText("The price is there already");
   await dialog.getByLabel("Price in USD").fill("250");
+  await expect(dialog.getByRole("status")).toBeHidden();
   await dialog.getByRole("button", { name: "Watch", exact: true }).click();
   await expect(dialog).toBeHidden();
   expect(asked).toEqual([{ product_id: "0", grade: "10", direction: "below", amount: "250" }]);
   await expect(main).toContainText("Waits until PSA 10 falls to $250.00");
+  await expect(main).toContainText("does not have this card, so no alert will come");
   await expect(main).toContainText("1 of 100");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);

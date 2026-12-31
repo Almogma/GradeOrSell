@@ -200,7 +200,7 @@ def version_of(name: str) -> str:
     return words[-1].casefold() if words else ""
 
 
-Oddity = Literal["deck_copy", "oversized", "code_card", "bundle", "misprint", "unconfirmed"]
+Oddity = Literal["deck_copy", "oversized", "code_card", "bundle", "misprint", "unnamed_rarity"]
 """Why a product is not the card that a collector means by its name."""
 
 _ODD_SETS: tuple[tuple[str, Oddity], ...] = (
@@ -213,7 +213,7 @@ _ODD_VERSIONS: tuple[tuple[str, Oddity], ...] = (
     (r"\bset of \d", "bundle"),
     (r"\bmisprint\b|\berror\b", "misprint"),
 )
-_ODD_RARITIES: Mapping[str, Oddity] = {"Code Card": "code_card", "Unconfirmed": "unconfirmed"}
+_ODD_RARITIES: Mapping[str, Oddity] = {"Code Card": "code_card", "Unconfirmed": "unnamed_rarity"}
 
 
 def oddity_of(name: str, set_name: str, rarity: str) -> Oddity | None:

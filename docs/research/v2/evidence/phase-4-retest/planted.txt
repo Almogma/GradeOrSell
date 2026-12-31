@@ -1,0 +1,67 @@
+0 gate: sold limit noticed: FAILED tests/test_engines.py::test_each_gate_closes_for_its_own_reason[changes7-closed7-insufficient]  | MANY_SOLD, SOME_SOLD = 13, 2
+1 gate: middle place noticed: FAILED tests/test_engines.py::test_only_the_highest_fifth_is_called_high[49.9-low]  | HIGH_PLACE, MIDDLE = 80, 20
+2 gate: many sold noticed: FAILED tests/test_engines.py::test_confidence_is_as_good_as_its_weakest_part  | MANY_SOLD, SOME_SOLD = 5, 3
+3 gate: cheap offer is serious noticed: FAILED tests/test_market_intelligence.py::test_a_card_below_what_a_careful_sale_leaves_is_found  | 
+4 gate: fell is serious SURVIVED 555 passed  | {"jumped",
+5 gate: one day is serious SURVIVED 555 passed  | "fell", "contr
+6 grading keeps the other gates SURVIVED 555 passed  | {"confidence": caution}
+7 status: identity is rejected noticed: FAILED tests/test_engines.py::test_each_gate_closes_for_its_own_reason[changes1-closed1-rejected]  | 
+8 status: contradicted noticed: FAILED tests/test_engines.py::test_each_gate_closes_for_its_own_reason[changes13-closed13-rejected]  | 
+9 status: risk noticed: FAILED tests/test_engines.py::test_each_gate_closes_for_its_own_reason[changes9-closed9-suspicious]  | 
+10 confidence of an opportunity: data noticed: FAILED tests/test_engines.py::test_confidence_is_as_good_as_its_weakest_part  | "low" if
+11 score: grading SURVIVED 555 passed  | "depends": "high"
+12 score: second source noticed: FAILED tests/test_engines.py::test_confidence_is_as_good_as_its_weakest_part  | return "high"
+13 validated needs valuation SURVIVED 555 passed  | for name in (engine,)
+14 assess: fell SURVIVED 555 passed  | (False, "fell")
+15 assess: one day SURVIVED 555 passed  | (False, "one_day")
+16 assess: cheap offer noticed: FAILED tests/test_market_intelligence.py::test_a_card_below_what_a_careful_sale_leaves_is_found  | (False, "cheap_offer")
+17 assess: contradicted SURVIVED 555 passed  | (False, "contradicted")
+18 assess: flood SURVIVED 555 passed  | (False, "tens_flood")
+19 assess: mixed prints SURVIVED 555 passed  | (False, "mixed_prints")
+20 assess: fault to the value SURVIVED 555 passed  | valuation(evidence, today)
+21 assess: graded sales counted SURVIVED 555 passed  | (raw or 0)
+22 assess: oddity SURVIVED 555 passed  | oddity=None
+23 assess: number SURVIVED 555 passed  | has_number=True
+24 assess: graded advice ignores caution noticed: FAILED tests/test_market_lists.py::test_grading_is_only_advised_when_it_pays_at_worst_and_the_price_will_hold[  | return self.verdict
+25 assess: which engine for grading SURVIVED 555 passed  | is_validated=is_validated("undervalued")
+26 assess: which engine for resale SURVIVED 555 passed  | is_validated=is_validated("grading")
+27 assess: old tens count SURVIVED 555 passed  | )
+28 assess: few tens SURVIVED 555 passed  | if len(amounts) >= 1
+29 assess: fee SURVIVED 555 passed  | fee=costs.grading
+30 assess: postage in grading SURVIVED 555 passed  | costs=costs,
+31 range: small parcel noticed: FAILED tests/test_engines.py::test_the_cases_are_in_order_and_no_change_helps  | PARCEL, SMALL_PARCEL = 20, 10
+32 range: ten falls SURVIVED 555 passed  | middle * (ONE - FALL / 2)
+33 range: tax on return SURVIVED 555 passed  | question.fee * question.terms.tax_rate /
+34 range: nine is raw noticed: FAILED tests/test_engines.py::test_the_cases_are_in_order_and_no_change_helps  | card
+35 range: careful chance noticed: FAILED tests/test_engines.py::test_the_cases_are_in_order_and_no_change_helps  | "careful": _result(question, usual,
+36 range: hopeful SURVIVED 555 passed  | return "depends" if self.usual.average >
+37 range: high end noticed: FAILED tests/test_engines.py::test_the_cases_are_in_order_and_no_change_helps  | middle
+38 range: worst SURVIVED 555 passed  | worst=offer.if_lower
+39 range: own spread SURVIVED 555 passed  | TENTH = Decimal("0.3")
+40 range: limit noticed: FAILED tests/test_engines.py::test_the_average_counts_every_grade_and_the_rejected  | limit=ONE
+41 range: upcharge without a grade noticed: FAILED tests/test_engines.py::test_the_average_counts_every_grade_and_the_rejected  | average=offer.profit
+42 deal: too cheap noticed: FAILED tests/test_engines.py::test_a_deal_is_held_against_the_low_end_of_the_value  | asked < value.low * TOO_CHEAP
+43 deal: usual gap SURVIVED 555 passed  | usual_gap=route.resale(value.high) - cos
+44 explore: pays SURVIVED 555 passed  | card.deal and card.verdict.is_eligible
+45 explore: graded only when it pays noticed: FAILED tests/test_market_lists.py::test_grading_is_only_advised_when_it_pays_at_worst_and_the_price_will_hold[  | card.grading.verdict != "loses"
+46 explore: graded gates noticed: FAILED tests/test_market_lists.py::test_grading_is_only_advised_when_it_pays_at_worst_and_the_price_will_hold[  | and card.verdict.is_eligible
+47 explore: graded cost noticed: FAILED tests/test_market_lists.py::test_grading_is_only_advised_when_it_pays_at_worst_and_the_price_will_hold[  | card.grading.usual.ten, card
+48 explore: validated empty SURVIVED 555 passed  | 
+49 list: order by margin SURVIVED 555 passed  | key=lambda one: (one[0].margin, one[1].p
+50 list: grading order SURVIVED 555 passed  | (-one[0].hopeful.rate, one[1].product.id
+51 page: movers of doubtful noticed: FAILED tests/test_market_intelligence.py::test_what_moved_is_shown_with_its_market  | ("falling", False),         ("do
+52 page: market filter SURVIVED 555 passed  | pass     return session
+53 evidence: held back shown as counted noticed: FAILED tests/test_market_intelligence.py::test_the_evidence_of_a_card_can_be_read  | sales=list(sales)
+54 evidence: other source SURVIVED 555 passed  | 
+55 evidence: pause SURVIVED 555 passed  | row = row.model_copy(update={"deal": Non
+56 api: status of grading SURVIVED 555 passed  | status=card.for_resale
+57 api: gates of grading noticed: FAILED tests/test_market_lists.py::test_grading_is_only_advised_when_it_pays_at_worst_and_the_price_will_hold[  | closed=_closed(card.verdict)
+58 api: low as amount SURVIVED 555 passed  | low=value.amount * rate
+59 api: rate of the cost SURVIVED 555 passed  | cost=deal.cost
+60 heat: doubtful noticed: FAILED tests/test_engines.py::test_a_state_is_read_off_the_changes[changes4-doubtful]  | if False:
+61 heat: odd cards SURVIVED 555 passed  | 
+62 heat: old prices noticed: FAILED tests/test_market_intelligence.py::test_old_prices_are_not_ranked_under_todays_date  | 
+63 heat: week for month SURVIVED 555 passed  | "month_ago": before.get(WEEK)
+64 basket: small budgets noticed: FAILED tests/test_engines.py::test_every_limit_holds_at_every_budget[100] - a...  | budget if budget <= 500 else
+65 basket: most cards noticed: FAILED tests/test_engines.py::test_a_set_and_the_number_of_cards_are_limited  | most_cards: int = 100
+66 trade: tax noticed: FAILED tests/test_engines.py::test_a_sale_pays_the_postage_to_the_buyer - Ass...  | return price + self.terms.shipping

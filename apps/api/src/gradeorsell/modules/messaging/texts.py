@@ -55,6 +55,7 @@ class _Texts:
     source: str
     backup: str
     offsite: str
+    ranking: str
     never: str
     test_title: str
     test_body: str
@@ -107,6 +108,7 @@ _TEXTS: dict[Locale, _Texts] = {
         source="{name} has sent no prices since {date}. Values can be out of date.",
         backup="The server has made no backup since {date}.",
         offsite="The encrypted copy of the backups elsewhere has not worked since {date}.",
+        ranking="The daily ranking of the market fails since {date}.",
         never="it was set up",
         test_title="GradeOrSell: it works",
         test_body="Alerts about your cards will arrive here.",
@@ -176,6 +178,7 @@ _TEXTS: dict[Locale, _Texts] = {
         source="לא הגיעו מחירים מ־{name} מאז {date}. ייתכן שהשווי לא מעודכן.",
         backup="השרת לא יצר גיבוי מאז {date}.",
         offsite="ההעתק המוצפן של הגיבויים במקום אחר לא מצליח מאז {date}.",
+        ranking="הדירוג היומי של השוק נכשל מאז {date}.",
         never="שהוגדר",
         test_title="GradeOrSell: זה עובד",
         test_body="ההתראות על הקלפים שלך יגיעו לכאן.",
@@ -374,11 +377,15 @@ def _line(texts: _Texts, card: str, item: Details) -> str:
                 average=_ltr(f"{item.average:+.0%}"),
             )
         case SilentSource():
+            market = f" ({item.game} {item.language})" if item.game else ""
             return texts.source.format(
-                name=_ltr(item.provider.upper()), date=_ltr(item.last_seen.date().isoformat())
+                name=_ltr(item.provider.upper() + market),
+                date=_ltr(item.last_seen.date().isoformat()),
             )
         case LateBackup():
-            text = texts.backup if item.copy_kind == "here" else texts.offsite
+            text = {"here": texts.backup, "elsewhere": texts.offsite, "ranking": texts.ranking}[
+                item.copy_kind
+            ]
             return text.format(
                 date=_ltr(item.last.date().isoformat()) if item.last else texts.never
             )

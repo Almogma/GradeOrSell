@@ -2,7 +2,7 @@
 
 import json
 from concurrent.futures import ProcessPoolExecutor
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -42,6 +42,14 @@ class Panel:
             for name in ("low", "mid")
         )
         self.days = self.market.index
+        same = self.market.round(2).diff().abs().lt(0.005)
+        since = pd.DataFrame(
+            np.repeat(self.days.to_numpy()[:, None], self.market.shape[1], axis=1),
+            index=self.days,
+            columns=self.market.columns,
+        )
+        # Since when each price is what it is.
+        self.moved = since.mask(same).ffill()
         first = table["mkt"].where(table["mkt"] > 0).apply(pd.Series.first_valid_index)
         # Whoever has a price in the first four weeks may be older than the prices reach.
         self.first = first.where(first > self.days[4])
@@ -74,9 +82,9 @@ def _money(value: float) -> Decimal | None:
     return None if np.isnan(value) or value <= 0 else Decimal(str(round(float(value), 2)))
 
 
-def _ranked(task: tuple[pd.Timestamp, int, pd.DataFrame]) -> pd.DataFrame:
-    day, market, frame = task
-    listings = [
+def listings(frame: pd.DataFrame, day: date) -> list[Listing]:
+    """The cards of `week_of` as the application would have seen them on that day."""
+    return [
         Listing(
             row.Index,
             row.name,
@@ -90,9 +98,20 @@ def _ranked(task: tuple[pd.Timestamp, int, pd.DataFrame]) -> pd.DataFrame:
             _money(row.quarter),
             row.type,
             None if pd.isna(row.first) else row.first.date(),
+            day,
+            row.moved.date(),
+            weekly_lows=tuple(
+                found
+                for low in (row.low3, row.low2, row.low1, row.low)
+                if (found := _money(low)) is not None
+            ),
         )
         for row in frame.itertuples(name="Row")
     ]
+
+
+def _ranked(task: tuple[pd.Timestamp, int, pd.DataFrame]) -> pd.DataFrame:
+    day, market, frame = task
     return pd.DataFrame(
         [
             {
@@ -102,28 +121,37 @@ def _ranked(task: tuple[pd.Timestamp, int, pd.DataFrame]) -> pd.DataFrame:
                 "score": signal.score,
                 # A card of nobody is like no other.
                 "whom": next(iter(signal.characters), signal.key),
-                "jumped": signal.jumped,
+                "jumped": signal.jumped or signal.fell,
                 "unknown": len(signal.unknown),
                 **signal.parts,
             }
-            for signal in rank(listings, day.date())
+            for signal in rank(listings(frame, day.date()), day.date())
         ],
         columns=["key", "day", "market", "score", "whom", "jumped", "unknown", *PARTS],
     )
+
+
+def week_of(panel: Panel, index: int) -> pd.DataFrame:
+    """Prices, offers and history of all cards in one week, with nothing of later ones."""
+    frame = panel.cards.assign(
+        price=panel.market.iloc[index],
+        low=panel.low.iloc[index],
+        month=panel.market.iloc[index - MONTH],
+        quarter=panel.market.iloc[index - QUARTER],
+        first=panel.first,
+        moved=panel.moved.iloc[index],
+        low1=panel.low.iloc[index - 1],
+        low2=panel.low.iloc[index - 2],
+        low3=panel.low.iloc[index - 3],
+    )
+    return frame[frame.price >= 5]
 
 
 def signals(panel: Panel, every: int = 2) -> pd.DataFrame:
     """What the application would have said, with nothing but the prices up to that day."""
     tasks = []
     for index in range(26, len(panel.days), every):
-        frame = panel.cards.assign(
-            price=panel.market.iloc[index],
-            low=panel.low.iloc[index],
-            month=panel.market.iloc[index - MONTH],
-            quarter=panel.market.iloc[index - QUARTER],
-            first=panel.first,
-        )
-        frame = frame[frame.price >= 5]
+        frame = week_of(panel, index)
         tasks += [(panel.days[index], cat, part) for cat, part in frame.groupby("cat")]
     with ProcessPoolExecutor() as pool:
         found = pd.concat(pool.map(_ranked, tasks), ignore_index=True)

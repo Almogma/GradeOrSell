@@ -50,9 +50,15 @@ TERMS = Terms(
 )
 
 
-MENDED = {"TC-01", "TC-02", "TC-07"}
+MENDED = {"MD-01", "MD-04", "TC-01", "TC-02", "TC-07"}
 """Findings that are repaired. Their cards have to be left out, although `may_be_ranked`, which was
 written from the rules of that day, says that these let them pass."""
+
+
+NOT_CONFIRMED = {"Kingdra (H14)"}
+"""Its price is right, by a source that the application does not have. Of cards up to 2016 it leaves
+out all without a second source, because 38 of 41 such prices were wrong. Agreed with the auditor,
+who asked for the exception to be named."""
 
 
 def finding(card: dict[str, Any], field: str) -> str:
@@ -80,6 +86,16 @@ def amount(value: str | None) -> Decimal | None:
     return None if value is None else D(value)
 
 
+def moved_on(card: dict[str, Any]) -> date:
+    """The first week of the price of today, as the server works it out from its own past prices."""
+    since = TODAY
+    for day, price in reversed(card["prices"]):
+        if D(price) != D(card["price"]):
+            break
+        since = date.fromisoformat(day)
+    return since
+
+
 def ranked(card: dict[str, Any]) -> list[Signal]:
     listing = Listing(
         key=card["product"],
@@ -93,6 +109,8 @@ def ranked(card: dict[str, Any]) -> list[Signal]:
         month_ago=amount(card["month_ago"]),
         quarter_ago=amount(card["quarter_ago"]),
         first_priced_on=date.fromisoformat(card["first_price_on"]),
+        priced_on=TODAY,
+        moved_on=moved_on(card),
     )
     return rank([listing], TODAY)
 
@@ -100,7 +118,7 @@ def ranked(card: dict[str, Any]) -> list[Signal]:
 @pytest.mark.parametrize("card", by_kind())
 def test_a_card_is_ranked_and_warned_of_by_the_written_rules(card: dict[str, Any]) -> None:
     found = ranked(card)
-    is_left_out = card["must_be_left_out"] in MENDED
+    is_left_out = card["must_be_left_out"] in MENDED or card["name"] in NOT_CONFIRMED
     assert bool(found) == (card["expected"]["may_be_ranked"] and not is_left_out)
     assert all(signal.jumped == card["expected"]["jumped"] for signal in found)
 

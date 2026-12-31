@@ -22,7 +22,9 @@ COLLECTIONS = "/api/v1/collections"
 NOT_ISOLATED = {
     "market_cards",
     "market_offers",
+    "market_rankings",
     "market_records",
+    "price_offers",
     "market_sets",
     "market_signals",
     "users",

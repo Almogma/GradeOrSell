@@ -8,18 +8,20 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, delete, func, select, text, update
+from sqlalchemy import Delete, Engine, Update, delete, func, select, text, update
+from sqlalchemy.exc import IntegrityError
 
 from conftest import Register
 from gradeorsell.core.clock import utcnow
-from gradeorsell.core.config import get_settings
+from gradeorsell.core.config import Settings, get_settings
 from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying.collect import collect
 from gradeorsell.modules.buying.models import MarketCard
 from gradeorsell.modules.intelligence import ranking, service
-from gradeorsell.modules.intelligence.models import MarketRecord, MarketSignal
-from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
+from gradeorsell.modules.intelligence.models import MarketRanking, MarketRecord, MarketSignal
+from gradeorsell.modules.pricing.history import moved_on, weekly_offers
+from gradeorsell.modules.pricing.models import PriceOffer, PriceProduct, PriceSnapshot
 from gradeorsell.worker.app import rank_the_market
 from test_graded_sales import Source, source  # noqa: F401
 from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401
@@ -60,7 +62,7 @@ def market(
     with session_scope() as session:
         for product in session.scalars(select(PriceProduct)):
             assert product.amount is not None
-            before = product.amount / (Decimal("1.18") - Decimal(product.amount % 10) / 50)
+            before = product.amount / (Decimal("1.19") - Decimal(product.amount % 10) / 50)
             session.add_all(
                 PriceSnapshot(
                     product_id=product.id,
@@ -72,7 +74,8 @@ def market(
             )
     yield
     with owner_engine.begin() as connection:
-        connection.execute(text("TRUNCATE market_signals, market_records"))
+        connection.execute(text("TRUNCATE market_signals, market_records, market_rankings"))
+        connection.execute(text("TRUNCATE price_offers"))
 
 
 @pytest.fixture
@@ -160,6 +163,11 @@ def test_cards_that_mislead_are_ranked_and_never_chosen(market: None, ada: TestC
         session.execute(
             update(MarketSignal).where(MarketSignal.product_id == first).values(jumped=True)
         )
+        fell = others.pop()
+        session.get_one(MarketSignal, fell).facts = {
+            **session.get_one(MarketSignal, fell).facts,
+            "fell": True,
+        }
         session.execute(
             update(PriceProduct)
             .where(PriceProduct.id.in_(others))
@@ -183,26 +191,148 @@ def test_the_amounts_are_in_the_currency_of_the_user(
     assert Decimal(doubled["basket"]["cost"]) == 2 * Decimal(dollars["basket"]["cost"])
 
 
+def records_become(engine: Engine, changes: str) -> None:
+    """As if time had passed. Only the owner of the table can do it, by lifting the guard."""
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE market_records DISABLE TRIGGER never_changed"))
+        connection.execute(text(changes))
+        connection.execute(text("ALTER TABLE market_records ENABLE TRIGGER never_changed"))
+
+
 def test_the_first_ranking_of_a_month_is_kept_and_judged_later(
-    market: None, ada: TestClient
+    market: None, ada: TestClient, owner_engine: Engine
 ) -> None:
     now = utcnow()
     ranked(now)
     ranked(now)
     with session_scope() as session:
         assert session.scalar(select(func.count()).select_from(MarketRecord)) == 60
-        # As if it was made two months ago, and all prices doubled since.
-        session.execute(
-            update(MarketRecord).values(
-                ranked_on=now.date() - timedelta(days=60), price=MarketRecord.price / 2
-            )
-        )
+    # As if it was made two months ago, and all prices doubled since.
+    records_become(
+        owner_engine, "UPDATE market_records SET ranked_on = ranked_on - 60, price = price / 2"
+    )
     [record] = seen(ada)["records"]
     assert (record["cards"], record["high"], record["all"]) == (60, "1", "1")
-    with session_scope() as session:
-        session.execute(delete(MarketRecord))
+    records_become(owner_engine, "DELETE FROM market_records")
     ranked(now)
     assert seen(ada)["records"] == []
+
+
+@pytest.mark.parametrize("change", [update(MarketRecord).values(price=1), delete(MarketRecord)])
+def test_a_record_cannot_be_changed_by_the_application(
+    market: None, change: Update | Delete
+) -> None:
+    """SA-08: 60 rows could be."""
+    ranked()
+    with pytest.raises(IntegrityError, match="never changed"), session_scope() as session:
+        session.execute(change)
+    # A product that is removed on purpose takes its record along.
+    with session_scope() as session:
+        gone = session.scalars(select(MarketRecord.product_id).limit(1)).one()
+        session.execute(delete(PriceProduct).where(PriceProduct.id == gone))
+    with session_scope() as session:
+        assert session.scalar(select(func.count()).select_from(MarketRecord)) == 59
+
+
+def left_out_now() -> tuple[int, dict[str, int]]:
+    with session_scope() as session:
+        row = session.scalars(select(MarketRanking).where(MarketRanking.considered > 0)).one()
+        return row.ranked, row.left_out
+
+
+def test_old_prices_are_not_ranked_under_todays_date(market: None, ada: TestClient) -> None:
+    """AR-01, AR-06 and AR-09."""
+    now = utcnow()
+    with session_scope() as session:
+        gone = session.scalars(select(PriceProduct.id).limit(5)).all()
+        session.execute(
+            update(PriceProduct)
+            .where(PriceProduct.id.in_(gone))
+            .values(seen_at=now - timedelta(days=5))
+        )
+    assert ranked(now) == "55 cards ranked"
+    assert left_out_now() == (55, {"stale": 5})
+    with session_scope() as session:
+        session.execute(update(PriceProduct).values(seen_at=now - timedelta(days=30)))
+    assert ranked(now) == "0 cards ranked"
+    assert left_out_now() == (0, {"stale": 60})
+    found = seen(ada, budget="5000")
+    assert (found["ranked_on"], found["chosen"], found["opportunities"]) == (None, [], [])
+
+
+def test_old_prices_make_no_record_of_a_month(market: None) -> None:
+    with session_scope() as session:
+        session.execute(update(PriceProduct).values(seen_at=utcnow() - timedelta(days=30)))
+    ranked()
+    with session_scope() as session:
+        assert session.scalar(select(func.count()).select_from(MarketRecord)) == 0
+        session.execute(update(PriceProduct).values(seen_at=utcnow()))
+    ranked()
+    with session_scope() as session:
+        assert session.scalar(select(func.count()).select_from(MarketRecord)) == 60
+
+
+def test_a_source_that_is_off_takes_its_ranking_along(
+    market: None, ada: TestClient, settings: Settings
+) -> None:
+    """AR-08"""
+    ranked()
+    settings.price_providers = ""
+    assert ranked() == "no source is on"
+    found = seen(ada, budget="5000")
+    assert (found["is_on"], found["ranked_on"], found["markets"]) == (False, None, [])
+
+
+def test_the_offers_of_a_week_are_kept_once(market: None) -> None:
+    now = utcnow()
+    ranked(now)
+    with session_scope() as session:
+        product = session.scalars(select(PriceProduct).limit(1)).one()
+        first, product.low = product.low, Decimal("0.01")
+        key = product.id
+    ranked(now)
+    with session_scope() as session:
+        assert session.scalars(
+            select(PriceOffer.low).where(PriceOffer.product_id == key)
+        ).all() == [first]
+    for weeks in (1, 2, 3, 4, 60):
+        ranked(now + timedelta(weeks=weeks))
+    with session_scope() as session:
+        product = session.get_one(PriceProduct, key)
+        found = weekly_offers(session, [product], (now + timedelta(weeks=60)).date(), 4)
+        assert found == {}  # Nothing fresh was seen, so nothing was written down as today's.
+        assert session.scalar(select(func.count()).select_from(PriceOffer)) == 0
+
+
+def test_a_price_has_a_day_since_when_it_stands(market: None) -> None:
+    now = utcnow()
+    with session_scope() as session:
+        one, two, three = session.scalars(select(PriceProduct).limit(3))
+        # The first moved and came back, the second never moved, the third has no history.
+        for item in (one, two, three):
+            session.execute(delete(PriceSnapshot).where(PriceSnapshot.product_id == item.id))
+        assert one.amount is not None
+        session.add_all(
+            PriceSnapshot(
+                product_id=key,
+                observed_at=now - timedelta(days=days),
+                amount=amount,
+                currency="USD",
+            )
+            for key, days, amount in (
+                (one.id, 90, one.amount),
+                (one.id, 50, one.amount + 1),
+                (one.id, 20, one.amount),
+                (one.id, 10, one.amount),
+                (two.id, 200, two.amount),
+                (two.id, 10, two.amount),
+            )
+        )
+        session.flush()
+        assert moved_on(session, [one, two, three]) == {
+            one.id: (now - timedelta(days=20)).date(),
+            two.id: (now - timedelta(days=200)).date(),
+        }
 
 
 def test_new_cards_and_cards_without_a_price_are_left_out(market: None) -> None:
@@ -211,6 +341,29 @@ def test_new_cards_and_cards_without_a_price_are_left_out(market: None) -> None:
         one.released_on = utcnow().date() - timedelta(days=90)
         two.amount = None
     assert ranked() == "58 cards ranked"
+
+
+def test_a_card_is_as_old_as_its_stored_prices_say(market: None) -> None:
+    """Asked for by the retest of TC-02: `rank` knew the rule, and nothing checked that the first
+    price reaches it."""
+    with session_scope() as session:
+        young, unknown = session.scalars(select(PriceProduct).limit(2))
+        for item in (young, unknown):
+            assert item.released_on is not None
+            assert item.released_on < utcnow().date() - timedelta(days=365)
+        # A promo in a list of 2022 that was first sold this summer.
+        session.execute(
+            delete(PriceSnapshot).where(
+                PriceSnapshot.product_id == young.id,
+                PriceSnapshot.observed_at < utcnow() - timedelta(days=200),
+            )
+        )
+        session.execute(delete(PriceSnapshot).where(PriceSnapshot.product_id == unknown.id))
+        gone = {young.id, unknown.id}
+    assert ranked() == "58 cards ranked"
+    assert left_out_now()[1] == {"young": 2}
+    with session_scope() as session:
+        assert not gone & set(session.scalars(select(MarketSignal.product_id)))
 
 
 def test_the_worker_ranks_once_for_each_part_of_a_day(market: None, ada: TestClient) -> None:

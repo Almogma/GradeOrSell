@@ -59,9 +59,9 @@ TRAITS: dict[str, Trait] = {
 }
 
 FIRST_ARCHIVE = date(2024, 2, 8)
-# One a month, and one a week for the last months. Each is a few megabytes from a site
-# that one person runs, so we do not take all of them.
-WEEKLY_FOR = timedelta(weeks=12)
+# One a month, and one a week for a little over the 13 weeks that the ranking looks back. Each is
+# a few megabytes from a site that one person runs, so we do not take all of them.
+WEEKLY_FOR = timedelta(weeks=14)
 SUNDAY = 6
 # The largest price file has a few hundred kilobytes.
 MAX_FILE = 20_000_000

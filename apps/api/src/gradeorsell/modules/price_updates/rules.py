@@ -14,7 +14,8 @@ _SLACK = timedelta(minutes=30)
 
 
 def is_due(last: datetime | None, every: int, now: datetime) -> bool:
-    return last is None or now - last >= timedelta(hours=every) - _SLACK
+    # A round in the future was written by a clock that has been corrected since.
+    return last is None or last > now + _SLACK or now - last >= timedelta(hours=every) - _SLACK
 
 
 def next_round(last: datetime | None, every: int, now: datetime) -> datetime:

@@ -1,5 +1,6 @@
 """Celery application. Start with `celery -A gradeorsell.worker.app worker` or `beat`."""
 
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -7,6 +8,7 @@ import structlog
 from celery import Celery
 from celery.schedules import crontab
 from celery.signals import (
+    heartbeat_sent,
     setup_logging,
     task_postrun,
     task_prerun,
@@ -51,6 +53,8 @@ from gradeorsell.modules.system.jobs import run_once
 from gradeorsell.modules.watchlist import service as watchlist
 
 PAST_DAYS_PER_RUN = 5
+BEAT_EVERY = timedelta(minutes=1)
+_beaten: dict[str, datetime] = {}
 
 # Somebody is waiting for these, so a mail server gets a few chances within minutes.
 _SEND_AGAIN: dict[str, Any] = {
@@ -96,10 +100,11 @@ app.conf.update(
             "task": "pricing.history",
             "schedule": crontab(minute="52"),
         },
-        # It asks no source, only compares the prices that are here.
+        # It asks no source, and does nothing while the prices are the same. New ones start it too:
+        # this is for a run that died.
         "rank-the-market": {
             "task": ranking.JOB,
-            "schedule": crontab(minute="47", hour="*/6"),
+            "schedule": crontab(minute="47"),
         },
         # Published once on each working day, in the afternoon in Frankfurt.
         "sync-exchange-rates": {
@@ -154,6 +159,15 @@ def _first_heartbeat(**_: Any) -> None:
     # An update of the app can know more names than the version before it.
     match_everything.delay()
     rank_the_market.delay()
+
+
+@heartbeat_sent.connect
+def _alive(**_: Any) -> None:
+    """From the main process, so that a worker whose hands are full is not reported missing."""
+    now = utcnow()
+    if "at" not in _beaten or now - _beaten["at"] >= BEAT_EVERY:
+        _beaten["at"] = now
+        system.beat(get_redis())
 
 
 @app.task(name="system.heartbeat")
@@ -222,6 +236,7 @@ def sync_price_part(provider_key: str, part: str, version: str) -> None:
     ran = run_once(SYNC_JOB, f"{provider_key}:{part}:{version}", lambda _: sync(provider, part))
     if ran:
         match_everything.delay()
+        rank_the_market.delay()
 
 
 @app.task(name="pricing.match")
@@ -283,11 +298,13 @@ def _to_look_up() -> list[UUID]:
 
 @app.task(name=ranking.JOB)
 def rank_the_market() -> None:
-    """Also at the start, when an update can bring another way to rank."""
+    """Once for each day and each time that prices came. Before the first ones it is not done."""
     now = utcnow()
+    with session_scope() as session:
+        newest = ranking.newest_prices(session, get_settings())
     run_once(
         ranking.JOB,
-        f"{METHOD}:{now:%Y-%m-%d}:{now.hour // 6}",
+        f"{METHOD}:{now:%Y-%m-%d}:{newest}",
         lambda session: ranking.refresh(session, get_settings(), now),
     )
 

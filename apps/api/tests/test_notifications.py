@@ -1,5 +1,6 @@
 """Alerts and past advice. All prices are invented."""
 
+import contextlib
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import date, datetime, timedelta
@@ -10,17 +11,21 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, text, update
+from sqlalchemy.orm import Session
 
 from conftest import Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import session_scope
 from gradeorsell.modules.identity.service import workspace_ids
+from gradeorsell.modules.intelligence import ranking
 from gradeorsell.modules.notifications import service
 from gradeorsell.modules.notifications.rules import price_move
 from gradeorsell.modules.notifications.values import AlertSettings
 from gradeorsell.modules.recommendations.rules import Facts, advise
+from gradeorsell.modules.system.jobs import run_once
+from gradeorsell.modules.system.models import JobRun
 from test_cards import URL, add, make_collection
 from test_currencies import forget_rates, set_rates  # noqa: F401
 from test_grading import SCENARIO
@@ -159,6 +164,56 @@ def test_a_silent_source_is_told_once_for_each_outage(
     assert check() == 0
     later(4)
     assert check() == 1
+
+
+def test_one_market_that_stops_is_told_while_others_go_on(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    later: Later,
+) -> None:
+    """AR-03: 960 products were 10 days old, and nobody was told."""
+    japanese = replace(PLAIN, external_id="2:Normal", game="pokemon", language="ja")
+    publish(PLAIN, japanese)
+    later(4)
+    publish(PLAIN)
+    assert check() == 1
+    assert check() == 0
+    [alert] = alerts(ada, kind="source")
+    found = alert["source"]
+    assert (found["provider"], found["game"], found["language"]) == ("tcgcsv", "pokemon", "ja")
+
+
+def test_a_ranking_that_keeps_failing_is_told(ada: TestClient, owner_engine: Engine) -> None:
+    """AR-11"""
+    with owner_engine.begin() as connection:
+        connection.execute(text("UPDATE users SET role = 'admin'"))
+
+    def run(key: str, *, works: bool, ago: timedelta) -> None:
+        def work(_: Session) -> str:
+            if not works:
+                raise ValueError
+            return "done"
+
+        with contextlib.suppress(ValueError):
+            run_once(ranking.JOB, key, work)
+        with session_scope() as session:
+            session.execute(
+                update(JobRun)
+                .where(JobRun.idempotency_key == f"{ranking.JOB}:{key}")
+                .values(started_at=utcnow() - ago, finished_at=utcnow() - ago)
+            )
+
+    run("1", works=True, ago=timedelta(hours=30))
+    assert check() == 0
+    run("2", works=False, ago=timedelta(hours=1))
+    assert check() == 1
+    assert check() == 0
+    [alert] = alerts(ada, kind="server")
+    assert alert["server"]["copy_kind"] == "ranking"
+    run("3", works=True, ago=timedelta(minutes=1))
+    run("4", works=False, ago=timedelta(0))
+    # It worked today, so one failure is no news.
+    assert check() == 0
 
 
 def test_advice_that_the_market_changed_is_told_and_kept(

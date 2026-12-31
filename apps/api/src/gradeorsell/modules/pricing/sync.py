@@ -1,9 +1,9 @@
 """Fetch a source's prices and keep every change. Runs in the worker."""
 
 from collections.abc import Collection, Iterable, Iterator
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -16,6 +16,7 @@ from gradeorsell.modules.marketplaces.plausible import (
     Comparison,
     ImplausibleAnswerError,
     Price,
+    has_lost_most,
 )
 from gradeorsell.modules.marketplaces.provider import ListedProduct, PriceProvider
 from gradeorsell.modules.pricing import medians
@@ -27,6 +28,7 @@ from gradeorsell.modules.system.jobs import forget_runs, run_once
 
 # A card with a code for the online game is in every pack, and belongs to no set.
 NOT_COLLECTED = {"Code Card"}
+LISTED_LATELY = timedelta(days=30)
 
 
 def ask_version(provider: PriceProvider) -> str:
@@ -54,13 +56,33 @@ def sync(provider: PriceProvider, part: str, *, is_trusted: bool = False) -> str
     An answer that cannot be right is refused, and what is here stays. `is_trusted` is for a
     person who looked at the source and knows that it is right.
     """
-    products = changes = 0
+    started, products, changes = utcnow(), 0, 0
+    markets: set[tuple[str, str]] = set()
     batches = provider.products(part)
     for batch in batches if is_trusted else _plausible(provider.key, part, batches):
         with session_scope() as session:
             changes += save(session, provider.key, batch, seen_at=utcnow())
         products += len(batch)
+        markets |= {(product.game, product.language) for product in batch}
+    if not is_trusted:
+        _check_whole(provider.key, part, markets, started)
     return f"{products} products, {changes} price changes"
+
+
+def _check_whole(provider: str, part: str, markets: set[tuple[str, str]], since: datetime) -> None:
+    """An answer that breaks off is not wrong, so it stays. But the part is not done: it fails, is
+    asked for again, and what is missing gets old and is left out."""
+    with session_scope() as session:
+        listed, seen = session.execute(
+            select(func.count(), func.count().filter(PriceProduct.seen_at >= since)).where(
+                PriceProduct.provider == provider,
+                tuple_(PriceProduct.game_slug, PriceProduct.language).in_(markets),
+                PriceProduct.amount.is_not(None),
+                PriceProduct.seen_at >= since - LISTED_LATELY,
+            )
+        ).one()
+    if has_lost_most(listed, seen):
+        raise ImplausibleAnswerError(f"{provider}, part {part}: {seen} of {listed} came")
 
 
 def _plausible(

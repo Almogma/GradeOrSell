@@ -21,7 +21,7 @@ log = structlog.get_logger("gradeorsell.jobs")
 ABANDONED_AFTER = timedelta(minutes=30)
 
 
-def _claim(job: str, key: str) -> tuple[UUID, int] | None:
+def _claim(job: str, key: str, most_attempts: int | None) -> tuple[UUID, int] | None:
     with session_scope() as session:
         run_id = uuid7()
         inserted = session.scalar(
@@ -46,6 +46,8 @@ def _claim(job: str, key: str) -> tuple[UUID, int] | None:
             return None
         if run.status == "running" and run.started_at > utcnow() - ABANDONED_AFTER:
             return None
+        if most_attempts and run.attempts >= most_attempts:
+            return None
         run.status, run.attempts, run.started_at = "running", run.attempts + 1, utcnow()
         run.finished_at = run.summary = None
         return run.id, run.attempts
@@ -59,9 +61,11 @@ def _finish(run_id: UUID, attempt: int, status: str, summary: str) -> None:
             run.status, run.summary, run.finished_at = status, summary, utcnow()
 
 
-def run_once(job: str, key: str, work: Callable[[Session], str]) -> bool:
+def run_once(
+    job: str, key: str, work: Callable[[Session], str], *, most_attempts: int | None = None
+) -> bool:
     """Return whether the work ran. Errors are recorded and raised again for the retry policy."""
-    claim = _claim(job, f"{job}:{key}")
+    claim = _claim(job, f"{job}:{key}", most_attempts)
     if claim is None:
         log.info("job_skipped", job=job, key=key)
         return False

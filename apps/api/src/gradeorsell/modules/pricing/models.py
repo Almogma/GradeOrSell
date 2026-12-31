@@ -125,6 +125,20 @@ class PriceSnapshot(Base):
     currency: Mapped[str | None] = mapped_column(String(3))
 
 
+class PriceOffer(Base):
+    """The cheapest offer on the first look of a week. An asking price, never a sale."""
+
+    __tablename__ = "price_offers"
+    __table_args__ = (Index(None, "week"),)
+
+    product_id: Mapped[UUID] = mapped_column(
+        ForeignKey("price_products.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Its Monday.
+    week: Mapped[date] = mapped_column(primary_key=True)
+    low: Mapped[Decimal] = mapped_column(Numeric(19, 4))
+
+
 class PriceMatch(Base):
     """Which product a workspace's card variant is. Private, like the variant."""
 

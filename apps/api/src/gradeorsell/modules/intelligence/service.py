@@ -273,7 +273,7 @@ def _price_to_pay(signal: MarketSignal) -> Decimal | None:
     """None for a card that the past results say nothing about, or whose price misleads."""
     low = signal.product.low
     # The backtest bought only what was on offer near its market price.
-    if signal.jumped or low is None or low > signal.price * NEAR:
+    if signal.jumped or signal.facts.get("fell") or low is None or low > signal.price * NEAR:
         return None
     # What raw copies sold for says that the market price is too high.
     if signal.product.is_above_sales:

@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from conftest import Register
 from gradeorsell.core.clock import utcnow
@@ -53,8 +53,9 @@ def compare(*after: Price) -> None:
         [(Decimal(5), "USD")] * 15 + [DOLLAR] * 15,
         # Too few to say anything.
         [NONE] * (ENOUGH - 1),
-        # Another currency is another number.
-        [(Decimal(150), "JPY")] * 30,
+        # Some in another currency is a mistake of the source, and the ranking leaves them out.
+        [(Decimal(150), "JPY")] * 15 + [DOLLAR] * 15,
+        [(Decimal("1.99"), "USD")] * 30,
     ],
 )
 def test_what_can_be_right(after: list[Price]) -> None:
@@ -69,6 +70,13 @@ def test_what_can_be_right(after: list[Price]) -> None:
         # Cents where dollars were, and the other way around.
         [(Decimal(100), "USD")] * 30,
         [(Decimal("0.01"), "USD")] * 30,
+        # AR-16: four times the prices, or a quarter of them.
+        [(Decimal(4), "USD")] * 30,
+        [(Decimal("0.25"), "USD")] * 30,
+        [(Decimal(2), "USD")] * 30,
+        # MM-10: a new label switched the comparison off.
+        [(Decimal(150), "JPY")] * 30,
+        [DOLLAR] * 9 + [(Decimal(1), "ILS")] * 21,
     ],
 )
 def test_what_cannot_be_right(after: list[Price]) -> None:
@@ -111,6 +119,23 @@ def test_a_broken_answer_replaces_nothing(publish: Sync) -> None:  # noqa: F811
         with pytest.raises(ImplausibleAnswerError):
             sync(InBatches(*broken), "all")
         assert stored() == before
+
+
+def test_an_answer_that_breaks_off_is_no_success(publish: Sync) -> None:  # noqa: F811
+    """AR-04: 24 of 960 products came, and the job said that it succeeded."""
+    publish(*MANY)
+    some = [replace(item, quote=usd("3")) for item in MANY[:24]]
+    with pytest.raises(ImplausibleAnswerError, match="24 of 60 came"):
+        sync(InBatches(*some), "all")
+    # Those that came are right, so they stay.
+    assert stored()[:2] == (60, Decimal(162))
+
+
+def test_products_that_left_long_ago_are_not_missed(publish: Sync) -> None:  # noqa: F811
+    publish(*MANY)
+    with session_scope() as session:
+        session.execute(update(PriceProduct).values(seen_at=utcnow() - timedelta(days=31)))
+    assert sync(InBatches(*MANY[:24]), "all") == "24 products, 0 price changes"
 
 
 def test_an_ordinary_answer_arrives_whole(publish: Sync) -> None:  # noqa: F811

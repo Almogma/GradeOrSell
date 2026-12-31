@@ -402,6 +402,20 @@ def last_seen(session: Session, provider: str) -> datetime | None:
     )
 
 
+def silent_markets(
+    session: Session, provider: str, now: datetime
+) -> dict[tuple[str, str], datetime]:
+    """The games and languages whose prices stopped, although others of the source may go on."""
+    newest = func.max(PriceProduct.seen_at)
+    rows = session.execute(
+        select(PriceProduct.game_slug, PriceProduct.language, newest)
+        .where(PriceProduct.provider == provider)
+        .group_by(PriceProduct.game_slug, PriceProduct.language)
+        .having(newest < now - SILENT_AFTER)
+    )
+    return {(game, language): seen for game, language, seen in rows}
+
+
 def count_products(session: Session, provider: str) -> int:
     return session.scalars(
         select(func.count()).select_from(PriceProduct).where(PriceProduct.provider == provider)

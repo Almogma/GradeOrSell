@@ -16,6 +16,7 @@ import { Select } from "@/components/ui/select";
 import { noFilters, toAddress } from "@/features/buying/filters";
 import { CardLine } from "@/features/cards/card-line";
 import { useLanguageName } from "@/features/cards/describe";
+import { gameList } from "@/features/cards/queries";
 import { api, unwrap, type Alert } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import {
@@ -229,9 +230,17 @@ function placeToBuy({ name, number, wanted }: NonNullable<Alert["buy"]>) {
   return toAddress({ ...noFilters, q, gain: Math.floor(Number(wanted) * 100) });
 }
 
+const LATE = {
+  here: ["backupLate", "backupNever"],
+  elsewhere: ["offsiteLate", "offsiteNever"],
+  ranking: ["rankingLate", "rankingNever"],
+} as const;
+
 function useSentence() {
   const t = useTranslations("alerts");
   const advice = useTranslations("advice");
+  const language = useLanguageName();
+  const { data: games } = useQuery(gameList);
   const format = useFormatter();
   const amounts = (move: { before: string; amount: string; currency: string }) => {
     const money = (amount: string) =>
@@ -290,12 +299,18 @@ function useSentence() {
       return t("adviceChanged", { before: advice(change.before), now: advice(change.now) });
     }
     if (server) {
-      const isHere = server.copy_kind === "here";
+      const [late, never] = LATE[server.copy_kind];
       return server.last
-        ? t(isHere ? "backupLate" : "offsiteLate", {
-            date: format.dateTime(new Date(server.last), { dateStyle: "medium" }),
-          })
-        : t(isHere ? "backupNever" : "offsiteNever");
+        ? t(late, { date: format.dateTime(new Date(server.last), { dateStyle: "medium" }) })
+        : t(never);
+    }
+    if (source?.game) {
+      return t("marketSilent", {
+        name: source.provider.toUpperCase(),
+        game: games?.find((game) => game.slug === source.game)?.name ?? source.game,
+        language: language(source.language ?? ""),
+        date: format.dateTime(new Date(source.last_seen), { dateStyle: "medium" }),
+      });
     }
     return source
       ? t("sourceSilent", {

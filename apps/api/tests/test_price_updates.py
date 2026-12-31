@@ -108,3 +108,10 @@ def test_the_interval_is_chosen_by_an_administrator(
     settings.price_providers = ""
     off = ada.get(UPDATES).json()
     assert (off["is_on"], off["next"]) == (False, None)
+
+
+def test_a_clock_that_was_ahead_stops_nothing() -> None:
+    """AR-17: a round of next week kept all rounds away until then."""
+    now = datetime(2026, 12, 31, 12, tzinfo=UTC)
+    assert is_due(now + timedelta(days=5), 1, now)
+    assert not is_due(now + timedelta(minutes=5), 1, now)

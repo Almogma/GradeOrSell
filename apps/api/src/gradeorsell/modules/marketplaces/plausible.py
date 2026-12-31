@@ -12,8 +12,8 @@ from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 
 ENOUGH = 20
 """Prices to compare. With fewer, a single card could decide."""
-MANY_TIMES = 5
-"""No market moves most of its cards this far between two answers."""
+MANY_TIMES = Decimal(2)
+"""No market moves most of its cards this far between two answers, which are a day apart."""
 
 Price = tuple[Decimal | None, str | None]
 
@@ -33,6 +33,8 @@ class Comparison:
 
     had: int = 0
     kept: int = 0
+    relabelled: int = 0
+    """In another currency than before."""
     comparable: int = 0
     ups: int = 0
     downs: int = 0
@@ -49,6 +51,7 @@ class Comparison:
                 continue
             self.kept += 1
             if currency != old_currency:
+                self.relabelled += 1
                 continue
             self.comparable += 1
             self.ups += amount >= old * MANY_TIMES
@@ -62,6 +65,10 @@ class Comparison:
         """Refuse the answer when most of it cannot be right."""
         if has_lost_most(self.had, self.kept):
             raise ImplausibleAnswerError(f"{what}: {self.kept} of {self.had} prices are left")
+        if self.relabelled >= ENOUGH and self.relabelled * 2 > self.kept:
+            raise ImplausibleAnswerError(
+                f"{what}: {self.relabelled} of {self.kept} prices are in another currency"
+            )
         moved = max(self.ups, self.downs)
         if self.comparable >= ENOUGH and moved * 2 > self.comparable:
             raise ImplausibleAnswerError(

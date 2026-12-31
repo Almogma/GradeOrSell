@@ -124,10 +124,15 @@ class WatchReached(BaseModel):
 class SilentSource(BaseModel):
     provider: str
     last_seen: datetime
+    game: str | None = None
+    language: str | None = None
+    """Both null: nothing came from it at all. Else only this market stopped."""
 
 
 class LateBackup(BaseModel):
-    copy_kind: Literal["here", "elsewhere"]
+    """Work of the server that is overdue: a backup, or the daily ranking of the market."""
+
+    copy_kind: Literal["here", "elsewhere", "ranking"]
     last: datetime | None
     """Null when none has ever succeeded."""
 

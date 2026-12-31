@@ -4,7 +4,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).parents[3]
-FINDINGS = ROOT / "docs/audits/tcg-market-intelligence-brain/13_CRITICAL_FINDINGS.md"
+AUDIT = ROOT / "docs/audits/tcg-market-intelligence-brain"
+FINDINGS = AUDIT / "13_CRITICAL_FINDINGS.md", AUDIT / "17_AUDIT_OF_LATER_FEATURES.md"
 TRACKER = ROOT / "docs/research/v2/01_AUDIT_REMEDIATION_TRACKER.md"
 STATES = {"open", "partly", "mended", "time"}
 
@@ -19,7 +20,7 @@ def rows() -> list[list[str]]:
 
 
 def test_every_finding_is_tracked_once() -> None:
-    text = FINDINGS.read_text(encoding="utf-8")
+    text = "\n".join(file.read_text(encoding="utf-8") for file in FINDINGS)
     known = set(re.findall(r"^(?:### |\| )([A-Z]{2}-\d+)(?: \||\s[A-Z])", text, re.MULTILINE))
     tracked = [row[0] for row in rows()]
     assert len(tracked) == len(set(tracked))

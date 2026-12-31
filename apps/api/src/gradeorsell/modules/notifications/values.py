@@ -11,7 +11,9 @@ from pydantic import BaseModel, Field
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.modules.recommendations.rules import Category
 
-Kind = Literal["price", "graded", "gain", "advice", "source", "server", "target", "buy", "watch"]
+Kind = Literal[
+    "price", "graded", "gain", "advice", "source", "server", "target", "buy", "watch", "health"
+]
 
 
 class AlertSettings(BaseModel):
@@ -139,6 +141,16 @@ class LateBackup(BaseModel):
     """Null when none has ever succeeded."""
 
 
+class HealthProblem(BaseModel):
+    """Why the numbers of the market may be wrong or old. Only administrators can do something."""
+
+    problem: Literal["unusual_ranking", "job", "queue", "discrepancy"]
+    subject: str
+    """The market as "one-piece en", the name of the worker or of the check. Empty: the queue."""
+    since: date | None
+    """Null when the work has never succeeded."""
+
+
 Details = (
     PriceMove
     | GradedMove
@@ -149,6 +161,7 @@ Details = (
     | WatchReached
     | SilentSource
     | LateBackup
+    | HealthProblem
 )
 DETAILS: Mapping[Kind, type[Details]] = {
     "price": PriceMove,
@@ -160,4 +173,5 @@ DETAILS: Mapping[Kind, type[Details]] = {
     "watch": WatchReached,
     "source": SilentSource,
     "server": LateBackup,
+    "health": HealthProblem,
 }

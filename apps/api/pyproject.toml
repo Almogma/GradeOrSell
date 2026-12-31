@@ -35,6 +35,7 @@ dev = [
     "httpx2>=2.18.2",
     "hypothesis>=6.178.0",
     "mypy>=2.5.0",
+    "pandas>=2.3",
     "pip-audit>=2.10.1",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
@@ -81,7 +82,7 @@ files = ["src", "tests"]
 
 [[tool.mypy.overrides]]
 # They have no types.
-module = ["boto3.*", "botocore.*"]
+module = ["boto3.*", "botocore.*", "pandas.*", "backtest", "panel", "download"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

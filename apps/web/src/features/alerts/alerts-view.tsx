@@ -17,6 +17,7 @@ import { noFilters, toAddress } from "@/features/buying/filters";
 import { CardLine } from "@/features/cards/card-line";
 import { useLanguageName } from "@/features/cards/describe";
 import { gameList } from "@/features/cards/queries";
+import type { Check, Job } from "@/features/intelligence/queries";
 import { api, unwrap, type Alert } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import {
@@ -39,6 +40,7 @@ const kinds = [
   "buy",
   "source",
   "server",
+  "health",
 ] as const;
 
 /** What changed in the market since the last visit, from the newest. */
@@ -56,7 +58,7 @@ export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
     onSuccess: () => client.invalidateQueries({ queryKey: alertsKey }),
   });
   const show = (change: Partial<AlertFilters>) => setFilters({ ...filters, page: 1, ...change });
-  const shownKinds = kinds.filter((kind) => isAdmin || kind !== "server");
+  const shownKinds = kinds.filter((kind) => isAdmin || (kind !== "server" && kind !== "health"));
   const total = found.data?.total ?? 0;
 
   return (
@@ -240,6 +242,7 @@ function useSentence() {
   const t = useTranslations("alerts");
   const advice = useTranslations("advice");
   const language = useLanguageName();
+  const intelligence = useTranslations("health");
   const { data: games } = useQuery(gameList);
   const format = useFormatter();
   const amounts = (move: { before: string; amount: string; currency: string }) => {
@@ -247,7 +250,36 @@ function useSentence() {
       format.number(Number(amount), { style: "currency", currency: move.currency });
     return { before: money(move.before), now: money(move.amount) };
   };
-  return ({ price, graded, gain, advice: change, source, server, target, buy, watch }: Alert) => {
+  return ({
+    price,
+    graded,
+    gain,
+    advice: change,
+    source,
+    server,
+    target,
+    buy,
+    watch,
+    health,
+  }: Alert) => {
+    if (health) {
+      const { problem, subject, since } = health;
+      const date = since && format.dateTime(new Date(since), { dateStyle: "medium" });
+      if (problem === "queue") return t("queueLong");
+      if (problem === "discrepancy") {
+        return t("discrepancy", { what: intelligence(`check_${subject as Check}`) });
+      }
+      if (problem === "job") {
+        const work = intelligence(`worker_${subject as Job["worker"]}`);
+        return date ? t("jobLate", { work, date }) : t("jobNever", { work });
+      }
+      const [slug = "", code = ""] = subject.split(" ");
+      return t("rankingUnusual", {
+        game: games?.find((game) => game.slug === slug)?.name ?? slug,
+        language: language(code),
+        date: date ?? "",
+      });
+    }
     if (watch) {
       const money = (amount: string) =>
         format.number(Number(amount), { style: "currency", currency: watch.currency });

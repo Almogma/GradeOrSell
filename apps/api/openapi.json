@@ -4940,6 +4940,37 @@
         }
       }
     },
+    "/api/v1/market-intelligence/health": {
+      "get": {
+        "tags": [
+          "market intelligence"
+        ],
+        "summary": "Get Health",
+        "operationId": "get_health_api_v1_market_intelligence_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/market-intelligence/shadow": {
       "get": {
         "tags": [
@@ -6596,7 +6627,8 @@
                     "server",
                     "target",
                     "buy",
-                    "watch"
+                    "watch",
+                    "health"
                   ],
                   "type": "string"
                 },
@@ -8884,7 +8916,8 @@
               "server",
               "target",
               "buy",
-              "watch"
+              "watch",
+              "health"
             ],
             "title": "Kind"
           },
@@ -8996,6 +9029,16 @@
                 "type": "null"
               }
             ]
+          },
+          "health": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HealthProblem"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -9013,7 +9056,8 @@
           "server",
           "target",
           "buy",
-          "watch"
+          "watch",
+          "health"
         ],
         "title": "AlertOut",
         "description": "The field with the name of the kind has the details. The others are null."
@@ -9192,7 +9236,8 @@
                 "contradicted",
                 "few_sales",
                 "tens_flood",
-                "mixed_prints"
+                "mixed_prints",
+                "unusual_ranking"
               ]
             },
             "type": "array",
@@ -10910,6 +10955,30 @@
         "title": "ChargeOut",
         "description": "The level of the price list that is used, in the scenario's currency."
       },
+      "CheckRow": {
+        "properties": {
+          "check": {
+            "type": "string",
+            "enum": [
+              "ranked_without_ranking",
+              "ranked_with_fault",
+              "counts_differ",
+              "from_the_future"
+            ],
+            "title": "Check"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "check",
+          "count"
+        ],
+        "title": "CheckRow"
+      },
       "Checklist": {
         "properties": {
           "name": {
@@ -11032,7 +11101,8 @@
                   "contradicted",
                   "few_sales",
                   "tens_flood",
-                  "mixed_prints"
+                  "mixed_prints",
+                  "unusual_ranking"
                 ]
               },
               {
@@ -13475,6 +13545,94 @@
         "title": "GrowthOut",
         "description": "What the last level adds for each `step`, or part of it, of a value over `above`."
       },
+      "Health": {
+        "properties": {
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          },
+          "is_paused": {
+            "type": "boolean",
+            "title": "Is Paused"
+          },
+          "markets": {
+            "items": {
+              "$ref": "#/components/schemas/MarketHealthRow"
+            },
+            "type": "array",
+            "title": "Markets"
+          },
+          "trust": {
+            "$ref": "#/components/schemas/TrustRow"
+          },
+          "research": {
+            "items": {
+              "$ref": "#/components/schemas/ResearchRow"
+            },
+            "type": "array",
+            "title": "Research"
+          },
+          "workers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkersRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "checked_at",
+          "is_paused",
+          "markets",
+          "trust",
+          "research",
+          "workers"
+        ],
+        "title": "Health"
+      },
+      "HealthProblem": {
+        "properties": {
+          "problem": {
+            "type": "string",
+            "enum": [
+              "unusual_ranking",
+              "job",
+              "queue",
+              "discrepancy"
+            ],
+            "title": "Problem"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "problem",
+          "subject",
+          "since"
+        ],
+        "title": "HealthProblem",
+        "description": "Why the numbers of the market may be wrong or old. Only administrators can do something."
+      },
       "HorizonRow": {
         "properties": {
           "days": {
@@ -14314,6 +14472,77 @@
         ],
         "title": "ItemOut"
       },
+      "JobRow": {
+        "properties": {
+          "worker": {
+            "type": "string",
+            "enum": [
+              "prices",
+              "raw_sales",
+              "graded_sales",
+              "graded_medians",
+              "grading",
+              "ranking",
+              "shadow",
+              "rates"
+            ],
+            "title": "Worker"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "waiting",
+              "good",
+              "failing",
+              "late"
+            ],
+            "title": "State"
+          },
+          "last_run": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run"
+          },
+          "last_success": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success"
+          },
+          "late_after_hours": {
+            "type": "integer",
+            "title": "Late After Hours"
+          },
+          "failures": {
+            "type": "integer",
+            "title": "Failures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "worker",
+          "state",
+          "last_run",
+          "last_success",
+          "late_after_hours",
+          "failures"
+        ],
+        "title": "JobRow"
+      },
       "JobRunOut": {
         "properties": {
           "id": {
@@ -14921,6 +15150,123 @@
         ],
         "title": "MarketCardOut"
       },
+      "MarketHealthRow": {
+        "properties": {
+          "game": {
+            "type": "string",
+            "title": "Game"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ja",
+              "zh-Hans",
+              "zh-Hant",
+              "ko",
+              "fr",
+              "de",
+              "it",
+              "es",
+              "pt",
+              "th",
+              "id"
+            ],
+            "title": "Language"
+          },
+          "priced_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priced On"
+          },
+          "moved": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moved"
+          },
+          "ranked_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ranked On"
+          },
+          "considered": {
+            "type": "integer",
+            "title": "Considered"
+          },
+          "ranked": {
+            "type": "integer",
+            "title": "Ranked"
+          },
+          "left_out": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Left Out"
+          },
+          "kept": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept"
+          },
+          "compared_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compared On"
+          },
+          "is_unusual": {
+            "type": "boolean",
+            "title": "Is Unusual"
+          }
+        },
+        "type": "object",
+        "required": [
+          "game",
+          "language",
+          "priced_on",
+          "moved",
+          "ranked_on",
+          "considered",
+          "ranked",
+          "left_out",
+          "kept",
+          "compared_on",
+          "is_unusual"
+        ],
+        "title": "MarketHealthRow"
+      },
       "MarketIntelligence": {
         "properties": {
           "is_on": {
@@ -15106,6 +15452,10 @@
             },
             "type": "object",
             "title": "Left Out"
+          },
+          "is_unusual": {
+            "type": "boolean",
+            "title": "Is Unusual"
           }
         },
         "type": "object",
@@ -15116,7 +15466,8 @@
           "priced_on",
           "considered",
           "ranked",
-          "left_out"
+          "left_out",
+          "is_unusual"
         ],
         "title": "MarketRow"
       },
@@ -19349,6 +19700,58 @@
         ],
         "title": "RemoveCards"
       },
+      "ResearchRow": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "enum": [
+              "valuation",
+              "heat",
+              "undervalued",
+              "grading",
+              "factors"
+            ],
+            "title": "Engine"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "observation",
+              "relationship",
+              "hypothesis",
+              "model"
+            ],
+            "title": "Kind"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "validated",
+              "experimental",
+              "rejected"
+            ],
+            "title": "State"
+          },
+          "document": {
+            "type": "string",
+            "title": "Document"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine",
+          "version",
+          "kind",
+          "state",
+          "document"
+        ],
+        "title": "ResearchRow",
+        "description": "A calculation, how far it is proven, and the report about it."
+      },
       "ResultInput": {
         "properties": {
           "item_id": {
@@ -22325,6 +22728,23 @@
         ],
         "title": "SummaryPicks"
       },
+      "Suspicious": {
+        "properties": {
+          "printing": {
+            "$ref": "#/components/schemas/RankedPrinting"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "printing",
+          "reason"
+        ],
+        "title": "Suspicious"
+      },
       "SystemStatus": {
         "properties": {
           "database_ready": {
@@ -22656,6 +23076,85 @@
         "title": "Totals",
         "description": "Sums of what is known, each with the number of cards behind it."
       },
+      "TrustRow": {
+        "properties": {
+          "cards": {
+            "type": "integer",
+            "title": "Cards"
+          },
+          "confidence": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "high",
+                "medium",
+                "low"
+              ]
+            },
+            "type": "object",
+            "title": "Confidence"
+          },
+          "closed": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "identity",
+                "price",
+                "fresh",
+                "confidence",
+                "risk"
+              ]
+            },
+            "type": "object",
+            "title": "Closed"
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "verified",
+                "insufficient",
+                "experimental",
+                "suspicious",
+                "stale",
+                "rejected"
+              ]
+            },
+            "type": "object",
+            "title": "Statuses"
+          },
+          "suspicious": {
+            "items": {
+              "$ref": "#/components/schemas/Suspicious"
+            },
+            "type": "array",
+            "title": "Suspicious"
+          },
+          "held_back": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Held Back"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cards",
+          "confidence",
+          "closed",
+          "statuses",
+          "suspicious",
+          "held_back"
+        ],
+        "title": "TrustRow"
+      },
       "TwoFactorSetup": {
         "properties": {
           "secret": {
@@ -22765,6 +23264,34 @@
           "without"
         ],
         "title": "Usage"
+      },
+      "UsageRow": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "allowed": {
+            "type": "integer",
+            "title": "Allowed"
+          },
+          "is_waiting": {
+            "type": "boolean",
+            "title": "Is Waiting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "used",
+          "allowed",
+          "is_waiting"
+        ],
+        "title": "UsageRow"
       },
       "Used": {
         "properties": {
@@ -23361,6 +23888,55 @@
           "currency"
         ],
         "title": "Watchlist"
+      },
+      "WorkersRow": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobRow"
+            },
+            "type": "array",
+            "title": "Jobs"
+          },
+          "queue": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queue"
+          },
+          "is_queue_long": {
+            "type": "boolean",
+            "title": "Is Queue Long"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/UsageRow"
+            },
+            "type": "array",
+            "title": "Usage"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckRow"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobs",
+          "queue",
+          "is_queue_long",
+          "usage",
+          "checks"
+        ],
+        "title": "WorkersRow"
       },
       "WorthBuying": {
         "properties": {

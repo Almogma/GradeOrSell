@@ -59,7 +59,7 @@ checked strategies keep their money, and that is what they are meant to do.
 
 ## What the laboratory shows
 For each strategy, version, budget and period: change after costs with the lowest and the highest, change at market prices,
-distance to the whole market, share of rounds that won, share of cards that lost (each a wrong choice), money used, share of
+distance to the same money in the whole market (what was kept stays kept there too, or an idle portfolio would shine whenever cards lose), share of rounds that won, share of cards that lost (each a wrong choice), money used, share of
 fees, deepest fall between the looks, cards that could not be bought or had no price, sales of the middle card in 90 days, and how
 much of a portfolio the next round chooses again. The page shows how many cards the gates turned away.
 

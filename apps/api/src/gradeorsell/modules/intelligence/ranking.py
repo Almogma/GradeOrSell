@@ -9,12 +9,13 @@ from itertools import batched
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.config import Settings
 from gradeorsell.modules.intelligence import evidence
+from gradeorsell.modules.intelligence.gates import HIGH_PLACE
 from gradeorsell.modules.intelligence.heat import DAY, MONTH, QUARTER, WEEK, Moved, heats
 from gradeorsell.modules.intelligence.identity import oddity_of, shown_on
 from gradeorsell.modules.intelligence.integrity import FRESH, fault_of, price_fault
@@ -37,13 +38,14 @@ from gradeorsell.modules.intelligence.signals import (
     rank,
 )
 from gradeorsell.modules.intelligence.valuation import Evidence
+from gradeorsell.modules.intelligence.watching import COMPARED_WITHIN, FEWEST_HIGH, is_unusual
 from gradeorsell.modules.marketplaces.registry import near_mint_source
 from gradeorsell.modules.pricing import history
 from gradeorsell.modules.pricing.models import PriceProduct
 
 JOB = "intelligence.rank"
 CENT = Decimal("0.01")
-PART = Decimal("0.000001")
+PART, KEPT_PART = Decimal("0.000001"), Decimal("0.0001")
 LEAST_CONFIRMED = Decimal(20)
 """In dollars. Below it, costs eat what could be won."""
 
@@ -66,6 +68,11 @@ def refresh(session: Session, settings: Settings, now: datetime) -> str:
             session.execute(insert(MarketSignal), list(some))
         _keep_first_of_month(session, market, rows, now)
         ranked += len(rows)
+    session.execute(
+        update(MarketRanking)
+        .where(MarketRanking.ranked_on < now.date() - COMPARED_WITHIN)
+        .values(high=None)
+    )
     return f"{ranked} cards ranked"
 
 
@@ -143,6 +150,7 @@ def _rank(
         # Lists and alerts elsewhere rest on the same price.
         by_id[UUID(str(listing.key))].fault = fault_of(listing, today)
     reasons = Counter(reason for listing in listings if (reason := left_out(listing, today)))
+    high = sorted(str(row["product_id"]) for row in rows if row["score"] >= HIGH_PLACE)
     found = {
         "ranked_on": today,
         "game_slug": market[0],
@@ -152,6 +160,8 @@ def _rank(
         "considered": len(listings),
         "ranked": len(rows),
         "left_out": dict(reasons.most_common()),
+        "high": high,
+        **_against_earlier(session, market, today, set(high), len(rows)),
         "created_at": now,
     }
     session.execute(
@@ -160,6 +170,45 @@ def _rank(
         .on_conflict_do_update(index_elements=["ranked_on", "game_slug", "language"], set_=found)
     )
     return rows
+
+
+def _against_earlier(
+    session: Session, market: Market, today: date, high: set[str], count: int
+) -> dict[str, Any]:
+    """The newest ranking of an earlier day, not of this one: prices that come twice on a day would
+    make a sudden change look usual the second time."""
+    before = session.scalar(
+        select(MarketRanking)
+        .where(
+            MarketRanking.game_slug == market[0],
+            MarketRanking.language == market[1],
+            MarketRanking.method == METHOD,
+            MarketRanking.ranked_on < today,
+            MarketRanking.ranked_on >= today - COMPARED_WITHIN,
+        )
+        .order_by(MarketRanking.ranked_on.desc())
+        .limit(1)
+    )
+    if before is None or before.high is None or len(before.high) < FEWEST_HIGH:
+        return {"kept": None, "compared_on": None, "is_unusual": False}
+    kept = Decimal(len(high & set(before.high))) / len(before.high)
+    return {
+        "kept": kept.quantize(KEPT_PART),
+        "compared_on": before.ranked_on,
+        "is_unusual": is_unusual(kept, count, before.ranked),
+    }
+
+
+def unusual_markets(session: Session) -> set[Market]:
+    """Whose newest ranking changed more than any did in the past."""
+    newest: dict[Market, bool] = {}
+    for game, language, is_odd in session.execute(
+        select(MarketRanking.game_slug, MarketRanking.language, MarketRanking.is_unusual).order_by(
+            MarketRanking.ranked_on
+        )
+    ):
+        newest[game, language] = is_odd
+    return {market for market, is_odd in newest.items() if is_odd}
 
 
 def _keep_heat(

@@ -222,6 +222,10 @@ of every month, which is never changed. Both are public data without a workspace
 market and the state that follows from it. It is replaced with every ranking. See
 [ADR 0075](adr/0075-four-questions-behind-gates.md).
 
+`shadow_rounds`, `shadow_candidates`, `shadow_portfolios`, `shadow_looks`, `shadow_marks` and `shadow_results` hold what
+strategies chose with money that does not exist, and what became of it. No row is ever changed, and none belongs to a
+workspace. See [ADR 0077](adr/0077-proof-before-advice.md).
+
 `saved_filters` holds the filters of a list under a name, as they stand in its address.
 `message_destinations` holds where a user gets alerts outside the application, with the address
 encrypted. See [ADR 0027](adr/0027-messages-outside-the-application.md).

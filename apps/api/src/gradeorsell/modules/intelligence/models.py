@@ -1,4 +1,4 @@
-"""How the cards of the market stood on the last day, and how they stood each month.
+"""How the cards of the market stood, and what would have become of those that were chosen.
 
 Nothing here says anything about a user, so all workspaces share it.
 """
@@ -8,7 +8,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, Index, Numeric, String
+from sqlalchemy import ForeignKey, ForeignKeyConstraint, Index, Numeric, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -105,3 +105,119 @@ class MarketHeat(Base):
     state: Mapped[str | None] = mapped_column(String(10))
 
     product: Mapped[PriceProduct] = relationship()
+
+
+class ShadowRound(Base):
+    """A week in which every strategy bought cards without real money. Never changed."""
+
+    __tablename__ = "shadow_rounds"
+
+    made_on: Mapped[date] = mapped_column(primary_key=True)
+    made_at: Mapped[datetime]
+    # Of every calculation that the candidates rest on.
+    versions: Mapped[dict[str, int]] = mapped_column(JSONB)
+    # Shipping, tax and the costs of a sale, so that a later change of them changes no result.
+    costs: Mapped[dict[str, str]] = mapped_column(JSONB)
+    # Cards with a price, and how many of them each gate stopped.
+    considered: Mapped[int]
+    closed: Mapped[dict[str, int]] = mapped_column(JSONB)
+
+
+class ShadowCandidate(Base):
+    """A card that could be bought in a round, and everything that was known about it then.
+
+    There is no foreign key to the product: a card that vanished from the source must not vanish
+    from the record of who bought it.
+    """
+
+    __tablename__ = "shadow_candidates"
+
+    made_on: Mapped[date] = mapped_column(
+        ForeignKey("shadow_rounds.made_on", ondelete="CASCADE"), primary_key=True
+    )
+    product_id: Mapped[UUID] = mapped_column(primary_key=True)
+    # Of `shadow.Candidate`, with what a reader needs to find the card and to check the numbers.
+    facts: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class ShadowPortfolio(Base):
+    __tablename__ = "shadow_portfolios"
+
+    made_on: Mapped[date] = mapped_column(
+        ForeignKey("shadow_rounds.made_on", ondelete="CASCADE"), primary_key=True
+    )
+    strategy: Mapped[str] = mapped_column(String(20), primary_key=True)
+    version: Mapped[int] = mapped_column(primary_key=True)
+    budget: Mapped[Decimal] = mapped_column(Numeric(10, 2), primary_key=True)
+    # A rule that was written after that week chose from what was known in it. It could have been
+    # fitted to what came later, so it is shown apart.
+    is_replay: Mapped[bool]
+    # The products, the best first, and what each was to cost.
+    cards: Mapped[list[dict[str, str]]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class ShadowLook(Base):
+    """A later day on which the prices of all candidates of a round were written down."""
+
+    __tablename__ = "shadow_looks"
+
+    made_on: Mapped[date] = mapped_column(
+        ForeignKey("shadow_rounds.made_on", ondelete="CASCADE"), primary_key=True
+    )
+    # 1, 7, 30 and so on.
+    days: Mapped[int] = mapped_column(primary_key=True)
+    looked_on: Mapped[date]
+
+
+class ShadowMark(Base):
+    __tablename__ = "shadow_marks"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["made_on", "days"],
+            ["shadow_looks.made_on", "shadow_looks.days"],
+            ondelete="CASCADE",
+        ),
+    )
+
+    made_on: Mapped[date] = mapped_column(primary_key=True)
+    days: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[UUID] = mapped_column(primary_key=True)
+    # As in `laboratory.Mark`.
+    price: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))
+    pay: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))
+    graded: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))
+
+
+class ShadowResult(Base):
+    """How a portfolio stood on a look. As in `laboratory.Result`."""
+
+    __tablename__ = "shadow_results"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["made_on", "strategy", "version", "budget"],
+            [
+                "shadow_portfolios.made_on",
+                "shadow_portfolios.strategy",
+                "shadow_portfolios.version",
+                "shadow_portfolios.budget",
+            ],
+            ondelete="CASCADE",
+        ),
+    )
+
+    made_on: Mapped[date] = mapped_column(primary_key=True)
+    strategy: Mapped[str] = mapped_column(String(20), primary_key=True)
+    version: Mapped[int] = mapped_column(primary_key=True)
+    budget: Mapped[Decimal] = mapped_column(Numeric(10, 2), primary_key=True)
+    days: Mapped[int] = mapped_column(primary_key=True)
+    # Of the rules in laboratory.py.
+    rules: Mapped[int] = mapped_column(primary_key=True)
+    net: Mapped[Decimal] = mapped_column(Numeric(12, 6))
+    marked: Mapped[Decimal] = mapped_column(Numeric(12, 6))
+    used: Mapped[Decimal] = mapped_column(Numeric(12, 6))
+    fees: Mapped[Decimal] = mapped_column(Numeric(12, 6))
+    bought: Mapped[int]
+    missed: Mapped[int]
+    unpriced: Mapped[int]
+    lost: Mapped[int]

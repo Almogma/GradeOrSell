@@ -31,6 +31,7 @@ from gradeorsell.modules.intelligence.grading_range import (
 )
 from gradeorsell.modules.intelligence.identity import characters_of, oddity_of
 from gradeorsell.modules.intelligence.integrity import AGREES, fault_of
+from gradeorsell.modules.intelligence.markets import Market
 from gradeorsell.modules.intelligence.models import MarketHeat, MarketSignal
 from gradeorsell.modules.intelligence.ranking import look_at
 from gradeorsell.modules.intelligence.registry import is_validated
@@ -92,6 +93,10 @@ class Assessed:
     @property
     def for_grading(self) -> Status:
         return status_of(self.grading_verdict, is_validated=is_validated("grading"))
+
+
+def market_of(product: PriceProduct) -> Market:
+    return product.game_slug, product.language
 
 
 def assess(

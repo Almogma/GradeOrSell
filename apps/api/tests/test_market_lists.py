@@ -14,7 +14,8 @@ from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying.collect import collect
-from gradeorsell.modules.intelligence import registry, service
+from gradeorsell.modules.intelligence import registry, service, shadow_trading
+from gradeorsell.modules.intelligence.assessment import assess
 from gradeorsell.modules.intelligence.models import MarketHeat, MarketSignal
 from gradeorsell.modules.market_sales.models import MarketSale
 from gradeorsell.modules.market_sales.service import keep
@@ -449,3 +450,19 @@ def test_a_budget_is_in_the_currency_of_the_user(
     assert Decimal(found["cost"]) + Decimal(found["left"]) == pytest.approx(Decimal(640))
     # One card may cost a quarter: 40 shekels are 12 dollars and a half.
     assert seen(ada, budget="40")["explorer"]["cards"] == []
+
+
+def test_a_shadow_portfolio_marks_a_graded_card_by_what_its_sale_leaves(
+    to_grade: Source,  # noqa: F811
+) -> None:
+    """Not by what is won: what it cost to buy and grade is taken off later, in the result."""
+    key = UUID(grade(to_grade, [sold_ten(400, day) for day in range(1, 7)]))
+    with session_scope() as session:
+        graded = shadow_trading._marks(session, [key], utcnow())[key].graded
+        product, buyer = session.get_one(PriceProduct, key), shadow_trading.standard_buyer()
+        range_ = assess(session, [product], buyer, utcnow())[key].grading
+        assert graded
+        assert range_
+        assert range_.usual.average > 0
+        won = graded - range_.usual.paid
+        assert won == pytest.approx(range_.usual.average, abs=Decimal("0.01"))

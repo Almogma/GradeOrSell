@@ -3,7 +3,8 @@
 The audit of 2026-12-30 did this with 66 faults, and 43 stayed unnoticed (SA-01). `AUDIT` has every
 one of them by its name there: planted in the code of today, or with the reason why the rule is
 gone. `NEW` and `PRICES` break the rules that version 2 added, and `REVIEW` has the 67 faults of the
-retest of the engines. Run it from the repository with the test database up:
+retest of the engines, and
+`LAST` the 62 of the one after it. Run it from the repository with the test database up:
 
     python scripts/research/plant_faults.py [--of 2 --part 1] [name ...]
 
@@ -26,6 +27,7 @@ API = ROOT / "apps/api"
 MODULES = "src/gradeorsell/modules"
 PURE = (
     "test_architecture",
+    "test_backtest",
     "test_card_identity",
     "test_engines",
     "test_golden_dataset",
@@ -46,6 +48,10 @@ STORED = (
     "test_worth_buying",
     "test_buy_alerts",
     "test_market_sales",
+    "test_monitoring",
+    "test_notifications",
+    "test_watchlist",
+    "test_worth_grading",
 )
 
 
@@ -758,27 +764,19 @@ REVIEW: dict[str, Fault | str] = {
         "self.pick is None or self.grading is None:\n            return None",
     ),
     "r4-growth-unknown": Fault(
-        "intelligence/assessment.py",
-        "            card.growth is not None\n            and ",
-        "            ",
+        "intelligence/assessment.py", "is_known = card.growth is not None and ", "is_known = "
     ),
     "r4-release-unknown": Fault(
-        "intelligence/assessment.py", "            and card.released_on is not None\n", ""
+        "intelligence/assessment.py", "None and card.released_on is not None", "None"
     ),
-    "r4-past-unknown": Fault(
-        "intelligence/assessment.py", "            and facts.has_past(self.today)\n", ""
-    ),
+    "r4-past-unknown": "It is a rule of the price itself now, see r5-without-a-past",
     "r4-other-kind-denies": Fault(
         "intelligence/valuation.py", "(evidence.price, *others)", "(evidence.price,)"
     ),
     "r4-tens-of-a-day": Fault(
-        "buying/rules.py",
-        "        and not (len(used) >= ENOUGH_TENS and is_of_one_day([sale.day for sale in counted])),\n",
-        "",
+        "buying/rules.py", "and is_of_one_day([sale.day for sale in counted])", "and False"
     ),
-    "r4-nines-of-a-day": Fault(
-        "buying/rules.py", "(len(used) >= ENOUGH_TENS and is_of_one_day(", "(is_of_one_day("
-    ),
+    "r4-nines-of-a-day": Fault("buying/rules.py", "len(used) >= ENOUGH_TENS\n            and ", ""),
     "r4-enough-before": Fault("buying/rules.py", "ENOUGH_BEFORE = 3", "ENOUGH_BEFORE = 5"),
     "r4-fall": Fault(
         "intelligence/grading_range.py", 'FALL = Decimal("0.4")', 'FALL = Decimal("0.2")'
@@ -806,6 +804,275 @@ REVIEW: dict[str, Fault | str] = {
 }
 """The 67 faults of the retest of the engines, by the reviewer's names, and those of the rules that
 came out of it. See docs/research/v2/reviews/phase-4-engines.md."""
+
+
+LAST: dict[str, Fault | str] = {
+    "r5-shadow-random-is-not-random": Fault(
+        "intelligence/shadow.py", "    luck.shuffle(found)\n", ""
+    ),
+    "r5-shadow-heat-takes-every-trend": Fault(
+        "intelligence/shadow.py",
+        '[one for one in cards if one.heat == "emerging"]',
+        "[one for one in cards if one.heat]",
+    ),
+    "r5-shadow-gated-grading-by-the-sale-gate": Fault(
+        "intelligence/shadow.py",
+        "(card.is_gradable if self.is_graded else card.is_eligible)",
+        "card.is_eligible",
+    ),
+    "r5-shadow-high-80-to-60": Fault("intelligence/shadow.py", "HIGH = 80", "HIGH = 60"),
+    "r5-shadow-diversified-uses-the-usual-limits": Fault(
+        "intelligence/shadow.py", "_in_turn, limits=CAREFUL", "_in_turn"
+    ),
+    "r5-shadow-dearer-5-to-50": Fault(
+        "intelligence/shadow.py", 'DEARER = Decimal("1.05")', 'DEARER = Decimal("1.5")'
+    ),
+    "r5-lab-fees-miss-the-card": Fault(
+        "intelligence/laboratory.py", "fees = one.paid - one.pay", "fees = ZERO"
+    ),
+    "r5-lab-benchmark-counts-cards-not-money": Fault(
+        "intelligence/laboratory.py", "            card.net / card.paid,", "            card.net,"
+    ),
+    "r5-lab-ahead-ignores-idle-cash": Fault(
+        "intelligence/laboratory.py",
+        "one.result.net - one.benchmark * one.result.used",
+        "one.result.net - one.benchmark",
+    ),
+    "r5-lab-drawdown-from-the-start-only": Fault(
+        "intelligence/laboratory.py", "        height = max(height, worth)\n", ""
+    ),
+    "r5-lab-periods-too-near": Fault(
+        "intelligence/laboratory.py",
+        "free_from = count + 1, day + timedelta(days=length)",
+        "free_from = count + 1, day + timedelta(days=length // 2)",
+    ),
+    "r5-lab-few-periods-3-to-1": Fault(
+        "intelligence/laboratory.py", "FEW_PERIODS = 3", "FEW_PERIODS = 1"
+    ),
+    "r5-lab-lost-counts-at-market-price": Fault(
+        "intelligence/laboratory.py",
+        "sum(card.net < card.paid for card in bought)",
+        "sum(card.marked < card.paid for card in bought)",
+    ),
+    "r5-lab-grading-free-in-the-order": Fault(
+        "intelligence/laboratory.py",
+        "paid = costs.acquisition(pay) + grading",
+        "paid = costs.acquisition(pay)",
+    ),
+    "r5-lab-alike-counts-one-side": Fault(
+        "intelligence/laboratory.py", "/ len(set(earlier) | set(later))", "/ len(set(earlier))"
+    ),
+    "r5-trade-contradicted-price-believed": Fault(
+        "intelligence/shadow_trading.py",
+        '{"stale", "currency", "contradicted"}',
+        '{"stale", "currency"}',
+    ),
+    "r5-trade-stale-price-believed": Fault(
+        "intelligence/shadow_trading.py",
+        '{"stale", "currency", "contradicted"}',
+        '{"currency", "contradicted"}',
+    ),
+    "r5-trade-vanished-cards-forgotten": Fault(
+        "intelligence/shadow_trading.py",
+        "marks = {key: Mark(None) for key in ids}",
+        "marks: dict[UUID, Mark] = {}",
+    ),
+    "r5-trade-graded-mark-is-the-gain": Fault(
+        "intelligence/shadow_trading.py", "(usual.average + usual.paid)", "(usual.average)"
+    ),
+    "r5-trade-result-without-the-first-look": Fault(
+        "intelligence/shadow_trading.py", " and FIRST_LOOK in looks]", "]"
+    ),
+    "r5-trade-margin-from-the-middle-of-the-value": Fault(
+        "intelligence/shadow_trading.py",
+        "route.resale(value.low) - cost",
+        "route.resale(value.amount) - cost",
+    ),
+    "r5-trade-same-cards-for-each-strategy-seed": Fault(
+        "intelligence/shadow_trading.py", 'f"{made_on}:{name}"', '"x"'
+    ),
+    "r5-trade-look-up-any-round": Fault(
+        "intelligence/shadow_trading.py", "if days >= GRADED_AFTER", "if days >= 0"
+    ),
+    "r5-trade-candidates-of-another-shop": Fault(
+        "intelligence/shadow_trading.py",
+        ".where(PriceProduct.provider == source, MarketSignal.ranked_on == today)",
+        ".where(PriceProduct.provider == source)",
+    ),
+    "r5-report-cards-shown-at-once": Fault(
+        "intelligence/shadow_report.py",
+        "            and today - one.made_on >= timedelta(days=SHOWN_AFTER)\n",
+        "",
+    ),
+    "r5-report-missed-looks-hidden": Fault(
+        "intelligence/shadow_report.py",
+        "return today > made_on + timedelta(days=days) + LATE",
+        "return False",
+    ),
+    "r5-report-deepest-is-the-mildest": Fault(
+        "intelligence/shadow_report.py", "return max(map(drawdown", "return min(map(drawdown"
+    ),
+    "r5-report-old-rules-counted-too": Fault(
+        "intelligence/shadow_report.py", ", ShadowResult.rules == laboratory.VERSION)", ")"
+    ),
+    "r5-watching-least-kept": Fault(
+        "intelligence/watching.py",
+        'Decimal("0.3"), Decimal("0.75")',
+        'Decimal("0.03"), Decimal("0.75")',
+    ),
+    "r5-watching-least-ranked": Fault(
+        "intelligence/watching.py",
+        'Decimal("0.3"), Decimal("0.75")',
+        'Decimal("0.3"), Decimal("0.1")',
+    ),
+    "r5-watching-failing-is-good": Fault(
+        "intelligence/watching.py", 'return "failing" if has_failed else "late"', 'return "late"'
+    ),
+    "r5-watching-late-is-never": Fault(
+        "intelligence/watching.py",
+        "last_success is None or now - last_success > late_after",
+        "last_success is None",
+    ),
+    "r5-ranking-high-too-few-compared": Fault(
+        "intelligence/watching.py", "FEWEST_HIGH = 20", "FEWEST_HIGH = 2"
+    ),
+    "r5-monitor-fault-check-looks-at-nothing": Fault(
+        "intelligence/monitoring.py",
+        "signals.where(PriceProduct.fault.is_not(None))",
+        'signals.where(PriceProduct.fault == "none")',
+    ),
+    "r5-monitor-count-check": Fault(
+        "intelligence/monitoring.py",
+        ".where(counted.c.ranked != counted.c.signals)",
+        ".where(counted.c.ranked < 0)",
+    ),
+    "r5-monitor-oldest-ranking-shown": Fault(
+        "intelligence/monitoring.py",
+        "order_by(MarketRanking.ranked_on)",
+        "order_by(MarketRanking.ranked_on.desc())",
+    ),
+    "r5-monitor-suspicious-cheapest-first": Fault(
+        "intelligence/monitoring.py",
+        "(-(card.product.amount or 0), card",
+        "((card.product.amount or 0), card",
+    ),
+    "r5-monitor-future-prices": Fault(
+        "intelligence/monitoring.py",
+        "PriceProduct.seen_at > tomorrow",
+        "PriceProduct.seen_at > now + timedelta(days=9999)",
+    ),
+    "r5-monitor-prices-late-after-20-days": Fault(
+        "intelligence/monitoring.py",
+        '("prices", PRICES_JOB, has_prices, 2 * day)',
+        '("prices", PRICES_JOB, has_prices, 20 * day)',
+    ),
+    "r5-monitor-shadow-late-after-20-days": Fault(
+        "intelligence/monitoring.py",
+        '("shadow", shadow_trading.JOB, has_prices, 2 * day)',
+        '("shadow", shadow_trading.JOB, has_prices, 20 * day)',
+    ),
+    "r5-ready-price-itself-10-cheaper": Fault(
+        "buying/ready.py", "offered.price > ten.value * (1 - LEAST_SAVING) or ", ""
+    ),
+    "r5-ready-a-fifth-to-a-half": "The limit is gone: no sale of the last ones may be as low, see r5-none-as-low",
+    "r5-ready-below-raw": Fault(
+        "buying/ready.py", "max(ten.value * TOO_CHEAP, known.raw)", "ten.value * TOO_CHEAP"
+    ),
+    "r5-ready-falling-said-never": Fault(
+        "buying/ready.py", "len(before) >= 3 and", "len(before) >= 30 and"
+    ),
+    "r5-rules-least-seen-75-to-30": Fault(
+        "buying/rules.py", "LEAST_SEEN = Decimal(75)", "LEAST_SEEN = Decimal(30)"
+    ),
+    "r5-rules-ahead-1-25-to-2": Fault(
+        "buying/rules.py", 'AHEAD = Decimal("1.25")', 'AHEAD = Decimal("2")'
+    ),
+    "r5-facts-this-month-counts-as-before": Fault(
+        "buying/facts.py", "month.month < this_month and month.sales", "month.sales"
+    ),
+    "r5-buying-cheapest-offer-ignored": Fault(
+        "buying/service.py", "max(product.amount, product.low or product.amount)", "product.amount"
+    ),
+    "r5-buying-fault-of-the-price-ignored": Fault(
+        "buying/service.py", "is_price_sound=product.is_sound", "is_price_sound=True"
+    ),
+    "r5-watch-70-to-30": Fault(
+        "watchlist/service.py", 'MOST_SALES = Decimal("0.7")', 'MOST_SALES = Decimal("0.3")'
+    ),
+    "r5-watch-old-sales-sure": Fault(
+        "watchlist/service.py", "is_sure=found.is_sure and is_new", "is_sure=found.is_sure"
+    ),
+    "r5-watch-fault-ignored": Fault(
+        "watchlist/service.py", "is_sure=is_new and product.is_sound", "is_sure=is_new"
+    ),
+    "r5-watch-silent-source-ignored": Fault(
+        "watchlist/service.py", "is_sure=is_new and product.is_sound", "is_sure=product.is_sound"
+    ),
+    "r5-watch-ten-not-converted": Fault(
+        "watchlist/service.py", "amount=found.middle * rate", "amount=found.middle"
+    ),
+    "r5-alerts-target-by-the-value": Fault(
+        "notifications/service.py",
+        'product.amount if direction == "below" else product.value',
+        "product.value",
+    ),
+    "r5-backtest-unsold-forgotten": Fault(
+        "scripts/research/backtest.py", "sale = sale.fillna(0)", "pass"
+    ),
+    "r5-backtest-ties-by-the-score": Fault(
+        "scripts/research/backtest.py",
+        'cards = cards.sort_values([by, "random"], ascending=False)',
+        'cards = cards.sort_values([by, "score"], ascending=False)',
+    ),
+    "r5-backtest-jumped-too": Fault(
+        "scripts/research/backtest.py",
+        'rows[~rows.jumped].groupby(["day", "market"])',
+        'rows.groupby(["day", "market"])',
+    ),
+    "r5-backtest-sold-a-week-early": Fault(
+        "scripts/research/backtest.py",
+        'f"raw{weeks}"] = at(panel, panel.raw, rows, 1 + weeks)',
+        'f"raw{weeks}"] = at(panel, panel.raw, rows, weeks)',
+    ),
+    "r5-backtest-no-tax": Fault(
+        "scripts/research/backtest.py",
+        "FIXED, SHIPPING, TAX, TAX_FROM = 0.1325, 0.40, 5.0, 0.18, 75.0",
+        "FIXED, SHIPPING, TAX, TAX_FROM = 0.1325, 0.40, 5.0, 0.0, 75.0",
+    ),
+    "r5-backtest-offer-of-next-week": Fault(
+        "scripts/research/panel.py",
+        "low=panel.low.iloc[index],",
+        "low=panel.low.iloc[min(index + 1, len(panel.days) - 1)],",
+    ),
+    "r5-worth-list-full-rate": Fault(
+        "graded_sales/worth_list.py",
+        "advice.grading_cost, row.graded, share)",
+        "advice.grading_cost, row.graded, Decimal(1))",
+    ),
+    "r5-none-as-low": Fault(
+        "buying/ready.py",
+        "sale.amount <= offered.price for sale in known.sold",
+        "sale.amount < 0 for sale in known.sold",
+    ),
+    "r5-equal-is-as-low": Fault(
+        "buying/ready.py",
+        "sale.amount <= offered.price for sale in known.sold",
+        "sale.amount < offered.price for sale in known.sold",
+    ),
+    "r5-busy-never": Fault("buying/rules.py", "            and quarter < BUSY\n", ""),
+    "r5-busy-soon": Fault("buying/rules.py", "BUSY = 360", "BUSY = 60"),
+    "r5-busy-by-another-grade": Fault(
+        "buying/facts.py", "self.quarter.get(grade, 0)", "max(self.quarter.values(), default=0)"
+    ),
+    "r5-without-a-past": Fault(
+        "buying/rules.py",
+        "is_held = sales >= ENOUGH_BEFORE and",
+        "is_held = sales < ENOUGH_BEFORE or",
+    ),
+    "r5-off-center": Fault("buying/titles.py", "|oc|", "|"),
+}
+"""The 62 of the last retest, and what came out of it.
+See docs/research/v2/reviews/phase-5-to-8.md."""
 
 
 def _with(line: str) -> str:
@@ -838,13 +1105,13 @@ def main() -> None:
     asked = parser.parse_args()
     planted = {
         name: one
-        for name, one in {**AUDIT, **NEW, **PRICES, **REVIEW, **ARCHITECTURE}.items()
+        for name, one in {**AUDIT, **NEW, **PRICES, **REVIEW, **LAST, **ARCHITECTURE}.items()
         if isinstance(one, Fault)
     }
     unknown = [
         name
         for name, one in planted.items()
-        if (API / MODULES / one.file).read_text().count(one.old) != 1
+        if _place(ROOT, one.file).read_text().count(one.old) != 1
     ]
     if unknown:
         sys.exit(f"The code of these has changed: {', '.join(unknown)}")
@@ -856,16 +1123,22 @@ def main() -> None:
             API, copy, ignore=shutil.ignore_patterns(".venv", "__pycache__", ".*_cache")
         )
         (Path(folder) / "docs").symlink_to(ROOT / "docs")
+        shutil.copytree(ROOT / "scripts/research", Path(folder) / "scripts/research")
         if by := _noticed_by(copy):
             sys.exit(f"This one fails without any fault: {by}")
         for name in names:
             began, one = time.monotonic(), planted[name]
-            path = copy / MODULES / one.file
+            path = _place(Path(folder), one.file)
             before = path.read_text()
             path.write_text(before.replace(one.old, one.new))
             by = _noticed_by(copy)
             path.write_text(before)
             print(f"{name:28} {by or 'MISSED':80} {time.monotonic() - began:4.0f} s", flush=True)
+
+
+def _place(root: Path, file: str) -> Path:
+    """Of a module of the application, or of one of the scripts beside it."""
+    return root / file if file.startswith("scripts/") else root / "apps/api" / MODULES / file
 
 
 def _noticed_by(copy: Path) -> str:

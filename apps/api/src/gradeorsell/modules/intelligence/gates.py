@@ -54,7 +54,7 @@ SERIOUS: frozenset[Warning_] = frozenset(
 )
 Status = Literal["verified", "insufficient", "experimental", "suspicious", "stale", "rejected"]
 Unknown = Literal["ten_unknown"]
-"""Of the 10: its price, how fast their number grows, the age of the set, or earlier sales."""
+"""Of the 10: its price, how fast their number grows, or the age of the set."""
 Reason = (
     Fault
     | Oddity

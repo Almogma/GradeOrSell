@@ -277,8 +277,8 @@ def test_offers_at_ebay_can_be_asked_for_with_the_grade(
 
 def test_below_75_dollars_the_source_sees_too_little_to_call_anything_cheap() -> None:
     months = [D(60), D(60), D(60)]
-    assert held_against(Price(D(75), 10, is_sure=True), months, 0) == Price(D(75), 10, is_sure=True)
-    assert held_against(Price(D(74), 10, is_sure=True), months, 0) == Price(
+    assert held_against(Price(D(75), 10, is_sure=True), months, 3) == Price(D(75), 10, is_sure=True)
+    assert held_against(Price(D(74), 10, is_sure=True), months, 3) == Price(
         D(74), 10, is_sure=False
     )
 
@@ -293,11 +293,29 @@ def test_six_sales_at_a_made_up_price_are_held_against_the_months_before() -> No
     # As before, when the months say the same.
     calm = replace(facts, months=(Month("2025-12", D(190), 9),))
     assert calm.price_of_ten(TODAY) == Price(D(200), 6, is_sure=True)
-    # Two sales in all these months doubt nothing, and three do. R4-04
-    for sales, is_sure in ((2, True), (3, False)):
-        few = replace(facts, months=(Month("2025-12", D(100), sales),))
+    # Two sales in all these months say nothing, so nothing speaks for the price. R4-04, R5-04
+    for value, sales, is_sure in ((190, 2, False), (190, 3, True), (100, 3, False)):
+        few = replace(facts, months=(Month("2025-12", D(value), sales),))
         assert few.price_of_ten(TODAY) == Price(D(200), 6, is_sure=is_sure)
-        assert few.has_past(TODAY) is not is_sure
+    # The month that runs is no past.
+    running = (Month("2026-01", D(200), 9),)
+    for new in (replace(facts, months=()), replace(facts, months=running)):
+        assert new.price_of_ten(TODAY) == Price(D(200), 6, is_sure=False)
+
+
+def test_a_card_that_sells_all_day_long_can_have_a_sure_price() -> None:
+    """R5-03: the source names ten sales, and of such a card these are always of a day or two."""
+    today = [Sold(TODAY, D(200))] * 7 + [Sold(TODAY - timedelta(days=1), D(200))] * 3
+    facts = Facts({"10": today, "9": today}, {}, (Month("2025-12", D(190), 400),), None, None)
+    for counted, is_sure in ((0, False), (359, False), (360, True), (1494, True)):
+        busy = replace(facts, quarter={"10": counted, "9": counted})
+        assert busy.price_of_ten(TODAY) == Price(D(200), 10, is_sure=is_sure)
+        assert busy.price_of_nine(TODAY) == Price(D(200), 10, is_sure=is_sure)
+    # The sales of another grade say nothing about this one.
+    assert replace(facts, quarter={"9": 1494}).price_of_ten(TODAY) == Price(D(200), 10, False)
+    # A price that was pushed is still held against the months before.
+    pushed = replace(facts, quarter={"10": 1494}, months=(Month("2025-12", D(150), 400),))
+    assert pushed.price_of_ten(TODAY) == Price(D(200), 10, is_sure=False)
 
 
 def test_an_offer_has_to_be_cheaper_by_itself_and_not_only_by_the_tax() -> None:
@@ -309,13 +327,13 @@ def test_an_offer_has_to_be_cheaper_by_itself_and_not_only_by_the_tax() -> None:
     assert bargain(67, known) is not None
 
 
-def test_what_a_fifth_of_the_buyers_paid_is_no_bargain() -> None:
+def test_what_one_of_the_last_buyers_paid_is_no_bargain() -> None:
+    """LF-06 and R5-02: an ordinary sale is as low now and then."""
     amounts = [130, 150, 190, 200, 200, 200, 205, 210, 210, 220]
     sales = [Sold(TODAY - timedelta(days=day), D(amount)) for day, amount in enumerate(amounts)]
-    assert bargain(149, replace(KNOWN, sold=sales)) is not None
-    assert bargain(150, replace(KNOWN, sold=sales)) is not None
-    cheaper = [Sold(sale.day, min(sale.amount, D(150))) for sale in sales]
-    assert bargain(150, replace(KNOWN, sold=cheaper)) is None
+    assert bargain(129, replace(KNOWN, sold=sales)) is not None
+    assert bargain(130, replace(KNOWN, sold=sales)) is None
+    assert bargain(149, replace(KNOWN, sold=sales)) is None
 
 
 @pytest.mark.parametrize(
@@ -331,8 +349,18 @@ def test_what_a_fifth_of_the_buyers_paid_is_no_bargain() -> None:
         "possible PSA 10",
         "like PSA 10",
         "ungraded PSA 10?",
+        "PSA 10 (OC)",
+        "PSA 10 read description",
+        "PSA 10 pre-order",
+        "slab guard for PSA 10",
+        "PSA 10 break spot",
+        "PSA 10 art print",
+        "PSA 10 tribute",
+        "magnet PSA 10",
+        "AI art PSA 10",
     ],
 )
 def test_a_title_that_denies_the_grade_is_no_ten(words: str) -> None:
     assert doubts_of(f"Luffy OP13-118 Alternate Art {words}", LUFFY, is_ten=True) is None
     assert doubts_of("Luffy OP13-118 Alternate Art PSA 10", LUFFY, is_ten=True) == ()
+    assert doubts_of("Luffy OP13-118 Alt Art Print PSA 10", LUFFY, is_ten=True) == ()

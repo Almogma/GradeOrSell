@@ -20,7 +20,6 @@ from gradeorsell.modules.buying.demand import Demand, demand_of
 from gradeorsell.modules.buying.facts import Facts
 from gradeorsell.modules.buying.models import MarketCard, MarketSet
 from gradeorsell.modules.buying.rules import (
-    ENOUGH_NINES,
     Card,
     Caution,
     Gains,
@@ -28,7 +27,6 @@ from gradeorsell.modules.buying.rules import (
     Price,
     Terms,
     Upcharge,
-    careful_price,
     estimate,
     judge,
 )
@@ -445,11 +443,10 @@ def _pick(
     # Nobody can pay the market price while the cheapest copy for sale costs more.
     price = max(product.amount, product.low or product.amount)
     known = facts.from_store(found.facts) if found.facts else None
-    sold = known.sold if known else {}
     card = Card(
         price=price,
         ten=known.price_of_ten(today) if known else None,
-        nine=careful_price(sold.get("9", ()), today, enough=ENOUGH_NINES),
+        nine=known.price_of_nine(today) if known else None,
         graded=known.graded if known else None,
         growth=known.growth if known else None,
         released_on=collect.released_on(product, found.entry),

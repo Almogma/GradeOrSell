@@ -213,6 +213,7 @@ def market(
         "10": [sold(400, day) for day in range(1, 7)],
         "9": [sold(90, day, slab="PSA 9") for day in range(1, 4)],
     }
+    source.months, source.month_value = 2, 400
     source.populations = [population("PSA", 80, 15, 5)]
     yield source
     with owner_engine.begin() as connection:

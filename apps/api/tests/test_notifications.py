@@ -11,7 +11,7 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
-from sqlalchemy import Engine, text, update
+from sqlalchemy import Engine, select, text, update
 from sqlalchemy.orm import Session
 
 from conftest import Register
@@ -435,15 +435,21 @@ def test_a_price_that_changes_over_to_the_sales_is_no_fall(
     ada: TestClient,
     publish: Sync,  # noqa: F811
 ) -> None:
-    publish(replace(PLAIN, quote=usd("114")))
-    with session_scope() as session:
-        session.execute(update(PriceProduct).values(sold=100))
+    def costs(price: str) -> None:
+        """New prices take the sales away, and the sales of the day come after them."""
+        publish(replace(PLAIN, quote=usd(price)))
+        with session_scope() as session:
+            session.execute(update(PriceProduct).values(sold=100))
+
+    costs("114")
     [card] = add(ada, make_collection(ada)).json()
     ada.put(f"{URL}/{card}/target", json={"direction": "below", "amount": "105"})
-    publish(replace(PLAIN, quote=usd("116")))
-    # The card counts for 100 now, though its price rose.
+    costs("116")
+    with session_scope() as session:
+        assert session.scalars(select(PriceProduct)).one().value == 100
+    # The card counts for 100, though its price rose.
     assert check() == 0
-    publish(replace(PLAIN, quote=usd("104")))
+    costs("104")
     assert check() == 1
 
 

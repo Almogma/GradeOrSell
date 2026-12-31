@@ -20,6 +20,7 @@ from gradeorsell.modules.intelligence import monitoring, ranking, shadow_trading
 from gradeorsell.modules.intelligence.models import MarketHeat, MarketRanking, MarketSignal
 from gradeorsell.modules.intelligence.watching import is_unusual, state_of
 from gradeorsell.modules.pricing.models import PriceProduct
+from gradeorsell.modules.pricing.service import SYNC_JOB
 from gradeorsell.modules.system.jobs import run_once
 from gradeorsell.modules.system.models import JobRun
 from test_market_intelligence import ada, market, ranked, seen  # noqa: F401
@@ -124,7 +125,7 @@ def ran(job: str, *, days_ago: int, works: bool = True) -> None:
         )
 
 
-def turned_around(engine: Engine) -> None:
+def turned_around(engine: Engine, high: int = 20) -> None:
     """The ranking of today, moved to the day before, with other cards on top."""
     with engine.begin() as connection:
         connection.execute(text("DELETE FROM market_signals"))
@@ -132,8 +133,9 @@ def turned_around(engine: Engine) -> None:
             text(
                 "UPDATE market_rankings SET ranked_on = ranked_on - 1, high = (SELECT "
                 "jsonb_agg(id::text) FROM (SELECT id FROM price_products ORDER BY amount "
-                "DESC LIMIT 20) AS dearest) WHERE ranked > 0"
-            )
+                "DESC LIMIT :high) AS dearest) WHERE ranked > 0"
+            ),
+            {"high": high},
         )
 
 
@@ -149,6 +151,27 @@ def test_a_ranking_is_compared_with_the_one_before(
     assert (one["kept"], one["is_unusual"]) == ("1", False)
     assert one["compared_on"] == str(utcnow().date() - DAY)
     assert (one["ranked"], one["game"], one["language"]) == (60, "one-piece", "en")
+
+
+def test_too_few_high_cards_are_not_compared(
+    market: None,  # noqa: F811
+    ada: TestClient,  # noqa: F811
+    owner_engine: Engine,
+) -> None:
+    """R5-01: of a dozen cards half can change places in any week."""
+    ranked()
+    turned_around(owner_engine, high=19)
+    ranked()
+    one = one_piece(health(ada))
+    assert (one["kept"], one["is_unusual"]) == (None, False)
+
+
+def test_prices_are_late_after_two_days(admin: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(monitoring, "near_mint_source", lambda _: object())
+    for days, state in ((3, "late"), (1, "good")):
+        ran(SYNC_JOB, days_ago=days)
+        jobs = health(admin)["workers"]["jobs"]
+        assert next(job["state"] for job in jobs if job["worker"] == "prices") == state
 
 
 def test_after_an_unusual_change_nothing_of_the_market_is_recommended(
@@ -167,8 +190,13 @@ def test_after_an_unusual_change_nothing_of_the_market_is_recommended(
     assert one["is_unusual"], one
     trust = found["trust"]
     assert trust["closed"]["risk"] == trust["cards"] == 60
-    assert {card["reason"] for card in trust["suspicious"]} == {"unusual_ranking"}
-    assert len(trust["suspicious"]) == 20
+    shown = trust["suspicious"]
+    assert {card["reason"] for card in shown} == {"unusual_ranking"}
+    # "OP06-090" costs 30 + 9 + 5.
+    numbers = [card["printing"]["number"] for card in shown]
+    prices = [29 + int(number[3]) + int(number[-2]) for number in numbers]
+    assert (prices[0], prices) == (44, sorted(prices, reverse=True))
+    assert len(shown) == 20
     assert one_piece(seen(admin))["is_unusual"]
 
     assert check() == 1

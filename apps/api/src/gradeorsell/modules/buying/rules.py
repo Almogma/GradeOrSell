@@ -44,7 +44,10 @@ AHEAD = Decimal("1.25")
 """Of the months before. Ten sales can all be of one week, and six of them at a made up price."""
 MONTHS_BEFORE = 3
 ENOUGH_BEFORE = 3
-"""Sales of these months. A price can be doubted by fewer than it takes to make one."""
+"""Sales of these months. With fewer there is nothing to hold a price against, so it is not sure."""
+BUSY = 360
+"""Counted sales of a grade in 90 days, so four a day. The newest ten of such a card are always of
+one day or two. Whoever wants to make up their price has to sell against all the others."""
 
 
 @dataclass(frozen=True)
@@ -146,11 +149,14 @@ class Offer(Gains):
         return self.resale - self.profit / self.odds.ten if self.odds.ten else None
 
 
-def careful_price(sales: Sequence[Sold], today: date, *, enough: int) -> Price | None:
+def careful_price(
+    sales: Sequence[Sold], today: date, *, enough: int, quarter: int = 0
+) -> Price | None:
     """The median of the last 90 days, or of the newest sales when these are lower.
 
     A card is sold months after it was bought, so a price that is falling counts as it is now,
-    and one that is rising does not count yet.
+    and one that is rising does not count yet. `sales` are the newest ones, and `quarter` is how
+    many the source counted in 90 days.
     """
     newest = sorted(sales, key=lambda sale: sale.day, reverse=True)
     recent = [sale for sale in newest if today - sale.day <= RECENT_SALES]
@@ -166,21 +172,25 @@ def careful_price(sales: Sequence[Sold], today: date, *, enough: int) -> Price |
         sales=len(used),
         is_sure=is_recent
         and spread <= WIDE * middle
-        # Of three sales two are easily of one day.
-        and not (len(used) >= ENOUGH_TENS and is_of_one_day([sale.day for sale in counted])),
+        # Of three sales two are easily of one day, and of a busy card all ten.
+        and not (
+            len(used) >= ENOUGH_TENS
+            and quarter < BUSY
+            and is_of_one_day([sale.day for sale in counted])
+        ),
     )
 
 
 def held_against(price: Price | None, months: Sequence[Decimal], sales: int) -> Price | None:
     """The price of a 10, unsure where the source sees too little, and when it is far above what the
-    source says of the whole months before.
+    source says of the whole months before, or when these say nothing.
 
-    `sales` are those of these months. A few say too little to doubt anything.
+    `sales` are those of these months.
     """
     if price is None:
         return None
-    is_ahead = sales >= ENOUGH_BEFORE and price.value > median(months) * AHEAD
-    return replace(price, is_sure=price.is_sure and price.value >= LEAST_SEEN and not is_ahead)
+    is_held = sales >= ENOUGH_BEFORE and price.value <= median(months) * AHEAD
+    return replace(price, is_sure=price.is_sure and price.value >= LEAST_SEEN and is_held)
 
 
 def left(value: Decimal, costs: Costs, upcharge: Upcharge) -> Decimal:

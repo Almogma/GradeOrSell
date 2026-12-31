@@ -78,7 +78,6 @@ class Assessed:
     pick: Pick | None
     heat: MarketHeat | None
     signal: MarketSignal | None
-    today: date
 
     @property
     def confidence(self) -> Confidence:
@@ -97,13 +96,8 @@ class Assessed:
         """What speaks against the price of a 10. What nobody knows does too."""
         if self.pick is None or self.grading is None:
             return "ten_unknown"
-        card, facts = self.pick.card, self.pick.facts
-        is_known = (
-            card.growth is not None
-            and card.released_on is not None
-            and facts is not None
-            and facts.has_past(self.today)
-        )
+        card = self.pick.card
+        is_known = card.growth is not None and card.released_on is not None
         return self.pick.offer.caution or (None if is_known else "ten_unknown")
 
     @property
@@ -162,7 +156,6 @@ def assess(
             pick=pick,
             heat=heat,
             signal=signal,
-            today=today,
         )
     return found
 

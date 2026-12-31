@@ -46,7 +46,9 @@ audit planted 66 and 43 stayed unnoticed (SA-01). All of its 66 are in the scrip
 | How a price is held against real sales | 52 | 7 | 0 |
 | Writing to another module's tables (SA-09) | 3 | 3 | 0 |
 | The reviewer's 67 in the engines (R4-01) | 65 of 67 | 38 of 67 | 0 |
-| Rules that came with their repair | 19 | 1 | 0 |
+| Rules that came with their repair | 18 of 19 | 1 | 0 |
+| The reviewer's 62 in the portfolios, lists, monitoring and backtest (R5-01) | 61 of 62 | 17 of 62 | 0 |
+| Rules that came with their repair | 7 | 0 | 0 |
 
 - **The column in the middle says most.** Tests that were written together with a rule missed about one fault in seven.
   Each such fault got a test, or the rule was taken out because nothing depended on it.
@@ -54,7 +56,7 @@ audit planted 66 and 43 stayed unnoticed (SA-01). All of its 66 are in the scrip
   version 2 no longer has.
 - Whoever made the rules also chose the faults here. The reviewer planted
   [43 others](reviews/phase-3-repairs.md) into the price engine, all noticed, and [67](reviews/phase-4-engines.md) into the engines, where more than half
-  were not. That is the honest measure of tests by their own author. Such a set is still to come for the portfolios and the monitoring.
-- Of those 67 two cannot be planted any more. One had no effect, so the needless line went; the other line is gone with R4-02. The script
-  has the reason beside each name.
+  were not. Into the portfolios, the lists, the monitoring and the backtest [62](reviews/phase-5-to-8.md) went, and 17 were not
+  noticed. That is the honest measure of tests by their own author.
+- What cannot be planted any more has the reason beside its name in the script: the rule is gone, or it moved and another fault breaks it.
 - A fault that no test notices can still be there. This measures the rules that somebody thought of.

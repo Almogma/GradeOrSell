@@ -3,15 +3,16 @@
 Nothing here says anything about a user, so all workspaces share it.
 """
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, Index, Numeric
+from sqlalchemy import ForeignKey, Index, Numeric, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import Base
 from gradeorsell.modules.pricing.models import PriceProduct
 
@@ -59,3 +60,21 @@ class MarketRecord(Base):
     method: Mapped[int]
     score: Mapped[Decimal] = mapped_column(Numeric(5, 2))
     price: Mapped[Decimal] = mapped_column(Numeric(19, 4))
+
+
+class MarketRanking(Base):
+    """What a ranking of one market looked at on a day, and why it left cards out."""
+
+    __tablename__ = "market_rankings"
+
+    ranked_on: Mapped[date] = mapped_column(primary_key=True)
+    game_slug: Mapped[str] = mapped_column(primary_key=True)
+    language: Mapped[str] = mapped_column(String(8), primary_key=True)
+    method: Mapped[int]
+    # The newest day of its prices. Null: it has none.
+    priced_on: Mapped[date | None]
+    considered: Mapped[int]
+    ranked: Mapped[int]
+    # How many cards for each reason of `signals.left_out`.
+    left_out: Mapped[dict[str, int]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)

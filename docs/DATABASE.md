@@ -113,6 +113,7 @@ statistics PostgreSQL plans for almost empty tables and a search takes seconds.
 | Table | Notes |
 | --- | --- |
 | `price_products` | Shared. A printing in a source's catalog, with its newest estimate and when we last saw it. `sold` is the median of what raw copies sold for, and counts instead when the estimate is far above it. `card_key` is the same for all printings of a card, `traits` holds its colour, type and so on, and `picture_url` is where the source has its picture |
+| `price_offers` | Shared. The cheapest offer of each followed card on the first look of a week, kept for a year. An asking price, never a sale |
 | `price_snapshots` | Shared, append-only. One row for each change of an estimate. A null amount means that the source had no price |
 | `price_matches` | Private. Which product a card variant is, and whether a person decided it. One row for each variant, so only one source counts |
 | `price_choices` | Private. What a person decided at each source, also one that is not in use now |
@@ -208,6 +209,7 @@ It is public data without a workspace. See [ADR 0070](adr/0070-graded-copies-bel
 `watches` holds the prices that a user waits for, of any printing of the market, raw or with a PSA 10, and when one was reached.
 It is private to its workspace. See [ADR 0071](adr/0071-prices-that-a-user-waits-for.md).
 
+`market_rankings` says for each day and market which prices were ranked and how many cards were left out for which reason.
 `market_signals` holds how each card stood in the last ranking of its market, and `market_records` the first ranking
 of every month, which is never changed. Both are public data without a workspace. See
 [ADR 0068](adr/0068-a-ranking-that-was-tested.md).

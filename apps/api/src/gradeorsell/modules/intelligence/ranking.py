@@ -1,20 +1,31 @@
 """Ranks all cards of the market once a day, from the prices that are here already."""
 
+from collections import Counter
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal
 from itertools import batched
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.config import Settings
-from gradeorsell.modules.intelligence.models import MarketRecord, MarketSignal
+from gradeorsell.modules.intelligence.integrity import FRESH
+from gradeorsell.modules.intelligence.models import MarketRanking, MarketRecord, MarketSignal
 from gradeorsell.modules.intelligence.outlook import MARKETS, Market
-from gradeorsell.modules.intelligence.signals import FOLLOWED, METHOD, Listing, Signal, rank
+from gradeorsell.modules.intelligence.signals import (
+    FOLLOWED,
+    METHOD,
+    OFFER_WEEKS,
+    Listing,
+    Signal,
+    left_out,
+    rank,
+)
 from gradeorsell.modules.marketplaces.registry import near_mint_source
 from gradeorsell.modules.pricing import history
 from gradeorsell.modules.pricing.models import PriceProduct
@@ -27,28 +38,73 @@ CENT = Decimal("0.01")
 def refresh(session: Session, settings: Settings, now: datetime) -> str:
     """Replaces the ranking as a whole. The first one of a month is also kept."""
     source = near_mint_source(settings)
+    # Several parts of a source can end at once, and each starts a ranking.
+    session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:job, 0))"), {"job": JOB})
+    # An earlier ranking may not outlive the source of its prices.
+    session.execute(delete(MarketSignal))
     if source is None:
         return "no source is on"
-    rows: list[dict[str, Any]] = []
+    ranked = 0
     for market in MARKETS:
         products = _products(session, source, market)
-        earlier = history.earlier_prices(session, products, [WEEK, MONTH, QUARTER], now)
-        first = history.first_priced(session, products)
-        listings = [
-            # Without a price of the past nobody can say how old a card is.
-            _listing(product, earlier.get(product.id, {}), first.get(product.id, now.date()))
-            for product in products
-        ]
-        prices = {product.id: product for product in products}
-        rows += [
-            _row(signal, prices[UUID(str(signal.key))], earlier, now)
-            for signal in rank(listings, now.date())
-        ]
-    session.execute(delete(MarketSignal))
-    for some in batched(rows, 1000, strict=False):
-        session.execute(insert(MarketSignal), list(some))
-    _keep_first_of_month(session, rows, now)
-    return f"{len(rows)} cards ranked"
+        rows = _rank(session, market, products, now)
+        for some in batched(rows, 1000, strict=False):
+            session.execute(insert(MarketSignal), list(some))
+        _keep_first_of_month(session, market, rows, now)
+        ranked += len(rows)
+    return f"{ranked} cards ranked"
+
+
+def newest_prices(session: Session, settings: Settings) -> str:
+    """Changes when there are other prices to rank."""
+    source = near_mint_source(settings)
+    seen = session.scalar(
+        select(func.max(PriceProduct.seen_at)).where(PriceProduct.provider == source)
+    )
+    return f"{seen:%Y-%m-%dT%H:%M}" if seen else "none"
+
+
+def _rank(
+    session: Session, market: Market, products: Sequence[PriceProduct], now: datetime
+) -> list[dict[str, Any]]:
+    today = now.date()
+    fresh = [item for item in products if today - item.seen_at.date() <= FRESH]
+    history.keep_offers(session, fresh, today)
+    earlier = history.earlier_prices(session, products, [WEEK, MONTH, QUARTER], now)
+    first = history.first_priced(session, products)
+    moved = history.moved_on(session, products)
+    lows = history.weekly_offers(session, products, today, OFFER_WEEKS)
+    listings = [
+        # Without a price of the past nobody can say how old a card is.
+        replace(
+            _listing(product, earlier.get(product.id, {}), first.get(product.id, today)),
+            moved_on=moved.get(product.id),
+            weekly_lows=lows.get(product.id, ()),
+        )
+        for product in products
+    ]
+    by_id = {product.id: product for product in products}
+    rows = [
+        _row(signal, by_id[UUID(str(signal.key))], earlier, now) for signal in rank(listings, today)
+    ]
+    reasons = Counter(reason for listing in listings if (reason := left_out(listing, today)))
+    found = {
+        "ranked_on": today,
+        "game_slug": market[0],
+        "language": market[1],
+        "method": METHOD,
+        "priced_on": max((item.seen_at.date() for item in products), default=None),
+        "considered": len(listings),
+        "ranked": len(rows),
+        "left_out": dict(reasons.most_common()),
+        "created_at": now,
+    }
+    session.execute(
+        insert(MarketRanking)
+        .values(found)
+        .on_conflict_do_update(index_elements=["ranked_on", "game_slug", "language"], set_=found)
+    )
+    return rows
 
 
 def _products(session: Session, source: str, market: Market) -> Sequence[PriceProduct]:
@@ -79,6 +135,9 @@ def _listing(product: PriceProduct, earlier: Mapping[int, Decimal], first: date)
         quarter_ago=earlier.get(QUARTER),
         card_type=" ".join(product.traits.get("type", [])),
         first_priced_on=first,
+        priced_on=product.seen_at.date(),
+        currency=product.currency or "",
+        second=None if product.sold_mixes_prints else product.sold,
     )
 
 
@@ -104,6 +163,7 @@ def _row(
             if signal.comparable is None
             else str(signal.comparable.quantize(CENT)),
             "peers": signal.peers,
+            "fell": signal.fell,
         },
         "character": next(iter(signal.characters), ""),
         "jumped": signal.jumped,
@@ -113,21 +173,21 @@ def _row(
     }
 
 
-def _keep_first_of_month(session: Session, rows: Sequence[dict[str, Any]], now: datetime) -> None:
-    month = now.date().replace(day=1)
-    if session.scalar(
-        select(MarketRecord.ranked_on).where(MarketRecord.ranked_on >= month).limit(1)
-    ):
+def _keep_first_of_month(
+    session: Session, market: Market, rows: Sequence[dict[str, Any]], now: datetime
+) -> None:
+    """Of each market on its own, because the prices of one can be late."""
+    kept = (
+        select(MarketRecord.ranked_on)
+        .join(PriceProduct, PriceProduct.id == MarketRecord.product_id)
+        .where(
+            MarketRecord.ranked_on >= now.date().replace(day=1),
+            PriceProduct.game_slug == market[0],
+            PriceProduct.language == market[1],
+        )
+    )
+    if session.scalar(kept.limit(1)):
         return
-    kept = [
-        {
-            "ranked_on": row["ranked_on"],
-            "product_id": row["product_id"],
-            "method": row["method"],
-            "score": row["score"],
-            "price": row["price"],
-        }
-        for row in rows
-    ]
-    for some in batched(kept, 1000, strict=False):
+    fields = "ranked_on", "product_id", "method", "score", "price"
+    for some in batched(({name: row[name] for name in fields} for row in rows), 1000, strict=False):
         session.execute(insert(MarketRecord), list(some))

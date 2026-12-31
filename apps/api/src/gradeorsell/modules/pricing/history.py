@@ -4,18 +4,35 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from itertools import batched
 from uuid import UUID
 
-from sqlalchemy import ARRAY, Integer, Numeric, String, Uuid, any_, bindparam, func, select, text
+from sqlalchemy import (
+    ARRAY,
+    Integer,
+    Numeric,
+    String,
+    Uuid,
+    any_,
+    bindparam,
+    delete,
+    func,
+    select,
+    text,
+)
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.modules.marketplaces.provider import HasPastPrices, PastPrices, PriceProvider
-from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
+from gradeorsell.modules.pricing.models import PriceOffer, PriceProduct, PriceSnapshot
 from gradeorsell.modules.pricing.service import HISTORY_JOB
 from gradeorsell.modules.system.jobs import run_once
 
 PERIODS = (7, 30, 90, 180, 365)
+MOST_ATTEMPTS = 5
+"""To read the file of one past day. After that it is given up."""
+OFFERS_KEPT = timedelta(weeks=52)
 
 
 def fill(provider: PriceProvider, *, limit: int) -> int:
@@ -27,9 +44,10 @@ def fill(provider: PriceProvider, *, limit: int) -> int:
     """
     if not isinstance(provider, HasPastPrices):
         return 0
-    source, fetched = provider, 0
+    source, fetched, tried = provider, 0, 0
+    failure: Exception | None = None
     for day in sorted(provider.past_days(utcnow().date()), reverse=True):
-        if fetched == limit:
+        if tried == limit:
             break
 
         def work(session: Session, day: date = day) -> str:
@@ -38,7 +56,16 @@ def fill(provider: PriceProvider, *, limit: int) -> int:
                 return "the source has nothing for this day"
             return f"{save_past(session, provider.key, past)} price changes"
 
-        fetched += run_once(HISTORY_JOB, f"{provider.key}:{day}", work)
+        try:
+            ran = run_once(HISTORY_JOB, f"{provider.key}:{day}", work, most_attempts=MOST_ATTEMPTS)
+        except Exception as error:
+            # One damaged file must not keep the days before it away. Its run says what happened.
+            failure, ran = error, False
+            tried += 1
+        fetched += ran
+        tried += ran
+    if failure and not fetched:
+        raise failure
     return fetched
 
 
@@ -182,6 +209,65 @@ def first_priced(session: Session, products: Sequence[PriceProduct]) -> dict[UUI
         {"ids": ids},
     )
     return {product_id: first.date() for product_id, first in rows}
+
+
+# Since the row after the last other price. Prices of past days are filled in later, so the same
+# price can have several rows.
+_MOVED = text(
+    """
+    SELECT product.id, min(same.observed_at)
+    FROM price_products AS product
+    LEFT JOIN LATERAL (
+        SELECT observed_at FROM price_snapshots
+        WHERE product_id = product.id AND amount IS DISTINCT FROM product.amount
+        ORDER BY observed_at DESC LIMIT 1
+    ) AS other ON true
+    JOIN price_snapshots AS same
+      ON same.product_id = product.id
+     AND (other.observed_at IS NULL OR same.observed_at > other.observed_at)
+    WHERE product.id = ANY(:product_ids)
+    GROUP BY product.id
+    """
+).bindparams(bindparam("product_ids", type_=ARRAY(Uuid)))
+
+
+def moved_on(session: Session, products: Sequence[PriceProduct]) -> dict[UUID, date]:
+    """Since when each has the price of today. With few past days it is later than the truth."""
+    rows = session.execute(_MOVED, {"product_ids": [item.id for item in products]})
+    return {product_id: since.date() for product_id, since in rows}
+
+
+def week_of(day: date) -> date:
+    return day - timedelta(days=day.weekday())
+
+
+def keep_offers(session: Session, products: Sequence[PriceProduct], today: date) -> None:
+    """The first look of a week counts, so that nobody can change it later in that week."""
+    rows = [
+        {"product_id": item.id, "week": week_of(today), "low": item.low}
+        for item in products
+        if item.low
+    ]
+    for some in batched(rows, 5000, strict=False):
+        session.execute(insert(PriceOffer).on_conflict_do_nothing(), list(some))
+    session.execute(delete(PriceOffer).where(PriceOffer.week < today - OFFERS_KEPT))
+
+
+def weekly_offers(
+    session: Session, products: Sequence[PriceProduct], today: date, weeks: int
+) -> dict[UUID, tuple[Decimal, ...]]:
+    """The cheapest offers of the last weeks with this one, the newest last."""
+    found: dict[UUID, tuple[Decimal, ...]] = {}
+    for product_id, low in session.execute(
+        select(PriceOffer.product_id, PriceOffer.low)
+        .where(PriceOffer.product_id == any_(bindparam("ids", type_=ARRAY(Uuid))))
+        .where(PriceOffer.week > week_of(today) - timedelta(weeks=weeks))
+        .where(PriceOffer.week <= today)
+        .order_by(PriceOffer.week),
+        {"ids": [item.id for item in products]},
+    ):
+        found[product_id] = (*found.get(product_id, ()), low)
+    return found
 
 
 # The price at the start of the year counts too. Without one the year is not known.

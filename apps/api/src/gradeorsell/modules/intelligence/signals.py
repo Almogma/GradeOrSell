@@ -6,22 +6,29 @@ weeks, so what was tested is what is shown.
 """
 
 from collections import Counter, defaultdict
-from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+from collections.abc import Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from math import exp, log
-from statistics import fmean, median
+from statistics import fmean, median, median_low
 from typing import Literal
 
 from gradeorsell.modules.intelligence.identity import (
+    Oddity,
     characters_of,
     oddity_of,
     out_since,
     version_of,
 )
+from gradeorsell.modules.intelligence.integrity import (
+    CURRENCY,
+    Fault,
+    fault_of,
+    price_fault,
+)
 
-METHOD = 1
+METHOD = 2
 
 FOLLOWED = Decimal(5)
 """From this price on, a card says how the other cards of its character move."""
@@ -35,11 +42,19 @@ OLD_ENOUGH = timedelta(days=365)
 """Cards of younger sets fell in all three markets and in both halves of the past prices."""
 NEAR = Decimal("1.1")
 """Without an offer up to this many times the market price, nobody can buy at that price."""
-JUMP = Decimal("0.25")
-"""In 30 days. Cards did worse after it than others of the same market."""
+JUMP, LONG_JUMP = Decimal("0.25"), Decimal("0.5")
+"""In 30 and in 91 days. Cards did worse after it than others of the same market."""
+FALL, LONG_FALL = Decimal("0.3"), Decimal("0.4")
+"""In 30 and in 91 days. A reprint, a correction or a ban looks like this, and nothing here can tell
+which it was."""
+TOO_CHEAP = Decimal("0.5")
+"""An offer below this part of the price is a damaged copy or a mistake, and says nothing."""
+OFFER_WEEKS = 4
+FEWEST_OFFERS = 3
+"""Weeks of the last four with an offer, so that nobody changes their middle within a day."""
 FEWEST_PEERS = 4
-"""Cards of the same rarity in the set, from which on their middle price says something."""
-FEWEST_OTHERS = 3
+"""Other cards of the same rarity in the set, from which on their middle price says something."""
+FEWEST_OTHERS = 5
 """Other cards of a character, from which on their change says something."""
 DRAWN_TO_ZERO = 3
 """A character with few cards counts as if it had so many more without any premium."""
@@ -71,10 +86,35 @@ class Listing:
     """As the source calls it, such as "Event". Empty: not known."""
     first_priced_on: date | None = None
     """None: the prices do not reach back far enough to say it."""
+    priced_on: date | None = None
+    moved_on: date | None = None
+    currency: str = CURRENCY
+    second: Decimal | None = None
+    weekly_lows: tuple[Decimal, ...] = ()
+    """The cheapest offers of the last weeks, at most four, the newest last."""
 
     def is_out_for(self, time: timedelta, today: date) -> bool:
         since = out_since(self.released_on, self.first_priced_on)
         return since is not None and today - since >= time
+
+    @property
+    def usual_low(self) -> Decimal | None:
+        """The middle of the last weekly offers, the lower one of two. Buying the cheapest copy does
+        not change it before the third week."""
+        lows = self.weekly_lows[-OFFER_WEEKS:]
+        return median_low(lows) if len(lows) >= FEWEST_OFFERS else None
+
+    @property
+    def jumped(self) -> bool:
+        return _rose(self.price, self.month_ago, JUMP) or _rose(
+            self.price, self.quarter_ago, LONG_JUMP
+        )
+
+    @property
+    def fell(self) -> bool:
+        return _rose(self.price, self.month_ago, -FALL) or _rose(
+            self.price, self.quarter_ago, -LONG_FALL
+        )
 
 
 @dataclass(frozen=True)
@@ -95,7 +135,35 @@ class Signal:
     comparable: Decimal | None
     """What cards like it cost. No forecast and no value."""
     peers: int
+    """Other cards of its rarity in its set."""
     jumped: bool
+    fell: bool
+
+
+def _rose(price: Decimal, before: Decimal | None, part: Decimal) -> bool:
+    """By more than the part. A negative one asks for a fall of at least so much."""
+    if before is None:
+        return False
+    return price > before * (1 + part) if part > 0 else price <= before * (1 + part)
+
+
+Reason = Fault | Oddity | Literal["price", "young", "no_offer"]
+"""Why a card is not ranked."""
+
+
+def left_out(card: Listing, today: date) -> Reason | None:
+    """The first reason not to rank a card. None: it is ranked."""
+    if not RANKED <= card.price <= RANKED_TO:
+        return "price"
+    if oddity := oddity_of(card.name, card.set_name, card.rarity):
+        return oddity
+    if not card.is_out_for(OLD_ENOUGH, today):
+        return "young"
+    if fault := fault_of(card, today):
+        return fault
+    if card.low is None or not 0 < card.low <= card.price * NEAR:
+        return "no_offer"
+    return None
 
 
 def rank(cards: Sequence[Listing], today: date) -> list[Signal]:
@@ -106,19 +174,26 @@ def rank(cards: Sequence[Listing], today: date) -> list[Signal]:
         if card.price >= FOLLOWED
         and card.is_out_for(SETTLED, today)
         and oddity_of(card.name, card.set_name, card.rarity) is None
+        and price_fault(card, today) is None
     ]
     shown = {card.key: characters_of(card.name, card.card_type) for card in settled}
+    # A card that just jumped is no witness for others: that is how a mistake or a pump spreads.
+    witnesses = [card for card in settled if not card.jumped]
     changes = _Others(
-        (shown[card.key], log(card.price / card.quarter_ago))
-        for card in settled
-        if card.quarter_ago
+        (card.key, shown[card.key], change)
+        for card in witnesses
+        if (change := _held_change(card)) is not None
     )
-    compared = [card for card in settled if card.price >= COMPARED]
-    breadth = Counter(name for card in compared for name in shown[card.key])
-    usual = _usual_prices(compared)
-    premiums = _Others((shown[card.key], log(card.price) - usual[card.key][0]) for card in compared)
+    breadth = Counter(name for card in witnesses if _was_worth(card) for name in shown[card.key])
+    compared = [card for card in witnesses if card.price >= COMPARED]
+    peers_of = _Peers(compared)
+    premiums = _Others(
+        (card.key, shown[card.key], log(card.price) - middle)
+        for card in compared
+        if (middle := peers_of.middle(card)[0]) is not None
+    )
 
-    ranked = [card for card in compared if _can_be_ranked(card, today)]
+    ranked = [card for card in settled if left_out(card, today) is None]
     raw: dict[Part, list[float | None]] = {part: [] for part in PARTS}
     found = []
     for card in ranked:
@@ -126,23 +201,25 @@ def rank(cards: Sequence[Listing], today: date) -> list[Signal]:
         widest = sorted(shown[card.key], key=lambda name: -breadth[name])
         shown[card.key] = tuple(widest)
         character = widest[0] if widest else None
-        own_change = log(card.price / card.quarter_ago) if card.quarter_ago else None
-        others, change = changes.without(character, own_change)
-        middle, peers = usual[card.key]
-        cards_of_it, premium = premiums.without(character, log(card.price) - middle)
-        fair = middle + premium * cards_of_it / (cards_of_it + DRAWN_TO_ZERO)
-        is_moving = others >= FEWEST_OTHERS
-        is_comparable = peers >= FEWEST_PEERS or cards_of_it >= FEWEST_OTHERS
-        raw["offers"].append(log(card.low / card.price) if card.low else None)
-        others_of_it = breadth[character] - 1 if character else 0
+        others, change = changes.without(character, card.key)
+        middle, peers = peers_of.middle(card)
+        cards_of_it, premium = premiums.without(character, card.key)
+        drawn = (premium or 0.0) * cards_of_it / (cards_of_it + DRAWN_TO_ZERO)
+        fair = None if middle is None else middle + drawn
+        is_counted = card.price >= COMPARED and not card.jumped and _was_worth(card)
+        others_of_it = breadth[character] - is_counted if character else 0
+        known_change = change if others >= FEWEST_OTHERS else None
+        raw["offers"].append(_offer(card))
         raw["breadth"].append(others_of_it if character else None)
-        raw["character"].append(change if is_moving else None)
-        raw["comparables"].append(fair - log(card.price) if is_comparable else None)
+        raw["character"].append(known_change)
+        # A card that fell is not cheap because it fell.
+        own = log(max(card.price, card.quarter_ago or card.price))
+        raw["comparables"].append(None if fair is None else fair - own)
         found.append(
             (
                 others_of_it,
-                exp(change) - 1 if is_moving else None,
-                Decimal(exp(fair)) if is_comparable else None,
+                None if known_change is None else exp(known_change) - 1,
+                None if fair is None else Decimal(exp(fair)),
                 peers,
             )
         )
@@ -160,7 +237,8 @@ def rank(cards: Sequence[Listing], today: date) -> list[Signal]:
             character_change=change,
             comparable=fair_price,
             peers=peers,
-            jumped=card.month_ago is not None and card.price > card.month_ago * (1 + JUMP),
+            jumped=card.jumped,
+            fell=card.fell,
         )
         for index, (card, (others, change, fair_price, peers)) in enumerate(
             zip(ranked, found, strict=True)
@@ -169,60 +247,75 @@ def rank(cards: Sequence[Listing], today: date) -> list[Signal]:
     return sorted(signals, key=lambda signal: signal.score, reverse=True)
 
 
-def _can_be_ranked(card: Listing, today: date) -> bool:
-    return (
-        RANKED <= card.price <= RANKED_TO
-        and card.is_out_for(OLD_ENOUGH, today)
-        and card.low is not None
-        and 0 < card.low <= card.price * NEAR
-    )
+def _held_change(card: Listing) -> float | None:
+    """In 13 weeks. A rise counts as far as it was there a month ago too, and a fall counts at
+    once: a real trend is still there next month, and a pump has to be paid for until then."""
+    if not card.quarter_ago or not card.month_ago:
+        return None
+    return log(min(card.price, card.month_ago) / card.quarter_ago)
+
+
+def _was_worth(card: Listing) -> bool:
+    """Now and 13 weeks ago, so that lifting a card over the limit for a week does nothing."""
+    return min(card.price, card.quarter_ago or card.price) >= COMPARED
+
+
+def _offer(card: Listing) -> float | None:
+    """How near the usual cheapest offer is to the price. None: not known, or not to be believed.
+
+    An offer above the price is no better than one at the price. A price that just fell leaves the
+    offers of the weeks before above it, so they are held against the price of then.
+    """
+    low = card.usual_low
+    price = max(card.price, card.month_ago or card.price)
+    if low is None or low < price * TOO_CHEAP:
+        return None
+    return log(min(low, price) / price)
 
 
 class _Others:
-    """The mean over the other cards of a character, so that no card speaks for itself."""
+    """The middle over the other cards of a character. No card speaks for itself, and one that
+    moved out of proportion moves it no more than any other."""
 
-    def __init__(self, values: Iterable[tuple[Iterable[str], float]]) -> None:
-        self._sum: dict[str, float] = defaultdict(float)
-        self._count: dict[str, int] = defaultdict(int)
-        for characters, value in values:
+    def __init__(self, values: Iterable[tuple[Hashable, Iterable[str], float]]) -> None:
+        self._values: dict[str, dict[Hashable, float]] = defaultdict(dict)
+        for key, characters, value in values:
             for character in characters:
-                self._sum[character] += value
-                self._count[character] += 1
+                self._values[character][key] = value
 
-    def without(self, character: str | None, own: float | None) -> tuple[int, float]:
-        """How many others there are, and their mean. `own` is None for one that is not in it."""
-        if character is None:
-            return 0, 0.0
-        count = self._count.get(character, 0) - (own is not None)
-        if count <= 0:
-            return 0, 0.0
-        return count, (self._sum[character] - (own or 0.0)) / count
+    def without(self, character: str | None, own: Hashable) -> tuple[int, float | None]:
+        """How many others there are, and their middle."""
+        values = self._values.get(character or "", {})
+        others = [value for key, value in values.items() if key != own]
+        return len(others), median(others) if others else None
 
 
-def _usual_prices(cards: Sequence[Listing]) -> dict[Hashable, tuple[float, int]]:
-    """The logarithm of the middle price of the same rarity, finish and version, and of how many.
+class _Peers:
+    """The other cards of the same rarity, finish and version in the same set."""
 
-    Of the same set where it has enough of them, else of the whole market.
-    """
-
-    def middles(key: Callable[[Listing], Hashable]) -> dict[Hashable, tuple[float, int]]:
-        groups: dict[Hashable, list[float]] = defaultdict(list)
+    def __init__(self, cards: Iterable[Listing]) -> None:
+        self._prices: dict[Hashable, dict[Hashable, float]] = defaultdict(dict)
         for card in cards:
-            groups[key(card)].append(log(card.price))
-        return {name: (median(prices), len(prices)) for name, prices in groups.items()}
+            self._prices[self._kind(card)][card.key] = log(card.price)
 
-    kind = {card.key: (card.rarity, card.finish, version_of(card.name)) for card in cards}
-    in_set = middles(lambda card: (card.set_name, kind[card.key]))
-    in_market = middles(lambda card: kind[card.key])
-    found = {}
-    for card in cards:
-        near = in_set[card.set_name, kind[card.key]]
-        found[card.key] = near if near[1] >= FEWEST_PEERS else in_market[kind[card.key]]
-    return found
+    @staticmethod
+    def _kind(card: Listing) -> Hashable:
+        return card.set_name, card.rarity, card.finish, version_of(card.name)
+
+    def middle(self, card: Listing) -> tuple[float | None, int]:
+        """The logarithm of their middle price, and how many they are. None: too few to say it."""
+        prices = [
+            price
+            for key, price in self._prices.get(self._kind(card), {}).items()
+            if key != card.key
+        ]
+        return (median(prices) if len(prices) >= FEWEST_PEERS else None), len(prices)
 
 
 def _percentiles(values: Sequence[float | None]) -> list[float]:
     """The place of each among those that are known, from 0 to 100. Equal ones share a place."""
+    # Equal numbers can differ in the last digit, by the order in which they were added.
+    values = [None if value is None else round(value, 9) for value in values]
     known = sorted(value for value in values if value is not None)
     places: dict[float, float] = {}
     start = 0

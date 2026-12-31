@@ -7,7 +7,7 @@ from typing import cast
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient
+from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient, WholeMarket
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.money import Ratio
 from gradeorsell.modules.intelligence import monitoring, service
@@ -109,7 +109,7 @@ class Health(BaseModel):
     """Only for administrators."""
 
 
-@router.get("/market-intelligence/health")
+@router.get("/market-intelligence/health", dependencies=[WholeMarket])
 def get_health(actor: CurrentActor, db: Db, redis: RedisClient, settings: Config) -> Health:
     now = utcnow()
     trust = monitoring.trust(db, service.all_ranked(db, actor), now.date())

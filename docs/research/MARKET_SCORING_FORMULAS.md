@@ -1,40 +1,64 @@
 # Market scoring formulas
 
-Code: `modules/intelligence/signals.py`. Tables: [BACKTESTING_RESULTS.md](BACKTESTING_RESULTS.md).
+Code: `modules/intelligence/signals.py`. Tables: [the new backtest](v2/10_BACKTESTING_METHODOLOGY.md), and those of
+[version 1](BACKTESTING_RESULTS.md).
 
-## The score in use
+## The score in use, method 2
 
-Every card is ranked **within its market**, a game in one language, because signals differ between markets.
+This section alone is enough to get the same numbers. `apps/api/tests/test_formula_document.py` holds a second
+calculation, written from this text and without the code, and compares both.
 
-| Part | Measure | Why it can say something |
+Everything happens **within one market**, a game in one language. All prices are in dollars, `log` is natural, and a
+middle of an even count is the mean of the two in the middle, except where the lower one is named.
+
+### Which cards count for what
+
+| Word | Which cards |
+| --- | --- |
+| settled | From $5, out for at least 60 days, no [oddity](v2/02_CANONICAL_CARD_IDENTITY.md) such as a jumbo card, and a price that is at most 3 days old, in dollars, known since when, and moved within 8 weeks |
+| jumped | Rose by more than 25% in 30 days, or by more than 50% in 91. A price that is not known then shows no rise |
+| witness | Settled and not jumped. Only these say something about other cards |
+| compared | A witness from $10 |
+| ranked | Settled, $20 to $2,000, out for at least 365 days, with a known price 30 days ago. A second source agrees within 25% or, when there is none, the set is of 2017 or later. The cheapest offer is at most 1.1 times the price |
+
+"Out" counts from the later of the set's date and the card's first price.
+
+### Kind and character
+
+- The **kind** of a card is its set, rarity, finish and version. The version is what the last brackets of its name say.
+- The **characters** of a card are read from its name, see [02](v2/02_CANONICAL_CARD_IDENTITY.md). One card can show several. The one
+  with the largest breadth counts below. The first one named wins a tie.
+- The **breadth** of a character is the number of its witnesses that are worth $10 or more now and were 91 days ago. A
+  price that is not known then counts as the one of today.
+
+### The four measures of a ranked card
+
+| Part | Measure | Not known when |
 | --- | --- | --- |
-| `offers` | log(lowest offer / market price) | When no cheap copy is left, the market price is behind the offers |
-| `breadth` | Cards of the character from $10 | A character that is collected widely has buyers |
-| `character` | Average log change of its other cards in 91 days | What the others did reaches this card later. Its own change is left out |
-| `comparables` | log(expected price / price) | Price against cards of the same set, rarity and character |
+| `offers` | `log(min(low, p) / p)`, where `low` is the lower middle of the cheapest offers of the last four weeks and `p` the larger of the prices today and 30 days ago | Fewer than three weeks have an offer, or `low` is below half of `p` |
+| `breadth` | Breadth of the character, less one when the card itself is counted in it | It shows nobody known |
+| `character` | Middle of `log(min(price, price 30 days ago) / price 91 days ago)` over the other witnesses of the character that have all three prices | Fewer than five others |
+| `comparables` | `log(expected) - log(largest of the prices today, 30 and 91 days ago)` | There are no comparable cards |
+
+**Expected price.** For any card, the middle of `log(price)` of the *other* compared cards of its kind, if there are at
+least four. The premium of a compared card is its own `log(price)` less this middle. For a character it is the middle of the
+premiums of its *other* cards, *n* of them, times *n / (n + 3)*, and 0 without any.
+`log(expected)` is the middle of the kind plus this premium. It is a comparison and no value of the card.
+
+### From the measures to the score
 
 ```text
-part  = percentile of the measure among the ranked cards of the market   (0 to 100; 50 when not known)
-score = percentile of the mean of the four parts                         (0 to 100)
+place(x) = mean rank of x among the known numbers, the lowest is 1, equal ones share it  /  how many are known  x  100
+part     = place of the measure among the ranked cards of the market, 50 when it is not known
+score    = place of the mean of the four parts among the ranked cards
 ```
 
+Numbers are rounded to 9 digits before they are put in order, so that equal ones are equal.
+
 The weights are equal. Twenty random sets of weights also beat other cards over 26 weeks, so the weights hardly
-matter, and tuning them on this little history would only fit noise.
+matter for the results, and tuning them on this little history would only fit noise. They do matter for which card stands first.
 
-**Expected price.** The middle log price of cards with the same rarity, finish and version in its set, or in the whole
-market when the set has fewer than 4 of them, plus the premium of the character on other cards. A premium from *n* cards is shrunk by *n / (n + 3)*.
-It is a comparison and no value of the card.
-
-**Who is ranked.** Single cards from $20 to $2,000, whose set is at least a year old.
-
-**Who is ranked and never recommended.**
-
-| Card | Reason |
-| --- | --- |
-| Rose more than 25% in 30 days | Did worse than others in every market |
-| Cheapest offer more than 10% above the market price, or none | Nobody can buy at that price |
-| Market price far above what raw copies sold for | The price is wrong, see [ADR 0060](../adr/0060-raw-cards-count-by-their-sales.md) |
-| Above $250 | Half the results, from few cards |
+**A score opens no list and no budget.** What does is in [the gates](v2/11_MODEL_GOVERNANCE.md).
 
 A price that rose more than fourfold in a month, or fell as far, is not shown as a mover. In the real list, $0.25 became
 $150 that way.
@@ -75,5 +99,5 @@ English Pokémon (+0.25 and −0.03 against similar cards after 26 weeks, +0.20 
 
 ## Confidence
 
-There is no invented number for it. The page shows which parts are not known, how many past cards stand behind a range
-by its width, and what speaks against the card.
+There is no invented number for it. The page shows which parts are not known, how many sales a value rests on, and which gate
+a card does not pass.

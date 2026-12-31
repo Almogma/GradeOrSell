@@ -208,7 +208,7 @@ test("a budget buys what passed every check, or nothing", async ({ page }) => {
   await expect(grading).toContainText("No advice: It sells too seldom, or nobody counted.");
   await expect(grading).toContainText("PSA gave 50%");
   const tens = main.getByRole("region", { name: "Ready PSA 10 below recent sales" });
-  await expect(tens).toContainText("$118.00 (33%)");
+  await expect(tens).toContainText("$118 (33%)");
   await expect(tens).toContainText("The newest sales are lower than those before.");
   await expect(tens.getByRole("link", { name: "Open at Test shop" })).toHaveAttribute(
     "href",
@@ -307,7 +307,7 @@ test("a card shows what every conclusion rests on", async ({ page }) => {
   await expect(checks).toContainText("RiskThe price jumped lately.");
   await expect(checks).toContainText("IdentityPassed");
   const value = main.getByRole("region", { name: "Value from real sales" });
-  await expect(value).toContainText("$110.00");
+  await expect(value).toContainText("$110");
   await expect(value).toContainText("11 sales as near mint");
   await expect(value).toContainText("This price sinceDec 12, 2026");
   const used = main.getByRole("region", { name: "Sales that count" });

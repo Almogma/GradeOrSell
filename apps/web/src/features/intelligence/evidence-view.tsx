@@ -140,10 +140,11 @@ function Value({ found: { card, currency } }: Shown) {
       {value ? (
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
           <Figure label={t("valueMiddle")} note={t(`basis_${value.basis}`, { count: value.sales })}>
-            <bdi className="text-2xl font-semibold">{money(value.amount, currency)}</bdi>
+            <bdi className="text-2xl font-semibold">{money(value.amount, currency, true)}</bdi>
           </Figure>
           <Figure label={t("valueRange")} note={t(`confidence_${value.confidence}`)}>
-            <bdi>{money(value.low, currency)}</bdi> – <bdi>{money(value.high, currency)}</bdi>
+            <bdi>{money(value.low, currency, true)}</bdi> –{" "}
+            <bdi>{money(value.high, currency, true)}</bdi>
           </Figure>
           <Figure label={t("since")}>{day(value.since)}</Figure>
           <Figure label={t("lastSold")}>
@@ -200,11 +201,11 @@ function Grading({ grading, currency }: { grading: GradingRange; currency: strin
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <GradingFigures grading={grading} currency={currency} />
         <Figure label={t("worst")} note={t("worstNote")}>
-          <Delta amount={Number(grading.careful.worst)} currency={currency} isUnsure />
+          <Delta amount={Number(grading.careful.worst)} currency={currency} isUnsure isEstimate />
         </Figure>
         <Figure label="PSA 10" note={t("sales", { count: grading.sales })}>
-          <bdi>{money(grading.careful.ten, currency)}</bdi> –{" "}
-          <bdi>{money(grading.hopeful.ten, currency)}</bdi>
+          <bdi>{money(grading.careful.ten, currency, true)}</bdi> –{" "}
+          <bdi>{money(grading.hopeful.ten, currency, true)}</bdi>
         </Figure>
       </dl>
       <h3 className="mt-3 mb-1 text-sm font-medium">{t("sensitivity")}</h3>
@@ -212,7 +213,7 @@ function Grading({ grading, currency }: { grading: GradingRange; currency: strin
         {grading.sensitivity.map(({ change, average }) => (
           <li key={change} className="flex justify-between gap-4">
             <span>{t(`change_${change}`)}</span>
-            <Delta amount={Number(average)} currency={currency} isUnsure />
+            <Delta amount={Number(average)} currency={currency} isUnsure isEstimate />
           </li>
         ))}
       </ul>

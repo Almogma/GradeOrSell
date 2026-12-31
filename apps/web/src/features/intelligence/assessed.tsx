@@ -120,17 +120,18 @@ export function DealFigures({ card, currency }: { card: Assessed; currency: stri
         <bdi className="font-semibold">{money(deal.cost, currency)}</bdi>
       </Figure>
       <Figure label={t("resale")} note={t("resaleNote", { count: value.sales })}>
-        <bdi>{money(deal.resale, currency)}</bdi>
+        <bdi>{money(deal.resale, currency, true)}</bdi>
       </Figure>
       <Figure
         label={t("gap")}
-        note={t("gapNote", { usual: money(deal.usual_gap, currency) ?? "" })}
+        note={t("gapNote", { usual: money(deal.usual_gap, currency, true) ?? "" })}
       >
         <Delta
           amount={Number(deal.gap)}
           fraction={Number(deal.margin)}
           currency={currency}
           isUnsure
+          isEstimate
         />
       </Figure>
     </>
@@ -164,7 +165,7 @@ export function GradingFigures({ grading, currency }: { grading: GradingRange; c
           label={t(`case_${name}`)}
           note={t("chance", { chance: percent(grading[name].chance) })}
         >
-          <Delta amount={Number(grading[name].average)} currency={currency} isUnsure />
+          <Delta amount={Number(grading[name].average)} currency={currency} isUnsure isEstimate />
         </Figure>
       ))}
       <Figure label={t("needed")} note={t("neededNote", { limit: percent(grading.limit) })}>

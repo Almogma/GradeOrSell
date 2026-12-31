@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
-from gradeorsell.api_deps import Config, CurrentActor, Db
+from gradeorsell.api_deps import Config, CurrentActor, Db, WholeMarket
 from gradeorsell.core.money import Amount, Calculated, Currency, Ratio, Result
 from gradeorsell.modules.grading.worth import Verdict
 from gradeorsell.modules.inventory import service as inventory
@@ -64,7 +64,7 @@ class SellQuery(BaseModel):
     offset: Annotated[int, Field(ge=0)] = 0
 
 
-@router.get("/worth-selling")
+@router.get("/worth-selling", dependencies=[WholeMarket])
 def list_worth_selling(
     query: Annotated[SellQuery, Query()], actor: CurrentActor, db: Db, settings: Config
 ) -> WorthSelling:

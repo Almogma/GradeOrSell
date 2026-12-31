@@ -31,6 +31,7 @@ describe("API errors", () => {
     expect(retries(toApiError(502, ""))).toBe(6);
     expect(retries(toApiError(500, undefined))).toBe(2);
     expect(retries(new TypeError("Failed to fetch"))).toBe(2);
+    expect(retries(toApiError(429, undefined))).toBe(2);
     expect(retries(toApiError(404, undefined))).toBe(0);
   });
 

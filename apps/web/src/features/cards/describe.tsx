@@ -38,6 +38,17 @@ export function useCopyState() {
 
 export function useMoney() {
   const format = useFormatter();
-  return (amount: string | null | undefined, currency: string | null | undefined) =>
-    amount && currency ? format.number(Number(amount), { style: "currency", currency }) : undefined;
+  return (
+    amount: string | null | undefined,
+    currency: string | null | undefined,
+    /** An estimate is not known to the cent. */
+    isEstimate = false,
+  ) =>
+    amount && currency
+      ? format.number(Number(amount), {
+          style: "currency",
+          currency,
+          ...(isEstimate && { maximumFractionDigits: 0 }),
+        })
+      : undefined;
 }

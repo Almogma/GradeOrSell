@@ -123,6 +123,24 @@ def test_only_a_picture_that_browsers_may_load_is_kept(address: str | None, pict
     assert listed.picture_url == ""
 
 
+@pytest.mark.parametrize(
+    ("address", "expected"),
+    [
+        (
+            "https://www.tcgplayer.com/product/7/a-card",
+            "https://www.tcgplayer.com/product/7/a-card",
+        ),
+        ("https://www.tcgplayer.com.example.com/7", "https://www.tcgplayer.com/product/7"),
+        (None, "https://www.tcgplayer.com/product/7"),
+    ],
+)
+def test_the_page_of_a_product_is_at_its_shop(address: str | None, expected: str) -> None:
+    product = {"productId": 7, "name": "A", "url": address}
+    price = {"productId": 7, "subTypeName": "Normal"}
+    [listed] = parse_group(CATEGORIES[0], {"name": "Test Set"}, [product], [price])
+    assert listed.url == expected
+
+
 def test_the_browser_may_load_pictures_from_these_places_only() -> None:
     policy = (Path(__file__).parents[2] / "web/src/proxy.ts").read_text()
     assert f"img-src 'self' blob: data: {PLACE} {OFFERS}\"" in policy

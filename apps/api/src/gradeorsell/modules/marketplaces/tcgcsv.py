@@ -58,6 +58,7 @@ TRAITS: dict[str, Trait] = {
     "Era": "era",
 }
 
+SHOP = "https://www.tcgplayer.com/"
 FIRST_ARCHIVE = date(2024, 2, 8)
 # One a month, and one a week for a little over the 13 weeks that the ranking looks back. Each is
 # a few megabytes from a site that one person runs, so we do not take all of them.
@@ -166,7 +167,7 @@ def parse_group(
                 number=number,
                 rarity=rarity,
                 finish=price["subTypeName"],
-                url=product["url"],
+                url=_page_of(product),
                 quote=_quote(price),
                 traits=_traits(details),
                 released_on=_day(group.get("publishedOn")),
@@ -177,6 +178,14 @@ def parse_group(
             )
         )
     return listed
+
+
+def _page_of(product: dict[str, Any]) -> str:
+    """Its page at the shop. An address of another place is none of a product."""
+    address = product.get("url")
+    if isinstance(address, str) and address.startswith(SHOP):
+        return address
+    return f"{SHOP}product/{int(product['productId'])}"
 
 
 def _traits(details: dict[str, str]) -> dict[Trait, list[str]]:

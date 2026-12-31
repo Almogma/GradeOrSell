@@ -6,6 +6,12 @@ What a user or an administrator notices, newest first, in the form of
 
 ## Unreleased
 
+### Withdrawn
+
+- “Market and budget” recommends no cards to buy for now. An [audit](docs/audits/tcg-market-intelligence-brain/00_EXECUTIVE_AUDIT_REPORT.md)
+  found that some recommendations rested on a wrong price, character or release date. They come back
+  once this is repaired and checked again. Everything else on the page stays.
+
 ### Added
 
 - “Market and budget”: what an amount of your choice can buy raw, spread over several cards, with what speaks for

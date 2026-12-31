@@ -25,10 +25,13 @@ const REST = 350;
 export function BudgetPicker({
   choices,
   currency,
+  isPaused = false,
   onChange,
 }: {
   choices: Choices;
   currency: string;
+  /** Risk and period choose recommended cards only, so they go away with them. */
+  isPaused?: boolean;
   onChange: (change: Partial<Choices>) => void;
 }) {
   const t = useTranslations("intelligence");
@@ -108,22 +111,26 @@ export function BudgetPicker({
         {t(amount === undefined ? "budgetWrong" : "budgetNote")}
       </p>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3 border-t border-line pt-3">
-        <Choice label={t("risk")}>
-          <Segmented
-            label={t("risk")}
-            value={choices.risk}
-            options={risks.map((risk) => ({ value: risk, label: t(`risk_${risk}`) }))}
-            onChange={(risk) => onChange({ risk })}
-          />
-        </Choice>
-        <Choice label={t("hold")}>
-          <Segmented
-            label={t("hold")}
-            value={choices.weeks}
-            options={periods.map((weeks) => ({ value: weeks, label: t(`weeks_${weeks}`) }))}
-            onChange={(weeks) => onChange({ weeks })}
-          />
-        </Choice>
+        {!isPaused && (
+          <>
+            <Choice label={t("risk")}>
+              <Segmented
+                label={t("risk")}
+                value={choices.risk}
+                options={risks.map((risk) => ({ value: risk, label: t(`risk_${risk}`) }))}
+                onChange={(risk) => onChange({ risk })}
+              />
+            </Choice>
+            <Choice label={t("hold")}>
+              <Segmented
+                label={t("hold")}
+                value={choices.weeks}
+                options={periods.map((weeks) => ({ value: weeks, label: t(`weeks_${weeks}`) }))}
+                onChange={(weeks) => onChange({ weeks })}
+              />
+            </Choice>
+          </>
+        )}
         <Choice label={t("market")}>
           <Select
             label={t("market")}
@@ -141,7 +148,7 @@ export function BudgetPicker({
           </Select>
         </Choice>
       </div>
-      <p className="text-xs text-pretty text-muted">{t(`about_${choices.risk}`)}</p>
+      {!isPaused && <p className="text-xs text-pretty text-muted">{t(`about_${choices.risk}`)}</p>}
     </section>
   );
 }

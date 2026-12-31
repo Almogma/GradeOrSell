@@ -17,7 +17,7 @@ from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying.collect import collect
 from gradeorsell.modules.buying.models import MarketCard
-from gradeorsell.modules.intelligence import ranking
+from gradeorsell.modules.intelligence import ranking, service
 from gradeorsell.modules.intelligence.models import MarketRecord, MarketSignal
 from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
 from gradeorsell.worker.app import rank_the_market
@@ -30,8 +30,13 @@ SETS = 6
 
 
 @pytest.fixture
-def market(publish: Sync, owner_engine: Engine) -> Iterator[None]:  # noqa: F811
+def market(
+    publish: Sync,  # noqa: F811
+    owner_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[None]:
     """Sixty old cards. Those of the first characters rose, and cost less than cards like them."""
+    monkeypatch.setattr(service, "IS_PAUSED", False)
     released = utcnow().date() - timedelta(days=700)
     publish(
         *(
@@ -112,6 +117,23 @@ def test_a_budget_buys_whole_cards_with_all_costs(market: None, ada: TestClient)
     assert Decimal(best["net"]["low"]) < 0 < Decimal(best["net"]["middle"])
     assert best["graded"] is None
     assert len(best["history"]) >= 2
+
+
+def test_a_pause_withdraws_the_advice_and_nothing_else(
+    market: None, ada: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ranked()
+    before = seen(ada, budget="5000")
+    monkeypatch.setattr(service, "IS_PAUSED", True)
+    found = seen(ada, budget="5000")
+    assert before["chosen"]
+    assert before["opportunities"]
+    assert (before["is_paused"], found["is_paused"]) == (False, True)
+    assert (found["chosen"], found["opportunities"], found["fitting"]) == ([], [], 0)
+    assert found["basket"]["left"] == "5000"
+    assert found["markets"][0]["worth"] == 0
+    for same in ("ranked_on", "week", "month", "fallen", "grading", "ready", "records"):
+        assert found[same] == before[same]
 
 
 def test_money_is_kept_when_nothing_fits(market: None, ada: TestClient) -> None:

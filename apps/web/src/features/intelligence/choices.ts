@@ -4,9 +4,8 @@ type Query = NonNullable<paths["/api/v1/market-intelligence"]["get"]["parameters
 
 /** In the user's currency. */
 export const budgets = [20, 50, 100, 250, 500, 1000, 2500, 5000, 10000] as const;
-export const risks = ["conservative", "balanced", "aggressive"] as const satisfies Query["risk"][];
-/** How long the cards are kept, in weeks. */
-export const periods = ["13", "26", "52"] as const satisfies Query["weeks"][];
+/** Everything with its state, or only what the independent reviewer let through. */
+export const modes = ["research", "validated"] as const satisfies Query["mode"][];
 /** A game in one language. Others have no past prices to judge a ranking by. */
 export const markets = ["pokemon-en", "one-piece-en", "pokemon-ja"] as const;
 export const LEAST = 1;
@@ -15,12 +14,11 @@ export const MOST = 1_000_000;
 /** Kept in the address, like the filters of a list. */
 export type Choices = {
   budget: number;
-  risk: (typeof risks)[number];
-  weeks: (typeof periods)[number];
+  mode: (typeof modes)[number];
   market: (typeof markets)[number] | "";
 };
 
-export const usual: Choices = { budget: 500, risk: "balanced", weeks: "52", market: "" };
+export const usual: Choices = { budget: 500, mode: "research", market: "" };
 
 export function budgetOf(text: string | null): number | undefined {
   const amount = Math.round(Number(text) * 100) / 100;
@@ -32,8 +30,7 @@ export function parseChoices(params: Pick<URLSearchParams, "get">): Choices {
     all.find((item) => item === params.get(name)) ?? other;
   return {
     budget: budgetOf(params.get("budget")) ?? usual.budget,
-    risk: one("risk", risks, usual.risk),
-    weeks: one("weeks", periods, usual.weeks),
+    mode: one("mode", modes, usual.mode),
     market: one("market", markets, ""),
   };
 }
@@ -46,12 +43,11 @@ export function toAddress(choices: Choices): string {
   return chosen.length > 0 ? `/market-intelligence?${query}` : "/market-intelligence";
 }
 
-export function toQuery({ budget, risk, weeks, market }: Choices): Query {
+export function toQuery({ budget, mode, market }: Choices): Query {
   const cut = market.lastIndexOf("-");
   return {
     budget: String(budget),
-    risk,
-    weeks,
+    mode,
     ...(market && {
       game: market.slice(0, cut),
       language: market.slice(cut + 1) as NonNullable<Query["language"]>,
@@ -60,12 +56,13 @@ export function toQuery({ budget, risk, weeks, market }: Choices): Query {
 }
 
 const SLIDER = { least: 10, most: 10_000 };
-export const STEPS = 100;
+export const STEPS = 60;
 
-/** Each step of the slider is the same part more, so that small budgets get room too. */
+/** Each step of the slider is the same part more, so that small budgets get room too.
+ * No two steps are the same amount, or an arrow key would stay where it is. */
 export function amountAt(step: number): number {
   const exact = SLIDER.least * (SLIDER.most / SLIDER.least) ** (step / STEPS);
-  const round = 10 ** Math.max(0, Math.floor(Math.log10(exact) - 0.7));
+  const round = 10 ** Math.max(0, Math.floor(Math.log10(exact) - 1));
   return Math.round(exact / round) * round;
 }
 

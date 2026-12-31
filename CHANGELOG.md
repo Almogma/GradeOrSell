@@ -12,6 +12,17 @@ What a user or an administrator notices, newest first, in the form of
   found that some recommendations rested on a wrong price, character or release date. They come back
   once this is repaired and checked again. Everything else on the page stays.
 
+### Changed in “Market and budget”
+
+- It no longer shows what cards with the same score gained before, and no longer fills a budget by it. It answers four
+  questions apart: what moves, what costs less than real sales bring, what pays to grade, and what went
+  together with later prices.
+- A card counts only when identity, price, freshness, confidence and risk all pass. Mostly none does, and the
+  page says which check stopped how many cards.
+- “Evidence” shows for each card every sale that counts and every sale that was left out, with the reason.
+- “Validated” shows only what an independent reviewer has confirmed. Today that is nothing.
+- Grading is shown for careful, usual and hopeful assumptions, with postage to the buyer and copies that come back without a grade.
+
 ### Added
 
 - “Market and budget”: what an amount of your choice can buy raw, spread over several cards, with what speaks for

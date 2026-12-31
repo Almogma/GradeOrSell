@@ -1322,9 +1322,29 @@ export interface paths {
         };
         /**
          * Get Market Intelligence
-         * @description What a budget can buy by the signals that held in the backtest, and how the market stands.
+         * @description How the market moves, and which cards pass every gate. It buys nothing.
          */
         get: operations["get_market_intelligence_api_v1_market_intelligence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market-intelligence/cards/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Card Evidence
+         * @description Everything that the conclusions about one card rest on, also what was left out.
+         */
+        get: operations["get_card_evidence_api_v1_market_intelligence_cards__product_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2737,23 +2757,43 @@ export interface components {
              */
             summary_hour?: number;
         };
-        /** Amounts */
-        Amounts: {
+        /** AssessedRow */
+        AssessedRow: {
+            printing: components["schemas"]["RankedPrinting"];
             /**
-             * Low
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "insufficient" | "experimental" | "suspicious" | "stale" | "rejected";
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /** Closed */
+            closed: components["schemas"]["ClosedGate"][];
+            /** Scores */
+            scores: {
+                [key: string]: "high" | "medium" | "low" | "unknown";
+            };
+            /** Warnings */
+            warnings: ("jumped" | "fell" | "one_day" | "cheap_offer" | "contradicted" | "few_sales" | "tens_flood" | "mixed_prints")[];
+            /**
+             * Price
              * @example -12.5
              */
-            low: string;
-            /**
-             * Middle
-             * @example -12.5
-             */
-            middle: string;
-            /**
-             * High
-             * @example -12.5
-             */
-            high: string;
+            price: string;
+            /** Asked */
+            asked: string | null;
+            value: components["schemas"]["ValueRow"] | null;
+            /** Refusal */
+            refusal: ("price_fault" | "no_sales" | "too_few" | "too_old" | "one_day" | "contradicted") | null;
+            /** Queried On */
+            queried_on: string | null;
+            /** Source Changed On */
+            source_changed_on: string | null;
+            deal: components["schemas"]["DealRow"] | null;
+            grading: components["schemas"]["GradingRangeRow"] | null;
         };
         /** AssessmentOut */
         AssessmentOut: {
@@ -2870,22 +2910,6 @@ export interface components {
              * @example 0.7726
              */
             cushion: string;
-        };
-        /** BasketRow */
-        BasketRow: {
-            /** Ids */
-            ids: string[];
-            /**
-             * Cost
-             * @example -12.5
-             */
-            cost: string;
-            /**
-             * Left
-             * @example -12.5
-             */
-            left: string;
-            net: components["schemas"]["Amounts"];
         };
         /** Body_import_results_api_v1_submissions_imports_post */
         Body_import_results_api_v1_submissions_imports_post: {
@@ -3092,6 +3116,27 @@ export interface components {
         CardChange: {
             card: components["schemas"]["CardInfo"];
             copy_info: components["schemas"]["CopyInfo"];
+        };
+        /** CardEvidence */
+        CardEvidence: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
+            card: components["schemas"]["AssessedRow"];
+            /** Is Paused */
+            is_paused: boolean;
+            /** Sales */
+            sales: components["schemas"]["SaleRow"][];
+            /** Held Back */
+            held_back: components["schemas"]["SaleRow"][];
+            /** History */
+            history: components["schemas"]["PastPrice"][];
+            heat: components["schemas"]["MoverRow"] | null;
+            rank: components["schemas"]["RankRow"] | null;
+            /** Models */
+            models: components["schemas"]["ModelRow"][];
         };
         /**
          * CardInfo
@@ -3309,6 +3354,20 @@ export interface components {
             before: components["schemas"]["CopyValues"];
             after: components["schemas"]["CopyValues"];
         };
+        /** CharacterRow */
+        CharacterRow: {
+            /** Name */
+            name: string;
+            /** Game */
+            game: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id";
+            pulse: components["schemas"]["PulseRow"];
+            sales: components["schemas"]["Sales"] | null;
+        };
         /**
          * ChargeOut
          * @description The level of the price list that is used, in the scenario's currency.
@@ -3339,6 +3398,19 @@ export interface components {
         Choice: {
             /** External Id */
             external_id: string | null;
+        };
+        /**
+         * ClosedGate
+         * @description Why nothing about a card counts as advice.
+         */
+        ClosedGate: {
+            /**
+             * Gate
+             * @enum {string}
+             */
+            gate: "identity" | "price" | "fresh" | "confidence" | "risk";
+            /** Reason */
+            reason: ("stale" | "currency" | "standing" | "no_history" | "unconfirmed" | "contradicted") | ("deck_copy" | "oversized" | "code_card" | "bundle" | "misprint" | "unnamed_rarity") | ("price_fault" | "no_sales" | "too_few" | "too_old" | "one_day" | "contradicted") | ("jumped" | "fell" | "one_day" | "cheap_offer" | "contradicted" | "few_sales" | "tens_flood" | "mixed_prints") | ("estimate" | "unsure" | "too_new" | "flood") | ("low_confidence" | "few_sold" | "no_number");
         };
         /** Collected */
         Collected: {
@@ -3594,6 +3666,42 @@ export interface components {
              */
             role: "user" | "admin";
             preferences: components["schemas"]["Preferences"];
+        };
+        /**
+         * DealRow
+         * @description Buying the cheapest offer and selling it again, after all costs.
+         */
+        DealRow: {
+            /**
+             * Pay
+             * @example -12.5
+             */
+            pay: string;
+            /**
+             * Cost
+             * @example -12.5
+             */
+            cost: string;
+            /**
+             * Resale
+             * @example -12.5
+             */
+            resale: string;
+            /**
+             * Gap
+             * @example -12.5
+             */
+            gap: string;
+            /**
+             * Margin
+             * @example 0.7726
+             */
+            margin: string;
+            /**
+             * Usual Gap
+             * @example -12.5
+             */
+            usual_gap: string;
         };
         /** DeleteAccount */
         DeleteAccount: {
@@ -3855,6 +3963,35 @@ export interface components {
              */
             versus_raw_with_top_grade: string;
         };
+        /** ExplorerRow */
+        ExplorerRow: {
+            /** Cards */
+            cards: components["schemas"]["AssessedRow"][];
+            /**
+             * Cost
+             * @example -12.5
+             */
+            cost: string;
+            /**
+             * Left
+             * @example -12.5
+             */
+            left: string;
+            /** Considered */
+            considered: number;
+            /** Closed */
+            closed: {
+                [key: string]: number;
+            };
+            /** Reasons */
+            reasons: {
+                [key: string]: number;
+            };
+            /** Refused */
+            refused: {
+                [key: string]: number;
+            };
+        };
         /** FieldProblem */
         FieldProblem: {
             /** Field */
@@ -3870,21 +4007,6 @@ export interface components {
             issues: ("no_name" | "no_set" | "unknown_game" | "unknown_language" | "unknown_condition" | "unknown_grade" | "bad_quantity" | "bad_amount" | "bad_date" | "unknown_currency" | "too_long" | "name_conflict" | "certification_taken" | "mixed_currency")[];
             /** Cells */
             cells: string[];
-        };
-        /**
-         * FollowingRow
-         * @description How much the graded cards of a character sell.
-         */
-        FollowingRow: {
-            /** Name */
-            name: string;
-            /** Game */
-            game: string;
-            /** Cards */
-            cards: number;
-            sales: components["schemas"]["Sales"];
-            /** Change */
-            change: string | null;
         };
         /** ForgottenPassword */
         ForgottenPassword: {
@@ -4147,15 +4269,38 @@ export interface components {
             /** Sensitivity */
             sensitivity: components["schemas"]["SensitivityResult"][];
         };
-        /** GradingRow */
-        GradingRow: {
-            printing: components["schemas"]["RankedPrinting"];
+        /** GradingRangeRow */
+        GradingRangeRow: {
             /**
-             * Price
-             * @example -12.5
+             * Verdict
+             * @enum {string}
              */
-            price: string;
-            graded: components["schemas"]["IfGraded"];
+            verdict: "pays" | "depends" | "loses";
+            careful: components["schemas"]["OutcomeRow"];
+            usual: components["schemas"]["OutcomeRow"];
+            hopeful: components["schemas"]["OutcomeRow"];
+            /** Sensitivity */
+            sensitivity: components["schemas"]["Sensitivity"][];
+            /** Needed */
+            needed: string | null;
+            /**
+             * Limit
+             * @example 0.7726
+             */
+            limit: string;
+            /** Is Own */
+            is_own: boolean;
+            /** Sales */
+            sales: number;
+            /** Url */
+            url: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "insufficient" | "experimental" | "suspicious" | "stale" | "rejected";
+            /** Closed */
+            closed: components["schemas"]["ClosedGate"][];
         };
         /**
          * GrowthOut
@@ -4637,8 +4782,8 @@ export interface components {
             is_on: boolean;
             /** Is Paused */
             is_paused: boolean;
-            /** Ranked On */
-            ranked_on: string | null;
+            /** Has Raw Sales */
+            has_raw_sales: boolean;
             /**
              * Currency
              * @enum {string}
@@ -4650,41 +4795,33 @@ export interface components {
              */
             budget: string;
             /**
-             * Dearest
-             * @example -12.5
+             * Mode
+             * @enum {string}
              */
-            dearest: string;
+            mode: "research" | "validated";
             /**
              * Cheapest
              * @example -12.5
              */
             cheapest: string;
+            /** Models */
+            models: components["schemas"]["ModelRow"][];
             /** Markets */
             markets: components["schemas"]["MarketRow"][];
-            basket: components["schemas"]["BasketRow"];
-            /** Chosen */
-            chosen: components["schemas"]["OpportunityRow"][];
-            /** Opportunities */
-            opportunities: components["schemas"]["OpportunityRow"][];
-            /** Fitting */
-            fitting: number;
+            /** Movers */
+            movers: components["schemas"]["Movers"][];
+            /** Characters */
+            characters: components["schemas"]["CharacterRow"][];
+            /** Undervalued */
+            undervalued: components["schemas"]["AssessedRow"][];
             /** Grading */
-            grading: components["schemas"]["GradingRow"][];
+            grading: components["schemas"]["AssessedRow"][];
             ready: components["schemas"]["ReadyOffers"];
             /** Has Offers */
             has_offers: boolean;
-            /** Week */
-            week: components["schemas"]["MoverRow"][];
-            /** Month */
-            month: components["schemas"]["MoverRow"][];
-            /** Fallen */
-            fallen: components["schemas"]["MoverRow"][];
+            explorer: components["schemas"]["ExplorerRow"];
             /** Records */
             records: components["schemas"]["RecordRow"][];
-            /** Characters */
-            characters: components["schemas"]["FollowingRow"][];
-            /** Counted */
-            counted: number;
         };
         /** MarketRow */
         MarketRow: {
@@ -4695,14 +4832,17 @@ export interface components {
              * @enum {string}
              */
             language: "en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id";
+            pulse: components["schemas"]["PulseRow"];
+            /** Priced On */
+            priced_on: string | null;
+            /** Considered */
+            considered: number;
             /** Ranked */
             ranked: number;
-            /** Week */
-            week: string | null;
-            /** Month */
-            month: string | null;
-            /** Worth */
-            worth: number;
+            /** Left Out */
+            left_out: {
+                [key: string]: number;
+            };
         };
         /** Messages */
         Messages: {
@@ -4748,6 +4888,26 @@ export interface components {
             ids: string[];
             /** Value */
             value: string | null;
+        };
+        /** ModelRow */
+        ModelRow: {
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "valuation" | "heat" | "undervalued" | "grading" | "factors";
+            /** Version */
+            version: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "observation" | "relationship" | "hypothesis" | "model";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "validated" | "experimental" | "rejected";
         };
         /** MoveCards */
         MoveCards: {
@@ -4816,16 +4976,24 @@ export interface components {
              * @example -12.5
              */
             price: string;
+            /** Day */
+            day: string | null;
+            /** Week */
+            week: string | null;
+            /** Month */
+            month: string | null;
+            /** Place */
+            place: string | null;
+        };
+        /** Movers */
+        Movers: {
             /**
-             * Change
-             * @example 0.7726
+             * State
+             * @enum {string}
              */
-            change: string;
-            /**
-             * Score
-             * @example 0.7726
-             */
-            score: string;
+            state: "doubtful" | "hype" | "emerging" | "cooling" | "falling" | "steady";
+            /** Cards */
+            cards: components["schemas"]["MoverRow"][];
         };
         /** MoversOut */
         MoversOut: {
@@ -5080,61 +5248,6 @@ export interface components {
                 [key: string]: number;
             };
         };
-        /** OpportunityRow */
-        OpportunityRow: {
-            printing: components["schemas"]["RankedPrinting"];
-            /**
-             * Score
-             * @example 0.7726
-             */
-            score: string;
-            /** Parts */
-            parts: {
-                [key: string]: number;
-            };
-            /** Unknown */
-            unknown: ("offers" | "breadth" | "character" | "comparables")[];
-            /** Character */
-            character: string;
-            /** Others */
-            others: number;
-            /** Character Change */
-            character_change: string | null;
-            /** Comparable */
-            comparable: string | null;
-            /** Peers */
-            peers: number;
-            /**
-             * Price
-             * @example -12.5
-             */
-            price: string;
-            /** Lowest Offer */
-            lowest_offer: string | null;
-            /** Week Change */
-            week_change: string | null;
-            /** Month Change */
-            month_change: string | null;
-            /**
-             * Pay
-             * @example -12.5
-             */
-            pay: string;
-            /**
-             * Cost
-             * @example -12.5
-             */
-            cost: string;
-            change: components["schemas"]["Shares"];
-            net: components["schemas"]["Amounts"];
-            /** Owned */
-            owned: number;
-            graded: components["schemas"]["IfGraded"] | null;
-            sales: components["schemas"]["Sales"] | null;
-            following: components["schemas"]["FollowingRow"] | null;
-            /** History */
-            history: components["schemas"]["PastPrice"][];
-        };
         /**
          * OutcomeOut
          * @description What was found on a copy, and the copy as it is now, with its official grade.
@@ -5142,6 +5255,39 @@ export interface components {
         OutcomeOut: {
             card: components["schemas"]["CardOut"];
             assessment: components["schemas"]["AssessmentOut"];
+        };
+        /** OutcomeRow */
+        OutcomeRow: {
+            /**
+             * Chance
+             * @example 0.7726
+             */
+            chance: string;
+            /**
+             * Rejected
+             * @example 0.7726
+             */
+            rejected: string;
+            /**
+             * Ten
+             * @example -12.5
+             */
+            ten: string;
+            /**
+             * Paid
+             * @example -12.5
+             */
+            paid: string;
+            /**
+             * Average
+             * @example -12.5
+             */
+            average: string;
+            /**
+             * Worst
+             * @example -12.5
+             */
+            worst: string;
         };
         /**
          * OutlinePoint
@@ -5765,6 +5911,19 @@ export interface components {
             /** Unknown */
             unknown: number;
         };
+        /** PulseRow */
+        PulseRow: {
+            /** Cards */
+            cards: number;
+            /** Day */
+            day: string | null;
+            /** Week */
+            week: string | null;
+            /** Month */
+            month: string | null;
+            /** Rising */
+            rising: string | null;
+        };
         /** PurchaseOut */
         PurchaseOut: {
             /**
@@ -5842,6 +6001,30 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * RankRow
+         * @description How the card stands by four signals of past prices. A relationship, and no forecast.
+         */
+        RankRow: {
+            /**
+             * Score
+             * @example 0.7726
+             */
+            score: string;
+            /** Parts */
+            parts: {
+                [key: string]: number;
+            };
+            /** Unknown */
+            unknown: ("offers" | "breadth" | "character" | "comparables")[];
+            /**
+             * Ranked On
+             * Format: date
+             */
+            ranked_on: string;
+            /** Method */
+            method: number;
         };
         /** RankedPrinting */
         RankedPrinting: {
@@ -5993,6 +6176,8 @@ export interface components {
              * Format: date
              */
             ranked_on: string;
+            /** Method */
+            method: number;
             /** Cards */
             cards: number;
             /**
@@ -6239,6 +6424,36 @@ export interface components {
             issues: ("unknown_card" | "unclear_card" | "not_a_sale" | "unknown_kind" | "sale_not_confirmed" | "no_date" | "bad_date" | "future_date" | "no_amount" | "bad_amount" | "unknown_currency" | "unknown_condition" | "unknown_grade" | "bad_link" | "too_long" | "link_conflict")[];
             /** Description */
             description: string;
+        };
+        /** SaleRow */
+        SaleRow: {
+            /**
+             * Sold On
+             * Format: date
+             */
+            sold_on: string;
+            /**
+             * Price
+             * @example -12.5
+             */
+            price: string;
+            /** Marketplace */
+            marketplace: string;
+            /** Condition */
+            condition: ("near_mint" | "lightly_played" | "moderately_played" | "heavily_played" | "damaged" | "not_understood") | null;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Held Back */
+            held_back: string | null;
         };
         /** SaleSample */
         SaleSample: {
@@ -6535,6 +6750,19 @@ export interface components {
              */
             net: string;
         };
+        /** Sensitivity */
+        Sensitivity: {
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "ten_falls" | "small_parcel" | "tax_on_return" | "nine_is_raw" | "chance_is_careful";
+            /**
+             * Average
+             * @example -12.5
+             */
+            average: string;
+        };
         /**
          * SensitivityResult
          * @description The expected gain over selling raw when one input is 20% lower or higher.
@@ -6608,27 +6836,6 @@ export interface components {
              * @default
              */
             source?: string;
-        };
-        /**
-         * Shares
-         * @description Past results of cards that stood as high, as parts of the price. No forecast of one card.
-         */
-        Shares: {
-            /**
-             * Low
-             * @example 0.7726
-             */
-            low: string;
-            /**
-             * Middle
-             * @example 0.7726
-             */
-            middle: string;
-            /**
-             * High
-             * @example 0.7726
-             */
-            high: string;
         };
         /**
          * SharesOut
@@ -7250,6 +7457,46 @@ export interface components {
              * @example -12.5
              */
             amount: string;
+        };
+        /**
+         * ValueRow
+         * @description What copies really sold for, never what is asked for one.
+         */
+        ValueRow: {
+            /**
+             * Amount
+             * @example -12.5
+             */
+            amount: string;
+            /**
+             * Low
+             * @example -12.5
+             */
+            low: string;
+            /**
+             * High
+             * @example -12.5
+             */
+            high: string;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "near_mint" | "condition_not_stated" | "median";
+            /** Sales */
+            sales: number;
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /** Last Sold On */
+            last_sold_on: string | null;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
         };
         /** ValuesOut */
         ValuesOut: {
@@ -10245,8 +10492,7 @@ export interface operations {
         parameters: {
             query?: {
                 budget?: number | string;
-                risk?: "conservative" | "balanced" | "aggressive";
-                weeks?: "13" | "26" | "52";
+                mode?: "research" | "validated";
                 game?: string | null;
                 language?: ("en" | "ja" | "zh-Hans" | "zh-Hant" | "ko" | "fr" | "de" | "it" | "es" | "pt" | "th" | "id") | null;
             };
@@ -10263,6 +10509,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketIntelligence"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_card_evidence_api_v1_market_intelligence_cards__product_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardEvidence"];
                 };
             };
             /** @description Client Error */

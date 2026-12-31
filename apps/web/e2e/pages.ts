@@ -54,10 +54,11 @@ export const alsoOpened: ((known: Known) => string)[] = [
 export const everyAddress = (known: Known): string[] =>
   [...Object.values(appPages), ...alsoOpened].map((address) => address(known));
 
-/** These need an administrator, a question to the assistant, or someone who is not signed in. */
+/** These need an administrator, a question to the assistant, a card with a price, or someone who is not signed in. */
 export const otherPages = [
   "(app)/admin",
   "(app)/assistant/[id]",
+  "(app)/market-intelligence/[id]",
   "(auth)/forgot-password",
   "(auth)/login",
   "(auth)/register",

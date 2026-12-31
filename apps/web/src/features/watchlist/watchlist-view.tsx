@@ -12,7 +12,7 @@ import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { useMoney } from "@/features/cards/describe";
-import { Figure, PrintingName } from "@/features/intelligence/opportunity";
+import { Figure, PrintingName } from "@/features/intelligence/printing";
 import { api, unwrap } from "@/lib/api/client";
 import {
   type MarketCard,

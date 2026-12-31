@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Literal, cast
+from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Query
@@ -16,11 +16,32 @@ from gradeorsell.modules.buying.rules import Caution, Offer
 from gradeorsell.modules.buying.service import Pick
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.intelligence import service
-from gradeorsell.modules.intelligence.basket import Risk
-from gradeorsell.modules.intelligence.characters import Following
-from gradeorsell.modules.intelligence.outlook import DEAREST, Range
+from gradeorsell.modules.intelligence.assessment import Assessed
+from gradeorsell.modules.intelligence.budget import Limit
+from gradeorsell.modules.intelligence.gates import (
+    Gate,
+    Level,
+    Reason,
+    Score,
+    Status,
+    Verdict,
+    Warning_,
+    scores,
+)
+from gradeorsell.modules.intelligence.grading_range import Change, GradingRange
+from gradeorsell.modules.intelligence.grading_range import Result as Outcome
+from gradeorsell.modules.intelligence.grading_range import Verdict as GradingVerdict
+from gradeorsell.modules.intelligence.heat import Pulse, State
+from gradeorsell.modules.intelligence.registry import MODELS, Engine, Kind
+from gradeorsell.modules.intelligence.registry import State as ModelState
+from gradeorsell.modules.intelligence.service import Mode
 from gradeorsell.modules.intelligence.signals import RANKED, Part
+from gradeorsell.modules.intelligence.undervalued import Deal
+from gradeorsell.modules.intelligence.valuation import Basis, Confidence, Refusal, Value
 from gradeorsell.modules.inventory.api import Language
+from gradeorsell.modules.market_sales.models import MarketSale
+from gradeorsell.modules.market_sales.registry import TRANSACTIONS
+from gradeorsell.modules.market_sales.source import Condition
 from gradeorsell.modules.marketplaces.pictures import larger
 from gradeorsell.modules.pricing.models import PriceProduct
 
@@ -44,22 +65,6 @@ class RankedPrinting(BaseModel):
     large_picture_url: str
     url: str
     """Where the raw card is sold."""
-
-
-class Shares(BaseModel):
-    """Past results of cards that stood as high, as parts of the price. No forecast of one card."""
-
-    low: Ratio
-    """One in ten did worse."""
-    middle: Ratio
-    high: Ratio
-    """One in ten did better."""
-
-
-class Amounts(BaseModel):
-    low: Result
-    middle: Result
-    high: Result
 
 
 class PastPrice(BaseModel):
@@ -145,130 +150,228 @@ class Sales(BaseModel):
     """In the three months before them."""
 
 
-class FollowingRow(BaseModel):
-    """How much the graded cards of a character sell."""
+class ClosedGate(BaseModel):
+    """Why nothing about a card counts as advice."""
 
-    name: str
-    game: str
-    cards: int
-    """Whose sales are known. The character has more."""
-    sales: Sales
-    change: Ratio | None
-    """Of its sales in three months, against those of all known cards of the game. Null: too few
-    sales to say, or the source did not count long enough."""
+    gate: Gate
+    reason: Reason
 
 
-class OpportunityRow(BaseModel):
-    printing: RankedPrinting
-    score: Ratio
-    """0 to 100: above so many percent of the cards of its game and language."""
-    parts: dict[Part, float]
-    """Each from 0 to 100. A part that is not known is drawn to 50."""
-    unknown: list[Part]
-    character: str
-    others: int
-    """Other cards of the character that are worth something."""
-    character_change: Ratio | None
-    """What these changed in 91 days, on average."""
-    comparable: Result | None
-    """What cards like it cost: same market, rarity and age."""
-    peers: int
-    price: Result
-    """The market price, when the ranking was made."""
-    lowest_offer: Result | None
-    """An asking price, in any condition."""
-    week_change: Ratio | None
-    month_change: Ratio | None
+class ValueRow(BaseModel):
+    """What copies really sold for, never what is asked for one."""
+
+    amount: Result
+    low: Result
+    high: Result
+    basis: Basis
+    sales: int
+    since: date
+    last_sold_on: date | None
+    """Null: the source gives a median and no days."""
+    confidence: Confidence
+
+
+class DealRow(BaseModel):
+    """Buying the cheapest offer and selling it again, after all costs."""
+
     pay: Result
-    """The market price, or the cheapest offer when that is higher."""
     cost: Result
-    """With shipping and import tax."""
-    change: Shares
-    net: Amounts
-    """What cards like it left after buying and selling."""
-    owned: int
-    graded: IfGraded | None
-    sales: Sales | None
-    """Null: not asked about yet."""
-    following: FollowingRow | None
-    """Null: the sales of too few cards of its character are known."""
-    history: list[PastPrice]
-    """Of a year. Each price holds until the next one."""
+    resale: Result
+    """Net, at the low end of the value."""
+    gap: Result
+    margin: Ratio
+    usual_gap: Result
+    """At the middle of the value."""
 
 
-class BasketRow(BaseModel):
-    ids: list[UUID]
-    cost: Result
-    left: Result
-    """Money that is better kept: nothing else meets the limits."""
-    net: Amounts
-    """As if all cards did badly, usually or well at once."""
+class OutcomeRow(BaseModel):
+    chance: Ratio
+    rejected: Ratio
+    ten: Result
+    paid: Result
+    average: Result
+    worst: Result
+
+
+class Sensitivity(BaseModel):
+    change: Change
+    average: Result
+
+
+class GradingRangeRow(BaseModel):
+    verdict: GradingVerdict
+    careful: OutcomeRow
+    usual: OutcomeRow
+    hopeful: OutcomeRow
+    sensitivity: list[Sensitivity]
+    """The usual average when one assumption is worse."""
+    needed: Ratio | None
+    """The chance of a 10 at which nothing is won. Null: a 10 does not pay either."""
+    limit: Ratio
+    """The company's rate of tens, of copies that people chose to send."""
+    is_own: bool
+    sales: int
+    """That the price of a 10 rests on."""
+    url: str
+    status: Status
+    closed: list[ClosedGate]
+
+
+class AssessedRow(BaseModel):
+    printing: RankedPrinting
+    status: Status
+    confidence: Confidence
+    """How far to trust it. It says nothing about how good it is."""
+    closed: list[ClosedGate]
+    scores: dict[Score, Level]
+    """Beside each other and never added up."""
+    warnings: list[Warning_]
+    price: Result
+    """The market price of the price source. An estimate."""
+    asked: Result | None
+    """The cheapest offer, in any condition."""
+    value: ValueRow | None
+    refusal: Refusal | None
+    """Why there is no value."""
+    queried_on: date | None
+    """When we last read the price."""
+    source_changed_on: date | None
+    """Since when the source gives this very price."""
+    deal: DealRow | None
+    grading: GradingRangeRow | None
+
+
+class PulseRow(BaseModel):
+    cards: int
+    day: Ratio | None
+    """The middle change."""
+    week: Ratio | None
+    month: Ratio | None
+    rising: Ratio | None
+    """The share of cards that rose in a month."""
 
 
 class MarketRow(BaseModel):
     game: str
     language: Language
+    pulse: PulseRow
+    priced_on: date | None
+    """The day of its newest prices."""
+    considered: int
     ranked: int
-    week: Ratio | None
-    """The middle change of its ranked cards."""
-    month: Ratio | None
-    worth: int
-    """Cards that meet the chosen risk, at any budget."""
+    left_out: dict[str, int]
+    """How many cards were not ranked, by the reason."""
 
 
 class MoverRow(BaseModel):
     printing: RankedPrinting
     price: Result
-    change: Ratio
-    score: Ratio
+    day: Ratio | None
+    week: Ratio | None
+    month: Ratio | None
+    place: Ratio | None
+    """0 to 100: the share of its market that changed less in 30 days."""
 
 
-class GradingRow(BaseModel):
-    printing: RankedPrinting
-    price: Result
-    graded: IfGraded
+class Movers(BaseModel):
+    state: State
+    cards: list[MoverRow]
+
+
+class CharacterRow(BaseModel):
+    name: str
+    game: str
+    language: Language
+    pulse: PulseRow
+    sales: Sales | None
+    """Of its graded cards. Null: those of too few cards are known."""
+
+
+class ExplorerRow(BaseModel):
+    cards: list[AssessedRow]
+    cost: Result
+    left: Result
+    considered: int
+    closed: dict[Gate, int]
+    reasons: dict[str, int]
+    refused: dict[Limit, int]
+    """Cards that passed every gate and did not fit, by the first limit."""
 
 
 class RecordRow(BaseModel):
     ranked_on: date
+    method: int
     cards: int
     high: Ratio
     """The middle change until now of the cards that scored 90 or more on that day."""
     all: Ratio
 
 
+class ModelRow(BaseModel):
+    engine: Engine
+    version: int
+    kind: Kind
+    state: ModelState
+
+
 class MarketIntelligence(BaseModel):
     is_on: bool
     is_paused: bool
-    """No card is chosen or listed as an opportunity until the ranking is repaired."""
-    ranked_on: date | None
-    """Null: the first ranking is still to come."""
+    """Nothing is listed as cheap or worth grading until the repairs are retested."""
+    has_raw_sales: bool
+    """Whether single sales of raw cards are collected. Without them most cards have no value."""
     currency: Currency
     budget: Result
-    dearest: Result
-    """Dearer cards are ranked and never chosen: too few past results."""
+    mode: Mode
     cheapest: Result
-    """Cheaper cards are not ranked: costs eat what they bring."""
+    """Cheaper cards are not looked at: costs eat what they bring."""
+    models: list[ModelRow]
     markets: list[MarketRow]
-    basket: BasketRow
-    chosen: list[OpportunityRow]
-    opportunities: list[OpportunityRow]
-    fitting: int
-    """How many meet the risk and the budget. Not all of them are listed."""
-    grading: list[GradingRow]
+    movers: list[Movers]
+    characters: list[CharacterRow]
+    undervalued: list[AssessedRow]
+    grading: list[AssessedRow]
     ready: ReadyOffers
     has_offers: bool
     """Whether eBay can be asked what is for sale."""
-    week: list[MoverRow]
-    month: list[MoverRow]
-    fallen: list[MoverRow]
-    """The most in a month."""
+    explorer: ExplorerRow
     records: list[RecordRow]
-    """How earlier rankings of this app turned out. Empty in the first month."""
-    characters: list[FollowingRow]
-    """Whose graded cards sell the most."""
-    counted: int
-    """Cards whose sales are known."""
+    """How earlier rankings turned out. Empty in the first month."""
+
+
+class SaleRow(BaseModel):
+    sold_on: date
+    price: Result
+    marketplace: str
+    condition: Condition | None
+    title: str
+    url: str
+    provider: str
+    retrieved_at: datetime
+    held_back: str | None
+
+
+class RankRow(BaseModel):
+    """How the card stands by four signals of past prices. A relationship, and no forecast."""
+
+    score: Ratio
+    parts: dict[Part, float]
+    unknown: list[Part]
+    ranked_on: date
+    method: int
+
+
+class CardEvidence(BaseModel):
+    currency: Currency
+    card: AssessedRow
+    is_paused: bool
+    sales: list[SaleRow]
+    held_back: list[SaleRow]
+    history: list[PastPrice]
+    """Of a year. Each price holds until the next one."""
+    heat: MoverRow | None
+    rank: RankRow | None
+    models: list[ModelRow]
 
 
 class MarketQuery(BaseModel):
@@ -276,8 +379,7 @@ class MarketQuery(BaseModel):
         Decimal(500)
     )
     """In the user's currency, with all costs of buying."""
-    risk: Risk = "balanced"
-    weeks: Literal["13", "26", "52"] = "52"
+    mode: Mode = "research"
     game: str | None = None
     language: Language | None = None
 
@@ -286,53 +388,40 @@ class MarketQuery(BaseModel):
 def get_market_intelligence(
     query: Annotated[MarketQuery, Query()], actor: CurrentActor, db: Db, settings: Config
 ) -> MarketIntelligence:
-    """What a budget can buy by the signals that held in the backtest, and how the market stands."""
+    """How the market moves, and which cards pass every gate. It buys nothing."""
     currency = cast(Currency, actor.user.preferences.currency)
     rate = buying.dollar_rate(db, currency)
     asked = service.Asked(
-        budget=query.budget / rate,
-        risk=query.risk,
-        weeks=service.WEEKS[query.weeks],
-        game=query.game,
-        language=query.language,
+        budget=query.budget / rate, mode=query.mode, game=query.game, language=query.language
     )
     found = service.look(db, actor, settings, asked)
+    explorer = found.explorer
     return MarketIntelligence(
         is_on=service.is_available(settings),
         is_paused=service.IS_PAUSED,
-        ranked_on=found.ranked_on,
+        has_raw_sales=settings.market_sales in TRANSACTIONS,
         currency=currency,
         budget=query.budget,
-        dearest=DEAREST * rate,
+        mode=query.mode,
         cheapest=RANKED * rate,
-        markets=[
-            MarketRow(
-                game=state.market[0],
-                language=cast(Language, state.market[1]),
-                ranked=state.ranked,
-                week=state.week,
-                month=state.month,
-                worth=state.worth,
-            )
-            for state in found.markets
+        models=_models(),
+        markets=[_market(state) for state in found.markets],
+        movers=[
+            Movers(state=state, cards=[_mover(one, rate) for one in cards])
+            for state, cards in found.movers.items()
         ],
-        basket=BasketRow(
-            ids=[item.product.id for item in found.chosen],
-            cost=found.basket.cost * rate,
-            left=found.basket.left * rate,
-            net=_amounts(found.basket.net, rate),
-        ),
-        chosen=[_opportunity(item, found, rate) for item in found.chosen],
-        opportunities=[_opportunity(item, found, rate) for item in found.opportunities],
-        fitting=found.fitting,
-        grading=[
-            GradingRow(
-                printing=printing_of(pick.product),
-                price=pick.card.price * rate,
-                graded=_graded(pick, rate),
+        characters=[
+            CharacterRow(
+                name=one.name,
+                game=one.market[0],
+                language=cast(Language, one.market[1]),
+                pulse=_pulse(one.pulse),
+                sales=_sales(one.following.demand) if one.following else None,
             )
-            for pick in found.grading
+            for one in found.characters
         ],
+        undervalued=[_assessed(card, rate) for card in found.undervalued],
+        grading=[_assessed(card, rate) for card in found.grading],
         ready=ReadyOffers(
             offers=[_ready(one, rate) for one in found.ready.offers],
             seen=found.ready.seen,
@@ -340,15 +429,58 @@ def get_market_intelligence(
             seen_at=found.ready.seen_at,
         ),
         has_offers=settings.has_ebay,
-        week=[_mover(item, rate) for item in found.week],
-        month=[_mover(item, rate) for item in found.month],
-        fallen=[_mover(item, rate) for item in found.fallen],
+        explorer=ExplorerRow(
+            cards=[_assessed(card, rate) for card in explorer.cards],
+            cost=explorer.basket.cost * rate,
+            left=explorer.basket.left * rate,
+            considered=explorer.considered,
+            closed=dict(explorer.closed),
+            reasons={str(reason): count for reason, count in explorer.reasons.items()},
+            refused=explorer.basket.refused,
+        ),
         records=[
-            RecordRow(ranked_on=item.ranked_on, cards=item.cards, high=item.high, all=item.all)
+            RecordRow(
+                ranked_on=item.ranked_on,
+                method=item.method,
+                cards=item.cards,
+                high=item.high,
+                all=item.all,
+            )
             for item in found.records
         ],
-        characters=[_following(one) for one in found.characters],
-        counted=found.counted,
+    )
+
+
+@router.get("/market-intelligence/cards/{product_id}")
+def get_card_evidence(
+    product_id: UUID, actor: CurrentActor, db: Db, settings: Config
+) -> CardEvidence:
+    """Everything that the conclusions about one card rest on, also what was left out."""
+    currency = cast(Currency, actor.user.preferences.currency)
+    rate = buying.dollar_rate(db, currency)
+    found = service.evidence_of(db, actor, settings, product_id)
+    card, signal = found.card, found.card.signal
+    row = _assessed(card, rate)
+    if service.IS_PAUSED:
+        row = row.model_copy(update={"deal": None, "grading": None})
+    return CardEvidence(
+        currency=currency,
+        card=row,
+        is_paused=service.IS_PAUSED,
+        sales=[_sale(sale, rate) for sale in found.sales],
+        held_back=[_sale(sale, rate) for sale in found.held_back],
+        history=[PastPrice(at=at, value=value * rate) for at, value in found.history],
+        heat=_mover(service.Mover(card.product, card.heat), rate) if card.heat else None,
+        rank=RankRow(
+            score=signal.score,
+            parts=signal.facts["parts"],
+            unknown=signal.facts["unknown"],
+            ranked_on=signal.ranked_on,
+            method=signal.method,
+        )
+        if signal
+        else None,
+        models=_models(),
     )
 
 
@@ -370,8 +502,135 @@ def printing_of(product: PriceProduct) -> RankedPrinting:
     )
 
 
-def _amounts(net: Range, rate: Decimal) -> Amounts:
-    return Amounts(low=net.low * rate, middle=net.middle * rate, high=net.high * rate)
+def _models() -> list[ModelRow]:
+    return [
+        ModelRow(engine=name, version=model.version, kind=model.kind, state=model.state)
+        for name, model in MODELS.items()
+    ]
+
+
+def _closed(verdict: Verdict) -> list[ClosedGate]:
+    return [ClosedGate(gate=gate, reason=reason) for gate, reason in verdict.closed.items()]
+
+
+def _assessed(card: Assessed, rate: Decimal) -> AssessedRow:
+    value, evidence = card.valuation.value, card.evidence
+    return AssessedRow(
+        printing=printing_of(card.product),
+        status=card.for_resale,
+        confidence=card.confidence,
+        closed=_closed(card.verdict),
+        scores=scores(card.known),
+        warnings=sorted(card.known.warnings),
+        price=evidence.price * rate,
+        asked=None if evidence.asked is None else evidence.asked * rate,
+        value=_value(value, rate) if value else None,
+        refusal=card.valuation.refusal,
+        queried_on=evidence.priced_on,
+        source_changed_on=evidence.moved_on,
+        deal=_deal(card.deal, rate) if card.deal else None,
+        grading=_range(card, card.grading, card.pick, rate) if card.grading and card.pick else None,
+    )
+
+
+def _value(value: Value, rate: Decimal) -> ValueRow:
+    return ValueRow(
+        amount=value.amount * rate,
+        low=value.low * rate,
+        high=value.high * rate,
+        basis=value.basis,
+        sales=value.sales,
+        since=value.since,
+        last_sold_on=value.last_sold_on,
+        confidence=value.confidence,
+    )
+
+
+def _deal(deal: Deal, rate: Decimal) -> DealRow:
+    return DealRow(
+        pay=deal.pay * rate,
+        cost=deal.cost * rate,
+        resale=deal.resale * rate,
+        gap=deal.gap * rate,
+        margin=deal.margin,
+        usual_gap=deal.usual_gap * rate,
+    )
+
+
+def _range(card: Assessed, found: GradingRange, pick: Pick, rate: Decimal) -> GradingRangeRow:
+    return GradingRangeRow(
+        verdict=found.verdict,
+        careful=_outcome(found.careful, rate),
+        usual=_outcome(found.usual, rate),
+        hopeful=_outcome(found.hopeful, rate),
+        sensitivity=[
+            Sensitivity(change=change, average=average * rate)
+            for change, average in found.sensitivity
+        ],
+        needed=found.needed,
+        limit=found.limit,
+        is_own=found.is_own,
+        sales=pick.ten.sales,
+        url=pick.url,
+        status=card.for_grading,
+        closed=_closed(card.grading_verdict),
+    )
+
+
+def _outcome(result: Outcome, rate: Decimal) -> OutcomeRow:
+    return OutcomeRow(
+        chance=result.chance,
+        rejected=result.rejected,
+        ten=result.ten * rate,
+        paid=result.paid * rate,
+        average=result.average * rate,
+        worst=result.worst * rate,
+    )
+
+
+def _pulse(pulse: Pulse) -> PulseRow:
+    return PulseRow(
+        cards=pulse.cards, day=pulse.day, week=pulse.week, month=pulse.month, rising=pulse.rising
+    )
+
+
+def _market(state: service.MarketState) -> MarketRow:
+    ranking = state.ranking
+    return MarketRow(
+        game=state.market[0],
+        language=cast(Language, state.market[1]),
+        pulse=_pulse(state.pulse),
+        priced_on=ranking.priced_on if ranking else None,
+        considered=ranking.considered if ranking else 0,
+        ranked=ranking.ranked if ranking else 0,
+        left_out=ranking.left_out if ranking else {},
+    )
+
+
+def _mover(item: service.Mover, rate: Decimal) -> MoverRow:
+    heat = item.heat
+    return MoverRow(
+        printing=printing_of(item.product),
+        price=(item.product.amount or Decimal(0)) * rate,
+        day=heat.day,
+        week=heat.week,
+        month=heat.month,
+        place=heat.place,
+    )
+
+
+def _sale(sale: MarketSale, rate: Decimal) -> SaleRow:
+    return SaleRow(
+        sold_on=sale.sold_on,
+        price=sale.price * rate,
+        marketplace=sale.marketplace,
+        condition=cast(Condition | None, sale.condition),
+        title=sale.title,
+        url=sale.url,
+        provider=sale.provider,
+        retrieved_at=sale.retrieved_at,
+        held_back=sale.held_back,
+    )
 
 
 def _graded(pick: Pick, rate: Decimal) -> IfGraded:
@@ -424,58 +683,4 @@ def _sales(demand: Demand) -> Sales:
         pace=demand.pace,
         recent=turnover.recent if turnover else None,
         before=turnover.before if turnover else None,
-    )
-
-
-def _following(one: Following) -> FollowingRow:
-    return FollowingRow(
-        name=one.name,
-        game=one.character[0],
-        cards=one.cards,
-        sales=_sales(one.demand),
-        change=None if one.change is None else Decimal(str(one.change)),
-    )
-
-
-def _opportunity(item: service.Found, found: service.Intelligence, rate: Decimal) -> OpportunityRow:
-    signal, facts, product = item.signal, item.signal.facts, item.product
-    others, comparable = facts["character_change"], facts["comparable"]
-    return OpportunityRow(
-        printing=printing_of(product),
-        score=signal.score,
-        parts=facts["parts"],
-        unknown=facts["unknown"],
-        character=signal.character,
-        others=facts["others"],
-        character_change=None if others is None else Decimal(str(others)),
-        comparable=None if comparable is None else Decimal(comparable) * rate,
-        peers=facts["peers"],
-        price=signal.price * rate,
-        lowest_offer=None if product.low is None else product.low * rate,
-        week_change=signal.change_since(signal.week_ago),
-        month_change=signal.change_since(signal.month_ago),
-        pay=item.pay * rate,
-        cost=item.appraisal.cost * rate,
-        change=Shares(
-            low=item.appraisal.change.low,
-            middle=item.appraisal.change.middle,
-            high=item.appraisal.change.high,
-        ),
-        net=_amounts(item.appraisal.net, rate),
-        owned=item.owned,
-        graded=_graded(item.graded, rate) if item.graded else None,
-        sales=_sales(item.demand) if item.demand else None,
-        following=_following(item.following) if item.following else None,
-        history=[
-            PastPrice(at=at, value=value * rate) for at, value in found.history.get(product.id, [])
-        ],
-    )
-
-
-def _mover(item: service.Mover, rate: Decimal) -> MoverRow:
-    return MoverRow(
-        printing=printing_of(item.product),
-        price=item.price * rate,
-        change=item.change,
-        score=item.score,
     )

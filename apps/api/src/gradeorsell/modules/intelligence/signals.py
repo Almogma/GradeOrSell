@@ -27,6 +27,7 @@ from gradeorsell.modules.intelligence.integrity import (
     fault_of,
     price_fault,
 )
+from gradeorsell.modules.intelligence.places import places_of
 
 METHOD = 2
 
@@ -313,16 +314,4 @@ class _Peers:
 
 
 def _percentiles(values: Sequence[float | None]) -> list[float]:
-    """The place of each among those that are known, from 0 to 100. Equal ones share a place."""
-    # Equal numbers can differ in the last digit, by the order in which they were added.
-    values = [None if value is None else round(value, 9) for value in values]
-    known = sorted(value for value in values if value is not None)
-    places: dict[float, float] = {}
-    start = 0
-    while start < len(known):
-        end = start
-        while end < len(known) and known[end] == known[start]:
-            end += 1
-        places[known[start]] = (start + 1 + end) / 2 / len(known) * 100
-        start = end
-    return [NEUTRAL if value is None else places[value] for value in values]
+    return [NEUTRAL if place is None else place for place in places_of(values)]

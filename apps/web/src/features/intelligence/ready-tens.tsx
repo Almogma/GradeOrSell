@@ -8,7 +8,7 @@ import { Delta } from "@/components/ui/delta";
 import { Panel } from "@/components/ui/panel";
 import { useMoney } from "@/features/cards/describe";
 import { WatchButton } from "@/features/watchlist/watch-button";
-import { Figure, PrintingName, usePercent } from "./opportunity";
+import { Figure, PrintingName, usePercent } from "./printing";
 import type { Found, Ready } from "./queries";
 
 /** Copies that have their PSA 10 already and cost less than others paid. Asking prices. */

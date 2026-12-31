@@ -193,8 +193,11 @@ def test_no_route_accepts_the_id_of_someone_else(people: tuple[TestClient, TestC
     reads = {
         path: call(ada, method, path, ids, plan).status_code
         for method, path in with_id
-        # These need an outside service.
-        if method == "GET" and not path.endswith(("/certificate", "/{source}", "/offers"))
+        # These need an outside service, or a product of a price source.
+        if method == "GET"
+        and not path.endswith(
+            ("/certificate", "/{source}", "/offers", "/market-intelligence/cards/{product_id}")
+        )
     }
     assert set(reads.values()) == {200}, reads
 

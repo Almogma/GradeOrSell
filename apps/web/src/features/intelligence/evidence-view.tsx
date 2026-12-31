@@ -338,7 +338,11 @@ function Sales({
                 <bdi>{sale.title}</bdi>
               </p>
               <p className="flex flex-wrap gap-x-3 text-xs text-muted">
-                <span>{sale.condition ? condition(sale.condition) : t("noCondition")}</span>
+                <span>
+                  {sale.condition && sale.condition !== "not_understood"
+                    ? condition(sale.condition)
+                    : t("noCondition")}
+                </span>
                 {sale.held_back && (
                   <span className="text-warn">{t(`held_${sale.held_back as "worn"}`)}</span>
                 )}

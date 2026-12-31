@@ -14,6 +14,9 @@ copies that people chose to send, so it is an upper limit for a copy that is bou
 | Usual | 60% | 3% | Middle |
 | Hopeful | 80% | 1% | High end |
 
+In the careful case a 9 also brings no more than the raw card, because a 9 falls with the 10 and few buyers want one. Before version 3
+only the 10 was lowered, and a card could "pay" $29 carefully and lose $65 with cheap nines ([R4-05](reviews/phase-4-engines.md)).
+
 With 20 or more results of the user's own, their share takes the place of 60%, and the other two are one tenth and nine tenths
 of what so few results allow. All six numbers of the table are judgements: PSA publishes neither the chance of an unseen copy
 nor the share of returns without a grade.
@@ -22,9 +25,10 @@ Grading **pays** only when the careful case does, **depends** when only the hope
 explorer takes nothing but the first.
 
 ## What it is most sensitive to
-Beside the three cases stands the usual average with one assumption worse at a time: a 10 brings 20% less, five cards share the
+Beside the three cases stands the usual average with one assumption worse at a time: a 10 brings 40% less, five cards share the
 postage instead of twenty, import tax is due on the way back, a 9 sells like a raw copy, and the careful chance. Also the
-chance at which nothing is won, next to PSA's rate.
+chance at which nothing is won, next to PSA's rate. The 40% are what a PSA 10 lost in the middle of [our own
+sample](../BUYING_GRADED.md) from June to December 2026. It was one half year, and no forecast.
 
 ## What each finding of the audit became
 | Finding | Now |
@@ -37,4 +41,5 @@ chance at which nothing is won, next to PSA's rate.
 
 ## Gates
 Besides [identity, price, freshness, confidence and risk](11_MODEL_GOVERNANCE.md), the price of a 10 has to be sure: no estimate, no
-new set, no flood of tens.
+new set, no flood of tens. More than half of five or more sales on one day are not sure either, and what is not known closes the gate as
+well: no price of a 10, no release date, no growth of the tens, or fewer than three earlier sales to hold the price against (R4-04, GE-11).

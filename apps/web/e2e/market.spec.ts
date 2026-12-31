@@ -269,6 +269,7 @@ test("a card shows what every conclusion rests on", async ({ page }) => {
     provider: "pokeinvest",
     retrieved_at: "2026-12-30T20:00:00Z",
     held_back: null,
+    in_value: true,
   };
   await page.route(`**/api/v1/market-intelligence/cards/0`, (route) =>
     route.fulfill({
@@ -282,7 +283,7 @@ test("a card shows what every conclusion rests on", async ({ page }) => {
           warnings: ["jumped"],
         },
         sales: [sale],
-        held_back: [{ ...sale, price: "12", condition: null, held_back: "worn" }],
+        held_back: [{ ...sale, price: "12", condition: null, held_back: "worn", in_value: false }],
         history: [
           { at: "2026-01-01T20:00:00Z", value: "50" },
           { at: "2026-06-01T20:00:00Z", value: "60" },
@@ -310,8 +311,9 @@ test("a card shows what every conclusion rests on", async ({ page }) => {
   await expect(value).toContainText("$110");
   await expect(value).toContainText("11 sales as near mint");
   await expect(value).toContainText("This price sinceDec 12, 2026");
-  const used = main.getByRole("region", { name: "Sales that count" });
+  const used = main.getByRole("region", { name: "Real sales of a year" });
   await expect(used).toContainText("$108.00");
+  await expect(used).toContainText("In the value");
   await expect(used.getByRole("link", { name: "Prices by PokeInvest" })).toBeVisible();
   await expect(main.getByRole("region", { name: "Sales left out" })).toContainText(
     "Condition not statedWorn or damaged",
@@ -319,7 +321,7 @@ test("a card shows what every conclusion rests on", async ({ page }) => {
   await expect(main.getByRole("region", { name: "Signals of the past" })).toContainText(
     "Above 97% of the ranked cards of its market, Dec 30, 2026, method 2.",
   );
-  await expect(main).toContainText("the price of a 10 falls");
+  await expect(main).toContainText("the price of a 10 falls by 40%");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 });

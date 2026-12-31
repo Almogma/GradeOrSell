@@ -11122,6 +11122,10 @@
                   "few_sold",
                   "no_number"
                 ]
+              },
+              {
+                "type": "string",
+                "const": "ten_unknown"
               }
             ],
             "title": "Reason"
@@ -20442,6 +20446,10 @@
               }
             ],
             "title": "Held Back"
+          },
+          "in_value": {
+            "type": "boolean",
+            "title": "In Value"
           }
         },
         "type": "object",
@@ -20454,7 +20462,8 @@
           "url",
           "provider",
           "retrieved_at",
-          "held_back"
+          "held_back",
+          "in_value"
         ],
         "title": "SaleRow"
       },

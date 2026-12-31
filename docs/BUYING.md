@@ -57,8 +57,10 @@ A price of a PSA 10 is also not sure:
 
 - **Under $75.** Since May 2026 the source has hardly any sale under $50. The middle of the rest is then too high: 24% above a
   second source below this price, and 3% below it from there on.
-- **When it is more than 25% above the three months before**, if at least five copies were sold in them. The newest ten sales can all be of one
-  week, and six of them at a made up price. Of 305 cards this holds back 14.
+- **When it is more than 25% above the three months before**, if at least three copies were sold in them. The newest ten sales can all be of one
+  week, and six of them at a made up price. Of 305 cards this held back 14 while it asked for five earlier copies.
+- **When more than half of five or more sales are of one day.** One seller can make those up. It also holds back very busy cards at times,
+  because the source names only the ten newest sales.
 
 When the growth of the tens is not known, the page says that. It is no reason to leave the card out.
 

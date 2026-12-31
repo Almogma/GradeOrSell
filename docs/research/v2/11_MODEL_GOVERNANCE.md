@@ -5,10 +5,10 @@
 
 | Calculation | Version | Kind | State |
 | --- | --- | --- | --- |
-| Value from sales | 1 | model | experimental |
+| Value from sales | 2 | model | experimental |
 | Market heat | 1 | observation | experimental |
 | Below what sales bring | 1 | hypothesis | experimental |
-| Grading | 2 | hypothesis | experimental |
+| Grading | 3 | hypothesis | experimental |
 | Signals of the past | METHOD in `signals.py` | relationship | experimental |
 
 - An **observation** is what was seen. A **relationship** went together with later prices before. A **hypothesis** is only supposed.
@@ -28,7 +28,7 @@ eligible = identity verified AND price verified AND data fresh AND confidence su
 | Identity | A product that is no ordinary card, no card number, or a source that mixes two prints |
 | Price | There is no value from real sales |
 | Freshness | The price is stale, or a median was read over 7 days ago, or no sale is known |
-| Confidence | The value has low confidence, or fewer than 3 sales in 90 days were counted, or nobody counted |
+| Confidence | The value has low confidence, or fewer than 3 sales in 90 days were counted, or nobody counted. For grading also when the price of a 10 is not sure or [not known well enough](08_GRADING_ECONOMICS_V2.md#gates) |
 | Risk | A jump, a fall, sales of one or two days, a second source that contradicts, or an offer under 60% of the sales |
 
 What is not known closes a gate. No score opens one, and a test tries it with every score at its best.
@@ -50,4 +50,5 @@ an opportunity stands beside how large it is, and is as good as the weakest of v
 
 ## Two modes
 **Research** shows everything with its status. **Validated** shows only verified cards, so it is empty until a reviewer has
-confirmed a calculation. Neither fills a list up to ten.
+confirmed a calculation. Each list and the explorer ask for the state of **their own** calculation: a validated grading does not vouch
+for a card that is there to be sold raw ([R4-02](reviews/phase-4-engines.md)). Neither fills a list up to ten.

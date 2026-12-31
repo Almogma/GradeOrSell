@@ -5,6 +5,7 @@ import { SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
@@ -31,7 +32,7 @@ export function MarketView() {
   const { data } = found;
   return (
     <>
-      <PageHeader title={t("title")} intro={t("intro")} actions={<UsualCostsButton />} />
+      <PageHeader title={t("title")} intro={t("intro")} actions={<HeaderActions />} />
       <BudgetPicker choices={choices} currency={data?.currency ?? "USD"} onChange={show} />
       {found.isPending && <Skeleton className="h-96" />}
       {found.isError && <ErrorNotice error={found.error} onRetry={() => void found.refetch()} />}
@@ -56,6 +57,18 @@ export function MarketView() {
           <Research found={data} />
         </div>
       )}
+    </>
+  );
+}
+
+function HeaderActions() {
+  const t = useTranslations("shadow");
+  return (
+    <>
+      <ButtonLink href="/market-intelligence/shadow" variant="secondary">
+        {t("open")}
+      </ButtonLink>
+      <UsualCostsButton />
     </>
   );
 }

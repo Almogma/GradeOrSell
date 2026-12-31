@@ -304,10 +304,8 @@ def _choose_and_settle(session: Session, made_on: date, now: datetime) -> None:
     session.flush()
     if not open_results:
         return
-    day = session.get_one(ShadowRound, made_on)
-    route = _read(day.costs)
-    costs = laboratory.Costs(route.acquisition, route.resale)
-    marks = {days: _marks_of(session, made_on, days) for days in (FIRST_LOOK, *horizons)}
+    costs = costs_of(session.get_one(ShadowRound, made_on))
+    marks = {days: marks_of(session, made_on, days) for days in (FIRST_LOOK, *horizons)}
     of_all: dict[int, Result | None] = {}
     rows = []
     for name, strategy, budget, days in open_results:
@@ -349,7 +347,7 @@ def candidates(session: Session, made_on: date) -> dict[str, Candidate]:
     return {str(key): candidate(key, facts) for key, facts in rows}
 
 
-def _marks_of(session: Session, made_on: date, days: int) -> dict[str, Mark]:
+def marks_of(session: Session, made_on: date, days: int) -> dict[str, Mark]:
     rows = session.execute(
         select(ShadowMark.product_id, ShadowMark.price, ShadowMark.pay, ShadowMark.graded).where(
             ShadowMark.made_on == made_on, ShadowMark.days == days
@@ -368,9 +366,9 @@ def _written(route: Route) -> dict[str, str]:
     }
 
 
-def _read(costs: Mapping[str, str]) -> Route:
-    known = {name: Decimal(amount) for name, amount in costs.items()}
-    return Route(
+def costs_of(day: ShadowRound) -> laboratory.Costs:
+    known = {name: Decimal(amount) for name, amount in day.costs.items()}
+    route = Route(
         Terms(shipping=known["shipping"], tax_rate=known["tax_rate"], tax_from=known["tax_from"]),
         SellingCosts(
             grading=Decimal(0),
@@ -378,6 +376,7 @@ def _read(costs: Mapping[str, str]) -> Route:
             selling_fixed=known["selling_fixed"],
         ),
     )
+    return laboratory.Costs(route.acquisition, route.resale)
 
 
 def _add(session: Session, kind: type[Any], rows: Iterable[dict[str, Any]]) -> None:

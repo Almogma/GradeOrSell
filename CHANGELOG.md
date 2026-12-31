@@ -6,6 +6,12 @@ What a user or an administrator notices, newest first, in the form of
 
 ## Unreleased
 
+### Added
+
+- “Shadow portfolios”: every week ten strategies choose cards for nine budgets, with money that does not exist. The page shows
+  what became of them after all costs, beside the whole market, chance and money that was kept. There are no numbers
+  before their time has passed.
+
 ### Withdrawn
 
 - “Market and budget” recommends no cards to buy for now. An [audit](docs/audits/tcg-market-intelligence-brain/00_EXECUTIVE_AUDIT_REPORT.md)

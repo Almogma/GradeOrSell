@@ -3,6 +3,7 @@ import { cardsKey } from "@/features/cards/queries";
 import { api, unwrap } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { toQuery, type Choices } from "./choices";
+import type { Strategy } from "./shadow-choices";
 
 export type Found = components["schemas"]["MarketIntelligence"];
 export type Assessed = components["schemas"]["AssessedRow"];
@@ -14,6 +15,8 @@ export type Model = components["schemas"]["ModelRow"];
 export type Market = components["schemas"]["MarketRow"];
 export type Ready = components["schemas"]["ReadyRow"];
 export type Printing = components["schemas"]["RankedPrinting"];
+export type ShadowReport = components["schemas"]["ShadowReport"];
+export type Purchase = components["schemas"]["PurchaseRow"];
 
 const key = [...cardsKey, "market-intelligence"] as const;
 
@@ -35,4 +38,15 @@ export const cardEvidence = (id: string) =>
           params: { path: { product_id: id } },
         }),
       ),
+  });
+
+/** It changes once a day at most. */
+export const shadowReport = (budget: number, strategy: Strategy) =>
+  queryOptions({
+    queryKey: [...key, "shadow", budget, strategy],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/market-intelligence/shadow", { params: { query: { budget, strategy } } }),
+      ),
+    placeholderData: (previous) => previous,
   });

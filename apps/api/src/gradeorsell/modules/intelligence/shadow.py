@@ -164,7 +164,8 @@ def cost_of(card: Candidate, strategy: Strategy) -> Decimal:
     return card.cost + ((card.grading_cost or Decimal(0)) if strategy.is_graded else Decimal(0))
 
 
-Outcome = Literal["bought", "gone", "dearer"]
+Outcome = Literal["bought", "gone", "dearer", "no_money"]
+"""The last one: the cards before it had become dearer, and nothing was left for it."""
 
 
 def bought_for(pay: Decimal, next_look: Decimal | None) -> tuple[Outcome, Decimal | None]:

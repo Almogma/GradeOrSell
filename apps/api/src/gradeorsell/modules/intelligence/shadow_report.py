@@ -27,7 +27,6 @@ from gradeorsell.modules.intelligence.laboratory import (
 from gradeorsell.modules.intelligence.models import (
     ShadowCandidate,
     ShadowLook,
-    ShadowMark,
     ShadowPortfolio,
     ShadowResult,
     ShadowRound,
@@ -37,9 +36,14 @@ from gradeorsell.modules.intelligence.shadow import (
     Outcome,
     Strategy,
     StrategyName,
-    bought_for,
 )
-from gradeorsell.modules.intelligence.shadow_trading import EVERY, LATE
+from gradeorsell.modules.intelligence.shadow_trading import (
+    EVERY,
+    LATE,
+    candidate,
+    costs_of,
+    marks_of,
+)
 
 SHOWN_AFTER = HORIZONS[0]
 """Days until the cards of a round are shown, so that nobody takes them for advice."""
@@ -267,21 +271,23 @@ def _purchases(
     )
     if portfolio is None:
         return []
-    rows = session.execute(
-        select(ShadowCandidate.product_id, ShadowCandidate.facts, ShadowMark.pay)
-        .join(
-            ShadowMark,
-            (ShadowMark.product_id == ShadowCandidate.product_id)
-            & (ShadowMark.made_on == ShadowCandidate.made_on)
-            & (ShadowMark.days == FIRST_LOOK),
+    ids = _ids(portfolio)
+    facts = {
+        str(row.product_id): row.facts
+        for row in session.scalars(
+            select(ShadowCandidate).where(
+                ShadowCandidate.made_on == made_on, one_of(ShadowCandidate.product_id, ids)
+            )
         )
-        .where(
-            ShadowCandidate.made_on == made_on,
-            one_of(ShadowCandidate.product_id, _ids(portfolio)),
-        )
+    }
+    orders = laboratory.order(
+        [str(key) for key in ids],
+        budget,
+        STRATEGIES[shown],
+        {key: candidate(UUID(key), known) for key, known in facts.items()},
+        marks_of(session, made_on, FIRST_LOOK),
+        costs_of(session.get_one(ShadowRound, made_on)),
     )
-    found = {}
-    for product_id, facts, pay in rows:
-        outcome, paid = bought_for(Decimal(facts["pay"]), pay)
-        found[product_id] = Acquisition(product_id, facts, outcome, paid)
-    return [found[key] for key in _ids(portfolio)]
+    return [
+        Acquisition(UUID(one.key), facts[one.key], one.outcome, one.pay or None) for one in orders
+    ]

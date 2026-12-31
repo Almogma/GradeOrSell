@@ -18539,7 +18539,8 @@
             "enum": [
               "bought",
               "gone",
-              "dearer"
+              "dearer",
+              "no_money"
             ],
             "title": "Outcome"
           },

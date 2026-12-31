@@ -6125,7 +6125,7 @@ export interface components {
              * Outcome
              * @enum {string}
              */
-            outcome: "bought" | "gone" | "dearer";
+            outcome: "bought" | "gone" | "dearer" | "no_money";
             /** Paid */
             paid: string | null;
         };

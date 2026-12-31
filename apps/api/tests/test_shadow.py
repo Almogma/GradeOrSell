@@ -18,6 +18,7 @@ from gradeorsell.modules.intelligence.laboratory import (
     benchmark,
     drawdown,
     has_result,
+    order,
     performance,
     periods,
     result,
@@ -172,6 +173,19 @@ def test_a_graded_card_counts_what_all_grades_bring_together() -> None:
     assert (found.net, found.used, found.fees) == (D("0.25"), D("0.55"), D("0.35"))
     unknown = after({"a": Mark(D(20), D(20))}, one, strategy=GRADED)
     assert (unknown.net, unknown.unpriced) == (D("-0.55"), 1)
+
+
+def test_what_became_dearer_never_takes_more_than_there_is() -> None:
+    cards = {key: card(key, 40) for key in ("a", "b", "c")}
+    first = {"a": Mark(None, D(42)), "b": Mark(None, D(40)), "c": Mark(None, D(20))}
+    found = order(cards, D(100), RAW, cards, first, COSTS)
+    # 52 of 100 are gone, and the others cost 50 each.
+    assert [(one.outcome, one.paid) for one in found] == [
+        ("bought", D(52)),
+        ("no_money", D(0)),
+        ("no_money", D(0)),
+    ]
+    assert result(list(cards), D(100), RAW, cards, first, {}, COSTS).missed == 2
 
 
 def test_the_benchmark_puts_the_same_into_every_card_and_pays_the_same_costs() -> None:

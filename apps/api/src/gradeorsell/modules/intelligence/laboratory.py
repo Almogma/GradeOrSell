@@ -81,35 +81,64 @@ class Result:
     """The part of the money that did not go to a seller."""
     bought: int
     missed: int
-    """Gone or dearer on the next day."""
+    """Gone or dearer on the next day, or the money was gone."""
     unpriced: int
     """Bought, and without a price on that day. They count as worth nothing in `net`."""
     lost: int
     """Bought, and sold for less than was paid."""
 
 
-def hold(
-    card: Candidate,
+@dataclass(frozen=True)
+class Order:
+    """What became of the wish to buy a card."""
+
+    key: str
+    outcome: Outcome
+    pay: Decimal = ZERO
+    """To the seller."""
+    paid: Decimal = ZERO
+
+
+def order(
+    keys: Iterable[str],
+    budget: Decimal | None,
     strategy: Strategy,
-    first: Mark | None,
-    mark: Mark | None,
+    cards: Mapping[str, Candidate],
+    first: Mapping[str, Mark],
     costs: Costs,
-) -> Held:
-    outcome, pay = bought_for(card.pay, first.pay if first else None)
-    if pay is None:
-        return Held(card.key, outcome)
-    grading = (card.grading_cost or ZERO) if strategy.is_graded else ZERO
-    paid = costs.acquisition(pay) + grading
-    fees = paid - pay
+) -> list[Order]:
+    """The best first, on the day after they were chosen, and never for more than there is. Without
+    a budget there is always enough."""
+    left, found = budget, []
+    for key in keys:
+        card, seen = cards[key], first.get(key)
+        outcome, pay = bought_for(card.pay, seen.pay if seen else None)
+        if pay is None:
+            found.append(Order(key, outcome))
+            continue
+        grading = (card.grading_cost or ZERO) if strategy.is_graded else ZERO
+        paid = costs.acquisition(pay) + grading
+        if left is not None:
+            if paid > left:
+                found.append(Order(key, "no_money"))
+                continue
+            left -= paid
+        found.append(Order(key, outcome, pay, paid))
+    return found
+
+
+def hold(one: Order, strategy: Strategy, mark: Mark | None, costs: Costs) -> Held:
+    if one.outcome != "bought":
+        return Held(one.key, one.outcome)
+    fees = one.paid - one.pay
     price = mark.price if mark else None
-    if strategy.is_graded:
-        worth = mark.graded if mark else None
-        if worth is None:
-            return Held(card.key, outcome, paid, fees, is_priced=False)
-        return Held(card.key, outcome, paid, fees, marked=worth, net=worth)
-    if price is None:
-        return Held(card.key, outcome, paid, fees, is_priced=False)
-    return Held(card.key, outcome, paid, fees, marked=price, net=costs.resale(price * SLIP))
+    worth = mark.graded if mark else None
+    if strategy.is_graded and worth is not None:
+        return Held(one.key, one.outcome, one.paid, fees, marked=worth, net=worth)
+    if strategy.is_graded or price is None:
+        return Held(one.key, one.outcome, one.paid, fees, is_priced=False)
+    net = costs.resale(price * SLIP)
+    return Held(one.key, one.outcome, one.paid, fees, marked=price, net=net)
 
 
 def result(
@@ -121,9 +150,8 @@ def result(
     marks: Mapping[str, Mark],
     costs: Costs,
 ) -> Result:
-    return _sum_up(
-        [hold(cards[key], strategy, first.get(key), marks.get(key), costs) for key in keys], budget
-    )
+    orders = order(keys, budget, strategy, cards, first, costs)
+    return _sum_up([hold(one, strategy, marks.get(one.key), costs) for one in orders], budget)
 
 
 def _sum_up(held: Sequence[Held], budget: Decimal) -> Result:
@@ -153,7 +181,8 @@ def benchmark(
     It pays the same costs, so it asks whether choosing did better than not choosing.
     """
     held = [
-        hold(card, strategy, first.get(key), marks.get(key), costs) for key, card in cards.items()
+        hold(one, strategy, marks.get(one.key), costs)
+        for one in order(cards, None, strategy, cards, first, costs)
     ]
     # A part of one dollar in each, whatever the card costs.
     parts = [
@@ -204,7 +233,7 @@ class Performance:
     """Of what was spent."""
     bought: int
     missed: int
-    """Gone or dearer on the next day."""
+    """Gone or dearer on the next day, or the money was gone."""
     unpriced: int
     """Cards without a price on that day. They count as worth nothing in `net`."""
     lost: Decimal | None

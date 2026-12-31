@@ -128,6 +128,7 @@ async function answer(page: Page, change: object, empty: object = {}) {
         budget: query.get("budget"),
         cheapest: "15",
         records: [],
+        ready: { offers: [], seen: 0, waiting: 0, seen_at: null },
         mode: query.get("mode"),
         models,
         markets: [
@@ -251,7 +252,7 @@ test("withdrawn advice says so, and the rest of the page stays", async ({ page }
     "Recommendations are withdrawn until they are repaired",
   );
   await expect(main).toContainText("Test Captain");
-  for (const name of ["Below what sales bring", "Buy raw, send to PSA", /^Ready PSA 10/])
+  for (const name of ["Below what sales bring", "Buy raw, send to PSA"])
     await expect(main.getByRole("region", { name })).toHaveCount(0);
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);

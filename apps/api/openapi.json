@@ -19444,7 +19444,8 @@
                   "lightly_played",
                   "moderately_played",
                   "heavily_played",
-                  "damaged"
+                  "damaged",
+                  "not_understood"
                 ]
               },
               {

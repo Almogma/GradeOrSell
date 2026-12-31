@@ -4789,7 +4789,7 @@
           "market intelligence"
         ],
         "summary": "Get Market Intelligence",
-        "description": "What a budget can buy by the signals that held in the backtest, and how the market stands.",
+        "description": "How the market moves, and which cards pass every gate. It buys nothing.",
         "operationId": "get_market_intelligence_api_v1_market_intelligence_get",
         "parameters": [
           {
@@ -4812,33 +4812,17 @@
             }
           },
           {
-            "name": "risk",
+            "name": "mode",
             "in": "query",
             "required": false,
             "schema": {
               "enum": [
-                "conservative",
-                "balanced",
-                "aggressive"
+                "research",
+                "validated"
               ],
               "type": "string",
-              "default": "balanced",
-              "title": "Risk"
-            }
-          },
-          {
-            "name": "weeks",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "13",
-                "26",
-                "52"
-              ],
-              "type": "string",
-              "default": "52",
-              "title": "Weeks"
+              "default": "research",
+              "title": "Mode"
             }
           },
           {
@@ -4895,6 +4879,50 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MarketIntelligence"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
+    "/api/v1/market-intelligence/cards/{product_id}": {
+      "get": {
+        "tags": [
+          "market intelligence"
+        ],
+        "summary": "Get Card Evidence",
+        "description": "Everything that the conclusions about one card rest on, also what was left out.",
+        "operationId": "get_card_evidence_api_v1_market_intelligence_cards__product_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardEvidence"
                 }
               }
             }
@@ -9030,37 +9058,193 @@
         "type": "object",
         "title": "AlertSettings"
       },
-      "Amounts": {
+      "AssessedRow": {
         "properties": {
-          "low": {
+          "printing": {
+            "$ref": "#/components/schemas/RankedPrinting"
+          },
+          "status": {
             "type": "string",
-            "title": "Low",
+            "enum": [
+              "verified",
+              "insufficient",
+              "experimental",
+              "suspicious",
+              "stale",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence"
+          },
+          "closed": {
+            "items": {
+              "$ref": "#/components/schemas/ClosedGate"
+            },
+            "type": "array",
+            "title": "Closed"
+          },
+          "scores": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "high",
+                "medium",
+                "low",
+                "unknown"
+              ]
+            },
+            "propertyNames": {
+              "enum": [
+                "market_heat",
+                "valuation_quality",
+                "liquidity",
+                "grading_economics",
+                "data_confidence",
+                "manipulation_risk",
+                "historical_evidence"
+              ]
+            },
+            "type": "object",
+            "title": "Scores"
+          },
+          "warnings": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "jumped",
+                "fell",
+                "one_day",
+                "cheap_offer",
+                "contradicted",
+                "few_sales",
+                "tens_flood",
+                "mixed_prints"
+              ]
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price",
             "examples": [
               "-12.5"
             ]
           },
-          "middle": {
-            "type": "string",
-            "title": "Middle",
-            "examples": [
-              "-12.5"
+          "asked": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueRow"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
-          "high": {
-            "type": "string",
-            "title": "High",
-            "examples": [
-              "-12.5"
+          "refusal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "price_fault",
+                  "no_sales",
+                  "too_few",
+                  "too_old",
+                  "one_day",
+                  "contradicted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal"
+          },
+          "queried_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queried On"
+          },
+          "source_changed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Changed On"
+          },
+          "deal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DealRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grading": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GradingRangeRow"
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         },
         "type": "object",
         "required": [
-          "low",
-          "middle",
-          "high"
+          "printing",
+          "status",
+          "confidence",
+          "closed",
+          "scores",
+          "warnings",
+          "price",
+          "asked",
+          "value",
+          "refusal",
+          "queried_on",
+          "source_changed_on",
+          "deal",
+          "grading"
         ],
-        "title": "Amounts"
+        "title": "AssessedRow"
       },
       "AssessmentOut": {
         "properties": {
@@ -9317,43 +9501,6 @@
         ],
         "title": "Average",
         "description": "Over all grades and many copies, after all costs."
-      },
-      "BasketRow": {
-        "properties": {
-          "ids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "title": "Ids"
-          },
-          "cost": {
-            "type": "string",
-            "title": "Cost",
-            "examples": [
-              "-12.5"
-            ]
-          },
-          "left": {
-            "type": "string",
-            "title": "Left",
-            "examples": [
-              "-12.5"
-            ]
-          },
-          "net": {
-            "$ref": "#/components/schemas/Amounts"
-          }
-        },
-        "type": "object",
-        "required": [
-          "ids",
-          "cost",
-          "left",
-          "net"
-        ],
-        "title": "BasketRow"
       },
       "Body_import_results_api_v1_submissions_imports_post": {
         "properties": {
@@ -9923,6 +10070,92 @@
           "copy_info"
         ],
         "title": "CardChange"
+      },
+      "CardEvidence": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP",
+              "ILS",
+              "JPY",
+              "AUD",
+              "CAD",
+              "CHF"
+            ],
+            "title": "Currency"
+          },
+          "card": {
+            "$ref": "#/components/schemas/AssessedRow"
+          },
+          "is_paused": {
+            "type": "boolean",
+            "title": "Is Paused"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/SaleRow"
+            },
+            "type": "array",
+            "title": "Sales"
+          },
+          "held_back": {
+            "items": {
+              "$ref": "#/components/schemas/SaleRow"
+            },
+            "type": "array",
+            "title": "Held Back"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/PastPrice"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "heat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoverRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RankRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelRow"
+            },
+            "type": "array",
+            "title": "Models"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "card",
+          "is_paused",
+          "sales",
+          "held_back",
+          "history",
+          "heat",
+          "rank",
+          "models"
+        ],
+        "title": "CardEvidence"
       },
       "CardInfo": {
         "properties": {
@@ -10531,6 +10764,58 @@
         ],
         "title": "ChangedRow"
       },
+      "CharacterRow": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "game": {
+            "type": "string",
+            "title": "Game"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ja",
+              "zh-Hans",
+              "zh-Hant",
+              "ko",
+              "fr",
+              "de",
+              "it",
+              "es",
+              "pt",
+              "th",
+              "id"
+            ],
+            "title": "Language"
+          },
+          "pulse": {
+            "$ref": "#/components/schemas/PulseRow"
+          },
+          "sales": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sales"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "game",
+          "language",
+          "pulse",
+          "sales"
+        ],
+        "title": "CharacterRow"
+      },
       "ChargeOut": {
         "properties": {
           "level": {
@@ -10616,6 +10901,96 @@
           "external_id"
         ],
         "title": "Choice"
+      },
+      "ClosedGate": {
+        "properties": {
+          "gate": {
+            "type": "string",
+            "enum": [
+              "identity",
+              "price",
+              "fresh",
+              "confidence",
+              "risk"
+            ],
+            "title": "Gate"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "stale",
+                  "currency",
+                  "standing",
+                  "no_history",
+                  "unconfirmed",
+                  "contradicted"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "deck_copy",
+                  "oversized",
+                  "code_card",
+                  "bundle",
+                  "misprint",
+                  "unconfirmed"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "price_fault",
+                  "no_sales",
+                  "too_few",
+                  "too_old",
+                  "one_day",
+                  "contradicted"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "jumped",
+                  "fell",
+                  "one_day",
+                  "cheap_offer",
+                  "contradicted",
+                  "few_sales",
+                  "tens_flood",
+                  "mixed_prints"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "estimate",
+                  "unsure",
+                  "too_new",
+                  "flood"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "low_confidence",
+                  "few_sold",
+                  "no_number"
+                ]
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gate",
+          "reason"
+        ],
+        "title": "ClosedGate",
+        "description": "Why nothing about a card counts as advice."
       },
       "Collected": {
         "properties": {
@@ -11276,6 +11651,63 @@
           "preferences"
         ],
         "title": "CurrentUser"
+      },
+      "DealRow": {
+        "properties": {
+          "pay": {
+            "type": "string",
+            "title": "Pay",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "resale": {
+            "type": "string",
+            "title": "Resale",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "gap": {
+            "type": "string",
+            "title": "Gap",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "margin": {
+            "type": "string",
+            "title": "Margin",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "usual_gap": {
+            "type": "string",
+            "title": "Usual Gap",
+            "examples": [
+              "-12.5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "pay",
+          "cost",
+          "resale",
+          "gap",
+          "margin",
+          "usual_gap"
+        ],
+        "title": "DealRow",
+        "description": "Buying the cheapest offer and selling it again, after all costs."
       },
       "DeleteAccount": {
         "properties": {
@@ -11948,6 +12380,86 @@
         "title": "ExpectedResult",
         "description": "Averages over the user's own odds. Not a prediction."
       },
+      "ExplorerRow": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/AssessedRow"
+            },
+            "type": "array",
+            "title": "Cards"
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "left": {
+            "type": "string",
+            "title": "Left",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "considered": {
+            "type": "integer",
+            "title": "Considered"
+          },
+          "closed": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "identity",
+                "price",
+                "fresh",
+                "confidence",
+                "risk"
+              ]
+            },
+            "type": "object",
+            "title": "Closed"
+          },
+          "reasons": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Reasons"
+          },
+          "refused": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "budget",
+                "one_card",
+                "market",
+                "character",
+                "set",
+                "most_cards"
+              ]
+            },
+            "type": "object",
+            "title": "Refused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cards",
+          "cost",
+          "left",
+          "considered",
+          "closed",
+          "reasons",
+          "refused"
+        ],
+        "title": "ExplorerRow"
+      },
       "FieldProblem": {
         "properties": {
           "field": {
@@ -12010,49 +12522,6 @@
           "cells"
         ],
         "title": "FinishedRow"
-      },
-      "FollowingRow": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "game": {
-            "type": "string",
-            "title": "Game"
-          },
-          "cards": {
-            "type": "integer",
-            "title": "Cards"
-          },
-          "sales": {
-            "$ref": "#/components/schemas/Sales"
-          },
-          "change": {
-            "anyOf": [
-              {
-                "type": "string",
-                "examples": [
-                  "0.7726"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Change"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "game",
-          "cards",
-          "sales",
-          "change"
-        ],
-        "title": "FollowingRow",
-        "description": "How much the graded cards of a character sell."
       },
       "ForgottenPassword": {
         "properties": {
@@ -12803,29 +13272,102 @@
         ],
         "title": "GradingAssessment"
       },
-      "GradingRow": {
+      "GradingRangeRow": {
         "properties": {
-          "printing": {
-            "$ref": "#/components/schemas/RankedPrinting"
-          },
-          "price": {
+          "verdict": {
             "type": "string",
-            "title": "Price",
+            "enum": [
+              "pays",
+              "depends",
+              "loses"
+            ],
+            "title": "Verdict"
+          },
+          "careful": {
+            "$ref": "#/components/schemas/OutcomeRow"
+          },
+          "usual": {
+            "$ref": "#/components/schemas/OutcomeRow"
+          },
+          "hopeful": {
+            "$ref": "#/components/schemas/OutcomeRow"
+          },
+          "sensitivity": {
+            "items": {
+              "$ref": "#/components/schemas/Sensitivity"
+            },
+            "type": "array",
+            "title": "Sensitivity"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed"
+          },
+          "limit": {
+            "type": "string",
+            "title": "Limit",
             "examples": [
-              "-12.5"
+              "0.7726"
             ]
           },
-          "graded": {
-            "$ref": "#/components/schemas/IfGraded"
+          "is_own": {
+            "type": "boolean",
+            "title": "Is Own"
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "insufficient",
+              "experimental",
+              "suspicious",
+              "stale",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "closed": {
+            "items": {
+              "$ref": "#/components/schemas/ClosedGate"
+            },
+            "type": "array",
+            "title": "Closed"
           }
         },
         "type": "object",
         "required": [
-          "printing",
-          "price",
-          "graded"
+          "verdict",
+          "careful",
+          "usual",
+          "hopeful",
+          "sensitivity",
+          "needed",
+          "limit",
+          "is_own",
+          "sales",
+          "url",
+          "status",
+          "closed"
         ],
-        "title": "GradingRow"
+        "title": "GradingRangeRow"
       },
       "GrowthOut": {
         "properties": {
@@ -14279,17 +14821,9 @@
             "type": "boolean",
             "title": "Is Paused"
           },
-          "ranked_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ranked On"
+          "has_raw_sales": {
+            "type": "boolean",
+            "title": "Has Raw Sales"
           },
           "currency": {
             "type": "string",
@@ -14312,12 +14846,13 @@
               "-12.5"
             ]
           },
-          "dearest": {
+          "mode": {
             "type": "string",
-            "title": "Dearest",
-            "examples": [
-              "-12.5"
-            ]
+            "enum": [
+              "research",
+              "validated"
+            ],
+            "title": "Mode"
           },
           "cheapest": {
             "type": "string",
@@ -14326,6 +14861,13 @@
               "-12.5"
             ]
           },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelRow"
+            },
+            "type": "array",
+            "title": "Models"
+          },
           "markets": {
             "items": {
               "$ref": "#/components/schemas/MarketRow"
@@ -14333,30 +14875,30 @@
             "type": "array",
             "title": "Markets"
           },
-          "basket": {
-            "$ref": "#/components/schemas/BasketRow"
-          },
-          "chosen": {
+          "movers": {
             "items": {
-              "$ref": "#/components/schemas/OpportunityRow"
+              "$ref": "#/components/schemas/Movers"
             },
             "type": "array",
-            "title": "Chosen"
+            "title": "Movers"
           },
-          "opportunities": {
+          "characters": {
             "items": {
-              "$ref": "#/components/schemas/OpportunityRow"
+              "$ref": "#/components/schemas/CharacterRow"
             },
             "type": "array",
-            "title": "Opportunities"
+            "title": "Characters"
           },
-          "fitting": {
-            "type": "integer",
-            "title": "Fitting"
+          "undervalued": {
+            "items": {
+              "$ref": "#/components/schemas/AssessedRow"
+            },
+            "type": "array",
+            "title": "Undervalued"
           },
           "grading": {
             "items": {
-              "$ref": "#/components/schemas/GradingRow"
+              "$ref": "#/components/schemas/AssessedRow"
             },
             "type": "array",
             "title": "Grading"
@@ -14368,26 +14910,8 @@
             "type": "boolean",
             "title": "Has Offers"
           },
-          "week": {
-            "items": {
-              "$ref": "#/components/schemas/MoverRow"
-            },
-            "type": "array",
-            "title": "Week"
-          },
-          "month": {
-            "items": {
-              "$ref": "#/components/schemas/MoverRow"
-            },
-            "type": "array",
-            "title": "Month"
-          },
-          "fallen": {
-            "items": {
-              "$ref": "#/components/schemas/MoverRow"
-            },
-            "type": "array",
-            "title": "Fallen"
+          "explorer": {
+            "$ref": "#/components/schemas/ExplorerRow"
           },
           "records": {
             "items": {
@@ -14395,42 +14919,27 @@
             },
             "type": "array",
             "title": "Records"
-          },
-          "characters": {
-            "items": {
-              "$ref": "#/components/schemas/FollowingRow"
-            },
-            "type": "array",
-            "title": "Characters"
-          },
-          "counted": {
-            "type": "integer",
-            "title": "Counted"
           }
         },
         "type": "object",
         "required": [
           "is_on",
           "is_paused",
-          "ranked_on",
+          "has_raw_sales",
           "currency",
           "budget",
-          "dearest",
+          "mode",
           "cheapest",
+          "models",
           "markets",
-          "basket",
-          "chosen",
-          "opportunities",
-          "fitting",
+          "movers",
+          "characters",
+          "undervalued",
           "grading",
           "ready",
           "has_offers",
-          "week",
-          "month",
-          "fallen",
-          "records",
-          "characters",
-          "counted"
+          "explorer",
+          "records"
         ],
         "title": "MarketIntelligence"
       },
@@ -14458,51 +14967,46 @@
             ],
             "title": "Language"
           },
+          "pulse": {
+            "$ref": "#/components/schemas/PulseRow"
+          },
+          "priced_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priced On"
+          },
+          "considered": {
+            "type": "integer",
+            "title": "Considered"
+          },
           "ranked": {
             "type": "integer",
             "title": "Ranked"
           },
-          "week": {
-            "anyOf": [
-              {
-                "type": "string",
-                "examples": [
-                  "0.7726"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Week"
-          },
-          "month": {
-            "anyOf": [
-              {
-                "type": "string",
-                "examples": [
-                  "0.7726"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Month"
-          },
-          "worth": {
-            "type": "integer",
-            "title": "Worth"
+          "left_out": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Left Out"
           }
         },
         "type": "object",
         "required": [
           "game",
           "language",
+          "pulse",
+          "priced_on",
+          "considered",
           "ranked",
-          "week",
-          "month",
-          "worth"
+          "left_out"
         ],
         "title": "MarketRow"
       },
@@ -14635,6 +15139,52 @@
         ],
         "title": "MissingRow"
       },
+      "ModelRow": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "enum": [
+              "valuation",
+              "heat",
+              "undervalued",
+              "grading",
+              "factors"
+            ],
+            "title": "Engine"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "observation",
+              "relationship",
+              "hypothesis",
+              "model"
+            ],
+            "title": "Kind"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "validated",
+              "experimental",
+              "rejected"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine",
+          "version",
+          "kind",
+          "state"
+        ],
+        "title": "ModelRow"
+      },
       "MoveCards": {
         "properties": {
           "ids": {
@@ -14761,29 +15311,102 @@
               "-12.5"
             ]
           },
-          "change": {
-            "type": "string",
-            "title": "Change",
-            "examples": [
-              "0.7726"
-            ]
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
           },
-          "score": {
-            "type": "string",
-            "title": "Score",
-            "examples": [
-              "0.7726"
-            ]
+          "week": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
           }
         },
         "type": "object",
         "required": [
           "printing",
           "price",
-          "change",
-          "score"
+          "day",
+          "week",
+          "month",
+          "place"
         ],
         "title": "MoverRow"
+      },
+      "Movers": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "doubtful",
+              "hype",
+              "emerging",
+              "cooling",
+              "falling",
+              "steady"
+            ],
+            "title": "State"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/MoverRow"
+            },
+            "type": "array",
+            "title": "Cards"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "cards"
+        ],
+        "title": "Movers"
       },
       "MoversOut": {
         "properties": {
@@ -15475,224 +16098,6 @@
         ],
         "title": "OpportunityPage"
       },
-      "OpportunityRow": {
-        "properties": {
-          "printing": {
-            "$ref": "#/components/schemas/RankedPrinting"
-          },
-          "score": {
-            "type": "string",
-            "title": "Score",
-            "examples": [
-              "0.7726"
-            ]
-          },
-          "parts": {
-            "additionalProperties": {
-              "type": "number"
-            },
-            "propertyNames": {
-              "enum": [
-                "offers",
-                "breadth",
-                "character",
-                "comparables"
-              ]
-            },
-            "type": "object",
-            "title": "Parts"
-          },
-          "unknown": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "offers",
-                "breadth",
-                "character",
-                "comparables"
-              ]
-            },
-            "type": "array",
-            "title": "Unknown"
-          },
-          "character": {
-            "type": "string",
-            "title": "Character"
-          },
-          "others": {
-            "type": "integer",
-            "title": "Others"
-          },
-          "character_change": {
-            "anyOf": [
-              {
-                "type": "string",
-                "examples": [
-                  "0.7726"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Character Change"
-          },
-          "comparable": {
-            "anyOf": [
-              {
-                "type": "string",
-                "examples": [
-                  "-12.5"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Comparable"
-          },
-          "peers": {
-            "type": "integer",
-            "title": "Peers"
-          },
-          "price": {
-            "type": "string",
-            "title": "Price",
-            "examples": [
-              "-12.5"
-            ]
-          },
-          "lowest_offer": {
-            "anyOf": [
-              {
-                "type": "string",
-                "examples": [
-                  "-12.5"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lowest Offer"
-          },
-          "week_change": {
-            "anyOf": [
-              {
-                "type": "string",
-                "examples": [
-                  "0.7726"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Week Change"
-          },
-          "month_change": {
-            "anyOf": [
-              {
-                "type": "string",
-                "examples": [
-                  "0.7726"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Month Change"
-          },
-          "pay": {
-            "type": "string",
-            "title": "Pay",
-            "examples": [
-              "-12.5"
-            ]
-          },
-          "cost": {
-            "type": "string",
-            "title": "Cost",
-            "examples": [
-              "-12.5"
-            ]
-          },
-          "change": {
-            "$ref": "#/components/schemas/Shares"
-          },
-          "net": {
-            "$ref": "#/components/schemas/Amounts"
-          },
-          "owned": {
-            "type": "integer",
-            "title": "Owned"
-          },
-          "graded": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/IfGraded"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "sales": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Sales"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "following": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/FollowingRow"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "history": {
-            "items": {
-              "$ref": "#/components/schemas/PastPrice"
-            },
-            "type": "array",
-            "title": "History"
-          }
-        },
-        "type": "object",
-        "required": [
-          "printing",
-          "score",
-          "parts",
-          "unknown",
-          "character",
-          "others",
-          "character_change",
-          "comparable",
-          "peers",
-          "price",
-          "lowest_offer",
-          "week_change",
-          "month_change",
-          "pay",
-          "cost",
-          "change",
-          "net",
-          "owned",
-          "graded",
-          "sales",
-          "following",
-          "history"
-        ],
-        "title": "OpportunityRow"
-      },
       "OutcomeOut": {
         "properties": {
           "card": {
@@ -15709,6 +16114,62 @@
         ],
         "title": "OutcomeOut",
         "description": "What was found on a copy, and the copy as it is now, with its official grade."
+      },
+      "OutcomeRow": {
+        "properties": {
+          "chance": {
+            "type": "string",
+            "title": "Chance",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "rejected": {
+            "type": "string",
+            "title": "Rejected",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "ten": {
+            "type": "string",
+            "title": "Ten",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "average": {
+            "type": "string",
+            "title": "Average",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "worst": {
+            "type": "string",
+            "title": "Worst",
+            "examples": [
+              "-12.5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "chance",
+          "rejected",
+          "ten",
+          "paid",
+          "average",
+          "worst"
+        ],
+        "title": "OutcomeRow"
       },
       "OutlinePoint": {
         "properties": {
@@ -17473,6 +17934,79 @@
         ],
         "title": "ProgressOut"
       },
+      "PulseRow": {
+        "properties": {
+          "cards": {
+            "type": "integer",
+            "title": "Cards"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "week": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "rising": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rising"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cards",
+          "day",
+          "week",
+          "month",
+          "rising"
+        ],
+        "title": "PulseRow"
+      },
       "PurchaseOut": {
         "properties": {
           "id": {
@@ -17682,6 +18216,64 @@
           "created_at"
         ],
         "title": "QuestionOut"
+      },
+      "RankRow": {
+        "properties": {
+          "score": {
+            "type": "string",
+            "title": "Score",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "parts": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "propertyNames": {
+              "enum": [
+                "offers",
+                "breadth",
+                "character",
+                "comparables"
+              ]
+            },
+            "type": "object",
+            "title": "Parts"
+          },
+          "unknown": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "offers",
+                "breadth",
+                "character",
+                "comparables"
+              ]
+            },
+            "type": "array",
+            "title": "Unknown"
+          },
+          "ranked_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ranked On"
+          },
+          "method": {
+            "type": "integer",
+            "title": "Method"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "parts",
+          "unknown",
+          "ranked_on",
+          "method"
+        ],
+        "title": "RankRow",
+        "description": "How the card stands by four signals of past prices. A relationship, and no forecast."
       },
       "RankedPrinting": {
         "properties": {
@@ -18074,6 +18666,10 @@
             "format": "date",
             "title": "Ranked On"
           },
+          "method": {
+            "type": "integer",
+            "title": "Method"
+          },
           "cards": {
             "type": "integer",
             "title": "Cards"
@@ -18096,6 +18692,7 @@
         "type": "object",
         "required": [
           "ranked_on",
+          "method",
           "cards",
           "high",
           "all"
@@ -18793,6 +19390,85 @@
           "description"
         ],
         "title": "SaleProblem"
+      },
+      "SaleRow": {
+        "properties": {
+          "sold_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Sold On"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "marketplace": {
+            "type": "string",
+            "title": "Marketplace"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "near_mint",
+                  "lightly_played",
+                  "moderately_played",
+                  "heavily_played",
+                  "damaged"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "held_back": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Back"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sold_on",
+          "price",
+          "marketplace",
+          "condition",
+          "title",
+          "url",
+          "provider",
+          "retrieved_at",
+          "held_back"
+        ],
+        "title": "SaleRow"
       },
       "SaleSample": {
         "properties": {
@@ -19689,6 +20365,34 @@
         ],
         "title": "SellTotal"
       },
+      "Sensitivity": {
+        "properties": {
+          "change": {
+            "type": "string",
+            "enum": [
+              "ten_falls",
+              "small_parcel",
+              "tax_on_return",
+              "nine_is_raw",
+              "chance_is_careful"
+            ],
+            "title": "Change"
+          },
+          "average": {
+            "type": "string",
+            "title": "Average",
+            "examples": [
+              "-12.5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "change",
+          "average"
+        ],
+        "title": "Sensitivity"
+      },
       "SensitivityResult": {
         "properties": {
           "factor": {
@@ -19872,39 +20576,6 @@
         "type": "object",
         "title": "SharedValues",
         "description": "What several copies can have in common. A field that is left out stays as it is.\n\nNull and an empty text take the value away."
-      },
-      "Shares": {
-        "properties": {
-          "low": {
-            "type": "string",
-            "title": "Low",
-            "examples": [
-              "0.7726"
-            ]
-          },
-          "middle": {
-            "type": "string",
-            "title": "Middle",
-            "examples": [
-              "0.7726"
-            ]
-          },
-          "high": {
-            "type": "string",
-            "title": "High",
-            "examples": [
-              "0.7726"
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "low",
-          "middle",
-          "high"
-        ],
-        "title": "Shares",
-        "description": "Past results of cards that stood as high, as parts of the price. No forecast of one card."
       },
       "SharesOut": {
         "properties": {
@@ -21571,6 +22242,83 @@
           "amount"
         ],
         "title": "ValuePoint"
+      },
+      "ValueRow": {
+        "properties": {
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "low": {
+            "type": "string",
+            "title": "Low",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "high": {
+            "type": "string",
+            "title": "High",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "near_mint",
+              "condition_not_stated",
+              "median"
+            ],
+            "title": "Basis"
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "last_sold_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sold On"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "low",
+          "high",
+          "basis",
+          "sales",
+          "since",
+          "last_sold_on",
+          "confidence"
+        ],
+        "title": "ValueRow",
+        "description": "What copies really sold for, never what is asked for one."
       },
       "ValuesOut": {
         "properties": {

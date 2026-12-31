@@ -4,6 +4,7 @@
  */
 export const priceSources: Record<string, { name: string; url: string }> = {
   assetra: { name: "Assetra", url: "https://assetra.co" },
+  pokeinvest: { name: "PokeInvest", url: "https://www.pokeinvest.io" },
   oneprice: { name: "OnePrice", url: "https://oneprice.io" },
 };
 

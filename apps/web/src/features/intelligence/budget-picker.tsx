@@ -11,8 +11,7 @@ import {
   budgetOf,
   budgets,
   markets,
-  periods,
-  risks,
+  modes,
   STEPS,
   stepOf,
   type Choices,
@@ -21,17 +20,14 @@ import {
 /** So that dragging and typing do not ask at every step. */
 const REST = 350;
 
-/** How much, how careful, how long and of which game. */
+/** How much, of which game, and whether to see what is not proven yet. */
 export function BudgetPicker({
   choices,
   currency,
-  isPaused = false,
   onChange,
 }: {
   choices: Choices;
   currency: string;
-  /** Risk and period choose recommended cards only, so they go away with them. */
-  isPaused?: boolean;
   onChange: (change: Partial<Choices>) => void;
 }) {
   const t = useTranslations("intelligence");
@@ -111,26 +107,14 @@ export function BudgetPicker({
         {t(amount === undefined ? "budgetWrong" : "budgetNote")}
       </p>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3 border-t border-line pt-3">
-        {!isPaused && (
-          <>
-            <Choice label={t("risk")}>
-              <Segmented
-                label={t("risk")}
-                value={choices.risk}
-                options={risks.map((risk) => ({ value: risk, label: t(`risk_${risk}`) }))}
-                onChange={(risk) => onChange({ risk })}
-              />
-            </Choice>
-            <Choice label={t("hold")}>
-              <Segmented
-                label={t("hold")}
-                value={choices.weeks}
-                options={periods.map((weeks) => ({ value: weeks, label: t(`weeks_${weeks}`) }))}
-                onChange={(weeks) => onChange({ weeks })}
-              />
-            </Choice>
-          </>
-        )}
+        <Choice label={t("mode")}>
+          <Segmented
+            label={t("mode")}
+            value={choices.mode}
+            options={modes.map((mode) => ({ value: mode, label: t(`mode_${mode}`) }))}
+            onChange={(mode) => onChange({ mode })}
+          />
+        </Choice>
         <Choice label={t("market")}>
           <Select
             label={t("market")}
@@ -148,7 +132,7 @@ export function BudgetPicker({
           </Select>
         </Choice>
       </div>
-      {!isPaused && <p className="text-xs text-pretty text-muted">{t(`about_${choices.risk}`)}</p>}
+      <p className="text-xs text-pretty text-muted">{t(`about_${choices.mode}`)}</p>
     </section>
   );
 }

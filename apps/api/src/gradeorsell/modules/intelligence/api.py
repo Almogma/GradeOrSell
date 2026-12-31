@@ -41,6 +41,7 @@ from gradeorsell.modules.intelligence.valuation import Basis, Confidence, Refusa
 from gradeorsell.modules.inventory.api import Language
 from gradeorsell.modules.market_sales.models import MarketSale
 from gradeorsell.modules.market_sales.registry import TRANSACTIONS
+from gradeorsell.modules.market_sales.source import Condition
 from gradeorsell.modules.marketplaces.pictures import larger
 from gradeorsell.modules.pricing.models import PriceProduct
 
@@ -342,7 +343,7 @@ class SaleRow(BaseModel):
     sold_on: date
     price: Result
     marketplace: str
-    condition: str | None
+    condition: Condition | None
     title: str
     url: str
     provider: str
@@ -623,7 +624,7 @@ def _sale(sale: MarketSale, rate: Decimal) -> SaleRow:
         sold_on=sale.sold_on,
         price=sale.price * rate,
         marketplace=sale.marketplace,
-        condition=sale.condition,
+        condition=cast(Condition | None, sale.condition),
         title=sale.title,
         url=sale.url,
         provider=sale.provider,

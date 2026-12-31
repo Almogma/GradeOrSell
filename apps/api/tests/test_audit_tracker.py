@@ -7,7 +7,7 @@ ROOT = Path(__file__).parents[3]
 AUDIT = ROOT / "docs/audits/tcg-market-intelligence-brain"
 FINDINGS = AUDIT / "13_CRITICAL_FINDINGS.md", AUDIT / "17_AUDIT_OF_LATER_FEATURES.md"
 TRACKER = ROOT / "docs/research/v2/01_AUDIT_REMEDIATION_TRACKER.md"
-STATES = {"open", "partly", "mended", "time"}
+STATES = {"open", "partly", "mended", "removed", "time"}
 
 
 def rows() -> list[list[str]]:
@@ -30,7 +30,7 @@ def test_every_finding_is_tracked_once() -> None:
 def test_a_mended_finding_names_tests_that_exist() -> None:
     for finding, _, _, state, tests, evidence, _ in rows():
         assert state in STATES, finding
-        named = re.findall(r"`(\w+\.(?:py|ts|tsx))(?:::(\w+))?`", tests)
+        named = re.findall(r"`([\w.-]+\.(?:py|ts|tsx))(?:::(\w+))?`", tests)
         assert named or state != "mended", f"{finding} is mended without a test"
         assert evidence or state in {"open"}, f"{finding} says nothing about its evidence"
         for file, function in named:

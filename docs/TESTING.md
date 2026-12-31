@@ -48,7 +48,7 @@ The browser tests are in `apps/web/e2e`, the others in `apps/api/tests`. All pag
 | Recommendations, their history, comparing | `app`, `lists`, `features`, `details` | `test_recommendations`, `test_economics` | Whether a recommendation turns out well |
 | Grading calculator and fees | `app`, `details` | `test_grading`, `test_fees` | A change of PSA's price list |
 | What to grade, what to sell, what to buy | `app`, `lists` | `test_worth_grading`, `test_worth_selling`, `test_worth_buying`, `test_promos`, `test_offers` | Offers from eBay itself |
-| Market intelligence and what a budget buys | `market`, `pages` | `test_market_signals`, `test_market_intelligence` | Whether it holds from now on: the page itself keeps that record |
+| Market intelligence and what a budget buys | `market`, `pages` | `test_market_signals`, `test_market_intelligence`, `test_engines`, `test_valuation` | Whether it holds from now on: the page itself keeps that record |
 | The same against real cards of one day, calculated independently | - | `test_golden_dataset` | Defects of [the audit](audits/tcg-market-intelligence-brain/00_EXECUTIVE_AUDIT_REPORT.md) that are still open: they are marked in the test |
 | Offer to copy into eBay | `app`, `details` | `test_listing` | That eBay's form takes it |
 | Submissions and their results | `app`, `features` | `test_submissions` | |

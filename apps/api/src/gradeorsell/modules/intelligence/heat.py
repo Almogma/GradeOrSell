@@ -22,10 +22,12 @@ SPIKE = Decimal("0.15")
 """In a week."""
 WARM, SETTLED = Decimal("0.05"), Decimal("0.1")
 COOLED = Decimal("-0.05")
+TIMES = 3
+"""A price that grew or shrank so many times in a month is mostly a mistake or one odd sale."""
 FEWEST_CARDS = 5
 """Of a character, from which on their middle is about the character and not about one card."""
 
-State = Literal["hype", "emerging", "cooling", "falling", "steady"]
+State = Literal["doubtful", "hype", "emerging", "cooling", "falling", "steady"]
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,8 @@ def state_of(card: Moved) -> State | None:
     """The first one that fits."""
     if card.month is None:
         return None
+    if not Decimal(1) / TIMES <= 1 + card.month <= TIMES:
+        return "doubtful"
     week = card.week or Decimal(0)
     if card.month > JUMP or week > SPIKE or (card.quarter is not None and card.quarter > LONG_JUMP):
         return "hype"

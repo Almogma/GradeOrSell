@@ -218,6 +218,10 @@ one does not count. `market_sale_searches` says when a card was last asked about
 of every month, which is never changed. Both are public data without a workspace. See
 [ADR 0068](adr/0068-a-ranking-that-was-tested.md).
 
+`market_heat` holds how the price of each followed card changed in a day, a week, a month and a quarter, its place in its
+market and the state that follows from it. It is replaced with every ranking. See
+[ADR 0075](adr/0075-four-questions-behind-gates.md).
+
 `saved_filters` holds the filters of a list under a name, as they stand in its address.
 `message_destinations` holds where a user gets alerts outside the application, with the address
 encrypted. See [ADR 0027](adr/0027-messages-outside-the-application.md).

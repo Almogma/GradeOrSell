@@ -17,6 +17,11 @@ and the middle half of the sales. Both are found by counting sales from below an
 With 5 sales the range is the lowest and the highest one, which hold the true middle in 93.75% of all cases for any
 distribution. A test draws 2,000 markets for 5, 8, 20 and 60 sales and finds at least 89% each time.
 
+**What counts as the price of a sale** is what the buyer paid in all, because that is what a buyer pays for the card. At ALT this
+includes the premium of 20%, at eBay there is none. What a seller keeps is counted apart, with the fees of the
+place where the user sells. The source turns some sales into dollars at a rate that it does not name (124 of 7,500 in the
+audit). They stay in, and a middle of at least five sales moves little by them.
+
 ## When it abstains
 | Reason | Meaning |
 | --- | --- |

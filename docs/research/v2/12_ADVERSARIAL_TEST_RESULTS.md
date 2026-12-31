@@ -32,3 +32,25 @@ What is left:
   (the gates of the master plan).
 
 Each defence has a test by the number of its finding in `apps/api/tests/test_market_signals.py`.
+
+## Planted faults
+`scripts/research/plant_faults.py` breaks one rule at a time in a copy of the application and sees whether a test fails. The
+audit planted 66 and 43 stayed unnoticed (SA-01). All of its 66 are in the script by their name.
+
+| | Planted | Unnoticed in the first full run | Unnoticed now |
+| --- | ---: | ---: | ---: |
+| The audit's 66, on version 1 | 66 | 43 | - |
+| Of those: the rule is still there | 51 | 8 | 0 |
+| Of those: the rule is gone, with the reason beside the name | 15 | - | - |
+| Rules that version 2 added | 55 | 7 | 0 |
+| How a price is held against real sales | 52 | 7 | 0 |
+| Writing to another module's tables (SA-09) | 3 | 3 | 0 |
+
+- **The column in the middle says most.** Tests that were written together with a rule missed about one fault in seven.
+  Each such fault got a test, or the rule was taken out because nothing depended on it.
+- The 15 that are gone are no success of the tests. They belonged to past gains, to the optimised basket and to texts that
+  version 2 no longer has.
+- Whoever made the rules also chose the faults here. The reviewer planted
+  [43 others](reviews/phase-3-repairs.md) into the price engine, all noticed. Such a set is still to come for the engines, the
+  portfolios and the monitoring.
+- A fault that no test notices can still be there. This measures the rules that somebody thought of.

@@ -36,7 +36,7 @@ from gradeorsell.modules.graded_sales.service import is_on as collects_graded_sa
 from gradeorsell.modules.identity import notices, password_links
 from gradeorsell.modules.identity.service import purge_expired_sessions, workspace_ids
 from gradeorsell.modules.inspection.service import remove_unclaimed_files
-from gradeorsell.modules.intelligence import ranking
+from gradeorsell.modules.intelligence import ranking, shadow_trading
 from gradeorsell.modules.intelligence import service as intelligence
 from gradeorsell.modules.intelligence.signals import METHOD
 from gradeorsell.modules.market_sales import collect as market_sales
@@ -314,6 +314,20 @@ def rank_the_market() -> None:
         ranking.JOB,
         f"{METHOD}:{now:%Y-%m-%d}:{newest}",
         lambda session: ranking.refresh(session, get_settings(), now),
+    )
+    keep_shadow_portfolios.delay()
+
+
+@app.task(name=shadow_trading.JOB)
+def keep_shadow_portfolios() -> None:
+    """After each ranking. Cards that nobody buys, and what became of the earlier ones."""
+    now = utcnow()
+    with session_scope() as session:
+        newest = ranking.newest_prices(session, get_settings())
+    run_once(
+        shadow_trading.JOB,
+        f"{now:%Y-%m-%d}:{newest}",
+        lambda session: shadow_trading.run(session, get_settings(), now),
     )
 
 

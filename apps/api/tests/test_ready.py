@@ -313,6 +313,7 @@ def test_a_card_that_sells_all_day_long_can_have_a_sure_price() -> None:
         assert busy.price_of_nine(TODAY) == Price(D(200), 10, is_sure=is_sure)
     # The sales of another grade say nothing about this one.
     assert replace(facts, quarter={"9": 1494}).price_of_ten(TODAY) == Price(D(200), 10, False)
+    assert replace(facts, quarter={"10": 1494}).price_of_nine(TODAY) == Price(D(200), 10, False)
     # A price that was pushed is still held against the months before.
     pushed = replace(facts, quarter={"10": 1494}, months=(Month("2025-12", D(150), 400),))
     assert pushed.price_of_ten(TODAY) == Price(D(200), 10, is_sure=False)

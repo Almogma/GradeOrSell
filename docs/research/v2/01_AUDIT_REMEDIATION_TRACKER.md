@@ -152,8 +152,8 @@ and where its repair stands on the branch `feature/tcg-intelligence-brain-v2`. T
 | LF-14 | P3 | A price that is there already is told as "fell to" | mended | `market.spec.ts` | The dialog says so, and the alert no longer says that a price fell | yes, [last retest](reviews/phase-5-to-8.md) |
 | LF-15 | P3 | "It is now" can rest on old sales | mended | `market.spec.ts`, `test_watchlist.py::test_a_few_cheap_sales_do_not_use_up_a_watch` | The day of the newest sale stands on the page and in the alert | yes, [last retest](reviews/phase-5-to-8.md) |
 | LF-16 | P3 | Cards that nobody can look up wait for ever | mended | `test_watchlist.py::test_a_card_that_the_source_does_not_know_is_not_waited_for` | Said once the set was read and the card is not in it | yes, [last retest](reviews/phase-5-to-8.md) |
-| SA-12 | private | Not named here: Reported privately to the owner | partly | | A repair is on this branch. The reviewer is told privately where | yes, [last retest](reviews/phase-5-to-8.md) |
-| SA-13 | private | Not named here: Reported privately to the owner | partly | | A repair is on this branch. The reviewer is told privately where | yes, [last retest](reviews/phase-5-to-8.md) |
+| SA-12 | P2 | Many pages of a whole market at once, asked for by one signed-in user, held up the site for everybody. Kept private until its repair was live | mended | `test_market_intelligence.py::test_a_fourth_page_of_a_market_waits_for_the_others` | At most three such pages of a user at once | yes, [last retest](reviews/phase-5-to-8.md) |
+| SA-13 | P3 | The link to a product took any address that the price source gave. Kept private until its repair was live | mended | `test_marketplaces.py::test_the_page_of_a_product_is_at_its_shop` | Only addresses of the shop | yes, [last retest](reviews/phase-5-to-8.md) |
 
 ## Found by the retest of the engines
 These are not findings of the audit and are not in its counts. The reviewer named them in [retest 4](reviews/phase-4-engines.md).
@@ -174,4 +174,4 @@ These are not findings of the audit and are not in its counts. The reviewer name
 | R5-04 | P3 | A PSA 10 without sales in the months before is sure for the lists and not for the engine | mended | `test_ready.py::test_six_sales_at_a_made_up_price_are_held_against_the_months_before` | One rule, in the price itself | yes, [retest of the last repairs](reviews/phase-5-to-8-repairs.md) |
 | R5-05 | P3 | The test named for the targets in LF-07 passes with the old fault | mended | `test_notifications.py::test_a_price_that_changes_over_to_the_sales_is_no_fall` | The sales come after each new price | yes, [retest of the last repairs](reviews/phase-5-to-8-repairs.md) |
 | R5-06 | P4 | Some titles that are no PSA 10 still pass, "(OC)" among them | mended | `test_ready.py::test_a_title_that_denies_the_grade_is_no_ten` | The nine titles are refused. There will be others | yes, [retest of the last repairs](reviews/phase-5-to-8-repairs.md) |
-| R5-07 | P4 | No test notices when the counted sales of a PSA 10 are used for the price of a 9 | open | | [Review](reviews/phase-5-to-8-repairs.md) | no |
+| R5-07 | P4 | No test notices when the counted sales of a PSA 10 are used for the price of a 9 | mended | `test_ready.py::test_a_card_that_sells_all_day_long_can_have_a_sure_price` | The same fault is noticed now | yes, planted again at `91dd494` |

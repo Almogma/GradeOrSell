@@ -1,0 +1,23 @@
+== one_cell_of_the_backtest.py
+pokemon en 124 days, net -0.2922
+one-piece en 90 days, net -0.2715
+== lists_to_buy.py
+LF-06 a sale that really happened, judged by the sales before it: 400+ [87, 18] 20.7%
+LF-06 a sale that really happened, judged by the sales before it: all [1224, 224] 18.3%
+LF-06 a sale that really happened, judged by the sales before it: 150-400 [450, 83] 18.4%
+LF-06 a sale that really happened, judged by the sales before it: 75-150 [687, 123] 17.9%
+LF-03 offers listed 5103 less than 10% cheaper by themselves 0
+LF-01 offer at the second source's price called a bargain {'75+': [63, 3], '<75': [63, 0]}
+LF-04 3 of 10 pushed: price 100 sure with a past True sure without a past True
+LF-04 4 of 10 pushed: price 100 sure with a past True sure without a past True
+LF-04 5 of 10 pushed: price 150 sure with a past False sure without a past False
+LF-04 6 of 10 pushed: price 200 sure with a past False sure without a past True
+LF-04 7 of 10 pushed: price 200 sure with a past False sure without a past True
+LF-04 pushed by 1.1 Price(value=Decimal('110.00000000000001'), sales=10, is_sure=True)
+LF-04 pushed by 1.2 Price(value=Decimal('120.0'), sales=10, is_sure=True)
+LF-04 pushed by 1.24 Price(value=Decimal('124.0'), sales=10, is_sure=True)
+== how_often_cheap.py
+at most 1 of the sales as low: (1224, 275, '22.5%', {9: 51, 8: 31, 7: 60, 6: 65, 5: 68})
+at most 0.2 of the sales as low: (1224, 224, '18.3%', {9: 32, 8: 27, 7: 50, 6: 56, 5: 59})
+at most 0.1 of the sales as low: (1224, 134, '10.9%', {9: 12, 8: 14, 7: 29, 6: 33, 5: 46})
+at most 0 of the sales as low: (1224, 134, '10.9%', {9: 12, 8: 14, 7: 29, 6: 33, 5: 46})

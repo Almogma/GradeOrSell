@@ -1,0 +1,208 @@
+== Planted by the reviewer (planted_faults.py). 39 is noticed by test_work_that_fails_for_days_is_told_once; the script took a line of the log for the reason
+0 shadow: random is not random noticed: FAILED tests/test_shadow.py::test_chance_is_the_same_on_every_machine_and_in_any_order  |
+1 shadow: heat takes every trend noticed: FAILED tests/test_shadow.py::test_each_strategy_takes_its_own_cards_the_best_first  | [one for one in cards if one.heat]
+2 shadow: gated grading by the sale gate noticed: FAILED tests/test_shadow.py::test_each_strategy_takes_its_own_cards_the_best_first  | card.is_eligible
+3 shadow: high 80 to 60 noticed: FAILED tests/test_shadow.py::test_each_strategy_takes_its_own_cards_the_best_first  | HIGH = 60
+4 shadow: diversified uses the usual limits SURVIVED 172 passed in 60.77s (0:01:00)  | _in_turn
+5 shadow: dearer 5% to 50% noticed: FAILED tests/test_shadow.py::test_a_card_is_bought_a_day_later_if_it_is_still_there[105.01-dearer-None]  | DEARER = Decimal("1.5")
+6 lab: fees miss the card noticed: FAILED tests/test_shadow.py::test_a_result_counts_every_cost_and_the_money_that_was_kept  | fees = ZERO
+7 lab: benchmark counts cards not money noticed: FAILED tests/test_shadow.py::test_the_benchmark_puts_the_same_into_every_card_and_pays_the_same_costs  | card.net,
+8 lab: ahead ignores idle cash noticed: FAILED tests/test_shadow.py::test_performance_over_several_rounds - Assertion...  | one.result.net - one.benchmark
+9 lab: drawdown from the start only noticed: FAILED tests/test_shadow.py::test_the_deepest_fall_is_from_the_height_before_it  |
+10 lab: periods too near noticed: FAILED tests/test_shadow.py::test_periods_that_overlap_count_once - assert [4...  | free_from = count + 1, day + timedelta(d
+11 lab: few periods 3 to 1 noticed: FAILED tests/test_shadow.py::test_performance_over_several_rounds - assert (3...  | FEW_PERIODS = 1
+12 lab: lost counts at market price noticed: FAILED tests/test_shadow.py::test_a_result_counts_every_cost_and_the_money_that_was_kept  | sum(card.marked < card.paid for card in
+13 lab: grading free in the order noticed: FAILED tests/test_shadow.py::test_a_graded_card_counts_what_all_grades_bring_together  | paid = costs.acquisition(pay)
+14 lab: alike counts one side noticed: FAILED tests/test_shadow.py::test_how_much_of_a_portfolio_stays - AssertionEr...  | / len(set(earlier))
+15 trade: contradicted price believed SURVIVED 172 passed in 68.01s (0:01:08)  | {"stale", "currency"}
+16 trade: stale price believed noticed: FAILED tests/test_shadow_trading.py::test_a_look_that_came_too_late_or_without_prices_is_not_made  | {"currency", "contradicted"}
+17 trade: vanished cards forgotten noticed: FAILED tests/test_shadow_trading.py::test_a_card_that_vanished_stays_in_the_record  | marks: dict[UUID, Mark] = {}
+18 trade: graded mark is the gain SURVIVED 172 passed in 68.01s (0:01:08)  | (usual.average)
+19 trade: result without the first look noticed: FAILED tests/test_shadow_trading.py::test_a_look_that_came_too_late_or_without_prices_is_not_made  | ]
+20 trade: margin from the middle of the value SURVIVED 172 passed in 70.72s (0:01:10)  | route.resale(value.amount) - cost
+21 trade: same cards for each strategy seed SURVIVED 172 passed in 70.81s (0:01:10)  | "x"
+22 trade: look up any round SURVIVED 172 passed in 86.42s (0:01:26)  | if days >= 0
+23 trade: candidates of another shop noticed: FAILED tests/test_shadow_trading.py::test_a_result_comes_only_when_its_days_have_passed  | .where(PriceProduct.provider == source)
+24 report: cards shown at once SURVIVED 172 passed in 88.82s (0:01:28)  |
+25 report: missed looks hidden noticed: FAILED tests/test_shadow_trading.py::test_a_look_that_came_too_late_or_without_prices_is_not_made  | return False
+26 report: deepest is the mildest SURVIVED 172 passed in 85.56s (0:01:25)  | return min(map(drawdown
+27 report: old rules counted too SURVIVED 172 passed in 83.86s (0:01:23)  | )
+28 watching: least kept noticed: FAILED tests/test_monitoring.py::test_a_ranking_is_unusual_beyond_everything_seen_in_the_past[0.29-1000-True]  | Decimal("0.03"), Decimal("0.75")
+29 watching: least ranked noticed: FAILED tests/test_monitoring.py::test_a_ranking_is_unusual_beyond_everything_seen_in_the_past[0.9-749-True]  | Decimal("0.3"), Decimal("0.1")
+30 watching: failing is good noticed: FAILED tests/test_monitoring.py::test_the_state_of_a_job[True-0-None-True-failing]  | return "late"
+31 watching: late is never noticed: FAILED tests/test_monitoring.py::test_the_state_of_a_job[True-0-3-True-failing]  | last_success is None
+32 ranking: high too few compared SURVIVED 172 passed in 70.89s (0:01:10)  | FEWEST_HIGH = 2
+33 monitor: fault check looks at nothing noticed: FAILED tests/test_monitoring.py::test_data_that_contradicts_itself_is_told - ...  | signals.where(PriceProduct.fault == "non
+34 monitor: count check noticed: FAILED tests/test_monitoring.py::test_data_that_contradicts_itself_is_told - ...  | .where(counted.c.ranked < 0)
+35 monitor: oldest ranking shown noticed: FAILED tests/test_monitoring.py::test_a_ranking_is_compared_with_the_one_before  | order_by(MarketRanking.ranked_on.desc())
+36 monitor: suspicious cheapest first SURVIVED 172 passed in 65.98s (0:01:05)  | ((card.product.amount or 0), card
+37 monitor: future prices noticed: FAILED tests/test_monitoring.py::test_data_that_contradicts_itself_is_told - ...  | PriceProduct.seen_at > now + timedelta(d
+38 monitor: prices late after 20 days SURVIVED 172 passed in 65.59s (0:01:05)  | ("prices", PRICES_JOB, has_prices, 20 *
+39 monitor: shadow late after 20 days BROKEN ERROR    gradeorsell.jobs:jobs.py:79 {'job': 'intelligence.shadow', 'key': '0-False', 'attempt': 1, 'exc_info'  | ("shadow", shadow_trading.JOB, has_price
+40 ready: price itself 10% cheaper noticed: FAILED tests/test_ready.py::test_an_offer_has_to_be_cheaper_by_itself_and_not_only_by_the_tax  |
+41 ready: a fifth to a half SURVIVED 158 passed in 48.80s  | LOWEST = Decimal("0.5")
+42 ready: below raw noticed: FAILED tests/test_ready.py::test_without_a_sure_price_nothing_is_recommended[known3]  | ten.value * TOO_CHEAP
+43 ready: falling said never noticed: FAILED tests/test_ready.py::test_what_speaks_against_the_usual_price_is_said  | len(before) >= 30 and
+44 rules: least seen 75 to 30 noticed: FAILED tests/test_ready.py::test_below_75_dollars_the_source_sees_too_little_to_call_anything_cheap  | LEAST_SEEN = Decimal(30)
+45 rules: ahead 1.25 to 2 noticed: FAILED tests/test_ready.py::test_six_sales_at_a_made_up_price_are_held_against_the_months_before  | AHEAD = Decimal("2")
+46 facts: this month counts as before noticed: FAILED tests/test_engine_lists.py::test_what_is_not_known_about_a_ten_closes_grading[changes7-ten_unknown]  | month.sales
+47 buying: cheapest offer ignored noticed: FAILED tests/test_worth_buying.py::test_nobody_can_pay_less_than_the_cheapest_offer  | product.amount
+48 buying: fault of the price ignored noticed: FAILED tests/test_worth_buying.py::test_nobody_can_pay_less_than_the_cheapest_offer  | is_price_sound=True
+49 watch: 70% to 30% noticed: FAILED tests/test_watchlist.py::test_a_few_cheap_sales_do_not_use_up_a_watch  | MOST_SALES = Decimal("0.3")
+50 watch: old sales sure noticed: FAILED tests/test_watchlist.py::test_old_prices_tell_nothing - assert {False,...  | is_sure=found.is_sure
+51 watch: fault ignored noticed: FAILED tests/test_watchlist.py::test_a_raw_price_that_may_be_wrong_tells_nothing[values0]  | is_sure=is_new
+52 watch: silent source ignored noticed: FAILED tests/test_watchlist.py::test_old_prices_tell_nothing - assert {False,...  | is_sure=product.is_sound
+53 watch: ten not converted SURVIVED 51 passed in 39.36s  | amount=found.middle
+54 alerts: target by the value SURVIVED 51 passed in 39.47s  | product.value
+
+== In the backtest (planted_in_the_backtest.py)
+unsold forgotten: noticed
+ties by the score: noticed
+jumped too: noticed
+sold a week early: SURVIVED
+no tax: noticed
+offer of next week: noticed
+
+== worth_list.py: share = Decimal(1): SURVIVED, 21 passed in test_worth_grading.py
+
+== The faults of the last retest again (plant_faults.py r4-*)
+r4-gate-sold-limit           test_engines.py::test_each_gate_closes_for_its_own_reason[changes7-closed7-insufficient]    6 s
+r4-gate-fell-is-serious      test_engines.py::test_each_gate_closes_for_its_own_reason[changes10-closed10-suspicious]    5 s
+r4-status-contradicted       test_engines.py::test_each_gate_closes_for_its_own_reason[changes17-closed17-rejected]    7 s
+r4-score-second-source       test_engines.py::test_confidence_is_as_good_as_its_weakest_part                     7 s
+r4-assess-cheap-offer        test_engine_lists.py::test_each_fact_becomes_its_warning[changes4-cheap_offer]     15 s
+r4-assess-fault-to-the-value test_market_lists.py::test_without_a_price_of_last_month_there_is_no_value         26 s
+r4-assess-graded-advice-ignores-caution test_engine_lists.py::test_no_engine_vouches_for_another                           16 s
+r4-assess-few-tens           test_engine_lists.py::test_too_few_tens_have_the_width_of_what_agrees              15 s
+r4-range-ten-falls           test_engines.py::test_each_change_costs_what_it_says                                5 s
+r4-range-hopeful             test_engines.py::test_it_depends_as_soon_as_the_hopeful_case_wins                   5 s
+r4-range-upcharge-without-a-grade test_engines.py::test_the_average_counts_every_grade_and_the_rejected               5 s
+r4-explore-graded-only-when-it-pays test_market_lists.py::test_grading_is_only_advised_when_it_pays_at_worst_and_the_price_will_hold[125-6-depends-False]   19 s
+r4-list-grading-order        test_engine_lists.py::test_the_widest_margin_and_the_best_careful_case_come_first   17 s
+r4-evidence-other-source     test_market_lists.py::test_only_cards_of_the_source_in_use_have_evidence           32 s
+r4-api-low-as-amount         test_engine_lists.py::test_every_amount_is_converted_and_the_range_keeps_its_ends   23 s
+r4-heat-old-prices           test_market_intelligence.py::test_old_prices_are_not_ranked_under_todays_date      50 s
+r4-trade-tax                 test_engines.py::test_a_sale_pays_the_postage_to_the_buyer                          6 s
+r4-listed-grading            test_market_lists.py::test_each_list_of_the_page_asks_its_own_engine               31 s
+r4-past-unknown              test_engine_lists.py::test_what_is_not_known_about_a_ten_closes_grading[changes4-ten_unknown]   18 s
+r4-enough-before             test_engine_lists.py::test_what_is_not_known_about_a_ten_closes_grading[changes6-None]   17 s
+r4-paused-score              test_market_lists.py::test_a_pause_hides_the_score_of_grading_too                  27 s
+r4-gate-middle-place         test_engines.py::test_only_the_highest_fifth_is_called_high[49.9-low]               6 s
+r4-gate-one-day-is-serious   test_engines.py::test_each_gate_closes_for_its_own_reason[changes11-closed11-suspicious]    5 s
+r4-status-risk               test_engines.py::test_each_gate_closes_for_its_own_reason[changes9-closed9-suspicious]    7 s
+r4-validated-needs-valuation test_engine_lists.py::test_no_engine_vouches_for_another                           16 s
+r4-assess-contradicted       test_engine_lists.py::test_each_fact_becomes_its_warning[changes3-contradicted]    16 s
+r4-assess-graded-sales-counted test_market_lists.py::test_graded_and_raw_sales_are_counted_together               24 s
+r4-assess-which-engine-for-grading test_engine_lists.py::test_no_engine_vouches_for_another                           16 s
+r4-assess-fee                test_engine_lists.py::test_grading_pays_the_postage_to_the_buyer_and_a_dearer_way   15 s
+r4-range-tax-on-return       test_engines.py::test_each_change_costs_what_it_says                                5 s
+r4-range-high-end            test_engines.py::test_the_cases_are_in_order_and_no_change_helps                    5 s
+r4-deal-too-cheap            test_engines.py::test_a_deal_is_held_against_the_low_end_of_the_value               5 s
+r4-explore-graded-gates      test_engine_lists.py::test_what_is_not_known_about_a_ten_closes_grading[changes1-flood]   15 s
+r4-page-movers-of-doubtful   test_market_intelligence.py::test_what_moved_is_shown_with_its_market              59 s
+r4-evidence-pause            test_market_lists.py::test_a_pause_hides_the_score_of_grading_too                  28 s
+r4-api-rate-of-the-cost      test_engine_lists.py::test_every_amount_is_converted_and_the_range_keeps_its_ends   22 s
+r4-heat-week-for-month       test_market_lists.py::test_the_change_of_a_month_is_not_that_of_a_week             32 s
+r4-shown-resale              test_engine_lists.py::test_no_engine_vouches_for_another                           18 s
+r4-no-grades                 test_engine_lists.py::test_no_engine_vouches_for_another                           17 s
+r4-other-kind-denies         test_valuation.py::test_another_kind_of_sales_can_deny_the_best_one[changes0-False]    6 s
+r4-fall                      test_engines.py::test_each_change_costs_what_it_says                                6 s
+r4-in-value-kind             test_engine_lists.py::test_the_page_says_which_sales_are_in_the_value[near_mint-changes3-False]   23 s
+r4-gate-many-sold            test_engines.py::test_confidence_is_as_good_as_its_weakest_part                     7 s
+r4-grading-keeps-the-other-gates test_engines.py::test_a_ten_that_may_not_hold_closes_grading_only                   5 s
+r4-confidence-of-an-opportunity-data test_engines.py::test_confidence_is_as_good_as_its_weakest_part                     7 s
+r4-assess-fell               test_engine_lists.py::test_each_fact_becomes_its_warning[changes1-fell]            17 s
+r4-assess-flood              test_engine_lists.py::test_each_fact_becomes_its_warning[changes6-tens_flood]      16 s
+r4-assess-oddity             test_market_lists.py::test_a_product_that_is_no_ordinary_card_closes_the_first_gate[changes1-oversized]   24 s
+r4-assess-which-engine-for-resale test_engine_lists.py::test_no_engine_vouches_for_another                           17 s
+r4-assess-postage-in-grading test_engine_lists.py::test_grading_pays_the_postage_to_the_buyer_and_a_dearer_way   15 s
+r4-range-nine-is-raw         test_engines.py::test_the_cases_are_in_order_and_no_change_helps                    5 s
+r4-range-own-spread          test_engines.py::test_own_results_replace_the_assumption_and_narrow_the_range       5 s
+r4-deal-usual-gap            test_engines.py::test_a_deal_is_held_against_the_low_end_of_the_value               5 s
+r4-explore-graded-cost       test_market_lists.py::test_grading_is_only_advised_when_it_pays_at_worst_and_the_price_will_hold[400-6-pays-True]   19 s
+r4-page-market-filter        test_market_lists.py::test_the_moves_of_another_market_are_not_shown               30 s
+r4-api-status-of-grading     test_engine_lists.py::test_no_engine_vouches_for_another                           19 s
+r4-heat-doubtful             test_engines.py::test_a_state_is_read_off_the_changes[changes4-doubtful]            6 s
+r4-basket-small-budgets      test_engines.py::test_every_limit_holds_at_every_budget[100]                        6 s
+r4-shown-grading             test_engine_lists.py::test_no_engine_vouches_for_another                           19 s
+r4-growth-unknown            test_engine_lists.py::test_what_is_not_known_about_a_ten_closes_grading[changes2-ten_unknown]   21 s
+r4-tens-of-a-day             test_worth_buying.py::test_careful_prices[sales6-100-False]                        78 s
+r4-careful-nine              test_engines.py::test_the_careful_case_sells_a_nine_like_a_raw_card                 6 s
+r4-in-value-old              test_engine_lists.py::test_the_page_says_which_sales_are_in_the_value[near_mint-changes1-False]   22 s
+r4-gate-cheap-offer-is-serious test_engines.py::test_each_gate_closes_for_its_own_reason[changes12-closed12-suspicious]    6 s
+r4-status-identity-is-rejected test_engines.py::test_each_gate_closes_for_its_own_reason[changes1-closed1-rejected]    5 s
+r4-score-grading             test_engines.py::test_it_depends_as_soon_as_the_hopeful_case_wins                   7 s
+r4-assess-one-day            test_engine_lists.py::test_each_fact_becomes_its_warning[changes2-one_day]         17 s
+r4-assess-mixed-prints       test_engine_lists.py::test_each_fact_becomes_its_warning[changes7-mixed_prints]    16 s
+r4-assess-number             test_market_lists.py::test_a_product_that_is_no_ordinary_card_closes_the_first_gate[changes0-no_number]   24 s
+r4-assess-old-tens-count     test_engine_lists.py::test_only_tens_of_a_quarter_make_the_range                   16 s
+r4-range-small-parcel        test_engines.py::test_the_cases_are_in_order_and_no_change_helps                    5 s
+r4-range-careful-chance      test_engines.py::test_the_cases_are_in_order_and_no_change_helps                    5 s
+r4-range-limit               test_engines.py::test_the_average_counts_every_grade_and_the_rejected               5 s
+r4-explore-pays              test_engine_lists.py::test_a_card_that_loses_at_the_low_end_is_shown_and_not_chosen   15 s
+r4-list-order-by-margin      test_engine_lists.py::test_the_widest_margin_and_the_best_careful_case_come_first   16 s
+r4-evidence-held-back-shown-as-counted test_market_intelligence.py::test_the_evidence_of_a_card_can_be_read               57 s
+r4-api-gates-of-grading      test_market_lists.py::test_grading_is_only_advised_when_it_pays_at_worst_and_the_price_will_hold[400-3-pays-False]   22 s
+r4-heat-odd-cards            test_market_lists.py::test_a_product_that_is_no_ordinary_card_closes_the_first_gate[changes1-oversized]   32 s
+r4-basket-most-cards         test_engines.py::test_a_set_and_the_number_of_cards_are_limited                     6 s
+r4-listed-resale             test_market_intelligence.py::test_a_card_below_what_a_careful_sale_leaves_is_found   52 s
+r4-release-unknown           test_engine_lists.py::test_what_is_not_known_about_a_ten_closes_grading[changes3-ten_unknown]   17 s
+r4-nines-of-a-day            test_golden_dataset.py::test_grading_a_card_brings_what_it_should[Drampa            6 s
+r4-nine-as-raw               test_engines.py::test_the_careful_case_sells_a_nine_like_a_raw_card                 7 s
+r4-in-value-held             test_engine_lists.py::test_the_page_says_which_sales_are_in_the_value[near_mint-changes4-False]   20 s
+
+== The faults of the original audit and of the architecture
+svc-jumped                   test_engine_lists.py::test_each_fact_becomes_its_warning[changes0-jumped]          15 s
+svc-pay-market-only          test_shadow_trading.py::test_the_cards_are_shown_after_a_week_with_what_became_of_the_purchase   63 s
+svc-grading-profit           test_market_lists.py::test_grading_is_only_advised_when_it_pays_at_worst_and_the_price_will_hold[125-6-depends-False]   26 s
+svc-week-is-month            test_market_lists.py::test_a_week_and_a_month_are_different_changes                20 s
+sig-near-1.11                test_price_integrity.py::test_the_reason_is_named[changes18-no_offer]               6 s
+sig-unknown-100              test_market_signals.py::test_offers_that_say_nothing_are_unknown[lows0]             6 s
+sig-fewest-peers             test_market_signals.py::test_a_card_without_others_of_its_kind_has_no_comparison    6 s
+sig-breadth-off              test_market_signals.py::test_a_card_of_a_character_with_many_cards_stands_higher    6 s
+rank-quarter                 test_market_lists.py::test_a_quarter_goes_back_three_months                        34 s
+rank-sealed-too              test_market_lists.py::test_only_single_cards_of_the_source_in_use_are_ranked       36 s
+bas-set                      test_engines.py::test_a_set_and_the_number_of_cards_are_limited                     5 s
+bas-small                    test_shadow.py::test_grading_has_to_fit_the_budget_too                              5 s
+buy-tax-from                 test_engines.py::test_what_an_order_costs_from_when_on                              5 s
+arch-sql-as-text             test_architecture.py::test_sql_as_text_writes_the_own_tables_only                   4 s
+svc-near                     test_market_lists.py::test_a_card_nobody_can_buy_well_is_not_looked_up[dear]       20 s
+svc-game-filter              test_market_lists.py::test_only_the_market_that_was_asked_for_is_shown             20 s
+svc-grading-budget           test_market_lists.py::test_a_budget_is_in_the_currency_of_the_user                 36 s
+svc-record-28                test_market_lists.py::test_the_record_shows_the_highest_band_apart_and_not_before_a_month   21 s
+sig-old-enough               test_golden_dataset.py::test_a_card_is_ranked_and_warned_of_by_the_written_rules[promo younger than a year with an old date]    6 s
+sig-jump                     test_engines.py::test_a_state_is_read_off_the_changes[changes2-hype]                7 s
+sig-drawn                    test_card_identity.py::test_young_promos_and_odd_products_are_no_cards_to_rank_or_compare_with    6 s
+sig-breadth-sign             test_market_signals.py::test_one_odd_sale_of_another_card_moves_nothing[2]          6 s
+rank-month-is-quarter        test_market_lists.py::test_a_price_that_just_jumped_is_a_risk                      18 s
+rank-other-source            test_market_lists.py::test_only_single_cards_of_the_source_in_use_are_ranked       33 s
+bas-most-cards               test_engines.py::test_a_set_and_the_number_of_cards_are_limited                     6 s
+app-landed                   test_engines.py::test_a_sale_pays_the_postage_to_the_buyer                          5 s
+rul-tax-never                test_engines.py::test_a_sale_pays_the_postage_to_the_buyer                          6 s
+arch-query-in-api            test_architecture.py::test_the_http_layer_asks_the_session_for_nothing              4 s
+svc-near-1.5                 test_market_lists.py::test_a_card_nobody_can_buy_well_is_not_looked_up[dear]       20 s
+svc-language-filter          test_market_lists.py::test_only_the_market_that_was_asked_for_is_shown             20 s
+svc-movers-believed          test_engines.py::test_a_state_is_read_off_the_changes[changes4-doubtful]            7 s
+svc-record-high-band         test_market_lists.py::test_the_record_shows_the_highest_band_apart_and_not_before_a_month   24 s
+sig-settled                  test_card_identity.py::test_young_promos_and_odd_products_are_no_cards_to_rank_or_compare_with    6 s
+sig-own-in-mean              test_market_signals.py::test_four_others_are_too_few_to_speak_for_a_character       6 s
+sig-comparables-sign         test_market_signals.py::test_a_cheaper_card_than_its_peers_stands_higher            6 s
+sig-compared                 test_market_signals.py::test_a_character_is_judged_by_the_middle_of_its_cards       6 s
+rank-no-delete-old           test_market_lists.py::test_a_price_that_just_jumped_is_a_risk                      21 s
+bas-budget                   test_engines.py::test_every_limit_holds_at_every_budget[50]                         6 s
+bas-card-share               test_engines.py::test_every_limit_holds_at_every_budget[250]                        5 s
+app-selling                  test_engines.py::test_a_sale_pays_the_postage_to_the_buyer                          6 s
+api-budget-not-converted     test_market_lists.py::test_a_budget_is_in_the_currency_of_the_user                 34 s
+svc-above-sales              test_market_lists.py::test_a_card_nobody_can_buy_well_is_not_looked_up[above its sales]   21 s
+svc-grading-caution          test_engine_lists.py::test_no_engine_vouches_for_another                           17 s
+svc-movers-falling-swapped   test_market_lists.py::test_the_strongest_move_comes_first_in_both_directions       22 s
+sig-near                     test_golden_dataset.py::test_a_card_is_ranked_and_warned_of_by_the_written_rules[no offer near the price]    6 s
+sig-unknown-0                test_market_signals.py::test_offers_that_say_nothing_are_unknown[lows0]             6 s
+sig-fewest-others            test_market_signals.py::test_four_others_are_too_few_to_speak_for_a_character       6 s
+sig-offers-sign              test_market_signals.py::test_a_card_near_its_usual_cheapest_offer_stands_higher     6 s
+sig-followed                 test_market_signals.py::test_a_character_is_judged_by_the_middle_of_its_cards       8 s
+rank-keeps-every             test_market_lists.py::test_a_price_that_just_jumped_is_a_risk                      24 s
+bas-character                test_engines.py::test_every_limit_holds_at_every_budget[100]                        5 s
+bas-market-share             test_engines.py::test_every_limit_holds_at_every_budget[100]                        6 s
+buy-tax-rate                 test_engines.py::test_what_an_order_costs_from_when_on                              6 s
+arch-row-of-another          test_architecture.py::test_a_module_changes_no_row_of_another                       4 s

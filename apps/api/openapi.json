@@ -22092,6 +22092,7 @@
             "type": "string",
             "enum": [
               "prices",
+              "raw_sales",
               "graded_sales",
               "exchange_rates"
             ],

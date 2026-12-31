@@ -196,6 +196,7 @@
     "newestData": "Newest data: {date}",
     "productCount": "{count, plural, one {# product} other {# products}} listed",
     "rateCount": "{count, plural, one {# rate} other {# rates}} stored",
+    "saleCount": "{count, plural, one {# sale} other {# sales}} stored",
     "pastDays": "Past prices: {filled, number} of {wanted, number} days fetched",
     "coverage": "What has a price",
     "coverageNote": "RAW cards and sealed products in your collections, by franchise and language.",
@@ -225,7 +226,9 @@
     "connectionNeeds": "Set {settings} in the server settings.",
     "usedToday": "{used, number} requests today",
     "usedTodayOf": "{used, number} of {limit, number} requests today",
+    "sourceRawSales": "Single sales of RAW cards",
     "sourceSales": "PSA 10 and PSA 9 sales",
+    "turnOnRawSales": "Turn it on on the server, with gos connect market-sales.",
     "turnOnSales": "Turn it on in the server settings, with GOS_GRADED_SALES.",
     "intro": "Health of the server, its data sources and its background jobs.",
     "schemaIs": "Schema {version}"

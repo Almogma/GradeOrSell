@@ -7356,7 +7356,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "prices" | "graded_sales" | "exchange_rates";
+            kind: "prices" | "raw_sales" | "graded_sales" | "exchange_rates";
             /**
              * State
              * @enum {string}

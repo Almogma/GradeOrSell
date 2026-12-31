@@ -196,6 +196,7 @@
     "newestData": "הנתונים החדשים ביותר: {date}",
     "productCount": "{count, plural, one {מוצר אחד} two {שני מוצרים} other {# מוצרים}} ברשימה",
     "rateCount": "{count, plural, one {שער אחד שמור} two {שני שערים שמורים} other {# שערים שמורים}}",
+    "saleCount": "{count, plural, one {מכירה אחת שמורה} two {שתי מכירות שמורות} other {# מכירות שמורות}}",
     "pastDays": "מחירי עבר: נטענו {filled, number} מתוך {wanted, number} ימים",
     "coverage": "למה יש מחיר",
     "coverageNote": "קלפי RAW ומוצרים סגורים באוספים, לפי משחק ושפה.",
@@ -225,7 +226,9 @@
     "connectionNeeds": "מגדירים את {settings} בהגדרות השרת.",
     "usedToday": "{used, number} בקשות היום",
     "usedTodayOf": "{used, number} מתוך {limit, number} בקשות היום",
+    "sourceRawSales": "מכירות בודדות של קלפי RAW",
     "sourceSales": "מכירות של PSA 10 ו־PSA 9",
+    "turnOnRawSales": "מפעילים בשרת, עם gos connect market-sales.",
     "turnOnSales": "מפעילים בהגדרות השרת, עם GOS_GRADED_SALES.",
     "intro": "מצב השרת, מקורות הנתונים והמשימות ברקע.",
     "schemaIs": "סכמה {version}"

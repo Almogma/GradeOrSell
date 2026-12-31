@@ -129,7 +129,12 @@ def jobs(session: Session, settings: Settings, now: datetime) -> list[Job]:
     day = timedelta(days=1)
     known: tuple[tuple[Worker, str, bool, timedelta], ...] = (
         ("prices", PRICES_JOB, has_prices, 2 * day),
-        ("raw_sales", market_sales.JOB, transaction_source(settings) is not None, day),
+        (
+            "raw_sales",
+            market_sales.JOB,
+            transaction_source(settings) is not None,
+            market_sales.SILENT_AFTER,
+        ),
         ("graded_sales", graded_sales.JOB, has_graded, graded_sales.SILENT_AFTER),
         (
             "graded_medians",

@@ -81,7 +81,8 @@ def _transaction(sale: dict[str, Any], currency: str) -> Transaction:
         currency=currency,
         title=sale["title"],
         listing_id=listing[1] if listing else "",
-        url=url.partition("?")[0],
+        # The page links to it, so nothing but a web address gets through.
+        url=url.partition("?")[0] if url.startswith("https://") else "",
         list_price=None if asked is None else Decimal(str(asked)),
         is_accepted_offer=True if is_offer else None,
         condition=_CONDITIONS.get(condition) if condition else None,

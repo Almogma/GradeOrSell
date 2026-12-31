@@ -1,7 +1,7 @@
 """Would the signals have helped? Buys what they say on past days, and sells it later.
 
     cd apps/api
-    uv run --with pandas,pyarrow python ../../scripts/research/backtest.py <directory> [<signals>]
+    uv run --with pyarrow python ../../scripts/research/backtest.py <directory> [<signals>]
 
 The directory is the one of download.py. The other file holds the signals of an earlier version of
 the application, to put both beside each other; v1_signals.py makes it. What every rule is for, and

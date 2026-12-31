@@ -24,11 +24,9 @@ AGREES = Decimal("0.25")
 Fault = Literal["stale", "currency", "standing", "no_history", "unconfirmed", "contradicted"]
 
 
-class Priced(Protocol):
-    """What is known about a price and where it is from."""
+class Dated(Protocol):
+    """Where a price is from and how old it is."""
 
-    @property
-    def price(self) -> Decimal: ...
     @property
     def currency(self) -> str: ...
     @property
@@ -41,6 +39,12 @@ class Priced(Protocol):
         """Since when it is this very price."""
         ...
 
+
+class Priced(Dated, Protocol):
+    """What is known about a price."""
+
+    @property
+    def price(self) -> Decimal: ...
     @property
     def released_on(self) -> date | None: ...
     @property
@@ -55,7 +59,7 @@ def agrees(price: Decimal, second: Decimal) -> bool:
     return second * (1 - AGREES) <= price <= second * (1 + AGREES)
 
 
-def price_fault(card: Priced, today: date) -> Fault | None:
+def price_fault(card: Dated, today: date) -> Fault | None:
     """Why the price says nothing about today, not even about other cards."""
     if card.priced_on is None or today - card.priced_on > FRESH:
         return "stale"

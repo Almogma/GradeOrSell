@@ -21,7 +21,7 @@ distribution. A test draws 2,000 markets for 5, 8, 20 and 60 sales and finds at 
 | Reason | Meaning |
 | --- | --- |
 | `no_sales` | Nobody told us of a sale. A price and an offer are not one |
-| `too_few` | Fewer than 5. Four near mint and four others stay four and four |
+| `too_few` | Fewer than 5. Four near mint and four others stay four and four. Three can still speak against a price, see [04](04_TRANSACTION_LEVEL_ARCHITECTURE.md) |
 | `too_old` | The newest one is over 45 days old, or all are over 90 |
 | `one_day` | More than half of them on one day: the cheapest way to make up a market |
 | `contradicted` | More than 25% away from the market price. At least one of the two is of something else |

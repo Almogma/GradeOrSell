@@ -22,6 +22,8 @@ RECENT = timedelta(days=45)
 """One sale at least has to be this new."""
 FEWEST = 5
 """With fewer, not even the lowest and the highest one hold the middle nine times in ten."""
+ENOUGH_TO_DENY = 3
+"""So few sales give no value, and are still enough to doubt a price that lies far from them."""
 SURE = 0.9
 """How often the range holds the middle of all sales."""
 MANY = 20
@@ -132,6 +134,23 @@ def paid_for(evidence: Evidence, today: date) -> Value | Refusal:
     # The one that came the closest to a value.
     order: tuple[Refusal, ...] = ("one_day", "too_old", "too_few", "no_sales")
     return min(refusals, key=order.index)
+
+
+def denied_by(evidence: Evidence, today: date) -> Decimal | None:
+    """What a few sales say, when it speaks against the price. For it they are too few."""
+    counted = [sale for sale in evidence.sales if today - COUNTED <= sale.day <= today]
+    middle = evidence.middle
+    found = None
+    if len(counted) >= ENOUGH_TO_DENY and today - max(sale.day for sale in counted) <= RECENT:
+        found = median(sale.amount for sale in counted)
+    elif (
+        middle
+        and middle.sales >= ENOUGH_TO_DENY
+        and middle.days <= COUNTED.days
+        and today - middle.seen_on <= RECENT
+    ):
+        found = middle.value
+    return found if found is not None and not agrees(evidence.price, found) else None
 
 
 def _of_sales(sales: Sequence[Paid], basis: Basis, today: date) -> Value | Refusal:

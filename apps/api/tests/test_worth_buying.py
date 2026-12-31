@@ -245,6 +245,9 @@ def test_the_list_fills_itself_without_a_collection(market: Source, ada: TestCli
         assert {sale.grade for sale in kept} == {Decimal(9), Decimal(10)}
         assert all(sale.url and sale.grading_company == "PSA" for sale in kept)
         assert all(sale.held_back is None for sale in kept)
+        # With the day on which it was sold, and not the one on which we read it.
+        today = utcnow().date()
+        assert sorted((today - sale.sold_on).days for sale in kept) == [1, 1, 2, 2, 3, 3, 4, 5, 6]
     # Nothing is due for a while, once what is for sale was looked at.
     collect.collect(get_redis())
     asked = len(market.asked)

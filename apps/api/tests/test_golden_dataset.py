@@ -50,13 +50,26 @@ TERMS = Terms(
 )
 
 
+MENDED = {"TC-01", "TC-02", "TC-07"}
+"""Findings that are repaired. Their cards have to be left out, although `may_be_ranked`, which was
+written from the rules of that day, says that these let them pass."""
+
+
+def finding(card: dict[str, Any], field: str) -> str:
+    return str(card[field][1] if field == "character" else card[field])
+
+
 def by_kind(field: str | None = None) -> list[Any]:
-    """The raw cards. With a field: those that have it, as defects that are known."""
+    """The raw cards. With a field: those that have it. A defect that is still open has to fail."""
     if field is None:
         return [pytest.param(card, id=card["kind"]) for card in GOLDEN["raw"]]
     return [
         pytest.param(
-            card, id=card["kind"], marks=pytest.mark.xfail(strict=True, reason=str(card[field]))
+            card,
+            id=card["kind"],
+            marks=[]
+            if finding(card, field) in MENDED
+            else pytest.mark.xfail(strict=True, reason=finding(card, field)),
         )
         for card in GOLDEN["raw"]
         if card[field]
@@ -79,6 +92,7 @@ def ranked(card: dict[str, Any]) -> list[Signal]:
         released_on=date.fromisoformat(card["listed_release"]),
         month_ago=amount(card["month_ago"]),
         quarter_ago=amount(card["quarter_ago"]),
+        first_priced_on=date.fromisoformat(card["first_price_on"]),
     )
     return rank([listing], TODAY)
 
@@ -86,7 +100,8 @@ def ranked(card: dict[str, Any]) -> list[Signal]:
 @pytest.mark.parametrize("card", by_kind())
 def test_a_card_is_ranked_and_warned_of_by_the_written_rules(card: dict[str, Any]) -> None:
     found = ranked(card)
-    assert bool(found) == card["expected"]["may_be_ranked"]
+    is_left_out = card["must_be_left_out"] in MENDED
+    assert bool(found) == (card["expected"]["may_be_ranked"] and not is_left_out)
     assert all(signal.jumped == card["expected"]["jumped"] for signal in found)
 
 
@@ -105,7 +120,7 @@ def test_a_card_that_nobody_should_be_advised_to_buy_is_left_out(card: dict[str,
 
 @pytest.mark.parametrize("card", by_kind("character"))
 def test_a_card_belongs_to_the_character_it_shows(card: dict[str, Any]) -> None:
-    assert card["character"][0] in ranked(card)[0].character
+    assert card["character"][0] in ranked(card)[0].characters
 
 
 @pytest.mark.parametrize("item", [pytest.param(item, id=item["name"]) for item in GOLDEN["graded"]])

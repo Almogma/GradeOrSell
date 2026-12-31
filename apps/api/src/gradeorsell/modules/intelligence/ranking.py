@@ -1,7 +1,7 @@
 """Ranks all cards of the market once a day, from the prices that are here already."""
 
 from collections.abc import Mapping, Sequence
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from itertools import batched
 from typing import Any
@@ -33,7 +33,12 @@ def refresh(session: Session, settings: Settings, now: datetime) -> str:
     for market in MARKETS:
         products = _products(session, source, market)
         earlier = history.earlier_prices(session, products, [WEEK, MONTH, QUARTER], now)
-        listings = [_listing(product, earlier.get(product.id, {})) for product in products]
+        first = history.first_priced(session, products)
+        listings = [
+            # Without a price of the past nobody can say how old a card is.
+            _listing(product, earlier.get(product.id, {}), first.get(product.id, now.date()))
+            for product in products
+        ]
         prices = {product.id: product for product in products}
         rows += [
             _row(signal, prices[UUID(str(signal.key))], earlier, now)
@@ -60,7 +65,7 @@ def _products(session: Session, source: str, market: Market) -> Sequence[PricePr
     ).all()
 
 
-def _listing(product: PriceProduct, earlier: Mapping[int, Decimal]) -> Listing:
+def _listing(product: PriceProduct, earlier: Mapping[int, Decimal], first: date) -> Listing:
     return Listing(
         key=product.id,
         name=product.name,
@@ -72,6 +77,8 @@ def _listing(product: PriceProduct, earlier: Mapping[int, Decimal]) -> Listing:
         released_on=product.released_on,
         month_ago=earlier.get(MONTH),
         quarter_ago=earlier.get(QUARTER),
+        card_type=" ".join(product.traits.get("type", [])),
+        first_priced_on=first,
     )
 
 
@@ -91,13 +98,14 @@ def _row(
             "parts": {part: round(value, 1) for part, value in signal.parts.items()},
             "unknown": list(signal.unknown),
             "others": signal.others,
+            "characters": list(signal.characters),
             "character_change": signal.character_change,
             "comparable": None
             if signal.comparable is None
             else str(signal.comparable.quantize(CENT)),
             "peers": signal.peers,
         },
-        "character": signal.character,
+        "character": next(iter(signal.characters), ""),
         "jumped": signal.jumped,
         "price": product.amount,
         "week_ago": before.get(WEEK),

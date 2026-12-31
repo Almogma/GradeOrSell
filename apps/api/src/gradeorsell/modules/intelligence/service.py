@@ -180,7 +180,13 @@ def look(session: Session, actor: Actor, settings: Settings, asked: Asked) -> In
     counted = buying.counted(session)
     demands = {item.product.id: item.demand for item in counted}
     following = followings(
-        SoldCard(item.product.game_slug, item.product.name, item.demand) for item in counted
+        SoldCard(
+            item.product.game_slug,
+            item.product.name,
+            item.demand,
+            " ".join(item.product.traits.get("type", [])),
+        )
+        for item in counted
     )
 
     def found(key: UUID) -> Found:
@@ -278,7 +284,7 @@ def _candidate(signal: MarketSignal, appraisal: Appraisal) -> Candidate:
         score=float(signal.score),
         cost=appraisal.cost,
         net=appraisal.net,
-        character=signal.character,
+        characters=tuple(signal.facts.get("characters", [signal.character])),
         set_name=signal.product.set_name,
         market=_market(signal.product),
         known_parts=len(PARTS) - len(signal.facts["unknown"]),

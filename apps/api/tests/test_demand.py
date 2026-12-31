@@ -96,7 +96,7 @@ def test_characters_are_counted_over_their_cards() -> None:
             *cards("DON!! Card", 5, 9, 9),
         ]
     )
-    assert set(found) == {("one-piece", "nami"), ("one-piece", "zoro")}
+    assert set(found) == {("one-piece", "nami"), ("one-piece", "roronoa zoro")}
     nami = found["one-piece", "nami"]
     assert (nami.name, nami.cards, nami.demand.quarter) == ("Nami", 3, 15)
     assert nami.demand.turnover == Turnover(60, 30)

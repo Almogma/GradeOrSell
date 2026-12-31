@@ -52,7 +52,8 @@ class Candidate:
     """Everything that is paid until the card is here."""
     net: Range
     """What is won after all costs, in money, by the past results of cards like it."""
-    character: str
+    characters: tuple[str, ...]
+    """A pair counts for the limit of each of the two."""
     set_name: str
     market: Hashable
     known_parts: int
@@ -124,7 +125,7 @@ def _fits(cards: Sequence[Candidate], budget: Decimal, profile: Profile) -> bool
         markets[card.market] += card.cost
     return (
         all(cost <= max(one, budget * profile.market_share) for cost in markets.values())
-        and max(Counter(card.character for card in cards).values(), default=0)
+        and max(Counter(name for card in cards for name in card.characters).values(), default=0)
         <= profile.per_character
         and max(Counter(card.set_name for card in cards).values(), default=0) <= profile.per_set
     )

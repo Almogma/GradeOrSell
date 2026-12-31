@@ -14,9 +14,7 @@ from gradeorsell.modules.intelligence.outlook import HORIZONS, MARKETS, Range, p
 from gradeorsell.modules.intelligence.signals import (
     PARTS,
     Listing,
-    character_of,
     rank,
-    version_of,
 )
 
 TODAY = date(2026, 6, 1)
@@ -37,22 +35,6 @@ def listing(name: str, price: str = "40", **changes: object) -> Listing:
         quarter_ago=Decimal(price),
     )
     return replace(card, **changes)  # type: ignore[arg-type]
-
-
-@pytest.mark.parametrize(
-    ("name", "character", "version"),
-    [
-        ("Testachu ex - 203/193", "testachu", ""),
-        ("Testachu VMAX (Alternate Art Secret)", "testachu", "alternate art secret"),
-        ("Dark Testachu", "testachu", ""),
-        ("Captain.D.Test (016) (Parallel)", "captain.d.test", "parallel"),
-        ("Captain.D.Test (016)", "captain.d.test", ""),
-        # A hyphen inside a name is part of it.
-        ("Test-Oh", "test-oh", ""),
-    ],
-)
-def test_the_character_is_read_from_the_name(name: str, character: str, version: str) -> None:
-    assert (character_of(name), version_of(name)) == (character, version)
 
 
 def test_a_card_near_its_cheapest_offer_stands_higher() -> None:
@@ -128,7 +110,7 @@ def test_a_higher_band_never_had_a_worse_middle_after_a_year() -> None:
 
 def candidate(key: int, cost: int, middle: int, **changes: object) -> Candidate:
     net = Range(Decimal(-cost) / 10, Decimal(middle), Decimal(cost))
-    card = Candidate(key, 95, Decimal(cost), net, f"character {key}", f"set {key}", "market", 4)
+    card = Candidate(key, 95, Decimal(cost), net, (f"character {key}",), f"set {key}", "market", 4)
     return replace(card, **changes)  # type: ignore[arg-type]
 
 
@@ -157,7 +139,7 @@ def test_a_small_budget_can_buy_one_card() -> None:
 
 
 def test_a_character_and_a_set_are_limited() -> None:
-    one = [candidate(n, 40, 20, character="same") for n in range(5)]
+    one = [candidate(n, 40, 20, characters=("same",)) for n in range(5)]
     assert len(choose(one, Decimal(500), PROFILES["balanced"]).cards) == 1
     assert len(choose(one, Decimal(500), PROFILES["aggressive"]).cards) == 2
     one = [candidate(n, 40, 20, set_name="same") for n in range(5)]
@@ -175,7 +157,7 @@ def test_it_comes_near_the_best_of_all_baskets(risk: Risk) -> None:
                 cost := chance.randint(25, 140),
                 chance.randint(cost // 8, cost // 2),
                 score=chance.uniform(90, 100),
-                character=chance.choice("abcdef"),
+                characters=(chance.choice("abcdef"),),
                 set_name=chance.choice("vwxyz"),
                 market=chance.choice("123"),
             )

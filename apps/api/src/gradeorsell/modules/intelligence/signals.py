@@ -5,8 +5,7 @@ docs/research/MARKET_SCORING_FORMULAS.md. `scripts/research/backtest.py` runs th
 weeks, so what was tested is what is shown.
 """
 
-import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -14,6 +13,13 @@ from decimal import Decimal
 from math import exp, log
 from statistics import fmean, median
 from typing import Literal
+
+from gradeorsell.modules.intelligence.identity import (
+    characters_of,
+    oddity_of,
+    out_since,
+    version_of,
+)
 
 METHOD = 1
 
@@ -61,6 +67,14 @@ class Listing:
     month_ago: Decimal | None
     quarter_ago: Decimal | None
     """13 weeks."""
+    card_type: str = ""
+    """As the source calls it, such as "Event". Empty: not known."""
+    first_priced_on: date | None = None
+    """None: the prices do not reach back far enough to say it."""
+
+    def is_out_for(self, time: timedelta, today: date) -> bool:
+        since = out_since(self.released_on, self.first_priced_on)
+        return since is not None and today - since >= time
 
 
 @dataclass(frozen=True)
@@ -71,9 +85,11 @@ class Signal:
     parts: Mapping[Part, float]
     """Each from 0 to 100 among the same cards. 50 where it is not known."""
     unknown: tuple[Part, ...]
-    character: str
+    characters: tuple[str, ...]
+    """Everybody the card shows. The first is the one that most cards are of, and speaks for it in
+    the parts below. Empty for a card that shows nobody known."""
     others: int
-    """Cards of the character that count, without this one."""
+    """Cards of that character that count, without this one."""
     character_change: float | None
     """Of these others in 13 weeks, on average. 0.1 is 10% more."""
     comparable: Decimal | None
@@ -82,60 +98,34 @@ class Signal:
     jumped: bool
 
 
-_BRACKETS = re.compile(r"\([^()]*\)|\[[^\[\]]*\]")
-_NUMBER = re.compile(r"\s-\s*\S*\d\S*")
-# What stands beside the name of a Pokémon and does not make it another one.
-_KINDS = re.compile(
-    r"(?<![\w-])(?:ex|EX|GX|V|VMAX|VSTAR|LV\.X|BREAK|Radiant|Shining|Dark|Light|Mega|M|Alolan|"
-    r"Galarian|Hisuian|Paldean|Star|Tag Team)(?![\w-])"
-)
-
-
-def shown_on(name: str) -> str:
-    """Whom the card shows, as far as its name says it."""
-    plain = _NUMBER.sub("", _BRACKETS.sub("", name))
-    return " ".join(_KINDS.sub("", plain).split()).strip(" -&")
-
-
-def character_of(name: str) -> str:
-    """The same, to compare by."""
-    return shown_on(name).casefold()
-
-
-def version_of(name: str) -> str:
-    """What the last brackets say, such as an alternate art. Empty for a plain card."""
-    found = [part.strip("()[] ") for part in _BRACKETS.findall(name)]
-    words = [part for part in found if not part.isdigit()]
-    return words[-1].casefold() if words else ""
-
-
 def rank(cards: Sequence[Listing], today: date) -> list[Signal]:
     """All cards of one market that can be ranked, the best first."""
     settled = [
         card
         for card in cards
-        if card.price >= FOLLOWED and card.released_on and today - card.released_on >= SETTLED
+        if card.price >= FOLLOWED
+        and card.is_out_for(SETTLED, today)
+        and oddity_of(card.name, card.set_name, card.rarity) is None
     ]
-    characters = {card.key: character_of(card.name) for card in settled}
+    shown = {card.key: characters_of(card.name, card.card_type) for card in settled}
     changes = _Others(
-        (characters[card.key], log(card.price / card.quarter_ago))
+        (shown[card.key], log(card.price / card.quarter_ago))
         for card in settled
         if card.quarter_ago
     )
     compared = [card for card in settled if card.price >= COMPARED]
-    breadth: dict[str, int] = defaultdict(int)
-    for card in compared:
-        breadth[characters[card.key]] += 1
+    breadth = Counter(name for card in compared for name in shown[card.key])
     usual = _usual_prices(compared)
-    premiums = _Others(
-        (characters[card.key], log(card.price) - usual[card.key][0]) for card in compared
-    )
+    premiums = _Others((shown[card.key], log(card.price) - usual[card.key][0]) for card in compared)
 
     ranked = [card for card in compared if _can_be_ranked(card, today)]
     raw: dict[Part, list[float | None]] = {part: [] for part in PARTS}
     found = []
     for card in ranked:
-        character = characters[card.key]
+        # The first one named wins a tie.
+        widest = sorted(shown[card.key], key=lambda name: -breadth[name])
+        shown[card.key] = tuple(widest)
+        character = widest[0] if widest else None
         own_change = log(card.price / card.quarter_ago) if card.quarter_ago else None
         others, change = changes.without(character, own_change)
         middle, peers = usual[card.key]
@@ -144,12 +134,13 @@ def rank(cards: Sequence[Listing], today: date) -> list[Signal]:
         is_moving = others >= FEWEST_OTHERS
         is_comparable = peers >= FEWEST_PEERS or cards_of_it >= FEWEST_OTHERS
         raw["offers"].append(log(card.low / card.price) if card.low else None)
-        raw["breadth"].append(breadth[character])
+        others_of_it = breadth[character] - 1 if character else 0
+        raw["breadth"].append(others_of_it if character else None)
         raw["character"].append(change if is_moving else None)
         raw["comparables"].append(fair - log(card.price) if is_comparable else None)
         found.append(
             (
-                breadth[character] - 1,
+                others_of_it,
                 exp(change) - 1 if is_moving else None,
                 Decimal(exp(fair)) if is_comparable else None,
                 peers,
@@ -164,7 +155,7 @@ def rank(cards: Sequence[Listing], today: date) -> list[Signal]:
             score=scores[index],
             parts={part: parts[part][index] for part in PARTS},
             unknown=tuple(part for part in PARTS if raw[part][index] is None),
-            character=characters[card.key],
+            characters=shown[card.key],
             others=others,
             character_change=change,
             comparable=fair_price,
@@ -181,8 +172,7 @@ def rank(cards: Sequence[Listing], today: date) -> list[Signal]:
 def _can_be_ranked(card: Listing, today: date) -> bool:
     return (
         RANKED <= card.price <= RANKED_TO
-        and card.released_on is not None
-        and today - card.released_on >= OLD_ENOUGH
+        and card.is_out_for(OLD_ENOUGH, today)
         and card.low is not None
         and 0 < card.low <= card.price * NEAR
     )
@@ -191,15 +181,18 @@ def _can_be_ranked(card: Listing, today: date) -> bool:
 class _Others:
     """The mean over the other cards of a character, so that no card speaks for itself."""
 
-    def __init__(self, values: Iterable[tuple[str, float]]) -> None:
+    def __init__(self, values: Iterable[tuple[Iterable[str], float]]) -> None:
         self._sum: dict[str, float] = defaultdict(float)
         self._count: dict[str, int] = defaultdict(int)
-        for character, value in values:
-            self._sum[character] += value
-            self._count[character] += 1
+        for characters, value in values:
+            for character in characters:
+                self._sum[character] += value
+                self._count[character] += 1
 
-    def without(self, character: str, own: float | None) -> tuple[int, float]:
+    def without(self, character: str | None, own: float | None) -> tuple[int, float]:
         """How many others there are, and their mean. `own` is None for one that is not in it."""
+        if character is None:
+            return 0, 0.0
         count = self._count.get(character, 0) - (own is not None)
         if count <= 0:
             return 0, 0.0

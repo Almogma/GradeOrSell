@@ -63,7 +63,7 @@ def market(publish: Sync, owner_engine: Engine) -> Iterator[None]:  # noqa: F811
                     amount=before,
                     currency="USD",
                 )
-                for days in (100, 31, 8)
+                for days in (400, 100, 31, 8)
             )
     yield
     with owner_engine.begin() as connection:

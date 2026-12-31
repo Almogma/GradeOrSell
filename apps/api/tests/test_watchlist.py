@@ -1,6 +1,7 @@
 """Prices that a user waits for, of any card of the market. Every card and price is invented."""
 
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from typing import Any
 
@@ -182,6 +183,14 @@ def test_the_list_is_private_and_has_an_end(
     unknown = body | {"product_id": "00000000-0000-0000-0000-000000000000"}
     assert ada.post(LIST, json=unknown).status_code == 404
     assert ada.post(LIST, json=body | {"amount": "0"}).status_code == 422
+
+
+def test_presses_at_the_same_moment_make_one(watch: Watch, ada: TestClient) -> None:  # noqa: F811
+    for _ in range(5):
+        with ThreadPoolExecutor(8) as pool:
+            list(pool.map(lambda amount: watch("raw", "below", str(amount)), range(1, 9)))
+        [row] = watched(ada)
+        assert ada.delete(f"{LIST}/{row['id']}").status_code == 204
 
 
 @pytest.mark.parametrize(

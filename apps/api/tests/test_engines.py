@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from gradeorsell.modules.buying.rules import Card, Price, Terms
+from gradeorsell.modules.buying.service import STANDARD
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.worth import Graded
 from gradeorsell.modules.intelligence import registry
@@ -102,6 +103,10 @@ def test_a_deal_is_held_against_the_low_end_of_the_value() -> None:
     trap = deal(VALUE, D("35.9"), ROUTE)
     assert trap
     assert trap.is_too_cheap
+    # Also when it would bring a gain: that is what makes it a trap.
+    trap = deal(VALUE, D(25), ROUTE)
+    assert trap
+    assert trap.gap > 0
     assert not trap.pays
 
 
@@ -155,6 +160,12 @@ def test_the_cases_are_in_order_and_no_change_helps() -> None:
     assert found
     assert found.careful.average < found.usual.average < found.hopeful.average
     assert found.careful.chance == D("0.4") * CAREFUL * (1 - REJECTED["careful"])
+    # The careful case also sells the 10 at the low end.
+    assert [case.ten for case in (found.careful, found.usual, found.hopeful)] == [
+        D(250),
+        D(300),
+        D(350),
+    ]
     assert all(average < found.usual.average for _, average in found.sensitivity)
     assert len(found.sensitivity) == 5
     small = dict(found.sensitivity)["small_parcel"]
@@ -278,6 +289,11 @@ MEDIAN = replace(VALUE, basis="median", last_sold_on=None, until=TODAY - timedel
         ({}, {}, "experimental"),
         ({"oddity": "oversized"}, {"identity": "oversized"}, "rejected"),
         ({"has_number": False}, {"identity": "no_number"}, "rejected"),
+        (
+            {"warnings": frozenset({"mixed_prints"})},
+            {"identity": "mixed_prints", "risk": "mixed_prints"},
+            "rejected",
+        ),
         ({"fault": "stale"}, {"fresh": "stale"}, "stale"),
         ({"valuation": Valuation(MEDIAN, None)}, {"fresh": "too_old"}, "stale"),
         ({"sold": None}, {"confidence": "few_sold"}, "insufficient"),
@@ -326,6 +342,14 @@ def test_no_score_opens_a_gate() -> None:
     found = scores(brilliant)
     assert (found["market_heat"], found["historical_evidence"]) == ("high", "high")
     assert found["valuation_quality"] == found["grading_economics"] == "unknown"
+
+
+@pytest.mark.parametrize(
+    ("place", "level"), [(80.0, "high"), (79.9, "medium"), (50.0, "medium"), (49.9, "low")]
+)
+def test_only_the_highest_fifth_is_called_high(place: float, level: str) -> None:
+    found = scores(replace(SOUND, heat=place, factors=place))
+    assert (found["market_heat"], found["historical_evidence"]) == (level, level)
 
 
 def test_confidence_is_as_good_as_its_weakest_part() -> None:
@@ -400,3 +424,15 @@ def test_the_first_that_fits_is_taken_and_the_limit_is_named() -> None:
     found = fill([choice(1, "30"), pair, dear, choice(4, "125")], D(500))
     assert [card.key for card in found.cards] == [1, 4]
     assert found.refused == {"character": 1, "one_card": 1}
+
+
+def test_a_set_and_the_number_of_cards_are_limited() -> None:
+    of_a_set = fill([choice(n, "15", set_name="S", market=n) for n in range(5)], D(500))
+    assert ([card.key for card in of_a_set.cards], of_a_set.refused) == ([0, 1, 2], {"set": 2})
+    many = fill([choice(n, "15", market=n) for n in range(30)], D(5000))
+    assert (len(many.cards), many.refused) == (25, {"most_cards": 5})
+
+
+def test_what_an_order_costs_from_when_on() -> None:
+    """The usual terms: from $75 on, with its shipping, all of an order is taxed."""
+    assert (STANDARD.landed(D(70)), STANDARD.landed(D(71))) == (D(75), D(76) * D("1.18"))

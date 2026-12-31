@@ -14,7 +14,15 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Literal, Protocol, Self
 
-Condition = Literal["near_mint", "lightly_played", "moderately_played", "heavily_played", "damaged"]
+Condition = Literal[
+    "near_mint",
+    "lightly_played",
+    "moderately_played",
+    "heavily_played",
+    "damaged",
+    "not_understood",
+]
+"""`not_understood`: the marketplace states one in words that nobody here knows yet."""
 Format = Literal["auction", "fixed_price", "best_offer", "unknown"]
 
 

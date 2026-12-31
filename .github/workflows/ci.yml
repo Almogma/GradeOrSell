@@ -60,12 +60,13 @@ jobs:
         # fixes it yet. Remove the exception when one does.
         run: uv export --locked --no-emit-project --format requirements-txt -o /tmp/requirements.txt -q && uv run pip-audit -r /tmp/requirements.txt --disable-pip --ignore-vuln CVE-2026-137940
 
-  # An update of a server that has data: see apps/api/tests/upgrade.py. It takes as long as all
-  # tests of the older version, and ends at once when no migration is new.
+  # An update of a server that has data: see apps/api/tests/upgrade.py. It takes twice as long as all
+  # tests of the older version, because nothing is cleared between them, and ends at once when no
+  # migration is new.
   upgrade:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: apps/api
@@ -91,6 +92,8 @@ jobs:
       - run: uv sync --locked
       - name: Create the application role
         run: psql postgresql://gos_owner:owner@localhost/gos_test -v ON_ERROR_STOP=1 -v app_password=app -f ../../infrastructure/docker/postgres/roles.sql
+      - name: Do not wait for the disk, this database is thrown away
+        run: psql postgresql://gos_owner:owner@localhost/gos_test -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" -c "SELECT pg_reload_conf()"
       - run: uv run python tests/upgrade.py "origin/$BASE"
         env:
           BASE: ${{ github.base_ref }}

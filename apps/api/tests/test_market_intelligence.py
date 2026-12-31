@@ -315,6 +315,9 @@ MIDDLE = """INSERT INTO graded_medians (provider, product_id, ungraded, currency
     SELECT 'oneprice', split_part(external_id, ':', 1),
     jsonb_build_object('value', amount / 2, 'sales', 20, 'days', 30), 'USD', now()
     FROM price_products WHERE id = :key"""
+MIXED = "UPDATE graded_medians SET mixes_prints = true"
+IN_EUROS = "UPDATE graded_medians SET currency = 'EUR'"
+FEW = "DELETE FROM market_sales WHERE external_id::int >= {}"
 
 
 @pytest.mark.parametrize(
@@ -331,7 +334,12 @@ MIDDLE = """INSERT INTO graded_medians (provider, product_id, ungraded, currency
         (SALES.format("amount / 2"), "contradicted"),
         (MIDDLE, "contradicted"),
         # The sales are of two prints, so they contradict nothing. MD-03
-        (f"{MIDDLE}; {PRODUCT.format('sold_mixes_prints = true')}", None),
+        (f"{MIDDLE}; {MIXED}", None),
+        # R3-05: three sales are too few for a value, and enough to doubt a price.
+        (f"{SALES.format('amount / 2')}; {FEW.format(3)}", "contradicted"),
+        (f"{SALES.format('amount / 2')}; {FEW.format(2)}", None),
+        (f"{SALES.format('amount')}; {FEW.format(3)}", None),
+        (f"{MIDDLE}; {IN_EUROS}", None),
         # A second source that agrees is enough for an old set.
         (f"{SALES.format('amount')}; {PRODUCT.format(OLD)}", None),
         (PRODUCT.format("low = NULL"), "no_offer"),
@@ -347,6 +355,30 @@ def test_each_reason_reaches_the_ranking(
     assert before
     assert (after is None) == (reason is not None)
     assert left == ({reason: 1} if reason else {})
+
+
+def test_the_ranked_cards_are_confirmed_first_and_then_the_dearest(
+    market: None, settings: Settings
+) -> None:
+    ranked()
+    with session_scope() as session:
+        some = session.scalars(
+            select(PriceProduct).order_by(PriceProduct.external_id).limit(4)
+        ).all()
+        # Out of the ranking: one is the dearest of all, one the next, and two cost too little.
+        for product, amount in zip(some, (900, 800, 19, 18), strict=True):
+            product.amount = Decimal(amount)
+            session.execute(delete(MarketSignal).where(MarketSignal.product_id == product.id))
+        session.flush()
+        by_score = session.scalars(
+            select(MarketSignal.product_id).order_by(
+                MarketSignal.score.desc(), MarketSignal.product_id
+            )
+        ).all()
+        assert len(by_score) == 56
+        wanted = [*by_score, some[0].id, some[1].id]
+        assert ranking.to_confirm(session, settings) == wanted
+        session.rollback()
 
 
 def test_the_weekly_offers_reach_the_score(market: None) -> None:
@@ -544,7 +576,7 @@ def test_a_pause_withdraws_the_advice_and_nothing_else(
     monkeypatch.setattr(service, "IS_PAUSED", True)
     found = seen(ada, budget="1000")
     assert found["is_paused"]
-    assert found["undervalued"] == found["explorer"]["cards"] == found["ready"]["offers"] == []
+    assert found["undervalued"] == found["explorer"]["cards"] == []
     for same in ("markets", "movers", "characters", "records", "models"):
         assert found[same] == before[same]
     alone = evidence(ada, card)

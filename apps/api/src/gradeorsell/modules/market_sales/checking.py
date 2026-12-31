@@ -4,6 +4,7 @@ A sale that is not surely one ordinary copy of the card is kept and held back, w
 is never deleted, so that a rule that turns out wrong can be corrected and read again.
 """
 
+import re
 from collections.abc import Hashable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -30,6 +31,21 @@ Reason = Literal[
 CURRENCY = "USD"
 _OF_THE_PRINTING: frozenset[Doubt] = frozenset({"version", "set", "number", "name"})
 _ENGLISH = "English"
+_EDITIONS = {
+    "first": re.compile(r"\b(?:1st|first|1\.) ?-?ed(?:ition|\b)|\b1st\b", re.IGNORECASE),
+    "shadowless": re.compile(r"\bshadow ?less\b|\bno shadow\b", re.IGNORECASE),
+    "unlimited": re.compile(r"\bunlimited\b", re.IGNORECASE),
+}
+"""Printings of one number that cost many times one another."""
+_ANOTHER = re.compile(
+    r"\b(?:signed|signature|auto(?:graph(?:ed)?)?|altered|alteration|stamped|staff|pre-?release|"
+    r"celebrations?|classic collection|25th|30th|anniversary|misprint(?:ed)?|error|miscut|"
+    r"no rarity|test print|4th print|world championships?|trophy)\b",
+    re.IGNORECASE,
+)
+"""Copies and reprints that are not the ordinary card."""
+_USED = re.compile(r"\b(?:ex|good|inked|used|marked)\b(?!-?\d)", re.IGNORECASE)
+"""Words for a played copy that can also be of the name: "Charizard ex", "Good Rod"."""
 
 
 @dataclass(frozen=True)
@@ -61,13 +77,35 @@ def mismatch(sale: Transaction, printing: Printing) -> Reason | None:
         speaks = sale.language in ("", _ENGLISH) and printing.language == "en"
         if not (is_same and speaks):
             return "other_card"
+        if sale.condition == "not_understood":
+            return "unclear"
         return None if sale.condition in (None, "near_mint") else "worn"
     doubts = doubts_of(sale.title, printing)
     if doubts is None:
         return "other_card"
+    if other := _edition(sale.title, printing):
+        return other
     if _OF_THE_PRINTING & set(doubts):
         return "unclear"
-    return "worn" if "condition" in doubts else None
+    named = {word.casefold() for word in _USED.findall(printing.name)}
+    is_used = {word.casefold() for word in _USED.findall(sale.title)} - named
+    return "worn" if is_used or "condition" in doubts else None
+
+
+def _edition(title: str, printing: Printing) -> Reason | None:
+    """These titles are read by nobody before their price counts, unlike those of offers."""
+    ours = f"{printing.name} {printing.set_name} {printing.detail} {printing.finish}"
+    if {word.casefold() for word in _ANOTHER.findall(title)} - {
+        word.casefold() for word in _ANOTHER.findall(ours)
+    }:
+        return "other_card"
+    said, wanted = (
+        {name for name, words in _EDITIONS.items() if words.search(text)} for text in (title, ours)
+    )
+    # The ordinary one is unlimited.
+    if said - wanted - {"unlimited"}:
+        return "other_card"
+    return "unclear" if wanted - said else None
 
 
 def check[Key: Hashable](

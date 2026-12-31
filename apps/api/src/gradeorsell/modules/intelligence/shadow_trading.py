@@ -25,7 +25,6 @@ from gradeorsell.modules.buying.rules import Terms
 from gradeorsell.modules.grading.economics import Costs as SellingCosts
 from gradeorsell.modules.intelligence import laboratory
 from gradeorsell.modules.intelligence.assessment import Assessed, Buyer, assess, market_of
-from gradeorsell.modules.intelligence.integrity import FRESH
 from gradeorsell.modules.intelligence.laboratory import FIRST_LOOK, HORIZONS, Mark, Result
 from gradeorsell.modules.intelligence.models import (
     MarketSignal,
@@ -223,7 +222,7 @@ def _marks(session: Session, ids: Sequence[UUID], now: datetime) -> dict[UUID, M
     marks = {key: Mark(None) for key in ids}
     for key, card in assess(session, products, buyer, now).items():
         product, usual = card.product, card.grading.usual if card.grading else None
-        if now.date() - product.seen_at.date() > FRESH or card.known.fault in UNRELIABLE:
+        if card.known.fault in UNRELIABLE:
             continue
         marks[key] = Mark(
             price=product.amount,

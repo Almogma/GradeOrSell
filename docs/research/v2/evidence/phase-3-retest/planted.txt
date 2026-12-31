@@ -1,0 +1,31 @@
+0 old sales count noticed: FAILED tests/test_valuation.py::test_it_abstains_and_says_why[evidence10-too_old]  | COUNTED = timedelta(days=100)
+1 newest sale noticed: FAILED tests/test_valuation.py::test_it_abstains_and_says_why[evidence4-too_old]  | if False:
+2 fewest noticed: FAILED tests/test_valuation.py::test_it_abstains_and_says_why[evidence2-too_few]  | FEWEST = 4
+3 one day noticed: FAILED tests/test_valuation.py::test_it_abstains_and_says_why[evidence6-one_day]  | MOST_OF_A_DAY = Decimal("0.7")
+4 contradicted noticed: FAILED tests/test_valuation.py::test_it_abstains_and_says_why[evidence7-contradicted]  | is_same = True
+5 fault noticed: FAILED tests/test_valuation.py::test_it_abstains_and_says_why[evidence13-price_fault]  | if False:
+6 fault allowed: standing SURVIVED 59 passed in 16.22s  | (None, "unconfirmed")
+7 kinds mixed noticed: FAILED tests/test_valuation.py::test_it_abstains_and_says_why[evidence3-too_few]  | unstated = list(evidence.sales)
+8 future sale SURVIVED 59 passed in 16.71s  | today - COUNTED <= sale.day
+9 range noticed: FAILED tests/test_valuation.py::test_a_value_says_what_it_rests_on - Assertio...  | index = quarter
+10 middle: age of the sales noticed: FAILED tests/test_valuation.py::test_it_abstains_and_says_why[evidence10-too_old]  | if False:
+11 middle: day it was read noticed: FAILED tests/test_valuation.py::test_it_abstains_and_says_why[evidence11-too_old]  | if False:
+12 high needs two places noticed: FAILED tests/test_valuation.py::test_how_sure_it_is - AssertionError: assert ...  | 
+13 gather: near mint SURVIVED 59 passed in 17.90s  | is_near_mint=True
+14 gather: mixed prints noticed: FAILED tests/test_market_intelligence.py::test_each_reason_reaches_the_ranking[change6-None]  | 
+15 gather: currency of a median SURVIVED 59 passed in 17.79s  | 
+16 gather: moved_on SURVIVED 59 passed in 17.45s  | moved_on=None
+17 ranking: second noticed: FAILED tests/test_market_intelligence.py::test_each_reason_reaches_the_ranking[change4-contradicted]  | 
+18 to_confirm: ranked first SURVIVED 59 passed in 14.33s  | [*(item.id for item in dear), *ranked]
+19 graded counted as raw SURVIVED 62 passed in 16.54s  | 
+20 held back counted SURVIVED 62 passed in 16.73s  | 
+21 grade not checked noticed: FAILED tests/test_market_sales.py::test_what_is_not_surely_one_ordinary_copy_is_held_back[sale5-graded]  | if False:
+22 language noticed: FAILED tests/test_market_sales.py::test_what_is_not_surely_one_ordinary_copy_is_held_back[sale16-other_card]  | 
+23 repeated noticed: FAILED tests/test_market_sales.py::test_the_same_sale_under_two_numbers_counts_once  | None
+24 worn at TCGplayer noticed: FAILED tests/test_market_sales.py::test_what_is_not_surely_one_ordinary_copy_is_held_back[sale14-worn]  | return None
+25 strangers SURVIVED 62 passed in 16.98s  | 
+26 budget noticed: FAILED tests/test_market_sales.py::test_it_stops_when_the_day_is_used_up - As...  | 
+27 told to wait SURVIVED 62 passed in 17.66s  | pass
+28 refund, not counted by source SURVIVED 62 passed in 17.47s  | 
+29 web address SURVIVED 62 passed in 17.23s  | 
+30 graded sale: day SURVIVED 45 passed in 11.79s  | sold_on=utcnow().date(),

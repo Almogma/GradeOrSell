@@ -34,7 +34,8 @@ cd apps/web && pnpm install && pnpm dev
 
 ## Checks
 
-CI runs all of these.
+These run everything. For a change, run only what belongs to it, as CI does:
+[what is tested, and when](docs/WORKFLOW.md#what-is-tested-and-when).
 
 | Where | Command |
 | --- | --- |

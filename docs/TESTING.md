@@ -3,6 +3,9 @@
 The aim is that every feature is tried the way a person uses it, on a desktop and on a phone, and
 that whatever a test cannot show is written down here instead of assumed.
 
+A pull request runs only the tests that belong to it. Everything runs when the owner asks:
+[what is tested, and when](WORKFLOW.md#what-is-tested-and-when).
+
 ## The parts
 
 | Part | Tests | What it shows |

@@ -48,10 +48,27 @@ stays behind a feature switch. A branch is deleted once it is merged.
 1. Find the issue or open one below its feature. Look first: another thread may work on it.
 2. Set `status: in progress` and branch.
 3. Open a pull request with `Closes #<issue>` in its text, and the labels for kind and area.
-4. Merge by squash when all checks are green. The issue closes by itself.
+4. Merge by squash when its checks are green. The issue closes by itself.
 5. Remove `status: in progress`. Close the feature when its last story is closed.
 
 A large change found on the way is a new issue, not part of the same pull request.
+
+## What is tested, and when
+
+Speed comes first: a change runs only the tests that belong to it, on your own computer and on GitHub.
+
+| When | What runs |
+| --- | --- |
+| A pull request | Style and types, the API tests that `scripts/related_tests.py` names, the interface tests that import what changed, a build of the interface, and the browser tests whose own files changed |
+| The owner asks | Everything: all tests, all browser tests, Windows, the backup, and the update of a full database |
+| Every Monday | Known weaknesses in the libraries, nothing else |
+
+Do not run everything on your own initiative, neither before a merge nor after it. What a change could
+break and no check tried is said in its pull request, in one line below "Checked".
+
+To run everything: open [CI](https://github.com/Almogma/GradeOrSell/actions/workflows/ci.yml), press
+"Run workflow", and choose the branch. The update of a full database only does something when the
+branch has a migration that the version in "since" does not.
 
 ## Versions
 
@@ -65,7 +82,7 @@ Make one when there is something worth installing on the server, not for each me
 
 1. In [CHANGELOG.md](../CHANGELOG.md), put the version and date above what is under "Unreleased", and
    leave an empty "Unreleased" on top. Merge that.
-2. When the checks of `main` are green, the owner opens
+2. When everything was run on `main` and is green, the owner opens
    [a new release](https://github.com/Almogma/GradeOrSell/releases/new?target=main), types the version
    as the tag, presses "Generate release notes" and publishes. This makes the tag too, and lists the
    merged pull requests by kind.

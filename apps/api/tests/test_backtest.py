@@ -5,12 +5,18 @@ the repository, so what they printed is in docs/research/v2/evidence/backtest.tx
 """
 
 import sys
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pandas as pd
 import pytest
+
+from gradeorsell.modules.buying.service import STANDARD
+from gradeorsell.modules.grading.economics import Costs
+from gradeorsell.modules.grading.scenario import SELLING_FIXED, SELLING_RATE
+from gradeorsell.modules.intelligence.trading import Route
 
 sys.path.append(str(Path(__file__).parents[3] / "scripts/research"))
 
@@ -108,6 +114,21 @@ def test_a_card_that_nobody_offers_a_week_later_is_not_bought() -> None:
     assert line["bought"] == 0.5
 
 
+def test_it_counts_the_costs_of_the_application() -> None:
+    """SA-10: the script had copies that nothing compared."""
+    route = Route.of(STANDARD, Costs(Decimal(0), SELLING_RATE, SELLING_FIXED))
+    prices = [3.0, 20.0, 69.99, 70.0, 70.01, 75.0, 250.0, 2000.0]
+    rows = cards(len(prices), paid=prices, raw4=[price * 1.4 for price in prices])
+    expected = [
+        float(
+            route.resale(Decimal(str(price * 1.4 * 0.95))) / route.acquisition(Decimal(str(price)))
+            - 1
+        )
+        for price in prices
+    ]
+    assert list(backtest.net(rows, 4, backtest.Assumed())) == pytest.approx(expected)
+
+
 def test_weeks_that_overlap_count_once() -> None:
     """PM-11: "tested on 85,514 cards" counted every card again in every week."""
     assert backtest.periods(days(26).to_series(), 13) == 2
@@ -122,7 +143,7 @@ def test_two_periods_say_nothing() -> None:
     found = backtest.interval(long, "more", 4)
     assert found
     low, high, _ = found
-    assert low <= pytest.approx(0.15) <= high
+    assert low - 1e-9 <= 0.15 <= high + 1e-9
 
 
 def test_a_week_knows_nothing_of_later_ones() -> None:

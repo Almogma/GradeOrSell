@@ -74,6 +74,42 @@ def test_a_thing_is_no_character() -> None:
     assert characters_of("Serena", "Trainer - Supporter") == ("serena",)
 
 
+@pytest.mark.parametrize(
+    ("name", "card_type", "shown"),
+    [
+        ("Misty", "Trainer - Supporter", ("Misty",)),
+        ("Misty's Determination - 104/108", "Supporter", ("Misty",)),
+        ("Misty's Tears", "Trainer", ("Misty",)),
+        ("Misty & Lorelei (Full Art)", "Supporter", ("Misty", "Lorelei")),
+        ("Tate & Liza's Training - 070/076", "Trainer - Supporter", ("Tate", "Liza")),
+        ("Boss's Orders [Giovanni]", "Supporter", ("Giovanni",)),
+        ("Professor's Research [Professor Oak]", "Supporter", ("Professor Oak",)),
+        ("Impostor Professor Oak", "Trainer", ("Professor Oak",)),
+        ("Crasher Wake\u2019s Fervor", "Trainer - Supporter", ("Crasher Wake",)),
+        ("N (Full Art)", "Supporter", ("N",)),
+        ("Computer Search", "Trainer", ()),
+        ("Switch", "Trainer", ()),
+        ("Judge", "Supporter", ()),
+        ("Fossil Excavation", "Trainer - Supporter", ()),
+        ("Clefairy Doll", "Trainer", ("Clefairy",)),
+        ("Exeggcutor", "Grass", ("Exeggutor",)),
+        ("Drowsee", "Psychic", ("Drowzee",)),
+        ("Mr.1", "Character", ("Mr. 1",)),
+        ("Mr. 1 (Daz.Bonez) (Alternate Art)", "Character", ("Mr. 1",)),
+        ("Buckin", "Character", ("Miss Buckingham Stussy",)),
+    ],
+)
+def test_a_person_has_one_name_on_all_cards(
+    name: str, card_type: str, shown: tuple[str, ...]
+) -> None:
+    """Asked for by the retest: "Misty's Favor" was a character of its own, and so was "Potion"."""
+    assert shown_on(name, card_type) == shown
+
+
+def test_four_cards_sold_as_one_are_no_card() -> None:
+    assert oddity_of("Mewtwo V-UNION [Set of 4]", "SWSH Promos", "Promo") == "bundle"
+
+
 def test_no_species_is_hidden_by_another() -> None:
     assert len(SPECIES) == len(set(SPECIES)) == 1024
     assert [name for name in SPECIES if shown_on(name) != (name,)] == []
@@ -99,6 +135,9 @@ def listing(name: str, **changes: Any) -> Listing:
         released_on=TODAY - timedelta(days=900),
         month_ago=price,
         quarter_ago=price,
+        priced_on=TODAY,
+        moved_on=TODAY - timedelta(days=5),
+        weekly_lows=(price,) * 4,
     )
     return replace(card, **changes)
 

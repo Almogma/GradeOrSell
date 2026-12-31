@@ -13,6 +13,7 @@ from functools import lru_cache
 from typing import Literal
 
 from gradeorsell.modules.intelligence.species import SPECIES
+from gradeorsell.modules.intelligence.trainers import OTHER_NAMES, PEOPLE
 
 _BRACKETS = re.compile(r"\([^()]*\)|\[[^\[\]]*\]")
 _NUMBER = re.compile(r"\s-.*\d.*$")
@@ -28,6 +29,10 @@ _WITHOUT_A_CHARACTER = re.compile(r"(?i)\benergy$|^don!! card|^code card\b")
 _DON = re.compile(r"(?i)^don!! card")
 _THINGS = re.compile(r"(?i)event|stage|item|tool|stadium|energy|machine")
 """Types of cards that show a thing, a place or a deed. A supporter shows a person."""
+
+_TRAINER = re.compile(r"(?i)trainer|supporter")
+"""Pokémon's cards without a Pokémon. Old ones do not say whether they show a person or a thing."""
+_OWNER = re.compile(r"['\u2019](?:s\b)?.*$")
 
 _ONE_PIECE = {
     "Monkey.D.Luffy": "Luffy|GEAR5 Luffy|Gear 4 Luffy|Young Luffy|Elbaph Luffy|Luffy-Tarou",
@@ -82,6 +87,8 @@ _ONE_PIECE = {
     "King": "",
     "Koby": "",
     "Lim": "",
+    "Mr. 1": "",
+    "Miss Buckingham Stussy": "Buckin",
     "Magellan": "",
     "Marco": "",
     "Perona": "",
@@ -119,8 +126,15 @@ def _spelled(name: str) -> str:
     return re.escape(name).replace("'", "['\u2019]?").replace("é", "[eé]").replace("\\ ", r"\s")
 
 
-# Two Japanese lists write the sign of these two without a space.
-_WRITTEN = {**{name: name for name in SPECIES}, "NidoranF": "Nidoran", "NidoranM": "Nidoran"}
+# Two Japanese lists write the sign of the Nidoran without a space.
+_WRITTEN = {
+    **{name: name for name in SPECIES},
+    "NidoranF": "Nidoran",
+    "NidoranM": "Nidoran",
+    # As the source misspells them.
+    "Exeggcutor": "Exeggutor",
+    "Drowsee": "Drowzee",
+}
 _PROPER = {_plain(written): name for written, name in _WRITTEN.items()}
 # The longest first, or "Mewtwo" would be found as "Mew".
 _SPECIES = re.compile(
@@ -128,6 +142,19 @@ _SPECIES = re.compile(
     + "|".join(_spelled(name) for name in sorted(_WRITTEN, key=len, reverse=True))
     + r")(?!\w)"
 )
+
+
+_PERSONS = {_plain(name): name for name in PEOPLE} | {
+    _plain(other): name for other, name in OTHER_NAMES.items()
+}
+
+
+def _persons(name: str) -> tuple[str, ...]:
+    """Whom the brackets name, as in "Boss's Orders [Giovanni]", else whoever is before the "'s"."""
+    title = " ".join(_FORMS.sub("", _NUMBER.sub("", _BRACKETS.sub("", name))).split())
+    inside = [part[1:-1] for part in _BRACKETS.findall(name)]
+    named = [*inside, *_PAIR.split(title), *_PAIR.split(_OWNER.sub("", title))]
+    return _once(_PERSONS.get(_plain(one), "") for one in named)
 
 
 def _once(names: Iterable[str]) -> tuple[str, ...]:
@@ -149,6 +176,8 @@ def shown_on(name: str, card_type: str = "") -> tuple[str, ...]:
     species = _once(_PROPER[_plain(found)] for found in _SPECIES.findall(title))
     if species:
         return species
+    if _TRAINER.search(card_type):
+        return _persons(name)
     if _WITHOUT_A_CHARACTER.search(title):
         return ()
     whole = " ".join(_FORMS.sub("", title).split()).strip(" -&")
@@ -171,7 +200,7 @@ def version_of(name: str) -> str:
     return words[-1].casefold() if words else ""
 
 
-Oddity = Literal["deck_copy", "oversized", "code_card", "misprint", "unconfirmed"]
+Oddity = Literal["deck_copy", "oversized", "code_card", "bundle", "misprint", "unconfirmed"]
 """Why a product is not the card that a collector means by its name."""
 
 _ODD_SETS: tuple[tuple[str, Oddity], ...] = (
@@ -181,6 +210,7 @@ _ODD_SETS: tuple[tuple[str, Oddity], ...] = (
 )
 _ODD_VERSIONS: tuple[tuple[str, Oddity], ...] = (
     (r"\bjumbo\b|\boversized?\b", "oversized"),
+    (r"\bset of \d", "bundle"),
     (r"\bmisprint\b|\berror\b", "misprint"),
 )
 _ODD_RARITIES: Mapping[str, Oddity] = {"Code Card": "code_card", "Unconfirmed": "unconfirmed"}

@@ -31,11 +31,15 @@ For One Piece, the name itself, with other names of one person put together by h
 belongs to whom its brackets name, if that is a known character, else to nobody. Things show nobody: events, items, stadiums,
 energies. A card of nobody has two parts of its score marked as not known, instead of the breadth of a name that means nothing.
 
+A trainer card of Pokémon belongs to the person it names, from a [list by hand](../../../apps/api/src/gradeorsell/modules/intelligence/trainers.py)
+of 260 names: “Misty's Favor” and “Misty & Lorelei” are cards of Misty, “Boss's Orders [Giovanni]” is one of Giovanni. Roles
+(“Judge”) and things (“Potion”, “Switch”) show nobody. The first retest asked for it (R1-03).
+
 **Age.** Nothing had a price before it existed. So the first known price corrects a date that is too early. Without a price
 that is at least a year old, nothing is ranked. This also stops a ranking on a server whose past prices are not filled in yet.
 
-**Quarantine.** Not ranked, and not compared with: signed copies of tournament decks, jumbo cards, code cards, misprints, and
-products whose rarity the source calls unconfirmed. Products without a date likewise. Products for which the source has only
+**Quarantine.** Not ranked, and not compared with: signed copies of tournament decks, jumbo cards, code cards, misprints, sets of
+cards sold as one, and products whose rarity the source calls unconfirmed. Products without a date likewise. Products for which the source has only
 the date of its last change count from that day, so they stay out for a year.
 
 ## Checked
@@ -51,8 +55,9 @@ the audit named. Each was judged by hand from its name and set.
 The one mistake is "Pokemon Enterprise", a thing to which the source gives no type.
 
 **What that does not prove.** The judge is the author of the rules, and corrected them on the same lists before. The sample checks
-who is shown and what kind of product it is. It does not check the finish or that a price belongs to the printing. An independent
-reviewer should draw a new sample.
+who is shown and what kind of product it is. It does not check the finish or that a price belongs to the printing. The
+[independent retest](https://github.com/Almogma/GradeOrSell/pull/227) drew 210 others: 206 were right, and the four wrong ones were trainer cards, which are
+mended since.
 
 ## What changed in the ranking of 2026-12-29
 | | Before | After |

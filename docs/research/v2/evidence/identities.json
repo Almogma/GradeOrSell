@@ -1,5 +1,5 @@
 {
- "about": "220 printings worth $20 or more, drawn by chance from fixed groups (seed 20261231): plain names, owners, pairs, forms, promos, DON!! cards, other names, odd products. What each shows was judged by hand from its name and set, by the author of the rules. Nobody else has checked it yet.",
+ "about": "220 printings worth $20 or more, drawn by chance from fixed groups (seed 20261231): plain names, owners, pairs, forms, promos, DON!! cards, other names, odd products. What each shows was judged by hand from its name and set, by the author of the rules. Three were judged again on 2026-12-31 after the first retest: a supporter of Misty shows Misty, and not a character named Misty's Favor.",
  "cards": [
   {"market": "pokemon en", "name": "Jolteon", "set": "Call of Legends", "rarity": "Uncommon", "type": "Lightning", "shows": ["jolteon"], "oddity": null},
   {"market": "pokemon en", "name": "Jolteon (Delta Species)", "set": "EX Delta Species", "rarity": "Holo Rare", "type": "Metal Lightning", "shows": ["jolteon"], "oddity": null},
@@ -35,7 +35,7 @@
   {"market": "pokemon en", "name": "Lillie's Ribombee - 183 (Prerelease) [Staff]", "set": "SV: Scarlet & Violet Promo Cards", "rarity": "Promo", "type": "Psychic", "shows": ["ribombee"], "oddity": null},
   {"market": "pokemon en", "name": "Rocket's Meowth", "set": "EX Team Rocket Returns", "rarity": "Uncommon", "type": "Darkness", "shows": ["meowth"], "oddity": null},
   {"market": "pokemon en", "name": "Rocket's Entei ex", "set": "EX Team Rocket Returns", "rarity": "Ultra Rare", "type": "Darkness", "shows": ["entei"], "oddity": null},
-  {"market": "pokemon en", "name": "Professor Elm's Lecture - 188/214 (Regional Championships)", "set": "League & Championship Cards", "rarity": "Promo", "type": "Supporter", "shows": ["professor elm's lecture"], "oddity": null},
+  {"market": "pokemon en", "name": "Professor Elm's Lecture - 188/214 (Regional Championships)", "set": "League & Championship Cards", "rarity": "Promo", "type": "Supporter", "shows": ["professor elm"], "oddity": null},
   {"market": "pokemon en", "name": "Ash's Pikachu - SM112", "set": "SM Promos", "rarity": "Promo", "type": "Lightning", "shows": ["pikachu"], "oddity": null},
   {"market": "pokemon en", "name": "Team Rocket's Nidoking ex - 233/182", "set": "SV10: Destined Rivals", "rarity": "Special Illustration Rare", "type": "Darkness", "shows": ["nidoking"], "oddity": null},
   {"market": "pokemon en", "name": "Mega Lopunny & Jigglypuff GX (Alternate Full Art)", "set": "SM - Cosmic Eclipse", "rarity": "Ultra Rare", "type": "Colorless", "shows": ["lopunny", "jigglypuff"], "oddity": null},
@@ -93,9 +93,9 @@
   {"market": "pokemon ja", "name": "Rota's Bonsly - 087/PCG-P", "set": "PCG-P Promotional cards", "rarity": "None", "type": "Fighting", "shows": ["bonsly"], "oddity": null},
   {"market": "pokemon ja", "name": "Alto Mare's Aerodactyl", "set": "Theater Limited VS Pack", "rarity": "Common", "type": "Fighting", "shows": ["aerodactyl"], "oddity": null},
   {"market": "pokemon ja", "name": "Giovanni's Machamp", "set": "Challenge from the Darkness", "rarity": "Holo Rare", "type": "Fighting", "shows": ["machamp"], "oddity": null},
-  {"market": "pokemon ja", "name": "Ash's Friendship", "set": "smD: Ash vs Team Rocket Deck Kit", "rarity": "Common", "type": "Trainer - Supporter", "shows": ["ash's friendship"], "oddity": null},
+  {"market": "pokemon ja", "name": "Ash's Friendship", "set": "smD: Ash vs Team Rocket Deck Kit", "rarity": "Common", "type": "Trainer - Supporter", "shows": ["ash"], "oddity": null},
   {"market": "pokemon ja", "name": "Brock's Marshtomp", "set": "Movie Commemoration VS Pack: Sea's Manaphy", "rarity": "None", "type": "Fighting", "shows": ["marshtomp"], "oddity": null},
-  {"market": "pokemon ja", "name": "Misty's Favor - 104/094", "set": "SM11: Miracle Twin", "rarity": "Super Rare", "type": "Trainer - Supporter", "shows": ["misty's favor"], "oddity": null},
+  {"market": "pokemon ja", "name": "Misty's Favor - 104/094", "set": "SM11: Miracle Twin", "rarity": "Super Rare", "type": "Trainer - Supporter", "shows": ["misty"], "oddity": null},
   {"market": "pokemon ja", "name": "Rocket's Tyranitar", "set": "Pokemon VS", "rarity": "Holo Rare", "type": "Darkness", "shows": ["tyranitar"], "oddity": null},
   {"market": "pokemon ja", "name": "Whitney's Lickitung", "set": "Pokemon VS", "rarity": "Common", "type": "Colorless", "shows": ["lickitung"], "oddity": null},
   {"market": "pokemon ja", "name": "Ross's Wailmer", "set": "Theater Limited VS Pack", "rarity": "Common", "type": "Water", "shows": ["wailmer"], "oddity": null},

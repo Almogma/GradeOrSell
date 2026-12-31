@@ -81,6 +81,19 @@ A sale is held back when it has no price, lies in the future, has another curren
 source as odd, is of another card or lot, leaves its printing open, is of a worn copy, or is the same listing on the same
 day for the same amount. It stays in the table, and is judged again whenever its source reports it again.
 
+Nobody reads these titles before their price counts, so more is held back than for offers (R3-02):
+- A first edition or a card without a shadow is another card, unless the printing says so. A printing that has editions needs its own
+  in the title.
+- Signed, altered, stamped and misprinted copies, and reprints such as Celebrations.
+- Every word for a played copy, also “EX condition”, “excellent” and PL.
+- A condition that a marketplace states in words that are not in the list. It is not the same as none.
+
+A card whose answer cannot be read waits for a day, and the others get their turn. After three in a row the run fails, so that
+the alert about failed work can see it (R3-01).
+
+**A few sales against a price.** Five are needed for a value. Three or four that lie over a quarter away from the market price are
+no value, and still keep the card out of the ranking as `contradicted` (R3-05). Three or four that agree confirm nothing.
+
 | Source | What it adds | State |
 | --- | --- | --- |
 | Assetra | Each PSA 9 and 10 sale that is read for cards to buy, with its place and address | On, wherever graded sales are on |

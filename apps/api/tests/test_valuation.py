@@ -15,6 +15,7 @@ from gradeorsell.modules.intelligence.valuation import (
     Refusal,
     Valuation,
     Value,
+    denied_by,
     range_of,
     valuation,
 )
@@ -82,6 +83,8 @@ OLD = Middle(Decimal(100), 9, 91, TODAY)
         (known(middle=Middle(Decimal(100), 9, 90, TODAY - timedelta(days=46))), "too_old"),
         (known(middle=Middle(Decimal(50), 90, 30, TODAY)), "contradicted"),
         (known(*paid(100, 100, 100, 100, 100), fault="stale"), "price_fault"),
+        # A sale of tomorrow is a mistake, and four are too few.
+        (known(*paid(100, 100, 100, 100, 100, first=0 - 1)), "too_few"),
         (known(*paid(100, 100, 100, 100, 100), fault="currency"), "price_fault"),
     ],
 )
@@ -91,6 +94,25 @@ def test_it_abstains_and_says_why(evidence: Evidence, refusal: Refusal) -> None:
 
 def test_sales_answer_the_doubt_about_an_old_card() -> None:
     assert value_of(known(*paid(100, 100, 100, 100, 100), fault="unconfirmed")).amount == 100
+
+
+def test_a_price_that_stood_still_is_confirmed_by_sales() -> None:
+    assert value_of(known(*paid(100, 100, 100, 100, 100), fault="standing")).amount == 100
+
+
+def test_a_few_sales_can_only_speak_against_a_price() -> None:
+    """R3-05: they give no value, whatever they say."""
+    against, agreeing = known(*paid(50, 52, 54)), known(*paid(98, 100, 102))
+    assert denied_by(against, TODAY) == 52
+    assert valuation(against, TODAY).refusal == valuation(agreeing, TODAY).refusal == "too_few"
+    assert denied_by(agreeing, TODAY) is None
+    assert denied_by(known(*paid(50, 52)), TODAY) is None
+    assert denied_by(known(*paid(50, 52, 54, first=46)), TODAY) is None
+    assert denied_by(known(*paid(50, 52, 54, first=-1)), TODAY) is None
+    middle = Middle(Decimal(50), 3, 90, TODAY - timedelta(days=45))
+    assert denied_by(known(middle=middle), TODAY) == 50
+    for changes in ({"sales": 2}, {"days": 91}, {"seen_on": TODAY - timedelta(days=46)}):
+        assert denied_by(known(middle=replace(middle, **changes)), TODAY) is None
 
 
 def test_the_better_kind_of_sale_counts_alone() -> None:

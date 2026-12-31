@@ -269,6 +269,7 @@ def of_ungraded(session: Session, products: Iterable[PriceProduct | None]) -> di
             days=row.ungraded["days"],
             source=row.provider,
             seen_on=row.seen_at.date(),
+            mixes_prints=row.mixes_prints,
         )
         for ours, row in known.items()
         if row.ungraded and listed[providers[ours], row.product_id] == 1

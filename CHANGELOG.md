@@ -52,6 +52,7 @@ What a user or an administrator notices, newest first, in the form of
 - The log of a failed background task names only the kind of the error, without the values in it.
 - “Sell raw” becomes “watch the price” while the price of the top grade is not sure and close to what
   it must sell for. The reason also names a price that only one source gives.
+- Pressing “Watch the price” twice at the same moment no longer ends in an error.
 - A PSA 10 or PSA 9 price from $50 that only one source gives is shown as not sure, until a second one
   confirms it. It does not count in the value of graded cards before that.
 - The page of a card says when its single sales have not been read yet. It said that there were no

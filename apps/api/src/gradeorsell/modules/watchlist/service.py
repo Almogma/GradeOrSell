@@ -20,6 +20,7 @@ from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.currencies.service import Rates
 from gradeorsell.modules.grading.fees import PSA
 from gradeorsell.modules.identity.service import Actor, workspace_ids
+from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.marketplaces.registry import near_mint_source
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceProduct
@@ -103,16 +104,15 @@ def watch(
     amount: Decimal,
 ) -> Watch:
     """Replaces the one that is there, and waits again if it was reached."""
-    actor.require_editor()
+    # One after the other, or two at once would both add it, or pass the limit.
+    inventory.start_change(session, actor)
     known = session.scalar(
         select(PriceProduct.id).where(PriceProduct.id == product_id, *_of_market(settings))
     )
     if known is None:
         raise NotFoundError
     mine = select(Watch).where(Watch.workspace_id == actor.workspace_id)
-    found = session.scalar(
-        mine.where(Watch.product_id == product_id, Watch.grade == grade).with_for_update()
-    )
+    found = session.scalar(mine.where(Watch.product_id == product_id, Watch.grade == grade))
     if found is None:
         if (session.scalar(select(func.count()).select_from(mine.subquery())) or 0) >= MOST:
             raise WatchlistFullError

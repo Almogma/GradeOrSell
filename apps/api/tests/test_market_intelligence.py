@@ -503,10 +503,13 @@ def test_what_was_paid_confirms_a_price_or_denies_it(market: None) -> None:
 
 
 def sell(count: int, low: str, part: str = "1", sales: int = 6) -> list[str]:
-    """So many cards sell at a part of their price, and one is offered at another part of it."""
+    """The dearest cards sell at a part of their price, and one is offered at another part of it."""
     with session_scope() as session:
         products = session.scalars(
-            select(PriceProduct).order_by(PriceProduct.id).limit(count)
+            select(PriceProduct)
+            # Always the same ones: ids made in one millisecond have no order.
+            .order_by(PriceProduct.amount.desc(), PriceProduct.external_id)
+            .limit(count)
         ).all()
         for product in products:
             assert product.amount is not None

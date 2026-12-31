@@ -79,7 +79,7 @@ def market(
     yield
     with owner_engine.begin() as connection:
         connection.execute(text("TRUNCATE market_signals, market_records, market_rankings"))
-        connection.execute(text("TRUNCATE price_offers"))
+        connection.execute(text("TRUNCATE price_offers, market_sales, graded_medians"))
 
 
 @pytest.fixture
@@ -368,6 +368,146 @@ def test_a_card_is_as_old_as_its_stored_prices_say(market: None) -> None:
     assert left_out_now()[1] == {"young": 2}
     with session_scope() as session:
         assert not gone & set(session.scalars(select(MarketSignal.product_id)))
+
+
+def one_card(change: str) -> tuple[Any, Any, dict[str, int]]:
+    """The signal of a card before and after a change of what is stored, and who is left out."""
+    with session_scope() as session:
+        key = session.scalars(select(PriceProduct.id).order_by(PriceProduct.external_id)).first()
+
+    def signal() -> tuple[Any, Any] | None:
+        ranked()
+        with session_scope() as session:
+            row = session.get(MarketSignal, key)
+            return (row.score, row.facts) if row else None
+
+    before = signal()
+    with session_scope() as session:
+        for part in change.split("; "):
+            session.execute(text(part), {"key": key})
+    return before, signal(), left_out_now()[1]
+
+
+SNAPSHOTS = "UPDATE price_snapshots SET {} WHERE product_id = :key"
+PRODUCT = "UPDATE price_products SET {} WHERE id = :key"
+OLD = "released_on = '2016-12-31'"
+# Five sales of this week that a source reported one by one.
+SALES = """INSERT INTO market_sales (provider, external_id, product_id, marketplace, listing_id,
+    url, title, sold_on, price, currency, condition, sale_format, record, retrieved_at)
+    SELECT 'pokeinvest', day, id, 'TCGplayer', '', '', '', current_date - day, {}, 'USD',
+    'near_mint', 'unknown', '{{}}', now()
+    FROM price_products, generate_series(0, 4) AS day WHERE id = :key"""
+# The middle of twenty sales that nobody can see, at half the price.
+MIDDLE = """INSERT INTO graded_medians (provider, product_id, ungraded, currency, seen_at)
+    SELECT 'oneprice', split_part(external_id, ':', 1),
+    jsonb_build_object('value', amount / 2, 'sales', 20, 'days', 30), 'USD', now()
+    FROM price_products WHERE id = :key"""
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        (PRODUCT.format("seen_at = now() - interval '4 days'"), "stale"),
+        (PRODUCT.format("currency = 'JPY'"), "currency"),
+        # It has stood at the price of today since the oldest day that we know.
+        (
+            SNAPSHOTS.format("amount = (SELECT amount FROM price_products WHERE id = :key)"),
+            "standing",
+        ),
+        (PRODUCT.format(OLD), "unconfirmed"),
+        (SALES.format("amount / 2"), "contradicted"),
+        (MIDDLE, "contradicted"),
+        # The sales are of two prints, so they contradict nothing. MD-03
+        (f"{MIDDLE}; {PRODUCT.format('sold_mixes_prints = true')}", None),
+        # A second source that agrees is enough for an old set.
+        (f"{SALES.format('amount')}; {PRODUCT.format(OLD)}", None),
+        (PRODUCT.format("low = NULL"), "no_offer"),
+        (PRODUCT.format("rarity = 'Unconfirmed'"), "unnamed_rarity"),
+    ],
+)
+def test_each_reason_reaches_the_ranking(
+    market: None, settings: Settings, change: str, reason: str | None
+) -> None:
+    """R2-02: what is known about a price could get lost between the tables and the rules."""
+    settings.graded_sales = "oneprice"
+    before, after, left = one_card(change)
+    assert before
+    assert (after is None) == (reason is not None)
+    assert left == ({reason: 1} if reason else {})
+
+
+def test_the_weekly_offers_reach_the_score(market: None) -> None:
+    """R2-02 and MM-01: four times the offer of today would do as well for the other tests."""
+    now = utcnow()
+    with session_scope() as session:
+        product = session.scalars(select(PriceProduct).order_by(PriceProduct.external_id)).first()
+        assert product
+        assert product.low is not None
+        key, low, price = product.id, product.low, product.amount
+        assert price
+    ranked(now)
+
+    def offers(*weeks: Decimal) -> float:
+        monday = now.date() - timedelta(days=now.weekday())
+        with session_scope() as session:
+            session.execute(delete(PriceOffer))
+            session.add_all(
+                PriceOffer(product_id=item, week=monday - timedelta(weeks=back), low=amount)
+                for item, amount in session.execute(select(PriceProduct.id, PriceProduct.low))
+                for back in (0, 1, 2, 3)
+                if item != key
+            )
+            session.add_all(
+                PriceOffer(product_id=key, week=monday - timedelta(weeks=back), low=amount)
+                for back, amount in enumerate(weeks)
+            )
+        ranked(now)
+        with session_scope() as session:
+            return float(session.get_one(MarketSignal, key).facts["parts"]["offers"])
+
+    usual = offers(low, low, low, low)
+    # The cheapest copy was bought this week.
+    assert offers(low * 2, low, low, low) == usual
+    assert offers(low, price, price, price) > usual
+
+
+def test_each_market_keeps_its_own_first_ranking_of_a_month(market: None) -> None:
+    """R2-02 and AR-06: the prices of one market can come days after those of another."""
+    late = PriceProduct.external_id.like("0%")
+    with session_scope() as session:
+        session.execute(update(PriceProduct).where(late).values(game_slug="pokemon", language="ja"))
+        session.execute(
+            update(PriceProduct).where(late).values(seen_at=utcnow() - timedelta(days=5))
+        )
+    ranked()
+
+    def kept() -> dict[str, int]:
+        with session_scope() as session:
+            rows = session.execute(
+                select(PriceProduct.language, func.count())
+                .join(MarketRecord, MarketRecord.product_id == PriceProduct.id)
+                .group_by(PriceProduct.language)
+            )
+            return {row.language: row[1] for row in rows}
+
+    assert kept() == {"en": 54}
+    with session_scope() as session:
+        session.execute(update(PriceProduct).values(seen_at=utcnow()))
+    ranked()
+    assert kept() == {"en": 54, "ja": 6}
+
+
+def test_the_worker_ranks_again_when_a_source_is_back(
+    market: None, ada: TestClient, settings: Settings
+) -> None:
+    """R2-05: the prices were the same, so the ranking stayed empty until the next day."""
+    on = settings.price_providers
+    rank_the_market()
+    settings.price_providers = ""
+    rank_the_market()
+    settings.price_providers = on
+    rank_the_market()
+    assert seen(ada)["ranked_on"] == date.isoformat(utcnow().date())
 
 
 def test_the_worker_ranks_once_for_each_part_of_a_day(market: None, ada: TestClient) -> None:

@@ -107,6 +107,9 @@ def _store(
             if offer.external_id in products
         ]
         if rows:
+            # From before, when the source took one of them for a card in another language.
+            keys = [row["key"] for row in rows]
+            session.execute(delete(MarketOffer).where(MarketOffer.key.in_(keys)))
             session.execute(insert(MarketOffer), rows)
 
 

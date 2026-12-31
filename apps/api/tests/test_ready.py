@@ -8,7 +8,7 @@ from typing import Any
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
@@ -20,6 +20,7 @@ from gradeorsell.modules.buying.ready import Bargain, Known, Offered, bargain_of
 from gradeorsell.modules.buying.rules import Price, Sold, Terms, judge
 from gradeorsell.modules.buying.titles import Doubt, Printing, doubts_of
 from gradeorsell.modules.buying.titles import doubts_of as doubts
+from gradeorsell.modules.pricing.models import PriceProduct
 from test_graded_sales import Source, sold, source  # noqa: F401
 from test_lookups import ANSWERS, asked, keys  # noqa: F401
 from test_market_intelligence import seen
@@ -227,6 +228,28 @@ def test_what_is_sold_is_forgotten_and_a_silent_source_changes_nothing(offered: 
     offered.for_sale = []
     again()
     assert stored() == 0
+
+
+def test_an_offer_can_move_to_a_printing_in_another_language(
+    offered: Source,
+    ada: TestClient,  # noqa: F811
+) -> None:
+    redis = get_redis()
+    collect.collect(redis)
+    # The rows are left from a round that found the same offers on Japanese printings.
+    with session_scope() as session:
+        known = session.scalars(select(MarketOffer.product_id).distinct()).one()
+        ours = session.get_one(PriceProduct, known)
+        other = session.scalars(select(PriceProduct).where(PriceProduct.id != known)).first()
+        assert other is not None
+        session.execute(update(MarketOffer).values(product_id=other.id))
+        assert ours.language == "en"
+        other.language = "ja"
+    redis.delete("gos:market-offers:assetra:one-piece:en")
+    collect.collect(redis)
+    with session_scope() as session:
+        assert session.scalars(select(MarketOffer.product_id).distinct()).one() == known
+    assert stored() == len(offered.for_sale)
 
 
 def test_offers_at_ebay_can_be_asked_for_with_the_grade(

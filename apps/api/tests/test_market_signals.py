@@ -153,6 +153,13 @@ def test_differences_in_the_last_digit_are_none() -> None:
     assert first < second
 
 
+def test_a_card_of_a_character_with_many_cards_stands_higher() -> None:
+    many = [listing(f"Known ({n})") for n in "abcdef"]
+    few = [listing(f"Other ({n})") for n in "abc"]
+    found = by_name([*many, *few])
+    assert found["Known (a)"].parts["breadth"] > found["Other (a)"].parts["breadth"]
+
+
 def test_a_card_lifted_for_a_week_does_not_make_a_character_popular() -> None:
     old = [listing(f"Known ({n})") for n in "abc"]
     new = [listing(f"Known ({n})", "10.01", quarter_ago=Decimal(8)) for n in "defg"]

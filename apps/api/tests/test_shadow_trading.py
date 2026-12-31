@@ -320,3 +320,23 @@ def test_only_offered_budgets_can_be_asked_for(ada: TestClient) -> None:  # noqa
     assert ada.get("/api/v1/market-intelligence/shadow", params={"budget": 501}).status_code == 422
     assert shadow_report.SHOWN_AFTER == 7
     assert ranking.JOB != shadow_trading.JOB
+
+
+def test_a_price_that_the_source_gave_days_ago_is_no_price_of_the_day(
+    ada: TestClient,  # noqa: F811
+) -> None:
+    now = utcnow()
+    ranked(now)
+    go(now)
+    later = now + timedelta(days=7)
+    prices(later)
+    with session_scope() as session:
+        product = session.scalars(select(PriceProduct).order_by(PriceProduct.id)).first()
+        assert product
+        product.seen_at = now
+        silent = product.id
+    assert go(later) == "1 looks"
+    with session_scope() as session:
+        marks = session.scalars(select(ShadowMark).where(ShadowMark.days == 7)).all()
+        assert len(marks) == 60
+        assert [mark.product_id for mark in marks if mark.price is None] == [silent]

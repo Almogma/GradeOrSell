@@ -49,6 +49,7 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Fixed
 
+- An offer that a source moves to a card in another language no longer stops the search for cards to buy.
 - The log of a failed background task names only the kind of the error, without the values in it.
 - “Sell raw” becomes “watch the price” while the price of the top grade is not sure and close to what
   it must sell for. The reason also names a price that only one source gives.

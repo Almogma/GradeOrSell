@@ -2,8 +2,8 @@
 
 The audit of 2026-12-30 did this with 66 faults, and 43 stayed unnoticed (SA-01). `AUDIT` has every
 one of them by its name there: planted in the code of today, or with the reason why the rule is
-gone. `NEW` and `PRICES` break the rules that version 2 added. Run it from the repository with the
-test database up:
+gone. `NEW` and `PRICES` break the rules that version 2 added, and `REVIEW` has the 67 faults of the
+retest of the engines. Run it from the repository with the test database up:
 
     python scripts/research/plant_faults.py [--of 2 --part 1] [name ...]
 
@@ -37,6 +37,7 @@ PURE = (
 )
 """They need no database, and without the fixtures of the others they take seconds."""
 STORED = (
+    "test_engine_lists",
     "test_market_lists",
     "test_own_share",
     "test_market_intelligence",
@@ -102,7 +103,7 @@ AUDIT: dict[str, Fault | str] = {
     ),
     "svc-horizon": NO_PAST,
     "svc-grading-caution": Fault(
-        ASSESSMENT, "self.pick.offer.caution if self.pick else None", "None"
+        ASSESSMENT, "for_grading(self.verdict, self.caution)", "for_grading(self.verdict, None)"
     ),
     "svc-grading-profit": Fault(SERVICE, 'and card.grading.verdict == "pays"', "and card.grading"),
     "svc-grading-budget": Fault(
@@ -214,7 +215,9 @@ NEW: dict[str, Fault] = {
     ),
     "gate-places": Fault(GATES, "HIGH_PLACE, MIDDLE = 80, 50", "HIGH_PLACE, MIDDLE = 60, 50"),
     "val-agrees": Fault(
-        VALUATION, "is_same = agrees(evidence.price, found.amount)", "is_same = True"
+        VALUATION,
+        "agrees(other, found.amount) for other in (evidence.price, *others)",
+        "True for other in (evidence.price, *others)",
     ),
     "val-fault": Fault(
         VALUATION,
@@ -222,7 +225,9 @@ NEW: dict[str, Fault] = {
         "if False:",
     ),
     "val-few": Fault(VALUATION, "    if len(counted) < FEWEST:\n", "    if len(counted) < 2:\n"),
-    "val-one-day": Fault(VALUATION, 'MOST_OF_A_DAY = Decimal("0.5")', "MOST_OF_A_DAY = Decimal(1)"),
+    "val-one-day": Fault(
+        "pricing/analysis.py", 'MOST_OF_A_DAY = Decimal("0.5")', "MOST_OF_A_DAY = Decimal(1)"
+    ),
     "val-recent": Fault(VALUATION, "if today - newest > RECENT:", "if False:"),
     "val-window": Fault(
         VALUATION, "if today - COUNTED <= sale.day <= today]\n    if not", "]\n    if not"
@@ -248,10 +253,10 @@ NEW: dict[str, Fault] = {
     "heat-spike": Fault(HEAT, 'SPIKE = Decimal("0.15")', "SPIKE = Decimal(9)"),
     "heat-few-cards": Fault(HEAT, "if one.cards >= FEWEST_CARDS}", "}"),
     "svc-paused": Fault(SERVICE, "known = [] if IS_PAUSED else", "known ="),
-    "svc-not-eligible": Fault(
-        SERVICE, "card.deal.pays and card.verdict.is_eligible", "card.deal.pays"
+    "svc-not-eligible": Fault(SERVICE, "            and card.verdict.is_eligible\n", ""),
+    "svc-mode": Fault(
+        SERVICE, 'return asked.mode == "research" or status == "verified"', "return True"
     ),
-    "svc-mode": Fault(SERVICE, '    if asked.mode == "validated":\n', "    if False:\n"),
     "bas-order": Fault(
         BUDGET, "    for card in choices:", "    for card in reversed(list(choices)):"
     ),
@@ -292,14 +297,14 @@ PRICES = {
     ),
     "price-fewest": Fault("intelligence/valuation.py", "FEWEST = 5", "FEWEST = 4"),
     "price-one-day": Fault(
-        "intelligence/valuation.py",
+        "pricing/analysis.py",
         'MOST_OF_A_DAY = Decimal("0.5")',
         'MOST_OF_A_DAY = Decimal("0.7")',
     ),
     "price-contradicted": Fault(
         "intelligence/valuation.py",
-        "is_same = agrees(evidence.price, found.amount)",
-        "is_same = True",
+        "agrees(other, found.amount) for other in (evidence.price, *others)",
+        "True for other in (evidence.price, *others)",
     ),
     "price-fault": Fault(
         "intelligence/valuation.py",
@@ -474,6 +479,335 @@ PRICES = {
 """How a price is held against real sales, and how those are read and checked."""
 
 
+REVIEW: dict[str, Fault | str] = {
+    "r4-gate-sold-limit": Fault(
+        "intelligence/gates.py", "MANY_SOLD, SOME_SOLD = 13, 3", "MANY_SOLD, SOME_SOLD = 13, 2"
+    ),
+    "r4-gate-middle-place": Fault(
+        "intelligence/gates.py", "HIGH_PLACE, MIDDLE = 80, 50", "HIGH_PLACE, MIDDLE = 80, 20"
+    ),
+    "r4-gate-many-sold": Fault(
+        "intelligence/gates.py", "MANY_SOLD, SOME_SOLD = 13, 3", "MANY_SOLD, SOME_SOLD = 5, 3"
+    ),
+    "r4-gate-cheap-offer-is-serious": Fault("intelligence/gates.py", ', "cheap_offer"', ""),
+    "r4-gate-fell-is-serious": Fault("intelligence/gates.py", '{"jumped", "fell", ', '{"jumped", '),
+    "r4-gate-one-day-is-serious": Fault(
+        "intelligence/gates.py", '"fell", "one_day", "contr', '"fell", "contr'
+    ),
+    "r4-grading-keeps-the-other-gates": Fault(
+        "intelligence/gates.py",
+        '{**verdict.closed, "confidence": caution}',
+        '{"confidence": caution}',
+    ),
+    "r4-status-identity-is-rejected": Fault(
+        "intelligence/gates.py",
+        '    if "identity" in verdict.closed:\n        return "rejected"\n',
+        "",
+    ),
+    "r4-status-contradicted": Fault(
+        "intelligence/gates.py",
+        '    if "contradicted" in reasons:\n        return "rejected"\n',
+        "",
+    ),
+    "r4-status-risk": Fault(
+        "intelligence/gates.py",
+        '    if "risk" in verdict.closed:\n        return "suspicious"\n',
+        "",
+    ),
+    "r4-confidence-of-an-opportunity-data": Fault(
+        "intelligence/gates.py", '        _of_data(card),\n        "low" if', '        "low" if'
+    ),
+    "r4-score-grading": Fault("intelligence/gates.py", '"depends": "medium"', '"depends": "high"'),
+    "r4-score-second-source": Fault(
+        "intelligence/gates.py",
+        'return "high" if card.second_source else "medium"',
+        'return "high"',
+    ),
+    "r4-validated-needs-valuation": Fault(
+        "intelligence/registry.py", 'for name in ("valuation", engine)', "for name in (engine,)"
+    ),
+    "r4-assess-fell": Fault("intelligence/assessment.py", '(card.fell, "fell")', '(False, "fell")'),
+    "r4-assess-one-day": Fault(
+        "intelligence/assessment.py",
+        '(value.refusal == "one_day", "one_day")',
+        '(False, "one_day")',
+    ),
+    "r4-assess-cheap-offer": Fault(
+        "intelligence/assessment.py",
+        '(offer is not None and offer.is_too_cheap, "cheap_offer")',
+        '(False, "cheap_offer")',
+    ),
+    "r4-assess-contradicted": Fault(
+        "intelligence/assessment.py",
+        '(value.refusal == "contradicted", "contradicted")',
+        '(False, "contradicted")',
+    ),
+    "r4-assess-flood": Fault(
+        "intelligence/assessment.py",
+        '(pick is not None and pick.offer.caution == "flood", "tens_flood")',
+        '(False, "tens_flood")',
+    ),
+    "r4-assess-mixed-prints": Fault(
+        "intelligence/assessment.py",
+        '(product.sold_mixes_prints, "mixed_prints")',
+        '(False, "mixed_prints")',
+    ),
+    "r4-assess-fault-to-the-value": Fault(
+        "intelligence/assessment.py",
+        "valuation(replace(evidence, fault=fault), today)",
+        "valuation(evidence, today)",
+    ),
+    "r4-assess-graded-sales-counted": Fault(
+        "intelligence/assessment.py", "(graded or 0) + (raw or 0)", "(raw or 0)"
+    ),
+    "r4-assess-oddity": Fault(
+        "intelligence/assessment.py",
+        "oddity=oddity_of(product.name, product.set_name, product.rarity)",
+        "oddity=None",
+    ),
+    "r4-assess-number": Fault(
+        "intelligence/assessment.py", "has_number=bool(product.number)", "has_number=True"
+    ),
+    "r4-assess-graded-advice-ignores-caution": Fault(
+        "intelligence/assessment.py",
+        "return for_grading(self.verdict, self.caution)",
+        "return self.verdict",
+    ),
+    "r4-assess-which-engine-for-grading": Fault(
+        "intelligence/assessment.py",
+        'is_validated=is_validated("grading")',
+        'is_validated=is_validated("undervalued")',
+    ),
+    "r4-assess-which-engine-for-resale": Fault(
+        "intelligence/assessment.py",
+        'is_validated=is_validated("undervalued")',
+        'is_validated=is_validated("grading")',
+    ),
+    "r4-assess-old-tens-count": Fault(
+        "intelligence/assessment.py", "if today - sale.day <= RECENT_SALES)", ")"
+    ),
+    "r4-assess-few-tens": Fault(
+        "intelligence/assessment.py", "if len(amounts) >= FEWEST", "if len(amounts) >= 1"
+    ),
+    "r4-assess-fee": Fault(
+        "intelligence/assessment.py",
+        "fee=costs.grading - buyer.usual.others.grading",
+        "fee=costs.grading",
+    ),
+    "r4-assess-postage-in-grading": Fault(
+        "intelligence/assessment.py", "costs=route.costs,", "costs=costs,"
+    ),
+    "r4-range-small-parcel": Fault(
+        "intelligence/grading_range.py",
+        "PARCEL, SMALL_PARCEL = 20, 5",
+        "PARCEL, SMALL_PARCEL = 20, 10",
+    ),
+    "r4-range-ten-falls": Fault(
+        "intelligence/grading_range.py", "middle * (ONE - FALL)", "middle * (ONE - FALL / 2)"
+    ),
+    "r4-range-tax-on-return": Fault(
+        "intelligence/grading_range.py",
+        "question.costs.grading * question.terms.tax_rate",
+        "question.fee * question.terms.tax_rate / 2",
+    ),
+    "r4-range-nine-is-raw": Fault(
+        "intelligence/grading_range.py",
+        '("nine_is_raw", _result(plain_nine,',
+        '("nine_is_raw", _result(question,',
+    ),
+    "r4-range-careful-chance": Fault(
+        "intelligence/grading_range.py",
+        '"careful": _result(plain_nine, careful,',
+        '"careful": _result(plain_nine, usual,',
+    ),
+    "r4-range-hopeful": Fault(
+        "intelligence/grading_range.py",
+        'return "depends" if self.hopeful.average > 0',
+        'return "depends" if self.usual.average > 0',
+    ),
+    "r4-range-high-end": Fault("intelligence/grading_range.py", "max(high, middle)", "middle"),
+    "r4-range-worst": "It had no effect: a copy without a grade and one with a low grade both count for"
+    " half of a raw one, so the smaller of the two was always the same number. One of them is left",
+    "r4-range-own-spread": Fault(
+        "intelligence/grading_range.py", 'TENTH = Decimal("1.28")', 'TENTH = Decimal("0.3")'
+    ),
+    "r4-range-limit": Fault(
+        "intelligence/grading_range.py", "limit=card.graded.shares[0]", "limit=ONE"
+    ),
+    "r4-range-upcharge-without-a-grade": Fault(
+        "intelligence/grading_range.py",
+        "average=offer.profit * (ONE - rejected)",
+        "average=offer.profit",
+    ),
+    "r4-deal-too-cheap": Fault(
+        "intelligence/undervalued.py",
+        "asked < value.amount * TOO_CHEAP",
+        "asked < value.low * TOO_CHEAP",
+    ),
+    "r4-deal-usual-gap": Fault(
+        "intelligence/undervalued.py",
+        "usual_gap=route.resale(value.amount) - cost",
+        "usual_gap=route.resale(value.high) - cost",
+    ),
+    "r4-explore-pays": Fault("intelligence/service.py", "            and card.deal.pays\n", ""),
+    "r4-explore-graded-only-when-it-pays": Fault(
+        "intelligence/service.py",
+        'card.grading.verdict == "pays"',
+        'card.grading.verdict != "loses"',
+    ),
+    "r4-explore-graded-gates": Fault(
+        "intelligence/service.py",
+        "and card.grading_verdict.is_eligible",
+        "and card.verdict.is_eligible",
+    ),
+    "r4-explore-graded-cost": Fault(
+        "intelligence/service.py", "card.grading.usual.paid, card", "card.grading.usual.ten, card"
+    ),
+    "r4-explore-validated-empty": "The line is gone: every card is asked for the state of its own engine, see svc-mode and r4-shown-resale",
+    "r4-list-order-by-margin": Fault(
+        "intelligence/service.py",
+        "key=lambda one: (-one[0].margin, one[1].product.id)",
+        "key=lambda one: (one[0].margin, one[1].product.id)",
+    ),
+    "r4-list-grading-order": Fault(
+        "intelligence/service.py",
+        "(-one[0].careful.rate, one[1].product.id)",
+        "(-one[0].hopeful.rate, one[1].product.id)",
+    ),
+    "r4-page-movers-of-doubtful": Fault(
+        "intelligence/service.py",
+        '        ("falling", False),\n',
+        '        ("falling", False),\n        ("doubtful", True),\n',
+    ),
+    "r4-page-market-filter": Fault(
+        "intelligence/service.py",
+        "query = query.where(PriceProduct.language == asked.language)\n    return session",
+        "pass\n    return session",
+    ),
+    "r4-evidence-held-back-shown-as-counted": Fault(
+        "intelligence/service.py",
+        "sales=[sale for sale in sales if sale.held_back is None]",
+        "sales=list(sales)",
+    ),
+    "r4-evidence-other-source": Fault(
+        "intelligence/service.py", "        or product.provider != near_mint_source(settings)\n", ""
+    ),
+    "r4-evidence-pause": Fault(
+        "intelligence/api.py",
+        'update={"deal": None, "grading": None, "scores": told}',
+        'update={"deal": None, "scores": told}',
+    ),
+    "r4-api-status-of-grading": Fault(
+        "intelligence/api.py", "status=card.for_grading", "status=card.for_resale"
+    ),
+    "r4-api-gates-of-grading": Fault(
+        "intelligence/api.py",
+        "closed=_closed(card.grading_verdict)",
+        "closed=_closed(card.verdict)",
+    ),
+    "r4-api-low-as-amount": Fault(
+        "intelligence/api.py", "low=value.low * rate", "low=value.amount * rate"
+    ),
+    "r4-api-rate-of-the-cost": Fault(
+        "intelligence/api.py", "cost=deal.cost * rate", "cost=deal.cost"
+    ),
+    "r4-heat-doubtful": Fault(
+        "intelligence/heat.py", "if not Decimal(1) / TIMES <= 1 + card.month <= TIMES:", "if False:"
+    ),
+    "r4-heat-odd-cards": Fault(
+        "intelligence/ranking.py",
+        "            or oddity_of(card.name, card.set_name, card.rarity)\n",
+        "",
+    ),
+    "r4-heat-old-prices": Fault(
+        "intelligence/ranking.py", "            or price_fault(card, today)\n", ""
+    ),
+    "r4-heat-week-for-month": Fault(
+        "intelligence/ranking.py", '"month_ago": before.get(MONTH)', '"month_ago": before.get(WEEK)'
+    ),
+    "r4-basket-small-budgets": Fault(
+        "intelligence/budget.py", "budget if budget <= SMALL else", "budget if budget <= 500 else"
+    ),
+    "r4-basket-most-cards": Fault(
+        "intelligence/budget.py", "most_cards: int = 25", "most_cards: int = 100"
+    ),
+    "r4-trade-tax": Fault(
+        "intelligence/trading.py",
+        "return self.terms.landed(price)",
+        "return price + self.terms.shipping",
+    ),
+    "r4-shown-resale": Fault(
+        "intelligence/service.py", "            and is_shown(card.for_resale, asked)\n", ""
+    ),
+    "r4-shown-grading": Fault(
+        "intelligence/service.py", "            and is_shown(card.for_grading, asked)\n", ""
+    ),
+    "r4-listed-resale": Fault(
+        "intelligence/service.py",
+        "undervalued(known) if is_shown(card.for_resale, asked)",
+        "undervalued(known) if True",
+    ),
+    "r4-listed-grading": Fault(
+        "intelligence/service.py",
+        "to_grade(known) if is_shown(card.for_grading, asked)",
+        "to_grade(known) if True",
+    ),
+    "r4-no-grades": Fault(
+        "intelligence/assessment.py",
+        'self.pick is None or self.grading is None:\n            return "ten_unknown"',
+        "self.pick is None or self.grading is None:\n            return None",
+    ),
+    "r4-growth-unknown": Fault(
+        "intelligence/assessment.py",
+        "            card.growth is not None\n            and ",
+        "            ",
+    ),
+    "r4-release-unknown": Fault(
+        "intelligence/assessment.py", "            and card.released_on is not None\n", ""
+    ),
+    "r4-past-unknown": Fault(
+        "intelligence/assessment.py", "            and facts.has_past(self.today)\n", ""
+    ),
+    "r4-other-kind-denies": Fault(
+        "intelligence/valuation.py", "(evidence.price, *others)", "(evidence.price,)"
+    ),
+    "r4-tens-of-a-day": Fault(
+        "buying/rules.py",
+        "        and not (len(used) >= ENOUGH_TENS and is_of_one_day([sale.day for sale in counted])),\n",
+        "",
+    ),
+    "r4-nines-of-a-day": Fault(
+        "buying/rules.py", "(len(used) >= ENOUGH_TENS and is_of_one_day(", "(is_of_one_day("
+    ),
+    "r4-enough-before": Fault("buying/rules.py", "ENOUGH_BEFORE = 3", "ENOUGH_BEFORE = 5"),
+    "r4-fall": Fault(
+        "intelligence/grading_range.py", 'FALL = Decimal("0.4")', 'FALL = Decimal("0.2")'
+    ),
+    "r4-careful-nine": Fault(
+        "intelligence/grading_range.py",
+        '"careful": _result(plain_nine,',
+        '"careful": _result(question,',
+    ),
+    "r4-nine-as-raw": Fault(
+        "intelligence/grading_range.py", "min(card.nine.value, card.price)", "card.price"
+    ),
+    "r4-paused-score": Fault("intelligence/api.py", 'if name != "grading_economics"', "if True"),
+    "r4-in-value-kind": Fault(
+        "intelligence/service.py", "value.basis == kind and value.since", "value.since"
+    ),
+    "r4-in-value-old": Fault(
+        "intelligence/service.py",
+        "value.since <= sale.sold_on <= value.until",
+        "sale.sold_on <= value.until",
+    ),
+    "r4-in-value-held": Fault(
+        "intelligence/service.py", "value is None or sale.held_back is not None", "value is None"
+    ),
+}
+"""The 67 faults of the retest of the engines, by the reviewer's names, and those of the rules that
+came out of it. See docs/research/v2/reviews/phase-4-engines.md."""
+
+
 def _with(line: str) -> str:
     return f"\n\ndef _planted(session, product):\n    {line}\n\n\ndef "
 
@@ -504,7 +838,7 @@ def main() -> None:
     asked = parser.parse_args()
     planted = {
         name: one
-        for name, one in {**AUDIT, **NEW, **PRICES, **ARCHITECTURE}.items()
+        for name, one in {**AUDIT, **NEW, **PRICES, **REVIEW, **ARCHITECTURE}.items()
         if isinstance(one, Fault)
     }
     unknown = [

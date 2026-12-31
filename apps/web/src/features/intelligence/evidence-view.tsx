@@ -20,7 +20,7 @@ import { useMarketName } from "./heat";
 import { Models } from "./market-view";
 import { Figure, Out, PrintingName, usePercent } from "./printing";
 import { cardEvidence, type Evidence, type GradingRange, type Sale } from "./queries";
-import { scores } from "./standing";
+import { scoresOf } from "./standing";
 
 const parts = ["offers", "breadth", "character", "comparables"] as const;
 
@@ -109,7 +109,7 @@ function Standing({ found: { card, currency } }: Shown) {
           </ul>
         )}
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
-          {scores.map((score) => (
+          {scoresOf(card).map((score) => (
             <Figure key={score} label={t(`score_${score}`)}>
               {t(`level_${card.scores[score] ?? "unknown"}`)}
             </Figure>
@@ -344,6 +344,7 @@ function Sales({
                     ? condition(sale.condition)
                     : t("noCondition")}
                 </span>
+                {sale.in_value && <span className="text-good">{t("inValue")}</span>}
                 {sale.held_back && (
                   <span className="text-warn">{t(`held_${sale.held_back as "worn"}`)}</span>
                 )}

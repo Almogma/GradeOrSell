@@ -375,6 +375,9 @@ class Source:
         """Open offers. The same answer for every game and language."""
         self.months = 0
         """Sales of a PSA 10 in each month of the last year."""
+        self.month_value = 9.5
+        self.new_tens: int | None = None
+        """In 30 days. None: the source does not say it."""
         self.history_grade = "10"
         self.asked: list[httpx2.Request] = []
         self.refusal: httpx2.Response | None = None
@@ -408,12 +411,19 @@ class Source:
                 "label": f"PSA {grade}",
                 "sales": self.sales.get(grade, []),
                 "sales_by_days": {"90": self.counts.get(grade, 0)},
+                "population_change": None
+                if self.new_tens is None or grade != "10"
+                else {"copies": self.new_tens},
             }
             for grade in {**self.sales, **self.counts}
         ]
         today = utcnow().date()
         history = [
-            {"month": f"{month // 12:04}-{month % 12 + 1:02}", "value_usd": 9.5, "sales": count}
+            {
+                "month": f"{month // 12:04}-{month % 12 + 1:02}",
+                "value_usd": self.month_value,
+                "sales": count,
+            }
             for month in range(today.year * 12 + today.month - 13, today.year * 12 + today.month)
             if (count := self.months)
         ]

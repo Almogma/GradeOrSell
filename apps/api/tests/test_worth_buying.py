@@ -165,6 +165,12 @@ def test_old_sales_of_a_nine_do_not_make_a_card_pay_on_average() -> None:
         ([(1, 100), (2, 100), (200, 100)], "100", False),
         ([(1, 10), (2, 50), (3, 100), (4, 150), (5, 400)], "100", False),
         ([(1, 100), (2, 100)], None, False),
+        # R4-04: more than half of them are of one day.
+        (5 * [(1, 100)], "100", False),
+        ([*3 * [(1, 100)], (2, 100), (3, 100)], "100", False),
+        ([*3 * [(1, 100)], (2, 100), (3, 100), (4, 100)], "100", True),
+        # Of three sales two are easily of one day. They are too few anyway.
+        ([*2 * [(1, 100)], (2, 100)], "100", False),
     ],
 )
 def test_careful_prices(sales: list[tuple[int, int]], value: str | None, is_sure: bool) -> None:

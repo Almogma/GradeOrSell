@@ -5,6 +5,7 @@ from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
 from statistics import median
+from typing import Any
 
 import pytest
 
@@ -124,6 +125,28 @@ def test_the_better_kind_of_sale_counts_alone() -> None:
     assert value_of(known(*near_mint[:4], *others)).basis == "condition_not_stated"
     middle = Middle(Decimal(101), 30, 30, TODAY)
     assert value_of(known(*near_mint[:4], middle=middle)).basis == "median"
+
+
+@pytest.mark.parametrize(
+    ("changes", "is_same"),
+    [
+        ({"middle": Middle(Decimal(45), 60, 90, TODAY)}, False),
+        ({"middle": Middle(Decimal(80), 60, 90, TODAY)}, True),
+        # Too few, or too old, to say anything.
+        ({"middle": Middle(Decimal(45), 4, 90, TODAY)}, True),
+        ({"middle": Middle(Decimal(45), 60, 91, TODAY)}, True),
+        ({"others": 45}, False),
+        ({"others": 80}, True),
+    ],
+)
+def test_another_kind_of_sales_can_deny_the_best_one(
+    changes: dict[str, Any], is_same: bool
+) -> None:
+    """R4-03: five sales at $100 were a value beside sixty at $45."""
+    others = paid(*30 * [changes.pop("others", 100)], near_mint=False)
+    found = valuation(known(*paid(*5 * [100]), *others, **changes), TODAY)
+    assert found.refusal == (None if is_same else "contradicted")
+    assert (found.value is not None) is is_same
 
 
 def test_how_sure_it_is() -> None:

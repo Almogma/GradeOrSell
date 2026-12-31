@@ -12,7 +12,7 @@ import pytest
 from gradeorsell.modules.buying.rules import Card, Price, Terms
 from gradeorsell.modules.buying.service import STANDARD
 from gradeorsell.modules.grading.economics import Costs
-from gradeorsell.modules.grading.worth import Graded
+from gradeorsell.modules.grading.worth import SHARE_OF_RATE, Graded
 from gradeorsell.modules.intelligence import registry
 from gradeorsell.modules.intelligence.budget import SMALL, USUAL, Choice, fill
 from gradeorsell.modules.intelligence.gates import (
@@ -46,7 +46,7 @@ from gradeorsell.modules.intelligence.places import places_of
 from gradeorsell.modules.intelligence.trading import POSTAGE, Route
 from gradeorsell.modules.intelligence.undervalued import deal
 from gradeorsell.modules.intelligence.valuation import Valuation, Value
-from gradeorsell.modules.submissions.own_share import OwnShare, own_share
+from gradeorsell.modules.submissions.own_share import WEIGHT, OwnShare, own_share
 
 TODAY = date(2026, 12, 31)
 D = Decimal
@@ -95,6 +95,7 @@ def test_a_deal_is_held_against_the_low_end_of_the_value() -> None:
     assert found.resale == D(50) * D("0.8675") - D("5.4")
     assert found.gap == found.resale - 43 < 0 < found.usual_gap
     assert found.margin == found.gap / 43
+    assert found.usual_gap == D(60) * D("0.8675") - D("5.4") - 43
     assert not found.pays
     cheaper = deal(VALUE, D(36), ROUTE)
     assert cheaper
@@ -173,6 +174,59 @@ def test_the_cases_are_in_order_and_no_change_helps() -> None:
     assert found.usual.average - small == pytest.approx(D(24))
 
 
+def test_each_change_costs_what_it_says() -> None:
+    found = grading_range(QUESTION)
+    assert found
+    lost = {name: found.usual.average - average for name, average in found.sensitivity}
+    sold, rate = D("0.97"), D("0.8675")
+    # A 10 falls by 40%, which 24% of the graded copies feel.
+    assert lost["ten_falls"] == pytest.approx(sold * D("0.24") * D(300) * D("0.4") * rate)
+    # The tax is on the fee and on the way: all that the parcel is worth in work.
+    assert lost["tax_on_return"] == pytest.approx(D(40) * D("0.18"))
+    nine = D("0.76") * D(400) / D(600)
+    assert lost["nine_is_raw"] == pytest.approx(sold * nine * (D(60) - D(30)) * rate)
+
+
+def test_the_careful_case_sells_a_nine_like_a_raw_card() -> None:
+    """R4-05: a card whose nines carry it. It paid $29 with the careful assumptions."""
+    card = replace(
+        CARD,
+        price=D(60),
+        ten=Price(D(210), 20, is_sure=True),
+        nine=Price(D(185), 20, is_sure=True),
+        graded=Graded(300, 650, 1000),
+    )
+    found = grading_range(replace(QUESTION, card=card, ten_range=(D(200), D(220))))
+    assert found
+    assert found.careful.average < 0 < found.usual.average
+    assert found.verdict == "depends"
+    # One that sells for less than the raw card stays there.
+    cheap = replace(card, nine=Price(D(40), 20, is_sure=True))
+    lower = grading_range(replace(QUESTION, card=cheap, ten_range=(D(200), D(220))))
+    assert lower
+    assert lower.careful.average < found.careful.average
+    assert dict(lower.sensitivity)["nine_is_raw"] == lower.usual.average
+
+
+def test_it_depends_as_soon_as_the_hopeful_case_wins() -> None:
+    card = replace(CARD, ten=Price(D(230), 12, is_sure=True))
+    found = grading_range(replace(QUESTION, card=card, ten_range=(D(200), D(320))))
+    assert found
+    assert found.careful.average < found.usual.average < 0 < found.hopeful.average
+    assert found.verdict == "depends"
+    assert scores(replace(SOUND, grading=found))["grading_economics"] == "medium"
+
+
+def test_the_worst_copy_brings_half_of_a_raw_one() -> None:
+    """Without a grade or with a low one, and after everything that was paid."""
+    dear = replace(QUESTION, upcharge=lambda value: D(100) if value > 10 else D(0))
+    for question in (QUESTION, dear):
+        found = grading_range(question)
+        assert found
+        left_over = D(15) * D("0.8675") - D("5.4") - question.upcharge(D(15))
+        assert found.usual.worst == pytest.approx(left_over - found.usual.paid)
+
+
 @pytest.mark.parametrize(("ten", "verdict"), [(1000, "pays"), (300, "depends"), (120, "loses")])
 def test_it_pays_only_with_the_careful_assumptions(ten: int, verdict: str) -> None:
     price, spread = D(ten), (D(ten) * D("0.8"), D(ten) * D("1.2"))
@@ -204,6 +258,11 @@ def test_own_results_replace_the_assumption_and_narrow_the_range() -> None:
         low, middle, high = shares_of(own)
         assert low < middle == D("0.5") < high
     assert shares_of(many)[0] > shares_of(few)[0]
+    # The worst tenth lies 1.28 standard deviations below the middle.
+    own = OwnShare(100, 0, 50, D(100), D("0.5"))
+    spread = D("0.5") * D("1.28") / (D(50) + WEIGHT * SHARE_OF_RATE).sqrt()
+    assert shares_of(own)[0] == pytest.approx(D("0.5") - spread)
+    assert shares_of(own)[2] == pytest.approx(D("0.5") + spread)
 
 
 def test_grading_needs_a_price_and_enough_grades() -> None:
@@ -300,6 +359,10 @@ MEDIAN = replace(VALUE, basis="median", last_sold_on=None, until=TODAY - timedel
         ({"sold": 2}, {"confidence": "few_sold"}, "insufficient"),
         ({"sold": 3}, {}, "experimental"),
         ({"warnings": frozenset({"jumped"})}, {"risk": "jumped"}, "suspicious"),
+        ({"warnings": frozenset({"fell"})}, {"risk": "fell"}, "suspicious"),
+        ({"warnings": frozenset({"one_day"})}, {"risk": "one_day"}, "suspicious"),
+        ({"warnings": frozenset({"cheap_offer"})}, {"risk": "cheap_offer"}, "suspicious"),
+        ({"warnings": frozenset({"unusual_ranking"})}, {"risk": "unusual_ranking"}, "suspicious"),
         ({"warnings": frozenset({"few_sales", "tens_flood"})}, {}, "experimental"),
         (
             {"valuation": Valuation(replace(VALUE, confidence="low"), None)},
@@ -366,6 +429,9 @@ def test_a_ten_that_may_not_hold_closes_grading_only() -> None:
     verdict = judge(SOUND, TODAY)
     assert for_grading(verdict, None).is_eligible
     assert for_grading(verdict, "flood").closed == {"confidence": "flood"}
+    # And opens none of the others.
+    fallen = judge(replace(SOUND, warnings=frozenset({"fell"})), TODAY)
+    assert for_grading(fallen, "flood").closed == {"confidence": "flood", "risk": "fell"}
     assert set(GATES) == {"identity", "price", "fresh", "confidence", "risk"}
 
 

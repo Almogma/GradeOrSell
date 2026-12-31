@@ -11,12 +11,13 @@ from sqlalchemy.orm import Session, contains_eager
 from gradeorsell.core.db import one_of
 from gradeorsell.modules.buying import service as buying
 from gradeorsell.modules.buying.models import MarketCard
-from gradeorsell.modules.buying.rules import Terms
+from gradeorsell.modules.buying.rules import Caution, Terms
 from gradeorsell.modules.buying.service import Pick, UsualDollars
 from gradeorsell.modules.graded_sales.service import source_in_use
 from gradeorsell.modules.intelligence.gates import (
     Known,
     Status,
+    Unknown,
     Verdict,
     Warning_,
     confidence_of,
@@ -77,6 +78,7 @@ class Assessed:
     pick: Pick | None
     heat: MarketHeat | None
     signal: MarketSignal | None
+    today: date
 
     @property
     def confidence(self) -> Confidence:
@@ -88,7 +90,21 @@ class Assessed:
 
     @property
     def grading_verdict(self) -> Verdict:
-        return for_grading(self.verdict, self.pick.offer.caution if self.pick else None)
+        return for_grading(self.verdict, self.caution)
+
+    @property
+    def caution(self) -> Caution | Unknown | None:
+        """What speaks against the price of a 10. What nobody knows does too."""
+        if self.pick is None or self.grading is None:
+            return "ten_unknown"
+        card, facts = self.pick.card, self.pick.facts
+        is_known = (
+            card.growth is not None
+            and card.released_on is not None
+            and facts is not None
+            and facts.has_past(self.today)
+        )
+        return self.pick.offer.caution or (None if is_known else "ten_unknown")
 
     @property
     def for_grading(self) -> Status:
@@ -118,7 +134,7 @@ def assess(
         value = valuation(replace(evidence, fault=fault), today)
         offer = deal(value.value, product.low, route)
         pick = picks.get(product.id)
-        range_ = _grading(pick, buyer, today) if pick else None
+        range_ = range_for(pick, buyer, today) if pick else None
         heat, signal = heats.get(product.id), signals.get(product.id)
         graded, raw = demands.get(product.id), value.value.sales if value.value else None
         known = Known(
@@ -127,7 +143,7 @@ def assess(
             fault=fault,
             valuation=value,
             sold=None if graded is None and raw is None else (graded or 0) + (raw or 0),
-            warnings=_warnings(product, card, value, offer, pick)
+            warnings=warnings_of(product, card, value, offer, pick)
             | ({"unusual_ranking"} if market_of(product) in unusual else frozenset()),
             heat=None if heat is None or heat.place is None else float(heat.place),
             grading=range_,
@@ -146,6 +162,7 @@ def assess(
             pick=pick,
             heat=heat,
             signal=signal,
+            today=today,
         )
     return found
 
@@ -176,7 +193,7 @@ def _picks(session: Session, ids: Sequence[UUID], buyer: Buyer, today: date) -> 
     return buying.picks_for(cards, buyer.usual, buyer.terms, today)
 
 
-def _grading(pick: Pick, buyer: Buyer, today: date) -> GradingRange | None:
+def range_for(pick: Pick, buyer: Buyer, today: date) -> GradingRange | None:
     costs, upcharge = buyer.usual.at(pick.card.price)
     route = Route.of(buyer.terms, costs)
     sold = pick.facts.sold.get("10", ()) if pick.facts else ()
@@ -201,7 +218,7 @@ def _grading(pick: Pick, buyer: Buyer, today: date) -> GradingRange | None:
     )
 
 
-def _warnings(
+def warnings_of(
     product: PriceProduct, card: Listing, value: Valuation, offer: Deal | None, pick: Pick | None
 ) -> frozenset[Warning_]:
     checks: tuple[tuple[bool, Warning_], ...] = (

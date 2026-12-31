@@ -24,6 +24,7 @@ from gradeorsell.modules.intelligence.models import (
     ShadowResult,
     ShadowRound,
 )
+from gradeorsell.modules.intelligence.registry import versions
 from gradeorsell.modules.intelligence.shadow import BUDGETS, STRATEGIES, Strategy
 from gradeorsell.modules.pricing.models import PriceProduct
 from gradeorsell.worker.app import app, rank_the_market
@@ -107,7 +108,7 @@ def test_a_portfolio_keeps_what_was_known_when_it_was_made() -> None:
         [kept] = session.scalars(select(ShadowRound)).all()
         assert Decimal(kept.costs["shipping"]) == 5
         assert Decimal(kept.costs["selling_fixed"]) == Decimal("5.40")
-        assert kept.versions["valuation"] == 1
+        assert kept.versions == versions()
         # Without raw sales nothing passes the gates, and the strategies that need them keep money.
         assert (kept.considered, kept.closed["price"]) == (60, 60)
         portfolios = {

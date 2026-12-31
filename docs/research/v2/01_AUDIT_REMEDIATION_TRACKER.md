@@ -100,7 +100,7 @@ and where its repair stands on the branch `feature/tcg-intelligence-brain-v2`. T
 | AR-16 | P3 | All prices times 4, or a quarter: Accepted; the limit is 5 times | mended | `test_plausible.py::test_what_cannot_be_right`, `test_plausible.py::test_one_set_that_cannot_be_right_does_not_stop_the_others` | Three times instead of five, for each set alone. Twice refused ordinary releases (R2-01) | yes, [retest of the repairs](reviews/phase-3-repairs.md) |
 | GE-09 | P3 | Tax limit: Goods plus $5 | partly | | [BUYING.md](../../BUYING.md): stays on the careful side, and says so | no |
 | GE-10 | P3 | No-grade returns: Missing | mended | `test_engines.py::test_the_average_counts_every_grade_and_the_rejected` | [08](08_GRADING_ECONOMICS_V2.md) | yes, [retest 4](reviews/phase-4-engines.md) |
-| GE-11 | P3 | Unknown growth of tens: Passes as no caution | mended | `app.spec.ts` | The page says that the growth is not known | no |
+| GE-11 | P3 | Unknown growth of tens: Passes as no caution | mended | `test_engine_lists.py`, `app.spec.ts` | [08](08_GRADING_ECONOMICS_V2.md#gates): unknown growth, release date or earlier sales close the gate for grading. The buying page only says that the growth is not known | no |
 | MD-06 | P3 | OnePrice raw medians: 7 of 11 gross differences are OnePrice's error | partly | `test_market_intelligence.py::test_what_was_paid_confirms_a_price_or_denies_it` | [05](05_MARKET_VALUATION_MODEL.md): two sources that disagree leave the card out, whichever is wrong. Only single raw sales can say which, and their source is off | no |
 | MD-07 | P3 | Past prices in another currency: Today's rate for the whole year | mended | `test_market_intelligence.py::test_past_prices_are_at_the_rate_of_their_day` | The rate of each day. Days without a rate are left out | no |
 | MD-08 | P3 | Buyer's premium in graded sales: ALT includes 20%; not normalised | partly | | [05](05_MARKET_VALUATION_MODEL.md): what a buyer paid in all, at every place. The premium of ALT belongs to that. Sales converted by the source at an unknown rate stay unsolved | no |
@@ -154,3 +154,17 @@ and where its repair stands on the branch `feature/tcg-intelligence-brain-v2`. T
 | LF-16 | P3 | Cards that nobody can look up wait for ever | mended | `test_watchlist.py::test_a_card_that_the_source_does_not_know_is_not_waited_for` | Said once the set was read and the card is not in it | no |
 | SA-12 | private | Not named here: Reported privately to the owner | partly | | A repair is on this branch. The reviewer is told privately where | no |
 | SA-13 | private | Not named here: Reported privately to the owner | partly | | A repair is on this branch. The reviewer is told privately where | no |
+
+## Found by the retest of the engines
+These are not findings of the audit and are not in its counts. The reviewer named them in [retest 4](reviews/phase-4-engines.md).
+
+| Id | Severity | Finding | State | Tests | Notes | Validated |
+| --- | --- | --- | --- | --- | --- | --- |
+| R4-01 | P1 | 38 of 67 faults planted into the engines go unnoticed | mended | `test_engine_lists.py`, `test_market_lists.py`, `test_engines.py` | [12](12_ADVERSARIAL_TEST_RESULTS.md#planted-faults): all 67 are in the script. Two have no place left, with the reason beside the name | no |
+| R4-02 | P2 | The mode "validated" shows cards of an engine that is not | mended | `test_engine_lists.py`, `test_market_lists.py::test_each_list_of_the_page_asks_its_own_engine` | [11](11_MODEL_GOVERNANCE.md#two-modes) | no |
+| R4-03 | P2 | A second kind of sales that contradicts closes nothing | mended | `test_valuation.py` | [05](05_MARKET_VALUATION_MODEL.md#when-it-abstains) | no |
+| R4-04 | P2 | Five sales of a PSA 10 on one day count as sure | mended | `test_worth_buying.py`, `test_ready.py`, `test_engine_lists.py` | [BUYING.md](../../BUYING.md), [08](08_GRADING_ECONOMICS_V2.md#gates) | no |
+| R4-05 | P3 | The careful case leaves the 9 at its full price | mended | `test_engines.py` | [08](08_GRADING_ECONOMICS_V2.md) | no |
+| R4-06 | P3 | During the pause the evidence page says "Grading: High" | mended | `test_market_lists.py`, `standing.test.ts` | The mark is not sent and not shown during the pause | no |
+| R4-07 | P3 | With a median no offer can pass, and the page does not say so | mended | `test_engine_lists.py::test_a_median_alone_never_passes` | [07](07_UNDERVALUED_CARD_ENGINE.md#how-much-a-round-trip-costs) | no |
+| R4-08 | P4 | "Sales that count" lists some that do not | mended | `test_market_lists.py`, `market.spec.ts` | Each sale says whether it is in the value | no |

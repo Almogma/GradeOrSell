@@ -7,6 +7,7 @@ from decimal import Decimal
 from typing import Any
 
 from gradeorsell.modules.buying.rules import (
+    ENOUGH_BEFORE,
     ENOUGH_TENS,
     MONTHS_BEFORE,
     Price,
@@ -35,12 +36,20 @@ class Facts:
     def price_of_ten(self, today: date) -> Price | None:
         """By its sales, and held against the months before them."""
         price = careful_price(self.sold.get("10", ()), today, enough=ENOUGH_TENS)
-        this_month = today.strftime("%Y-%m")
-        before = [month for month in self.months if month.month < this_month and month.sales]
-        before = before[-MONTHS_BEFORE:]
+        before = self._before(today)
         return held_against(
             price, [month.value for month in before], sum(month.sales for month in before)
         )
+
+    def has_past(self, today: date) -> bool:
+        """Whether there is anything to hold the price of a 10 against."""
+        return sum(month.sales for month in self._before(today)) >= ENOUGH_BEFORE
+
+    def _before(self, today: date) -> list[Month]:
+        """The last whole months with a sale."""
+        this_month = today.strftime("%Y-%m")
+        whole = [month for month in self.months if month.month < this_month and month.sales]
+        return whole[-MONTHS_BEFORE:]
 
 
 def to_store(known: Known) -> dict[str, Any]:

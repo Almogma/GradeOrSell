@@ -35,6 +35,11 @@ So a card has to be a third below its sales before anything is left. Offers belo
 a damaged one or a fake, and are never called a deal. Between the two limits lies little: under about $39 of value no offer
 can pass both. An empty list is the usual and right answer.
 
+**With a median as its value no offer can pass at all** ([R4-07](reviews/phase-4-engines.md)). Its low end lies 25% below, the costs take the
+rest, and what is left lies under the 60%. OnePrice's medians are the only raw sales that are on, so the list is empty by
+construction and not by chance. The page says that nothing can appear until single raw sales are collected. `test_a_median_alone_never_passes`
+tries every offer from 1 to 99% of the value, for values of $30 to $2,000.
+
 ## What this removes
 Version 1 called a card cheap by its price against "comparable" cards and by its character's premium (TC-06, AI-04). That was a model
 of prices and no evidence of a sale. The part is still calculated for research, and opens nothing.

@@ -44,14 +44,15 @@ REJECTED: Mapping[CaseName, Decimal] = {
 publishes no rate, so these are judgements."""
 PARCEL, SMALL_PARCEL = 20, 5
 """Cards that share the postage. The usual costs assume the first."""
-FALL = Decimal("0.2")
+FALL = Decimal("0.4")
+"""As far as PSA 10 fell in the middle of our own sample in half a year, see BUYING_GRADED.md."""
 ANY_DAY = date(2000, 1, 1)
 """It only decides about a caution, which nobody reads here."""
 
 Change = Literal["ten_falls", "small_parcel", "tax_on_return", "nine_is_raw", "chance_is_careful"]
-"""One assumption at a time is worse than usual: a 10 brings 20% less when the card is back or it
-does not sell at its price, five cards share the postage, import tax is due on the way back, a 9 is
-worth no more than the raw card, and only 40% of PSA's rate."""
+"""One assumption at a time is worse than usual: a 10 brings 40% less when the card is back, five
+cards share the postage, import tax is due on the way back, a 9 is worth no more than the raw card,
+and only 40% of PSA's rate."""
 Verdict = Literal["pays", "depends", "loses"]
 
 
@@ -125,8 +126,10 @@ def grading_range(question: Question) -> GradingRange | None:
     careful, usual, hopeful = shares_of(question.own)
     low, high = question.ten_range
     middle = card.ten.value
+    plain_nine = replace(question, card=replace(card, nine=_as_raw(card)))
     found: dict[CaseName, Result] = {
-        "careful": _result(question, careful, REJECTED["careful"], min(low, middle)),
+        # A 9 falls with the 10, and most buyers want none: it brings no more than the raw card.
+        "careful": _result(plain_nine, careful, REJECTED["careful"], min(low, middle)),
         "usual": _result(question, usual, REJECTED["usual"], middle),
         "hopeful": _result(question, hopeful, REJECTED["hopeful"], max(high, middle)),
     }
@@ -144,12 +147,7 @@ def grading_range(question: Question) -> GradingRange | None:
                 middle,
             ),
         ),
-        (
-            "nine_is_raw",
-            _result(
-                replace(question, card=replace(card, nine=None)), usual, REJECTED["usual"], middle
-            ),
-        ),
+        ("nine_is_raw", _result(plain_nine, usual, REJECTED["usual"], middle)),
         ("chance_is_careful", _result(question, careful, REJECTED["usual"], middle)),
     )
     return GradingRange(
@@ -159,6 +157,11 @@ def grading_range(question: Question) -> GradingRange | None:
         limit=card.graded.shares[0],
         is_own=question.own.is_own,
     )
+
+
+def _as_raw(card: Card) -> Price | None:
+    """None when no 9 was sold: it counts as a lower grade then."""
+    return card.nine and replace(card.nine, value=min(card.nine.value, card.price))
 
 
 def _dearer(question: Question, more: Decimal) -> Question:
@@ -185,7 +188,7 @@ def _result(question: Question, share: Decimal, rejected: Decimal, ten: Decimal)
         ten=ten,
         paid=offer.paid,
         average=offer.profit * (ONE - rejected) + refused * rejected,
-        worst=min(refused, offer.if_lower),
+        worst=refused,
     )
 
 

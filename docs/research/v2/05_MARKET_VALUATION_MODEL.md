@@ -29,11 +29,15 @@ audit). They stay in, and a middle of at least five sales moves little by them.
 | `too_few` | Fewer than 5. Four near mint and four others stay four and four. Three can still speak against a price, see [04](04_TRANSACTION_LEVEL_ARCHITECTURE.md) |
 | `too_old` | The newest one is over 45 days old, or all are over 90 |
 | `one_day` | More than half of them on one day: the cheapest way to make up a market |
-| `contradicted` | More than 25% away from the market price. At least one of the two is of something else |
+| `contradicted` | More than 25% away from the market price, or from another kind of evidence in the table above that has enough sales. At least one of the two is of something else |
 | `price_fault` | The market price itself is stale or in another currency |
 
 `contradicted` is what [the test of the providers](03_DATA_PROVIDER_EVALUATION.md) showed: Lugia EX BW83 stood at $76.46
 while the middle of 36 sales was $31.79. Both are true of different copies, and a buyer would pay the first for the second.
+
+Since version 2 of this model the kinds of evidence are held against each other too ([R4-03](reviews/phase-4-engines.md)): five near mint
+sales at $100 give no value while 60 others have their median at $45. Worn copies sell for less than near mint ones, so this will
+also refuse some values that are right. Refusing is the cheaper mistake.
 
 ## Confidence
 | Level | Condition |

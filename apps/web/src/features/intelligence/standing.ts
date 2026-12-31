@@ -13,7 +13,7 @@ export const toneOf: Record<Status, Tone> = {
   rejected: "danger",
 };
 
-export const scores = [
+const scores = [
   "market_heat",
   "valuation_quality",
   "liquidity",
@@ -22,6 +22,11 @@ export const scores = [
   "manipulation_risk",
   "historical_evidence",
 ] as const;
+
+/** The marks that the server sent. While the advice is paused, the one on grading is not among them. */
+export function scoresOf({ scores: sent }: Pick<Assessed, "scores">) {
+  return scores.filter((score) => sent[score] !== undefined);
+}
 
 /** Of all the reasons each one once, because one fact can close several gates. */
 export function reasonsOf(closed: Closed[]): Closed["reason"][] {

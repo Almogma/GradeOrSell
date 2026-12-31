@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysLate, largest, reasonsOf } from "./standing";
+import { daysLate, largest, reasonsOf, scoresOf } from "./standing";
 
 describe("what stands beside a card", () => {
   it("says a reason once, though it closed two gates", () => {
@@ -10,6 +10,13 @@ describe("what stands beside a card", () => {
         { gate: "confidence", reason: "low_confidence" },
       ]),
     ).toEqual(["no_sales", "low_confidence"]);
+  });
+
+  it("leaves out the mark that a pause holds back", () => {
+    expect(scoresOf({ scores: { liquidity: "low", market_heat: "unknown" } })).toEqual([
+      "market_heat",
+      "liquidity",
+    ]);
   });
 
   it("begins with the largest count", () => {

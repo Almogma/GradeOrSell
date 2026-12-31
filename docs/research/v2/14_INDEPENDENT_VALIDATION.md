@@ -1,7 +1,7 @@
 # 14. For the independent reviewer
 
 Whoever wrote version 2 does not approve it. This page is for somebody from outside: a person who knows the market or statistics, or
-a model of another family. So far one auditor has looked at three phases. It is a model of the same family as the
+a model of another family. So far one auditor has looked at four phases. It is a model of the same family as the
 author, and it says itself that this is no external validation.
 
 ## State of the review
@@ -10,8 +10,9 @@ author, and it says itself that this is no external validation.
 | 1 | Who and what a card is | Passed after repairs | [1](reviews/phase-1.md) |
 | 2 | Whether a price is sound | Passed after repairs | [2](reviews/phase-2.md), [repairs](reviews/phase-2-repairs.md) |
 | 3 | Sales and the value from them | Passed after repairs | [3](reviews/phase-3.md), [repairs](reviews/phase-3-repairs.md) |
-| 4 | Four engines, gates, lists to buy | Not looked at | |
-| 5 | Planted faults of the engines | Not looked at | |
+| 4 | Four engines and gates | Not passed yet. R4-01 to R4-08 are repaired and wait for the retest | [4](reviews/phase-4-engines.md) |
+| 4 | Lists to buy | Not looked at | |
+| 5 | Planted faults of the engines | The reviewer's 67 are in the script. Waits for the retest | [4](reviews/phase-4-engines.md) |
 | 6 | Shadow portfolios and laboratory | Not looked at | |
 | 7 | New backtest | Not looked at | |
 | 8 | Monitoring | Not looked at | |

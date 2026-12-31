@@ -110,6 +110,18 @@ def test_exchange_rates(admin: TestClient) -> None:
     assert source(admin, "ecb")["state"] == "working"
 
 
+def test_single_raw_sales(admin: TestClient, settings: Settings) -> None:
+    assert source(admin, "pokeinvest")["state"] == "off"
+    settings.market_sales = "pokeinvest"
+    found = source(admin, "pokeinvest")
+    assert (found["name"], found["state"], found["records"]) == ("PokeInvest", "waiting", 0)
+    attempt("market_sales.collect", "2026-03-10T06", fails=True)
+    found = source(admin, "pokeinvest")
+    assert (found["state"], found["errors"]) == ("failing", ["TimeoutError"])
+    attempt("market_sales.collect", "2026-03-10T12")
+    assert source(admin, "pokeinvest")["state"] == "working"
+
+
 def test_coverage_by_game_and_language(
     admin: TestClient,
     publish: Sync,  # noqa: F811

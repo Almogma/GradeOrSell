@@ -23,6 +23,8 @@ from gradeorsell.modules.pricing import medians
 from gradeorsell.modules.pricing.models import PriceProduct
 
 JOB = "market_sales.collect"
+SILENT_AFTER = timedelta(days=1)
+"""It runs every six hours."""
 ASK_AGAIN = timedelta(days=28)
 FAILED_AGAIN = timedelta(days=1)
 """A card whose answer could not be read waits, and the others get their turn."""

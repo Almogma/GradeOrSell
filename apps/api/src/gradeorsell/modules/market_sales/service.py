@@ -79,6 +79,12 @@ def searched(session: Session, provider: str) -> dict[str, datetime]:
     return {row.product_number: row.asked_at for row in rows}
 
 
+def count(session: Session, provider: str) -> int:
+    return session.scalars(
+        select(func.count()).select_from(MarketSale).where(MarketSale.provider == provider)
+    ).one()
+
+
 def raw_sales(
     session: Session, products: Collection[UUID], since: date
 ) -> Mapping[UUID, Sequence[MarketSale]]:

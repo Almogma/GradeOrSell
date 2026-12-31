@@ -47,6 +47,7 @@ export function Sources() {
 const words = {
   prices: { title: "sourcePrices", turnOn: "turnOnPrices", records: "productCount" },
   exchange_rates: { title: "sourceRates", turnOn: "turnOnRates", records: "rateCount" },
+  raw_sales: { title: "sourceRawSales", turnOn: "turnOnRawSales", records: "saleCount" },
   graded_sales: { title: "sourceSales", turnOn: "turnOnSales", records: null },
 } as const;
 

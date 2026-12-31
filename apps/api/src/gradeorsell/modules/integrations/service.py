@@ -18,12 +18,15 @@ from gradeorsell.modules.graded_sales.registry import (
 )
 from gradeorsell.modules.graded_sales.source import MedianSource, SalesSource
 from gradeorsell.modules.integrations.rules import State, state_of
+from gradeorsell.modules.market_sales import collect as collect_raw
+from gradeorsell.modules.market_sales import service as market_sales
+from gradeorsell.modules.market_sales.registry import TRANSACTIONS, transaction_source
 from gradeorsell.modules.marketplaces.provider import HasPastPrices, PriceProvider
 from gradeorsell.modules.marketplaces.registry import PROVIDERS
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.system import service as system
 
-SourceKind = Literal["prices", "graded_sales", "exchange_rates"]
+SourceKind = Literal["prices", "raw_sales", "graded_sales", "exchange_rates"]
 
 
 @dataclass(frozen=True)
@@ -51,6 +54,7 @@ def sources(session: Session, settings: Settings, now: datetime) -> list[Source]
     prices = [_prices(session, settings, create(), now) for create in PROVIDERS.values()]
     return [
         *prices,
+        *(_raw_sales(session, settings, key, now) for key in TRANSACTIONS),
         *(
             _graded_sales(
                 session, source, sales_source(settings), collect.JOB, collect.SILENT_AFTER, now
@@ -94,6 +98,29 @@ def _prices(session: Session, settings: Settings, provider: PriceProvider, now: 
         records=pricing.count_products(session, provider.key),
         errors=errors,
         past_days=past,
+    )
+
+
+def _raw_sales(session: Session, settings: Settings, key: str, now: datetime) -> Source:
+    in_use = transaction_source(settings)
+    is_enabled = in_use is not None and in_use.key == key
+    errors = system.current_errors(session, collect_raw.JOB)
+    delivered_at = system.last_success(session, collect_raw.JOB)
+    return Source(
+        key=key,
+        name=TRANSACTIONS[key].name,
+        kind="raw_sales",
+        state=state_of(
+            is_enabled=is_enabled,
+            has_failed=bool(errors),
+            delivered_at=delivered_at,
+            silent_after=collect_raw.SILENT_AFTER,
+            now=now,
+        ),
+        delivered_at=delivered_at,
+        records=market_sales.count(session, key),
+        errors=errors,
+        past_days=None,
     )
 
 

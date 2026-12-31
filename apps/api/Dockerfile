@@ -1,4 +1,4 @@
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 RUN pip install --no-cache-dir uv==0.11.32
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
@@ -10,7 +10,7 @@ COPY src src
 RUN uv sync --locked --no-dev
 
 # One image runs the API, the workers, the scheduler and migrations.
-FROM python:3.13-slim
+FROM python:3.15-slim
 RUN useradd --system --uid 10001 --no-create-home app \
   && install -d -o app -m 700 /var/lib/gradeorsell/photos /var/log/gradeorsell
 WORKDIR /app

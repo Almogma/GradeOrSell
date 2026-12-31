@@ -123,9 +123,9 @@ did too. Now it is compared with as much money in every card and the same rest k
 ## To repeat it
 ```
 cd apps/api
-uv run --with pandas,pyarrow python ../../scripts/research/download.py <directory> 2026-12-29
-uv run --with pandas,pyarrow python ../../scripts/research/backtest.py <directory> [<signals of version 1>]
-uv run --with pandas,pyarrow python ../../scripts/research/shadow_past.py <directory>
+uv run --with pyarrow python ../../scripts/research/download.py <directory> 2026-12-29
+uv run --with pyarrow python ../../scripts/research/backtest.py <directory> [<signals of version 1>]
+uv run --with pyarrow python ../../scripts/research/shadow_past.py <directory>
 ```
 The signals of version 1 come from `v1_signals.py`, run in a copy of the audited commit. The prices are not in the repository and
 must not be passed on.

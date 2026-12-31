@@ -11,8 +11,8 @@ and where its repair stands on the branch `feature/tcg-intelligence-brain-v2`. T
 
 | Id | Severity | Finding | Status | Tests | Evidence | Validated |
 | --- | --- | --- | --- | --- | --- | --- |
-| TC-01 | P0 | Gold DON!! cards of all characters count as one character | mended | `test_golden_dataset.py`, `test_card_identity.py::test_a_card_is_what_a_person_says_it_is` | [02](02_CANONICAL_CARD_IDENTITY.md): a DON!! card belongs to whom its brackets name, else to nobody | no |
-| TC-02 | P0 | Promos of 2026 pass as four years old | mended | `test_golden_dataset.py`, `test_card_identity.py::test_a_card_is_as_old_as_its_first_price`, `test_market_intelligence.py::test_a_card_is_as_old_as_its_stored_prices_say` | [02](02_CANONICAL_CARD_IDENTITY.md): the later of the list's date and the first price | no |
+| TC-01 | P0 | Gold DON!! cards of all characters count as one character | mended | `test_golden_dataset.py`, `test_card_identity.py::test_a_card_is_what_a_person_says_it_is` | [02](02_CANONICAL_CARD_IDENTITY.md): a DON!! card belongs to whom its brackets name, else to nobody | yes, [retest 1](reviews/phase-1.md) |
+| TC-02 | P0 | Promos of 2026 pass as four years old | mended | `test_golden_dataset.py`, `test_card_identity.py::test_a_card_is_as_old_as_its_first_price`, `test_market_intelligence.py::test_a_card_is_as_old_as_its_stored_prices_say` | [02](02_CANONICAL_CARD_IDENTITY.md): the later of the list's date and the first price | no: R1-01, [retest 1](reviews/phase-1.md) |
 | MD-01 | P0 | The price of older Pokémon cards is often not what copies sell for | mended | `test_golden_dataset.py`, `test_price_integrity.py::test_the_reason_is_named` | [04](04_TRANSACTION_LEVEL_ARCHITECTURE.md): sets before 2017 are left out without a second source. A source for them is still missing | no |
 | AR-01 | P1 | Prices 30 days old are ranked under today's date and fill a basket; nothing on the page says so | partly | `test_market_intelligence.py::test_old_prices_are_not_ranked_under_todays_date` | [04](04_TRANSACTION_LEVEL_ARCHITECTURE.md): 3 days. The page does not show the day of the prices yet | no |
 | MD-02 | P1 | Assetra has listed hardly any eBay sale under $50 since May 2026, so cheap PSA 9 and 10 look dearer. Drampa would leave the list | open | | | no |
@@ -73,11 +73,11 @@ and where its repair stands on the branch `feature/tcg-intelligence-brain-v2`. T
 | SA-01 | P2 | Tests of the rules: 43 of 66 mutants survive | open | | | no |
 | SA-03 | P2 | Tax warning, `reasons.ts:31`: 10 of 13 cards wrongly warned in ILS and JPY | open | | | no |
 | SA-05 | P2 | `_records`: 96,408 rows for each call after a year | open | | | no |
-| TC-03 | P2 | `character_of`, owners, tag teams, forms: 17% EN, 19% OP, 27% JA wrong or no character | mended | `test_card_identity.py::test_a_card_is_what_a_person_says_it_is`, `test_card_identity.py::test_a_person_has_one_name_on_all_cards` | [02](02_CANONICAL_CARD_IDENTITY.md): 219 of 220 judged names, and persons on trainer cards | no |
-| TC-04 | P2 | Basket limit per character: Six under six names pass; none in 45 real baskets | mended | `test_market_signals.py::test_a_pair_counts_for_both_of_its_characters`, `test_market_signals.py::test_a_character_and_a_set_are_limited` | [02](02_CANONICAL_CARD_IDENTITY.md): the limit counts everybody a card shows, by one name each | no |
+| TC-03 | P2 | `character_of`, owners, tag teams, forms: 17% EN, 19% OP, 27% JA wrong or no character | mended | `test_card_identity.py::test_a_card_is_what_a_person_says_it_is`, `test_card_identity.py::test_a_person_has_one_name_on_all_cards` | [02](02_CANONICAL_CARD_IDENTITY.md): 219 of 220 judged names, and persons on trainer cards | partly: R1-03, [retest 1](reviews/phase-1.md) |
+| TC-04 | P2 | Basket limit per character: Six under six names pass; none in 45 real baskets | mended | `test_market_signals.py::test_a_pair_counts_for_both_of_its_characters`, `test_market_signals.py::test_a_character_and_a_set_are_limited` | [02](02_CANONICAL_CARD_IDENTITY.md): the limit counts everybody a card shows, by one name each | no: R1-02, [retest 1](reviews/phase-1.md) |
 | TC-05 | P2 | Comparables with no peer: Card compared with itself; 28% of OP top tenth has < 4 peers | mended | `test_market_signals.py::test_a_card_without_others_of_its_kind_has_no_comparison` | Four others, without the card itself | no |
 | TC-06 | P2 | "Cheap" by the character's premium: 25% EN, 14% OP, 35% JA of top tenth is not | open | | | no |
-| TC-07 | P2 | Non-standard products: World Championship and jumbo cards ranked as normal | mended | `test_golden_dataset.py`, `test_card_identity.py::test_young_promos_and_odd_products_are_no_cards_to_rank_or_compare_with` | [02](02_CANONICAL_CARD_IDENTITY.md): deck copies, jumbo cards, code cards, misprints | no |
+| TC-07 | P2 | Non-standard products: World Championship and jumbo cards ranked as normal | mended | `test_golden_dataset.py`, `test_card_identity.py::test_young_promos_and_odd_products_are_no_cards_to_rank_or_compare_with` | [02](02_CANONICAL_CARD_IDENTITY.md): deck copies, jumbo cards, code cards, misprints | yes, [retest 1](reviews/phase-1.md) |
 | TC-08 | P2 | Reprints and print waves: Not seen; one general sentence on the page | open | | | no |
 | TC-09 | P2 | Bans and rotation: Not seen and not disclosed | open | | | no |
 | UX-02 | P2 | Cautions of a falling card: A card that fell by half in a year has none | open | | | no |
@@ -121,7 +121,7 @@ and where its repair stands on the branch `feature/tcg-intelligence-brain-v2`. T
 | SA-10 | P3 | Constants and evidence table: Copies in the web app and the backtest | open | | | no |
 | TC-11 | P3 | Fallback to the whole market: Mixes 1999 to 2023; 4.5% EN, 11.7% JA of ranked | mended | `test_market_signals.py::test_a_card_without_others_of_its_kind_has_no_comparison` | No fallback to the whole market | no |
 | TC-12 | P3 | Lowest offer in any condition: Pushes vintage down, modern up | open | | | no |
-| TC-13 | P3 | `Lv.X` in English names: Regex knows only `LV.X`; 19 ranked cards | mended | `test_card_identity.py::test_names_are_read` | [02](02_CANONICAL_CARD_IDENTITY.md): any spelling of LV.X | no |
+| TC-13 | P3 | `Lv.X` in English names: Regex knows only `LV.X`; 19 ranked cards | mended | `test_card_identity.py::test_names_are_read` | [02](02_CANONICAL_CARD_IDENTITY.md): any spelling of LV.X | yes, [retest 1](reviews/phase-1.md) |
 | UX-10 | P3 | Slider by keyboard: Stuck at $1,000 and at other amounts | open | | | no |
 | UX-11 | P3 | Meaning of the score: "Score 98" and a bar; the meaning is behind a button | open | | | no |
 | UX-12 | P3 | Cautions without opening: Only a count, such as "2 cautions" | open | | | no |

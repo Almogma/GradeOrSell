@@ -112,7 +112,8 @@ statistics PostgreSQL plans for almost empty tables and a search takes seconds.
 
 | Table | Notes |
 | --- | --- |
-| `price_products` | Shared. A printing in a source's catalog, with its newest estimate and when we last saw it. `sold` is the median of what raw copies sold for, and counts instead when the estimate is far above it. `card_key` is the same for all printings of a card, `traits` holds its colour, type and so on, and `picture_url` is where the source has its picture |
+| `price_products` | Shared. A printing in a source's catalog, with its newest estimate and when we last saw it. `sold` is the median of what raw copies sold for, and counts instead when the estimate is far above it. `fault` is why the last ranking of the market would not rely on the price. `card_key` is the same for all printings of a card, `traits` holds its colour, type and so on, and `picture_url` is where the source has its picture |
+| `price_offers` | Shared. The cheapest offer of each followed card on the first look of a week, kept for a year. An asking price, never a sale |
 | `price_snapshots` | Shared, append-only. One row for each change of an estimate. A null amount means that the source had no price |
 | `price_matches` | Private. Which product a card variant is, and whether a person decided it. One row for each variant, so only one source counts |
 | `price_choices` | Private. What a person decided at each source, also one that is not in use now |
@@ -208,9 +209,23 @@ It is public data without a workspace. See [ADR 0070](adr/0070-graded-copies-bel
 `watches` holds the prices that a user waits for, of any printing of the market, raw or with a PSA 10, and when one was reached.
 It is private to its workspace. See [ADR 0071](adr/0071-prices-that-a-user-waits-for.md).
 
+`market_sales` holds single completed sales of raw and graded copies, each with the record of its source, and the reason when
+one does not count. `market_sale_searches` says when a card was last asked about. See
+[ADR 0074](adr/0074-a-value-needs-sales.md).
+
+`market_rankings` says for each day and market which prices were ranked and how many cards were left out for which reason, and
+whether it changed more than any did before ([ADR 0078](adr/0078-an-unusual-ranking-recommends-nothing.md)).
 `market_signals` holds how each card stood in the last ranking of its market, and `market_records` the first ranking
 of every month, which is never changed. Both are public data without a workspace. See
 [ADR 0068](adr/0068-a-ranking-that-was-tested.md).
+
+`market_heat` holds how the price of each followed card changed in a day, a week, a month and a quarter, its place in its
+market and the state that follows from it. It is replaced with every ranking. See
+[ADR 0075](adr/0075-four-questions-behind-gates.md).
+
+`shadow_rounds`, `shadow_candidates`, `shadow_portfolios`, `shadow_looks`, `shadow_marks` and `shadow_results` hold what
+strategies chose with money that does not exist, and what became of it. No row is ever changed, and none belongs to a
+workspace. See [ADR 0077](adr/0077-proof-before-advice.md).
 
 `saved_filters` holds the filters of a list under a name, as they stand in its address.
 `message_destinations` holds where a user gets alerts outside the application, with the address

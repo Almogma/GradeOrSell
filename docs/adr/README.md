@@ -79,3 +79,9 @@ a new one says that it replaces it, and the old one links to the new.
 | [0070](0070-graded-copies-below-real-sales.md) | Graded copies for sale, below real sales |
 | [0071](0071-prices-that-a-user-waits-for.md) | Prices that a user waits for, of any card |
 | [0072](0072-advice-withdrawn-after-an-audit.md) | Buying advice is withdrawn after an audit |
+| [0073](0073-prices-have-to-be-sound-first.md) | A price has to be sound before anything is concluded from it |
+| [0074](0074-a-value-needs-sales.md) | A value needs sales, and a sale keeps its record |
+| [0075](0075-four-questions-behind-gates.md) | Four questions behind gates, instead of one score |
+| [0076](0076-one-doubt-for-every-list.md) | A price that cannot be relied on counts nowhere |
+| [0077](0077-proof-before-advice.md) | Strategies prove themselves with money that does not exist |
+| [0078](0078-an-unusual-ranking-recommends-nothing.md) | A ranking that changes too much recommends nothing |

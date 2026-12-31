@@ -75,6 +75,10 @@ class Settings(BaseSettings):
     graded_sales: str = ""
     """Where to get what graded cards sold for, separated by commas. Off by default, because each
     source has its own terms: see docs/DEPLOYMENT.md. Names or ids of owned cards are sent."""
+    market_sales: str = ""
+    """Where single sales of raw cards come from. Off by default, because each source has its own
+    terms: see docs/DEPLOYMENT.md. Product ids of cards that may be worth buying are sent."""
+    market_sales_key: SecretStr = SecretStr("")
     exchange_rates: bool = True
     """Fetch the European Central Bank's daily rates. Nothing private is sent."""
     assistant_api_key: SecretStr = SecretStr("")

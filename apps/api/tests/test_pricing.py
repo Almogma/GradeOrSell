@@ -395,6 +395,30 @@ def test_past_prices_are_filled_in_once(ada: TestClient, publish: Sync) -> None:
     ]
 
 
+class Damaged(WithArchive):
+    def past_prices(self, day: date) -> PastPrices | None:
+        found = super().past_prices(day)
+        if self.asked[-1] == 20:
+            raise OSError("not an archive")
+        return found
+
+
+def test_one_damaged_file_does_not_keep_earlier_days_away(publish: Sync) -> None:
+    """AR-07"""
+    publish(PLAIN)
+    source = Damaged(PLAIN, past={60: "2", 40: "2.2", 20: "2.5"})
+    assert fill(source, limit=2) == 1
+    assert source.asked == [20, 40]
+    assert fill(source, limit=2) == 1
+    assert source.asked == [20, 40, 20, 60]
+    for _ in range(3):
+        with pytest.raises(OSError, match="not an archive"):
+            fill(source, limit=2)
+    # After five times nobody asks for it again.
+    assert fill(source, limit=2) == 0
+    assert source.asked.count(20) == 5
+
+
 def test_past_prices_come_back_after_a_purge(publish: Sync) -> None:
     source = WithArchive(PLAIN, past={20: "2"})
     publish(PLAIN)

@@ -255,7 +255,7 @@ def test_every_kind_of_alert_has_a_sentence() -> None:
         ),
     ]
     for locale, expected in (
-        ("en", ["raw price up", "top grade down", "expected gain", "This is no offer"]),
+        ("en", ["raw price up", "top grade down", "expected gain", "Not proven, and no offer"]),
         ("he", ["RAW", "ירד", "הרווח הצפוי", "זו לא הצעת מכירה"]),
     ):
         lines = texts.alerts(locale, news, len(news), "").body.splitlines()

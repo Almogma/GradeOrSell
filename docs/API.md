@@ -86,7 +86,10 @@ While developing, browse it at `/api/docs`.
 | `GET /worth-selling` | Raw cards for which something speaks for selling now, what a sale leaves, and why |
 | `GET /cards/{id}/listing` | An offer of one raw card to copy into eBay: title, description, price, and what speaks against the price |
 | `GET /worth-buying` | Raw cards by what a PSA 10 brings, owned or not, with the most to pay for each ([BUYING.md](BUYING.md)) |
-| `GET /market-intelligence` | What a budget can buy raw by a tested ranking, with reasons, movers, PSA 10 copies for sale below recent sales and how earlier rankings did ([research](research/TCG_MARKET_INTELLIGENCE_BRAIN.md)) |
+| `GET /market-intelligence` | How the market moves, which cards passed every check and fit a budget, why the others did not, and what each calculation is worth so far ([ADR 0075](adr/0075-four-questions-behind-gates.md)) |
+| `GET /market-intelligence/shadow` | What the strategies chose with money that does not exist, and what became of it after 7 to 365 days ([ADR 0077](adr/0077-proof-before-advice.md)) |
+| `GET /market-intelligence/health` | How far the data of the market can be trusted, which cards look odd, and for administrators whether the work behind it is done ([ADR 0078](adr/0078-an-unusual-ranking-recommends-nothing.md)) |
+| `GET /market-intelligence/cards/{id}` | Everything that the conclusions about one card rest on: checks, sales that count and that do not, days and signals |
 | `GET /worth-buying/{id}/offers` | Copies of such a card at eBay now, raw or with a PSA 10 (`grade=10`), with what each title leaves open. Never kept |
 | `GET /cards/{id}/advice` | The advice for one card, with its reasons |
 | `GET, PUT /grading-costs` | What grading and selling usually cost |

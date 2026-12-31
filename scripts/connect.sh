@@ -15,6 +15,7 @@ psa|checking PSA certificates|GOS_PSA_TOKEN!
 pricecharting|estimates by PriceCharting, with a paid subscription|GOS_PRICECHARTING_TOKEN!
 prices|estimated prices from TCGplayer and Cardmarket|GOS_PRICE_PROVIDERS=tcgcsv,cardmarket
 graded-sales|what PSA 9 and PSA 10 cards sold for, from Assetra and OnePrice|GOS_GRADED_SALES=assetra,oneprice
+market-sales|single sales of raw Pokemon cards, from PokeInvest with a free key|GOS_MARKET_SALES=pokeinvest GOS_MARKET_SALES_KEY!
 assistant|the assistant, which costs money for each question|GOS_ASSISTANT_API_KEY!
 backup|an encrypted copy of the backups in a bucket|GOS_OFFSITE_REPOSITORY GOS_OFFSITE_KEY_ID GOS_OFFSITE_KEY!
 photos|photos in a bucket instead of on this server|GOS_PHOTO_BUCKET GOS_S3_ENDPOINT GOS_S3_KEY_ID GOS_S3_KEY!

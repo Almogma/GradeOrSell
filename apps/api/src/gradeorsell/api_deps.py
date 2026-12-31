@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from gradeorsell.core.config import Settings, get_settings
 from gradeorsell.core.db import session_scope
+from gradeorsell.core.rate_limit import one_of_few
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.identity.service import Actor, authenticate
 
@@ -38,6 +39,18 @@ def _actor(db: Db, settings: Config, token: SessionToken) -> Actor:
 
 
 CurrentActor = Annotated[Actor, Depends(_actor, scope="function")]
+
+MOST_AT_ONCE = 3
+"""Pages of one user that go through a whole market. A person looks at one of them."""
+
+
+def _whole_market(actor: CurrentActor, redis: RedisClient) -> Iterator[None]:
+    with one_of_few(redis, "market", MOST_AT_ONCE, str(actor.user.id)):
+        yield
+
+
+WholeMarket = Depends(_whole_market, scope="function")
+"""For the pages that read all cards of the market."""
 
 
 def _admin(actor: CurrentActor) -> Actor:

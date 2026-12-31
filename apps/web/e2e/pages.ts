@@ -29,6 +29,8 @@ export const appPages: Record<string, (known: Known) => string> = {
     `/opportunities/compare?card=${main}&card=${doubtful}`,
   "price-checks": () => "/price-checks",
   "market-intelligence": () => "/market-intelligence",
+  "market-intelligence/health": () => "/market-intelligence/health",
+  "market-intelligence/shadow": () => "/market-intelligence/shadow",
   watchlist: () => "/watchlist",
   "purchase-prices": () => "/purchase-prices",
   scan: () => "/scan",
@@ -54,10 +56,11 @@ export const alsoOpened: ((known: Known) => string)[] = [
 export const everyAddress = (known: Known): string[] =>
   [...Object.values(appPages), ...alsoOpened].map((address) => address(known));
 
-/** These need an administrator, a question to the assistant, or someone who is not signed in. */
+/** These need an administrator, a question to the assistant, a card with a price, or someone who is not signed in. */
 export const otherPages = [
   "(app)/admin",
   "(app)/assistant/[id]",
+  "(app)/market-intelligence/[id]",
   "(auth)/forgot-password",
   "(auth)/login",
   "(auth)/register",

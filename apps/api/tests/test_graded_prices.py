@@ -200,6 +200,26 @@ def test_medians_fill_the_list_by_themselves(
     assert prices(ada)["counts"] == {"unknown": 2}
 
 
+def test_cards_that_nobody_owns_are_asked_about_after_those_of_users(
+    source: Medians,
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    others = (
+        replace(PLAIN, external_id=f"{n}:Foil", number=f"OP01-05{n}", finish="Foil")
+        for n in (7, 8, 9)
+    )
+    publish(PLAIN, *others)
+    add(ada, make_collection(ada))
+    with session_scope() as session:
+        found = {item.external_id: item.id for item in session.scalars(select(PriceProduct))}
+    wanted = [found["9:Foil"], found["1:Normal"], found["7:Foil"]]
+    monkeypatch.setattr(oneprice.OnePrice, "per_call", 2)
+    assert collect_medians.collect(get_redis(), wanted) == "3 cards, 1 with a price"
+    assert source.asked == [["1", "9"], ["7"]]
+
+
 def list_the_set(*varieties: str) -> None:
     """What the list of the set says of the only card, and what follows from it."""
     with session_scope() as session:

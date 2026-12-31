@@ -4,17 +4,19 @@ from collections.abc import Iterator
 from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, select, text, update
 
 from conftest import Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
+from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying import collect
+from gradeorsell.modules.buying import service as buying
 from gradeorsell.modules.buying.rules import (
     Card,
     Offer,
@@ -23,15 +25,16 @@ from gradeorsell.modules.buying.rules import (
     Terms,
     careful_price,
     judge,
-    odds_of,
 )
 from gradeorsell.modules.graded_sales import set_lists
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.source import Allowance
 from gradeorsell.modules.grading.economics import Costs
-from gradeorsell.modules.grading.worth import Graded
+from gradeorsell.modules.grading.worth import Graded, odds_of
+from gradeorsell.modules.market_sales.models import MarketSale
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 from gradeorsell.modules.marketplaces.provider import ListedProduct
+from gradeorsell.modules.pricing.models import PriceProduct
 from test_cards import NAMI, URL, add, make_collection
 from test_graded_sales import Source, population, sold, source  # noqa: F401
 from test_pricing import PARALLEL, PLAIN, Sync, picture, publish, usd  # noqa: F401
@@ -111,6 +114,7 @@ def test_an_upcharge_for_a_ten_counts() -> None:
         ({"released_on": TODAY - timedelta(days=30)}, "too_new"),
         ({"released_on": None, "growth": None}, None),
         ({"growth": D("0.2")}, "flood"),
+        ({"is_price_sound": False}, "raw_price"),
     ],
 )
 def test_cautions(change: dict[str, Any], caution: str | None) -> None:
@@ -161,6 +165,12 @@ def test_old_sales_of_a_nine_do_not_make_a_card_pay_on_average() -> None:
         ([(1, 100), (2, 100), (200, 100)], "100", False),
         ([(1, 10), (2, 50), (3, 100), (4, 150), (5, 400)], "100", False),
         ([(1, 100), (2, 100)], None, False),
+        # R4-04: more than half of them are of one day.
+        (5 * [(1, 100)], "100", False),
+        ([*3 * [(1, 100)], (2, 100), (3, 100)], "100", False),
+        ([*3 * [(1, 100)], (2, 100), (3, 100), (4, 100)], "100", True),
+        # Of three sales two are easily of one day. They are too few anyway.
+        ([*2 * [(1, 100)], (2, 100)], "100", False),
     ],
 )
 def test_careful_prices(sales: list[tuple[int, int]], value: str | None, is_sure: bool) -> None:
@@ -203,6 +213,7 @@ def market(
         "10": [sold(400, day) for day in range(1, 7)],
         "9": [sold(90, day, slab="PSA 9") for day in range(1, 4)],
     }
+    source.months, source.month_value = 2, 400
     source.populations = [population("PSA", 80, 15, 5)]
     yield source
     with owner_engine.begin() as connection:
@@ -237,6 +248,15 @@ def test_the_list_fills_itself_without_a_collection(market: Source, ada: TestCli
     assert row["picture_url"] == picture(2)
     assert row["large_picture_url"] == picture(2).replace("_200w", "_in_1000x1000")
     assert found["progress"]["sets"] == found["progress"]["checked"] == 1
+    # Each sale is also kept by itself, with its place and address.
+    with session_scope() as session:
+        kept = session.scalars(select(MarketSale)).all()
+        assert {sale.grade for sale in kept} == {Decimal(9), Decimal(10)}
+        assert all(sale.url and sale.grading_company == "PSA" for sale in kept)
+        assert all(sale.held_back is None for sale in kept)
+        # With the day on which it was sold, and not the one on which we read it.
+        today = utcnow().date()
+        assert sorted((today - sale.sold_on).days for sale in kept) == [1, 1, 2, 2, 3, 3, 4, 5, 6]
     # Nothing is due for a while, once what is for sale was looked at.
     collect.collect(get_redis())
     asked = len(market.asked)
@@ -264,6 +284,29 @@ def test_a_card_is_shown_with_an_estimate_until_it_is_checked(
     # At the same price of a 10, only the doubt is gone.
     [checked] = listed(ada)["items"]
     assert (checked["caution"], checked["gain"]) == (None, row["gain"])
+
+
+def test_nobody_can_pay_less_than_the_cheapest_offer(market: Source, ada: TestClient) -> None:
+    collect.collect(get_redis())
+    [usual] = listed(ada)["items"]
+
+    def price(**values: Any) -> dict[str, Any]:
+        with session_scope() as session:
+            session.execute(update(PriceProduct).values(**values))
+        return cast(dict[str, Any], listed(ada, with_unsure="true", sort="gain")["items"][0])
+
+    assert (usual["price"], usual["is_price_sound"]) == ("20", True)
+    assert price(low=15)["price"] == "20"
+    dearer = price(low=40)
+    assert dearer["price"] == "40"
+    assert Decimal(dearer["paid"]) > Decimal(usual["paid"])
+    # More than twice what raw copies really sold for.
+    above = price(low=None, sold=8)
+    assert (above["caution"], above["is_price_sound"]) == ("raw_price", False)
+
+
+def test_a_sale_starts_with_the_postage_to_the_buyer() -> None:
+    assert buying.standard_costs().others.selling_fixed == D("5.4")
 
 
 def test_what_is_left_of_an_hour_goes_to_single_cards(

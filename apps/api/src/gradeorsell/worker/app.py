@@ -1,5 +1,6 @@
 """Celery application. Start with `celery -A gradeorsell.worker.app worker` or `beat`."""
 
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -7,6 +8,7 @@ import structlog
 from celery import Celery
 from celery.schedules import crontab
 from celery.signals import (
+    heartbeat_sent,
     setup_logging,
     task_postrun,
     task_prerun,
@@ -34,10 +36,12 @@ from gradeorsell.modules.graded_sales.service import is_on as collects_graded_sa
 from gradeorsell.modules.identity import notices, password_links
 from gradeorsell.modules.identity.service import purge_expired_sessions, workspace_ids
 from gradeorsell.modules.inspection.service import remove_unclaimed_files
-from gradeorsell.modules.intelligence import ranking
+from gradeorsell.modules.intelligence import ranking, shadow_trading
 from gradeorsell.modules.intelligence import service as intelligence
 from gradeorsell.modules.intelligence.signals import METHOD
-from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers
+from gradeorsell.modules.market_sales import collect as market_sales
+from gradeorsell.modules.market_sales.registry import transaction_source
+from gradeorsell.modules.marketplaces.registry import PROVIDERS, enabled_providers, near_mint_source
 from gradeorsell.modules.messaging import service as messaging
 from gradeorsell.modules.messaging.channels import ChannelError
 from gradeorsell.modules.notifications.service import check
@@ -47,10 +51,12 @@ from gradeorsell.modules.pricing.history import fill, has_products
 from gradeorsell.modules.pricing.service import SYNC_JOB
 from gradeorsell.modules.pricing.sync import ask_version, match_all_workspaces, sync
 from gradeorsell.modules.system import service as system
-from gradeorsell.modules.system.jobs import run_once
+from gradeorsell.modules.system.jobs import forget_runs, run_once
 from gradeorsell.modules.watchlist import service as watchlist
 
 PAST_DAYS_PER_RUN = 5
+BEAT_EVERY = timedelta(minutes=1)
+_beaten: dict[str, datetime] = {}
 
 # Somebody is waiting for these, so a mail server gets a few chances within minutes.
 _SEND_AGAIN: dict[str, Any] = {
@@ -91,15 +97,22 @@ app.conf.update(
             "schedule": crontab(minute="37"),
             "options": {"expires": 1800},
         },
+        # Its source allows a few requests a day, and one round uses them up.
+        "collect-raw-sales": {
+            "task": market_sales.JOB,
+            "schedule": crontab(minute="33", hour="*/6"),
+            "options": {"expires": 1800},
+        },
         # A few past days at a time, until all are here. Then this does nothing.
         "fill-price-history": {
             "task": "pricing.history",
             "schedule": crontab(minute="52"),
         },
-        # It asks no source, only compares the prices that are here.
+        # It asks no source, and does nothing while the prices are the same. New ones start it too:
+        # this is for a run that died.
         "rank-the-market": {
             "task": ranking.JOB,
-            "schedule": crontab(minute="47", hour="*/6"),
+            "schedule": crontab(minute="47"),
         },
         # Published once on each working day, in the afternoon in Frankfurt.
         "sync-exchange-rates": {
@@ -154,6 +167,15 @@ def _first_heartbeat(**_: Any) -> None:
     # An update of the app can know more names than the version before it.
     match_everything.delay()
     rank_the_market.delay()
+
+
+@heartbeat_sent.connect
+def _alive(**_: Any) -> None:
+    """From the main process, so that a worker whose hands are full is not reported missing."""
+    now = utcnow()
+    if "at" not in _beaten or now - _beaten["at"] >= BEAT_EVERY:
+        _beaten["at"] = now
+        system.beat(get_redis())
 
 
 @app.task(name="system.heartbeat")
@@ -222,6 +244,7 @@ def sync_price_part(provider_key: str, part: str, version: str) -> None:
     ran = run_once(SYNC_JOB, f"{provider_key}:{part}:{version}", lambda _: sync(provider, part))
     if ran:
         match_everything.delay()
+        rank_the_market.delay()
 
 
 @app.task(name="pricing.match")
@@ -283,12 +306,31 @@ def _to_look_up() -> list[UUID]:
 
 @app.task(name=ranking.JOB)
 def rank_the_market() -> None:
-    """Also at the start, when an update can bring another way to rank."""
+    """Once for each day and each time that prices came. Before the first ones it is not done."""
     now = utcnow()
+    with session_scope() as session:
+        newest = ranking.newest_prices(session, get_settings())
+        if near_mint_source(get_settings()) is None:
+            # Its ranking goes, so the same prices have to be ranked again when it is back.
+            forget_runs(session, ranking.JOB, "")
     run_once(
         ranking.JOB,
-        f"{METHOD}:{now:%Y-%m-%d}:{now.hour // 6}",
+        f"{METHOD}:{now:%Y-%m-%d}:{newest}",
         lambda session: ranking.refresh(session, get_settings(), now),
+    )
+    keep_shadow_portfolios.delay()
+
+
+@app.task(name=shadow_trading.JOB)
+def keep_shadow_portfolios() -> None:
+    """After each ranking. Cards that nobody buys, and what became of the earlier ones."""
+    now = utcnow()
+    with session_scope() as session:
+        newest = ranking.newest_prices(session, get_settings())
+    run_once(
+        shadow_trading.JOB,
+        f"{now:%Y-%m-%d}:{newest}",
+        lambda session: shadow_trading.run(session, get_settings(), now),
     )
 
 
@@ -298,8 +340,23 @@ def collect_graded_medians(hour: str | None = None) -> None:
         run_once(
             collect_medians.JOB,
             hour or utcnow().strftime("%Y-%m-%dT%H"),
-            lambda _: collect_medians.collect(get_redis()),
+            lambda _: collect_medians.collect(get_redis(), _to_confirm()),
         )
+
+
+@app.task(name=market_sales.JOB)
+def collect_raw_sales(hour: str | None = None) -> None:
+    if transaction_source(get_settings()):
+        run_once(
+            market_sales.JOB,
+            hour or utcnow().strftime("%Y-%m-%dT%H"),
+            lambda _: market_sales.collect(get_redis(), _to_confirm()),
+        )
+
+
+def _to_confirm() -> list[UUID]:
+    with session_scope() as session:
+        return ranking.to_confirm(session, get_settings())
 
 
 @app.task(name=assistant.ANSWER_TASK)

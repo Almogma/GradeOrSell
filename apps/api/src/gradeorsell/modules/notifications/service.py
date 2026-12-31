@@ -1,7 +1,7 @@
 """Checks a workspace for changes that its owner should know about."""
 
 from collections.abc import Collection, Mapping, Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Literal, cast
 from uuid import UUID
@@ -14,11 +14,14 @@ from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
 from gradeorsell.core.db import bind_workspace, one_of, session_scope
 from gradeorsell.core.money import Currency
+from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.audit import service as audit
 from gradeorsell.modules.buying import service as buying
 from gradeorsell.modules.catalog.naming import split_name
 from gradeorsell.modules.currencies import service as currencies
 from gradeorsell.modules.identity.service import Actor, owner_of
+from gradeorsell.modules.intelligence import monitoring
+from gradeorsell.modules.intelligence.ranking import JOB as RANKING_JOB
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.inventory.service import CardFilter
@@ -38,6 +41,7 @@ from gradeorsell.modules.notifications.values import (
     Direction,
     GainMove,
     GradedMove,
+    HealthProblem,
     Kind,
     LateBackup,
     PriceMove,
@@ -58,6 +62,10 @@ _BACKUPS: Mapping[Literal["here", "elsewhere"], str] = {
     "here": system.BACKUP_JOB,
     "elsewhere": system.OFFSITE_JOB,
 }
+_TOLD_ELSEWHERE = frozenset[monitoring.Worker]({"prices", "ranking"})
+"""A silent source and a late ranking have alerts of their own."""
+RANKING_LATE = timedelta(days=1)
+"""It runs whenever prices came, so a day with nothing but errors is no accident."""
 _ONE_AT_A_TIME = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 
 
@@ -82,6 +90,7 @@ def check(workspace_id: UUID, settings: Settings, *, now: datetime | None = None
             *_buy_alerts(session, actor, settings, wanted, now),
             *_source_alerts(session, actor, wanted, now),
             *_server_alerts(session, actor, wanted, now),
+            *_health_alerts(session, actor, settings, wanted, now),
         ]
         session.add_all(found)
     return len(found)
@@ -143,10 +152,11 @@ def _target_alerts(session: Session, actor: Actor, now: datetime) -> list[Alert]
         session, actor, one_of(OwnedCard.variant_id, waiting)
     ):
         target = waiting[variant_id]
-        amount = product.value and rates.convert(
-            product.value, product.currency or "", target.currency
-        )
         direction = cast(Direction, target.direction)
+        # The price that counts changes over to the sales when the two lie apart. That is no fall
+        # of the market price, which this alert is about.
+        price = product.amount if direction == "below" else product.value
+        amount = price and rates.convert(price, product.currency or "", target.currency)
         if not amount or not is_reached(direction, target.amount, amount):
             continue
         target.reached_at = now
@@ -182,6 +192,7 @@ def _watch_alerts(session: Session, actor: Actor, now: datetime) -> list[Alert]:
             amount=found.now.amount.quantize(Decimal("0.0001")),
             currency=cast(Currency, item.currency),
             sales=found.now.sales,
+            last_sold_on=found.now.last_sold_on,
         )
         alerts.append(_alert(actor, "watch", details, now))
     return alerts
@@ -387,17 +398,22 @@ def _source_alerts(
     return [
         alert
         for provider in pricing.current_sources()
-        if (alert := _source_alert(session, actor, provider, now))
+        for silence in _silences(session, provider, now)
+        if (alert := _told_once(session, actor, "source", silence, now))
     ]
 
 
-def _source_alert(session: Session, actor: Actor, provider: str, now: datetime) -> Alert | None:
+def _silences(session: Session, provider: str, now: datetime) -> list[SilentSource]:
+    """The source as a whole, or the markets of it that stopped while others go on."""
     last_seen = pricing.last_seen(session, provider)
-    if last_seen is None or now - last_seen <= pricing.SILENT_AFTER:
-        return None
-    return _told_once(
-        session, actor, "source", SilentSource(provider=provider, last_seen=last_seen), now
-    )
+    if last_seen is None:
+        return []
+    if now - last_seen > pricing.SILENT_AFTER:
+        return [SilentSource(provider=provider, last_seen=last_seen)]
+    return [
+        SilentSource(provider=provider, last_seen=seen, game=game, language=language)
+        for (game, language), seen in pricing.silent_markets(session, provider, now).items()
+    ]
 
 
 def _server_alerts(
@@ -412,7 +428,52 @@ def _server_alerts(
         if system.was_tried(session, job)
         and not system.backup_is_recent(last := system.last_success(session, job), now)
     ]
+    if system.last_run_failed(session, RANKING_JOB):
+        last = system.last_success(session, RANKING_JOB)
+        if last is None or now - last > RANKING_LATE:
+            late.append(LateBackup(copy_kind="ranking", last=last))
     return [alert for item in late if (alert := _told_once(session, actor, "server", item, now))]
+
+
+def _health_alerts(
+    session: Session, actor: Actor, settings: Settings, wanted: AlertSettings, now: datetime
+) -> list[Alert]:
+    """One for each time that something breaks. What stays broken without a known beginning is told
+    once a week."""
+    if not wanted.server or not actor.is_admin:
+        return []
+    today = now.date()
+    monday = today - timedelta(days=today.weekday())
+    queue = monitoring.waiting(get_redis())
+    problems = [
+        *(
+            HealthProblem(
+                problem="unusual_ranking",
+                subject=f"{ranking.game_slug} {ranking.language}",
+                since=ranking.ranked_on,
+            )
+            for ranking in monitoring.latest_unusual(session)
+        ),
+        *(
+            HealthProblem(
+                problem="job",
+                subject=job.worker,
+                since=job.last_success.date() if job.last_success else None,
+            )
+            for job in monitoring.jobs(session, settings, now)
+            if job.state in ("failing", "late") and job.worker not in _TOLD_ELSEWHERE
+        ),
+        *(
+            HealthProblem(problem="discrepancy", subject=check, since=monday)
+            for check, count in monitoring.checks(session, now).items()
+            if count
+        ),
+    ]
+    if queue is not None and queue > monitoring.LONG_QUEUE:
+        problems.append(HealthProblem(problem="queue", subject="", since=monday))
+    return [
+        alert for item in problems if (alert := _told_once(session, actor, "health", item, now))
+    ]
 
 
 def _told_once(

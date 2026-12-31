@@ -7,19 +7,20 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import update
+from sqlalchemy import delete, select, update
 
 from conftest import Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying import collect
-from gradeorsell.modules.buying.models import MarketCard
+from gradeorsell.modules.buying.models import MarketCard, MarketSet
 from gradeorsell.modules.messaging import texts
 from gradeorsell.modules.notifications.values import WatchReached
 from gradeorsell.modules.pricing.models import PriceProduct
 from gradeorsell.modules.watchlist import service
 from test_buy_alerts import Price, price  # noqa: F401
+from test_currencies import forget_rates, set_rates  # noqa: F401
 from test_graded_sales import Source, sold, source  # noqa: F401
 from test_notifications import alerts, check
 from test_pricing import publish  # noqa: F401
@@ -146,6 +147,32 @@ def test_a_watched_ten_is_looked_up_every_day(
     assert asked_after(timedelta(hours=21)) == 1
 
 
+def test_what_is_asked_first_is_shared_by_all(
+    nami: str,
+    watch: Watch,
+    market: Source,  # noqa: F811
+    ada: TestClient,  # noqa: F811
+    register: Register,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with session_scope() as session:
+        mine = [str(key) for key in session.scalars(select(PriceProduct.id).limit(2))]
+    mine.sort(key=nami.__eq__)
+    bob = register("bob@example.com")
+    for browser, key in [(ada, mine[0]), (ada, mine[1]), (bob, mine[1])]:
+        body = {"product_id": key, "grade": "10", "direction": "below", "amount": "1"}
+        assert browser.post(LIST, json=body).status_code == 204
+    # The first of each, and no card twice.
+    assert sorted(map(str, service.to_look_up())) == sorted(mine)
+    look_up()
+    with session_scope() as session:
+        session.execute(update(MarketCard).values(checked_at=utcnow() - timedelta(hours=21)))
+    monkeypatch.setattr(collect, "MOST_WATCHED", 0)
+    before = len(market.asked)
+    look_up()
+    assert not [one for one in market.asked[before:] if one.url.path.startswith("/comps/")]
+
+
 def test_old_prices_tell_nothing(watch: Watch, ada: TestClient) -> None:  # noqa: F811
     look_up()
     watch("10", "below", "500")
@@ -196,8 +223,8 @@ def test_presses_at_the_same_moment_make_one(watch: Watch, ada: TestClient) -> N
 @pytest.mark.parametrize(
     ("locale", "expected"),
     [
-        ("en", "Nami OP01-016 PSA 10 fell to the price you wait for, 350.00 USD. It is now"),
-        ("he", "Nami OP01-016 PSA 10 ירד למחיר שחיכית לו, 350.00 USD. עכשיו הוא"),
+        ("en", "Nami OP01-016 PSA 10 is at the price you wait for, 350.00 USD, or below: 300.00"),
+        ("he", "Nami OP01-016 PSA 10 במחיר שחיכית לו, 350.00 USD, או מתחתיו: 300.00"),
     ],
 )
 def test_the_message_says_what_it_rests_on(nami: str, locale: str, expected: str) -> None:
@@ -215,15 +242,119 @@ def test_the_message_says_what_it_rests_on(nami: str, locale: str, expected: str
             "amount": "300",
             "currency": "USD",
             "sales": 6,
+            "last_sold_on": "2026-12-28",
         }
     )
     body = texts.alerts(locale, [("", told)], 1, "").body
     plain = body.translate({0x2066: None, 0x2069: None})
     assert expected in plain
     assert "6" in plain
+    assert "2026-12-28" in plain
     raw = replace_grade(told)
     assert "RAW" in texts.alerts(locale, [("", raw)], 1, "").body
 
 
 def replace_grade(told: WatchReached) -> WatchReached:
     return told.model_copy(update={"grade": "raw", "sales": None})
+
+
+def doubt(product_id: str, **values: Any) -> None:
+    with session_scope() as session:
+        session.execute(update(PriceProduct).where(PriceProduct.id == product_id).values(**values))
+
+
+@pytest.mark.parametrize("values", [{"fault": "standing"}, {"sold": 60}])
+def test_a_raw_price_that_may_be_wrong_tells_nothing(
+    values: dict[str, Any],
+    nami: str,
+    watch: Watch,
+    ada: TestClient,  # noqa: F811
+) -> None:
+    watch("raw", "below", "100")
+    doubt(nami, **values)
+    [row] = watched(ada)
+    # The market price, and never the sales in its place: that change would look like a fall.
+    assert (row["now"]["amount"], row["now"]["is_sure"]) == ("100", False)
+    assert check() == 0
+    doubt(nami, fault=None, sold=None)
+    assert check() == 1
+
+
+def test_a_few_cheap_sales_do_not_use_up_a_watch(
+    watch: Watch,
+    market: Source,  # noqa: F811
+    ada: TestClient,  # noqa: F811
+) -> None:
+    watch("10", "below", "350")
+
+    def sells_for(*amounts: int) -> None:
+        market.sales["10"] = [sold(amount, day) for day, amount in enumerate(amounts, 1)]
+        with session_scope() as session:
+            session.execute(update(MarketCard).values(checked_at=utcnow() - timedelta(days=1)))
+        look_up()
+
+    # The newest five have a middle of 340, and that of all ten is 345.
+    sells_for(340, 340, 340, 340, 400, 340, 350, 400, 400, 400)
+    assert watched(ada)[0]["now"]["amount"] == "345"
+    assert check() == 0
+    sells_for(340, 340, 340, 340, 400, 340, 350, 350, 400, 400)
+    assert check() == 1
+
+
+def test_a_card_that_the_source_does_not_know_is_not_waited_for(
+    nami: str,
+    watch: Watch,
+    ada: TestClient,  # noqa: F811
+) -> None:
+    watch("10", "below", "350")
+    assert watched(ada)[0]["is_unknown"] is False
+    with session_scope() as session:
+        session.execute(delete(MarketCard))
+    # Its set was not read yet, so it may still be found.
+    assert watched(ada)[0]["is_unknown"] is False
+    with session_scope() as session:
+        product = session.get_one(PriceProduct, nami)
+        session.add(
+            MarketSet(
+                game_slug=product.game_slug,
+                language=product.language,
+                set_name=product.set_name,
+                external_key="op01",
+                read_at=utcnow(),
+            )
+        )
+    assert watched(ada)[0]["is_unknown"] is True
+    watch("raw", "below", "10")
+    assert [row["is_unknown"] for row in watched(ada) if row["grade"] == "raw"] == [False]
+
+
+def test_a_watched_ten_is_told_in_the_currency_of_the_user(
+    nami: str,
+    ada: TestClient,  # noqa: F811
+) -> None:
+    set_rates(utcnow().date(), USD="1", ILS="4")
+    ada.patch("/api/v1/me/preferences", json={"currency": "ILS"})
+    look_up()
+    assert found(ada, "nami parallel")[0]["ten"]["amount"] == "1600"
+    body = {"product_id": nami, "grade": "10", "direction": "below", "amount": "1500"}
+    assert ada.post(LIST, json=body).status_code == 204
+    assert (watched(ada)[0]["now"]["amount"], check()) == ("1600", 0)
+    ada.post(LIST, json=body | {"amount": "1700"})
+    assert check() == 1
+
+
+def test_a_watch_on_a_card_that_sells_all_day_long_goes_off(
+    watch: Watch,
+    market: Source,  # noqa: F811
+    ada: TestClient,  # noqa: F811
+) -> None:
+    """R5-03: ten sales of one day were never sure, and nobody was told."""
+    market.sales["10"] = [sold(400, 1) for _ in range(10)]
+    watch("10", "below", "450")
+    look_up()
+    assert (watched(ada)[0]["now"]["is_sure"], check()) == (False, 0)
+    market.counts = {"10": 1494}
+    with session_scope() as session:
+        session.execute(update(MarketCard).values(checked_at=utcnow() - timedelta(days=1)))
+    look_up()
+    assert (watched(ada)[0]["now"]["is_sure"], check()) == (True, 1)

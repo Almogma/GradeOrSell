@@ -18,6 +18,7 @@ from gradeorsell.modules.notifications.values import (
     Details,
     GainMove,
     GradedMove,
+    HealthProblem,
     LateBackup,
     PriceMove,
     SilentSource,
@@ -55,7 +56,11 @@ class _Texts:
     source: str
     backup: str
     offsite: str
+    ranking: str
     never: str
+    health: Mapping[str, str]
+    workers: Mapping[str, str]
+    checks: Mapping[str, str]
     test_title: str
     test_body: str
     password_title: str
@@ -98,16 +103,41 @@ _TEXTS: dict[Locale, _Texts] = {
         target_below=("{card}: the raw price fell to your target of {target}. It is now {now}."),
         buy=(
             "{card} fell to your price to buy. TCGplayer's market price is {now}, pay {most} at "
-            "most. With a PSA 10: {gain}. On average over all grades: {average}. This is no offer."
+            "most. If it gets a PSA 10: {gain}. On average over all grades, with an assumed "
+            "chance of a 10: {average}. Not proven, and no offer."
         ),
-        watch_above="{card} {grade} rose to the price you wait for, {target}. It is now {now}.",
-        watch_below="{card} {grade} fell to the price you wait for, {target}. It is now {now}.",
-        watch_sales=" By {count} recent sales. This is no offer.",
+        watch_above="{card} {grade} is at the price you wait for, {target}, or above: {now}.",
+        watch_below="{card} {grade} is at the price you wait for, {target}, or below: {now}.",
+        watch_sales=" By {count} sales, the newest on {date}. This is no offer.",
         language={"ja": "Japanese"},
         source="{name} has sent no prices since {date}. Values can be out of date.",
         backup="The server has made no backup since {date}.",
         offsite="The encrypted copy of the backups elsewhere has not worked since {date}.",
+        ranking="The daily ranking of the market fails since {date}.",
         never="it was set up",
+        health={
+            "unusual_ranking": (
+                "The ranking of {subject} changed on {date} more than any did in the past. No card "
+                "of it is recommended until the next ranking agrees."
+            ),
+            "job": "Work of the server has not succeeded since {date}: {subject}.",
+            "queue": "Much work waits on the server and is not getting done.",
+            "discrepancy": "The market data contradicts itself: {subject}.",
+        },
+        workers={
+            "raw_sales": "collecting sales of raw cards",
+            "graded_sales": "collecting sales of graded cards",
+            "graded_medians": "collecting medians of graded cards",
+            "grading": "looking for cards worth grading",
+            "shadow": "the shadow portfolios",
+            "rates": "exchange rates",
+        },
+        checks={
+            "ranked_without_ranking": "ranked cards without a ranking",
+            "ranked_with_fault": "ranked cards whose price has a fault",
+            "counts_differ": "a ranking with another number of cards than it says",
+            "from_the_future": "prices or sales of a day that has not come",
+        },
         test_title="GradeOrSell: it works",
         test_body="Alerts about your cards will arrive here.",
         password_title="GradeOrSell: choose a new password",  # noqa: S106
@@ -167,16 +197,41 @@ _TEXTS: dict[Locale, _Texts] = {
         target_below="{card}: מחיר ה־RAW ירד ליעד שלך, {target}. עכשיו הוא {now}.",
         buy=(
             "{card} ירד למחיר הקנייה שלך. מחיר השוק ב־TCGplayer הוא {now}, לשלם עד {most}. "
-            "רווח עם PSA 10: {gain}. בממוצע על כל הציונים: {average}. זו לא הצעת מכירה."
+            "אם יקבל PSA 10: {gain}. בממוצע על כל הציונים, בהנחה על הסיכוי ל־10: {average}. "
+            "לא הוכח, וזו לא הצעת מכירה."
         ),
-        watch_above="{card} {grade} עלה למחיר שחיכית לו, {target}. עכשיו הוא {now}.",
-        watch_below="{card} {grade} ירד למחיר שחיכית לו, {target}. עכשיו הוא {now}.",
-        watch_sales=" לפי {count} מכירות אחרונות. זו לא הצעת מכירה.",
+        watch_above="{card} {grade} במחיר שחיכית לו, {target}, או מעליו: {now}.",
+        watch_below="{card} {grade} במחיר שחיכית לו, {target}, או מתחתיו: {now}.",
+        watch_sales=" לפי {count} מכירות, האחרונה ב־{date}. זו לא הצעת מכירה.",
         language={"ja": "יפני"},
         source="לא הגיעו מחירים מ־{name} מאז {date}. ייתכן שהשווי לא מעודכן.",
         backup="השרת לא יצר גיבוי מאז {date}.",
         offsite="ההעתק המוצפן של הגיבויים במקום אחר לא מצליח מאז {date}.",
+        ranking="הדירוג היומי של השוק נכשל מאז {date}.",
         never="שהוגדר",
+        health={
+            "unusual_ranking": (
+                "הדירוג של {subject} השתנה ב־{date} יותר מכל דירוג בעבר. שום קלף ממנו לא יומלץ "
+                "עד שהדירוג הבא יאשר אותו."
+            ),
+            "job": "עבודה של השרת לא הצליחה מאז {date}: {subject}.",
+            "queue": "הרבה עבודה ממתינה בשרת ולא מתבצעת.",
+            "discrepancy": "נתוני השוק סותרים את עצמם: {subject}.",
+        },
+        workers={
+            "raw_sales": "איסוף מכירות של קלפי RAW",
+            "graded_sales": "איסוף מכירות של קלפים מדורגים",
+            "graded_medians": "איסוף חציונים של קלפים מדורגים",
+            "grading": "חיפוש קלפים ששווה לדרג",
+            "shadow": "תיקי הצל",
+            "rates": "שערי מטבע",
+        },
+        checks={
+            "ranked_without_ranking": "קלפים מדורגים בלי דירוג",
+            "ranked_with_fault": "קלפים מדורגים שהמחיר שלהם פגום",
+            "counts_differ": "דירוג עם מספר קלפים שונה ממה שרשום בו",
+            "from_the_future": "מחירים או מכירות של יום שעוד לא הגיע",
+        },
         test_title="GradeOrSell: זה עובד",
         test_body="ההתראות על הקלפים שלך יגיעו לכאן.",
         password_title="GradeOrSell: בחירת סיסמה חדשה",  # noqa: S106
@@ -364,7 +419,14 @@ def _line(texts: _Texts, card: str, item: Details) -> str:
                 grade=_ltr("PSA 10" if item.grade == "10" else "RAW"),
                 target=_money(item.target, item.currency),
                 now=_money(item.amount, item.currency),
-            ) + (texts.watch_sales.format(count=item.sales) if item.sales else "")
+            ) + (
+                texts.watch_sales.format(
+                    count=item.sales,
+                    date=_ltr(item.last_sold_on.isoformat()) if item.last_sold_on else "?",
+                )
+                if item.sales
+                else ""
+            )
         case WorthThePrice():
             return texts.buy.format(
                 card=_market_card(texts, item),
@@ -374,14 +436,28 @@ def _line(texts: _Texts, card: str, item: Details) -> str:
                 average=_ltr(f"{item.average:+.0%}"),
             )
         case SilentSource():
+            market = f" ({item.game} {item.language})" if item.game else ""
             return texts.source.format(
-                name=_ltr(item.provider.upper()), date=_ltr(item.last_seen.date().isoformat())
+                name=_ltr(item.provider.upper() + market),
+                date=_ltr(item.last_seen.date().isoformat()),
             )
+        case HealthProblem():
+            return _problem(texts, item)
         case LateBackup():
-            text = texts.backup if item.copy_kind == "here" else texts.offsite
+            text = {"here": texts.backup, "elsewhere": texts.offsite, "ranking": texts.ranking}[
+                item.copy_kind
+            ]
             return text.format(
                 date=_ltr(item.last.date().isoformat()) if item.last else texts.never
             )
+
+
+def _problem(texts: _Texts, item: HealthProblem) -> str:
+    names = {"job": texts.workers, "discrepancy": texts.checks}.get(item.problem, {})
+    return texts.health[item.problem].format(
+        subject=names.get(item.subject) or _ltr(item.subject),
+        date=_ltr(item.since.isoformat()) if item.since else texts.never,
+    )
 
 
 def _market_card(texts: _Texts, item: WorthThePrice | WatchReached) -> str:

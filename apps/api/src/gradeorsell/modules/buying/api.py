@@ -6,11 +6,10 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
-from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient
+from gradeorsell.api_deps import Config, CurrentActor, Db, RedisClient, WholeMarket
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.core.rate_limit import Limit, enforce
 from gradeorsell.modules.buying import collect, offers, service
-from gradeorsell.modules.buying.own_share import ENOUGH_RESULTS
 from gradeorsell.modules.buying.rules import (
     LEAST_GAIN,
     Caution,
@@ -24,6 +23,8 @@ from gradeorsell.modules.grading.scenario import Fraction
 from gradeorsell.modules.inventory.api import Language
 from gradeorsell.modules.lookups.source import Kind
 from gradeorsell.modules.marketplaces.pictures import larger
+from gradeorsell.modules.submissions import service as submissions
+from gradeorsell.modules.submissions.own_share import ENOUGH_RESULTS
 
 router = APIRouter(tags=["buying"])
 
@@ -81,7 +82,9 @@ class BuyRow(BaseModel):
     caution: Caution | None
     """Why the price of a 10 may not hold until the card is back."""
     price: Result
-    """The market price of a raw copy."""
+    """The market price of a raw copy, or that of the cheapest one for sale when it is higher."""
+    is_price_sound: bool
+    """Whether nothing speaks against this price."""
     most: Result
     """The highest price at which a 10 still brings the gain that is wanted, without shipping and
     tax. Below zero: none does."""
@@ -201,7 +204,7 @@ class BuyQuery(BaseModel):
     offset: Annotated[int, Field(ge=0)] = 0
 
 
-@router.get("/worth-buying")
+@router.get("/worth-buying", dependencies=[WholeMarket])
 def list_worth_buying(
     query: Annotated[BuyQuery, Query()], actor: CurrentActor, db: Db, settings: Config
 ) -> WorthBuying:
@@ -212,7 +215,7 @@ def list_worth_buying(
     def dollars(amount: Decimal | None, usual: Decimal) -> Decimal:
         return usual if amount is None else amount / per_dollar
 
-    own = service.share_of(db, actor)
+    own = submissions.share_of_rate(db, actor)
     plan = Terms(
         share_of_rate=own.share if query.share_of_rate is None else query.share_of_rate,
         least_gain=query.least_gain,
@@ -333,6 +336,7 @@ def _row(pick: service.Pick, per_dollar: Decimal) -> BuyRow:
         owned=pick.owned,
         caution=offer.caution,
         price=card.price * per_dollar,
+        is_price_sound=card.is_price_sound,
         most=offer.most * per_dollar,
         most_dollars=offer.most,
         paid=offer.paid * per_dollar,

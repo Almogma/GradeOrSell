@@ -6,11 +6,41 @@ What a user or an administrator notices, newest first, in the form of
 
 ## Unreleased
 
+### Added
+
+- “Shadow portfolios”: every week ten strategies choose cards for nine budgets, with money that does not exist. The page shows
+  what became of them after all costs, beside the whole market, chance and money that was kept. There are no numbers
+  before their time has passed.
+
 ### Withdrawn
 
 - “Market and budget” recommends no cards to buy for now. An [audit](docs/audits/tcg-market-intelligence-brain/00_EXECUTIVE_AUDIT_REPORT.md)
   found that some recommendations rested on a wrong price, character or release date. They come back
   once this is repaired and checked again. Everything else on the page stays.
+
+### Changed in “Market and budget”
+
+- It no longer shows what cards with the same score gained before, and no longer fills a budget by it. It answers four
+  questions apart: what moves, what costs less than real sales bring, what pays to grade, and what went
+  together with later prices.
+- A card counts only when identity, price, freshness, confidence and risk all pass. Mostly none does, and the
+  page says which check stopped how many cards.
+- “Evidence” shows for each card every sale that counts and every sale that was left out, with the reason.
+- “Validated” shows only what an independent reviewer has confirmed. Today that is nothing.
+- Grading is shown for careful, usual and hopeful assumptions, with postage to the buyer and copies that come back without a grade.
+
+### Fixed
+
+- “Worth grading” counted PSA's share of 10s as the chance of your copy, though people send their best ones. It now counts with
+  60% of it, or with your own results, as “What to buy” does. Fewer cards are worth sending.
+- The usual costs of a sale now start with $5 of postage to the buyer. Costs that you saved yourself stay.
+- PSA 10 prices under $75, and those far above the months before, no longer count as sure, because the source has hardly
+  any cheap sale. A RAW price that something speaks against no longer leads to advice or an alert.
+- “Ready PSA 10” asks for a price that is 10% lower in itself, and that at most one in five sales reached. Titles such as
+  “PSA 10 candidate” are left out.
+- “Watchlist”: an alert for a PSA 10 needs seven of ten sales at your price, so chance sets it off far less often. A RAW card
+  always goes by its market price. The page shows the day of the newest sale, says when a price is there already, and
+  when the source does not have the card.
 
 ### Added
 
@@ -19,6 +49,8 @@ What a user or an administrator notices, newest first, in the form of
   how it does from now on. It forecasts no prices, and says when the money is better kept.
 - “Market and budget” shows how much a card is wanted: how many graded copies of it and of its character were
   sold in three months, and which characters sell the most. The list fills over some days.
+- “Data health” says how far the numbers of the market can be trusted today and which cards look odd. When a ranking turns around
+  overnight, nothing is recommended from it. Administrators also see which work is late, and are alerted.
 - “Market and budget” lists cards that have their PSA 10 already and cost at least 10% less than others really paid, with
   all costs, what a resale would leave and a link to the offer. Doubtful or suspiciously cheap ones are left
   out, so it is often empty. Each opportunity also says up to which price a ready PSA 10 pays, and eBay can be asked for one.

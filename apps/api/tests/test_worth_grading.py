@@ -58,9 +58,13 @@ def test_what_is_worth_sending(
 
 def test_the_numbers_behind_it() -> None:
     found = judge(result(200), result(-60), RAW, COST, Graded(80, 15, 100))
-    assert found.average == Decimal("143.5")
+    # A single copy gets 60% of the tens: 48 of 100, then 39 nines and 13 of less.
+    assert found.average == Decimal("53.1")
     assert found.average_return is not None
-    assert round(found.average_return, 4) == Decimal("0.9567")
+    assert round(found.average_return, 4) == Decimal("0.3540")
+    # By the user's own results it can be more.
+    own = judge(result(200), result(-60), RAW, COST, Graded(80, 15, 100), Decimal(1))
+    assert own.average == Decimal("143.5")
     # 60 of 260 have to be a 10.
     assert found.needed_share is not None
     assert round(found.needed_share, 4) == Decimal("0.2308")
@@ -128,7 +132,11 @@ def test_the_list_has_only_what_is_worth_sending(
     assert (first["verdict"], second["verdict"]) == ("safe", "likely")
     assert second["shares"] == {"ten": "0.8", "nine": "0.15", "lower": "0.05", "graded": 100}
     assert second["price"]["copies"] == 2
-    assert Decimal(second["average"]) > 0
+    # 60% of PSA's rate of tens and not all of it: 48 tens, 39 nines, and 13 that are lost.
+    of_ten, of_nine = (Decimal(row["versus_raw"]) for row in second["price"]["prices"])
+    lost = Decimal(second["price"]["raw_net"]) + Decimal(second["cost"])
+    expected = (48 * of_ten + 39 * of_nine - 13 * lost) / 100
+    assert Decimal(second["average"]) == pytest.approx(expected, abs=Decimal("0.02"))
     assert Decimal(second["average_return"]) >= Decimal("0.1")
     assert 0 < Decimal(second["needed_share"]) < 1
     assert first["needed_share"] is None

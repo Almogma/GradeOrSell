@@ -148,6 +148,26 @@ cards are sent as search words, or their product ids, and nothing about you. See
 To remove everything from both, turn them off and run
 `gos exec api python -m gradeorsell.cli purge-graded-sales`. Sales that users recorded stay.
 
+## Single sales of raw cards
+
+Off, and not needed for anything else. `gos connect market-sales` turns on [PokeInvest](https://www.pokeinvest.io), which has
+single sales of English Pokémon cards, on TCGplayer with their condition. Without a key it allows 10 requests a day, with a
+free one 500 a month; each request is one card. It asks for “Prices by PokeInvest” with a link where its prices show, and
+does not allow passing them on, so the application refuses it where anyone can register. Product ids of cards that may be
+worth buying are sent, and nothing about you.
+
+The free key is at [pokeinvest.io/data-api/free](https://www.pokeinvest.io/data-api/free): enter an email address, and the key shows on the
+page at once. An account there is not needed. One address gets one key, and entering it again sends the same key by email. Then run
+`gos connect market-sales` on the server and paste it. Nothing shows while you paste, and the key is only in `.env` there.
+
+Read on 2026-12-31: the free key may [store what it downloads](https://www.pokeinvest.io/data/commercial-use) as long as it is active, and what is
+there stays usable afterwards. The application asks about 16 cards a day, each again after four weeks, so about 450 cards. That is
+the upper part of the ranking and not all of it. Only sales on TCGplayer state the condition. Of the newest 50 sales of one card these were
+17, and three of them near mint.
+
+To remove everything from it, turn it off and run
+`gos exec api python -m gradeorsell.cli purge-market-sales pokeinvest`.
+
 ## Looking up single cards
 
 These add buttons to the page of a card. Nothing they answer is stored or used in a calculation:

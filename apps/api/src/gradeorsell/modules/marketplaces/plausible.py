@@ -12,8 +12,10 @@ from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 
 ENOUGH = 20
 """Prices to compare. With fewer, a single card could decide."""
-MANY_TIMES = 5
-"""No market moves most of its cards this far between two answers."""
+MANY_TIMES = Decimal(3)
+"""So far most cards of a set do not move from one day to the next. On the day of its release a set
+does fall by half: so it was at 3 of 10 releases of 2026, with up to 68% of the cards. Most other
+currencies are further from the dollar than this."""
 
 Price = tuple[Decimal | None, str | None]
 
@@ -33,6 +35,8 @@ class Comparison:
 
     had: int = 0
     kept: int = 0
+    relabelled: int = 0
+    """In another currency than before."""
     comparable: int = 0
     ups: int = 0
     downs: int = 0
@@ -49,6 +53,7 @@ class Comparison:
                 continue
             self.kept += 1
             if currency != old_currency:
+                self.relabelled += 1
                 continue
             self.comparable += 1
             self.ups += amount >= old * MANY_TIMES
@@ -58,12 +63,14 @@ class Comparison:
     def is_enough(self) -> bool:
         return self.had >= ENOUGH
 
-    def check(self, what: str) -> None:
-        """Refuse the answer when most of it cannot be right."""
+    @property
+    def fault(self) -> str | None:
+        """Why most of the answer cannot be right. None: it can be."""
         if has_lost_most(self.had, self.kept):
-            raise ImplausibleAnswerError(f"{what}: {self.kept} of {self.had} prices are left")
+            return f"{self.kept} of {self.had} prices are left"
+        if self.relabelled >= ENOUGH and self.relabelled * 2 > self.kept:
+            return f"{self.relabelled} of {self.kept} prices are in another currency"
         moved = max(self.ups, self.downs)
         if self.comparable >= ENOUGH and moved * 2 > self.comparable:
-            raise ImplausibleAnswerError(
-                f"{what}: {moved} of {self.comparable} prices moved {MANY_TIMES} times or more"
-            )
+            return f"{moved} of {self.comparable} prices moved {MANY_TIMES} times or more"
+        return None

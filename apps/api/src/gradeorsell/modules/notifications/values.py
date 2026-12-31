@@ -1,7 +1,7 @@
 """What an alert says, and when a user wants one."""
 
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
@@ -11,7 +11,9 @@ from pydantic import BaseModel, Field
 from gradeorsell.core.money import Amount, Currency, Ratio, Result
 from gradeorsell.modules.recommendations.rules import Category
 
-Kind = Literal["price", "graded", "gain", "advice", "source", "server", "target", "buy", "watch"]
+Kind = Literal[
+    "price", "graded", "gain", "advice", "source", "server", "target", "buy", "watch", "health"
+]
 
 
 class AlertSettings(BaseModel):
@@ -119,17 +121,34 @@ class WatchReached(BaseModel):
     currency: Currency
     sales: int | None
     """That it rests on. Null: the market price of a raw copy."""
+    last_sold_on: date | None = None
+    """Null for an alert from before it was kept."""
 
 
 class SilentSource(BaseModel):
     provider: str
     last_seen: datetime
+    game: str | None = None
+    language: str | None = None
+    """Both null: nothing came from it at all. Else only this market stopped."""
 
 
 class LateBackup(BaseModel):
-    copy_kind: Literal["here", "elsewhere"]
+    """Work of the server that is overdue: a backup, or the daily ranking of the market."""
+
+    copy_kind: Literal["here", "elsewhere", "ranking"]
     last: datetime | None
     """Null when none has ever succeeded."""
+
+
+class HealthProblem(BaseModel):
+    """Why the numbers of the market may be wrong or old. Only administrators can do something."""
+
+    problem: Literal["unusual_ranking", "job", "queue", "discrepancy"]
+    subject: str
+    """The market as "one-piece en", the name of the worker or of the check. Empty: the queue."""
+    since: date | None
+    """Null when the work has never succeeded."""
 
 
 Details = (
@@ -142,6 +161,7 @@ Details = (
     | WatchReached
     | SilentSource
     | LateBackup
+    | HealthProblem
 )
 DETAILS: Mapping[Kind, type[Details]] = {
     "price": PriceMove,
@@ -153,4 +173,5 @@ DETAILS: Mapping[Kind, type[Details]] = {
     "watch": WatchReached,
     "source": SilentSource,
     "server": LateBackup,
+    "health": HealthProblem,
 }

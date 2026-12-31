@@ -123,6 +123,24 @@ def test_only_a_picture_that_browsers_may_load_is_kept(address: str | None, pict
     assert listed.picture_url == ""
 
 
+@pytest.mark.parametrize(
+    ("address", "expected"),
+    [
+        (
+            "https://www.tcgplayer.com/product/7/a-card",
+            "https://www.tcgplayer.com/product/7/a-card",
+        ),
+        ("https://www.tcgplayer.com.example.com/7", "https://www.tcgplayer.com/product/7"),
+        (None, "https://www.tcgplayer.com/product/7"),
+    ],
+)
+def test_the_page_of_a_product_is_at_its_shop(address: str | None, expected: str) -> None:
+    product = {"productId": 7, "name": "A", "url": address}
+    price = {"productId": 7, "subTypeName": "Normal"}
+    [listed] = parse_group(CATEGORIES[0], {"name": "Test Set"}, [product], [price])
+    assert listed.url == expected
+
+
 def test_the_browser_may_load_pictures_from_these_places_only() -> None:
     policy = (Path(__file__).parents[2] / "web/src/proxy.ts").read_text()
     assert f"img-src 'self' blob: data: {PLACE} {OFFERS}\"" in policy
@@ -164,7 +182,7 @@ def test_tcgcsv_takes_only_some_of_the_past() -> None:
     days = TcgCsvProvider().past_days(date(2026, 12, 25))
     assert days == sorted(days)
     assert (days[0], days[-1]) == (date(2024, 3, 1), date(2026, 12, 20))
-    assert len(days) == 45
+    assert len(days) == 47
 
 
 def test_client_retries_a_busy_source_and_says_nothing_about_the_user() -> None:

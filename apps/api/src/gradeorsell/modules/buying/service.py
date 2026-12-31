@@ -4,10 +4,11 @@ from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
+from statistics import median
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, contains_eager
 
 from gradeorsell.core.clock import utcnow
@@ -18,16 +19,14 @@ from gradeorsell.modules.buying import collect, facts
 from gradeorsell.modules.buying.demand import Demand, demand_of
 from gradeorsell.modules.buying.facts import Facts
 from gradeorsell.modules.buying.models import MarketCard, MarketSet
-from gradeorsell.modules.buying.own_share import OwnShare, own_share
 from gradeorsell.modules.buying.rules import (
-    ENOUGH_NINES,
-    ENOUGH_TENS,
     Card,
+    Caution,
     Gains,
     Offer,
     Price,
     Terms,
-    careful_price,
+    Upcharge,
     estimate,
     judge,
 )
@@ -37,7 +36,7 @@ from gradeorsell.modules.graded_sales.service import is_on, source_in_use
 from gradeorsell.modules.grading import service as grading
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.fees import PSA, charge_for
-from gradeorsell.modules.grading.scenario import UsualCosts
+from gradeorsell.modules.grading.scenario import UsualCosts, starting_costs
 from gradeorsell.modules.identity.service import Actor
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.marketplaces.registry import near_mint_source
@@ -47,9 +46,15 @@ from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 from gradeorsell.modules.submissions import service as submissions
 
 Sort = Literal["average", "gain", "profit"]
+UNSURE: frozenset[Caution] = frozenset({"unsure", "raw_price"})
+"""Left out of a list unless somebody asks for them too."""
 
 # What buying one card from abroad costs, in dollars. Sources are in docs/BUYING.md.
 SHIPPING, READY_SHIPPING, TAX_RATE, TAX_FROM = Decimal(5), Decimal(20), Decimal("0.18"), Decimal(75)
+
+STANDARD = Terms(
+    shipping=SHIPPING, ready_shipping=READY_SHIPPING, tax_rate=TAX_RATE, tax_from=TAX_FROM
+)
 
 
 class MissingRateError(AppError):
@@ -145,7 +150,7 @@ def search(
         if pick.offer.gain >= plan.least_gain
         and (not wanted.pays_on_average or _average(pick.offer) > 0)
     ]
-    shown = [pick for pick in able if wanted.with_unsure or pick.offer.caution != "unsure"]
+    shown = [pick for pick in able if wanted.with_unsure or pick.offer.caution not in UNSURE]
     return Picks(sorted(shown, key=lambda pick: _order(pick, wanted.sort)), len(able) - len(shown))
 
 
@@ -153,8 +158,16 @@ def search(
 class Ten:
     """What a PSA 10 of a printing sells for."""
 
-    price: Price
+    amounts: tuple[Decimal, ...]
+    """The sales of the last 90 days, the newest first. All that are kept when these are few."""
+    is_sure: bool
+    last_sold_on: date
     checked_at: datetime
+
+    @property
+    def middle(self) -> Decimal:
+        """Of all of them. The careful price moves with every single sale."""
+        return median(self.amounts)
 
 
 def tens_of(session: Session, products: Collection[UUID]) -> dict[UUID, Ten]:
@@ -171,11 +184,40 @@ def tens_of(session: Session, products: Collection[UUID]) -> dict[UUID, Ten]:
             MarketCard.facts.is_not(None),
         )
     ):
-        sold = facts.from_store(card.facts or {}).sold.get("10", ())
-        price = careful_price(sold, today, enough=ENOUGH_TENS)
+        known = facts.from_store(card.facts or {})
+        price = known.price_of_ten(today)
         if price and card.checked_at:
-            found[card.product_id] = Ten(price, card.checked_at)
+            newest = sorted(known.sold.get("10", ()), key=lambda sale: sale.day, reverse=True)
+            found[card.product_id] = Ten(
+                amounts=tuple(sale.amount for sale in newest[: price.sales]),
+                is_sure=price.is_sure,
+                last_sold_on=newest[0].day,
+                checked_at=card.checked_at,
+            )
     return found
+
+
+def unknown_at_source(session: Session, products: Collection[UUID]) -> set[UUID]:
+    """Those whose set was read, and which are surely none of its entries. Nobody looks again until
+    the set is read another time."""
+    source = source_in_use()
+    if source is None or not products:
+        return set()
+    is_known = select(MarketCard.product_id).where(MarketCard.provider == source.key)
+    return set(
+        session.scalars(
+            select(PriceProduct.id)
+            .join(
+                MarketSet,
+                and_(
+                    MarketSet.game_slug == PriceProduct.game_slug,
+                    MarketSet.language == PriceProduct.language,
+                    MarketSet.set_name == PriceProduct.set_name,
+                ),
+            )
+            .where(PriceProduct.id.in_(products), PriceProduct.id.not_in(is_known))
+        )
+    )
 
 
 def picks_of(
@@ -253,19 +295,11 @@ def counted(session: Session) -> list[Counted]:
 
 
 def usual_terms(session: Session, actor: Actor, least_gain: Decimal) -> Terms:
-    return Terms(
-        share_of_rate=share_of(session, actor).share,
+    return replace(
+        STANDARD,
+        share_of_rate=submissions.share_of_rate(session, actor).share,
         least_gain=least_gain,
-        shipping=SHIPPING,
-        ready_shipping=READY_SHIPPING,
-        tax_rate=TAX_RATE,
-        tax_from=TAX_FROM,
     )
-
-
-def share_of(session: Session, actor: Actor) -> OwnShare:
-    """How much of PSA's rate of tens to give a copy: by the user's results, or as assumed."""
-    return own_share(submissions.returned_by_psa(session, actor))
 
 
 def is_available(settings: Settings) -> bool:
@@ -294,8 +328,30 @@ class UsualDollars:
     others: Costs
     """Everything but the fee."""
 
-    def of(self, fee: Decimal) -> Costs:
-        return replace(self.others, grading=self.others.grading + fee)
+    def at(self, price: Decimal) -> tuple[Costs, Upcharge]:
+        """All of them for a raw card of this price, and what a higher value adds."""
+        level = charge_for(price, has_bulk=self.has_bulk).amount
+
+        def upcharge(value: Decimal) -> Decimal:
+            extra = charge_for(value, has_bulk=self.has_bulk).amount - level
+            return max(Decimal(0), extra) if self.fee is None else Decimal(0)
+
+        fee = level if self.fee is None else self.fee
+        return replace(self.others, grading=self.others.grading + fee), upcharge
+
+
+def standard_costs() -> UsualDollars:
+    """Those of somebody who has not entered any, for work that belongs to no user."""
+    usual = starting_costs(PSA.currency, lambda dollars: dollars)
+    return UsualDollars(
+        fee=None,
+        has_bulk=usual.has_bulk,
+        others=Costs(
+            grading=usual.sending + usual.shipping,
+            selling_rate=usual.selling_rate,
+            selling_fixed=usual.selling_fixed,
+        ),
+    )
 
 
 def usual_costs(session: Session, actor: Actor) -> UsualDollars:
@@ -322,12 +378,33 @@ def _costs(usual: UsualCosts, rates: Rates) -> UsualDollars:
     )
 
 
+def picks_for(
+    cards: Iterable[MarketCard], costs: UsualDollars, plan: Terms, today: date
+) -> dict[UUID, Pick]:
+    """The same for somebody with these costs, who owns none of them."""
+    found = (_pick(card, costs, plan, today, 0) for card in cards)
+    return {pick.product.id: pick for pick in found if pick}
+
+
 def dollar_rate(session: Session, currency: Currency) -> Decimal:
     """What one dollar is in the user's currency."""
     rate = currencies.latest(session).convert(Decimal(1), PSA.currency, currency)
     if rate is None:
         raise MissingRateError
     return rate
+
+
+def dollar_rates(
+    session: Session, currency: Currency, days: Collection[date]
+) -> Mapping[date, Decimal]:
+    """The same on each of these days. Leaves out days without a rate."""
+    if currency == PSA.currency:
+        return dict.fromkeys(days, Decimal(1))
+    return {
+        day: rate
+        for day, rates in currencies.on_days(session, days).items()
+        if (rate := rates.convert(Decimal(1), PSA.currency, currency)) is not None
+    }
 
 
 def owned_copies(session: Session, actor: Actor) -> Mapping[UUID, int]:
@@ -363,31 +440,26 @@ def _pick(
     product = found.product
     if product.amount is None:
         return None
+    # Nobody can pay the market price while the cheapest copy for sale costs more.
+    price = max(product.amount, product.low or product.amount)
     known = facts.from_store(found.facts) if found.facts else None
-    sold = known.sold if known else {}
     card = Card(
-        price=product.amount,
-        ten=careful_price(sold.get("10", ()), today, enough=ENOUGH_TENS),
-        nine=careful_price(sold.get("9", ()), today, enough=ENOUGH_NINES),
+        price=price,
+        ten=known.price_of_ten(today) if known else None,
+        nine=known.price_of_nine(today) if known else None,
         graded=known.graded if known else None,
         growth=known.growth if known else None,
         released_on=collect.released_on(product, found.entry),
+        is_price_sound=product.is_sound,
     )
-    has_bulk, fee = costs.has_bulk, costs.fee
-    level = charge_for(product.amount, has_bulk=has_bulk).amount
-
-    def upcharge(value: Decimal) -> Decimal:
-        extra = charge_for(value, has_bulk=has_bulk).amount - level
-        return max(Decimal(0), extra) if fee is None else Decimal(0)
-
-    all_costs = costs.of(level if fee is None else fee)
+    all_costs, upcharge = costs.at(price)
     offer: Gains | None = None
     ten = card.ten
     if known:
         offer = judge(card, all_costs, upcharge, plan, today)
     elif found.ten_estimate is not None:
         ten = Price(found.ten_estimate, 0, is_sure=False)
-        offer = estimate(product.amount, ten.value, all_costs, upcharge, plan)
+        offer = estimate(price, ten.value, all_costs, upcharge, plan)
     if offer is None or ten is None:
         return None
     return Pick(

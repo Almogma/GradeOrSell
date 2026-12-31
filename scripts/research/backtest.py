@@ -1,309 +1,447 @@
 """Would the signals have helped? Buys what they say on past days, and sells it later.
 
     cd apps/api
-    uv run --with pandas,pyarrow python ../../scripts/research/backtest.py <directory>
+    uv run --with pyarrow python ../../scripts/research/backtest.py <directory> [<signals>]
 
-The directory is the one of download.py. What the results mean is in
-docs/research/BACKTESTING_RESULTS.md. The table that it prints last goes into
-modules/intelligence/outlook.py.
+The directory is the one of download.py. The other file holds the signals of an earlier version of
+the application, to put both beside each other; v1_signals.py makes it. What every rule is for, and
+what the results mean, is in docs/research/v2/10_BACKTESTING_METHODOLOGY.md.
+
+Nothing here chooses with a look at what came later: cards are chosen first, then somebody tries to
+buy them a week later, and then they are sold, or nobody knows a price for them.
 """
 
 import sys
 import warnings
-from decimal import Decimal
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
+from statistics import NormalDist
 
 import numpy as np
 import pandas as pd
-from panel import MARKETS, Panel, at, signals
+from panel import MARKETS, MONTH, QUARTER, Panel, at, signals
 
-from gradeorsell.modules.buying.rules import Terms
-from gradeorsell.modules.grading.economics import Costs
-from gradeorsell.modules.intelligence.appraisal import appraise
-from gradeorsell.modules.intelligence.basket import PROFILES, Candidate, choose
-from gradeorsell.modules.intelligence.outlook import DEAREST, HORIZONS
-from gradeorsell.modules.intelligence.signals import PARTS
+from gradeorsell.modules.intelligence.laboratory import FEW_PERIODS, SLIP
+from gradeorsell.modules.intelligence.shadow import DEARER, HIGH
+from gradeorsell.modules.intelligence.signals import NEAR, PARTS, RANKED, RANKED_TO
+from gradeorsell.modules.intelligence.trading import POSTAGE
 
 warnings.simplefilter("ignore", RuntimeWarning)
-HALVES = pd.Timestamp("2025-07-01")
-FEE, FIXED, SHIPPING = 0.1325, 0.40, 5.0
-TAX, TAX_FROM = 0.18, 75.0
-BANDS = [0, 50, 80, 90, 100]
-RANDOM = np.random.default_rng(7)
+HORIZONS = 4, 13, 26, 52
+"""Weeks that a card is kept."""
+CARDS, PER_SET, TENTHS, FEWEST = 10, 3, 10, 100
+DRAWS = 10
+"""Random picks for each day, so that luck does not decide how good chance is."""
+SEED = 7
+FEE, FIXED, SHIPPING, TAX, TAX_FROM = 0.1325, 0.40, 5.0, 0.18, 75.0
+"""What the application starts with, for a buyer in Israel."""
+UNSOLD = "worthless"
+type Table = pd.DataFrame
+type Numbers = pd.Series
 
 
-def landed(price: pd.Series, *, tax: bool) -> pd.Series:
-    order = price + SHIPPING
-    return order.where(~(tax & (order > TAX_FROM)), order * (1 + TAX))
+@dataclass(frozen=True)
+class Assumed:
+    """How a purchase and a sale go. The defaults are those of the shadow portfolios."""
+
+    tax: bool = True
+    postage: float = float(POSTAGE)
+    slip: float = float(SLIP)
+    pay: str = "paid"
+    sell: str = "raw"
+    unsold: str = UNSOLD
+    """A card without a price on the last day: worthless, dropped, or sold at its last price."""
+    cut: float | None = None
+    """The most that one card may win, as a part of what it cost."""
 
 
-def left(price: pd.Series) -> pd.Series:
-    return price * (1 - FEE) - FIXED
+ASSUMPTIONS: Mapping[str, Assumed] = {
+    "base": Assumed(),
+    "no price: last known one": Assumed(unsold="last"),
+    "no price: left out": Assumed(unsold="dropped"),
+    "gains cut at 300%": Assumed(cut=3),
+    "bought on the day itself": Assumed(pay="now"),
+    "bought at the median offer": Assumed(pay="typical"),
+    "sold at the lowest offer": Assumed(sell="low", slip=1),
+    "no import tax": Assumed(tax=False),
+    "as in version 1": Assumed(postage=0, slip=1, tax=False, unsold="dropped", cut=3),
+}
 
 
-def with_outcomes(panel: Panel, rows: pd.DataFrame) -> pd.DataFrame:
-    """Bought a week after the signal, for the market price or the cheapest offer above it."""
-    now, week = at(panel, panel.market, rows, 0), at(panel, panel.market, rows, 1)
-    offer = at(panel, panel.low, rows, 1)
-    rows = rows.assign(now=now, paid=np.fmax(week, offer), typical=at(panel, panel.mid, rows, 1))
-    rows["paid_late"] = at(panel, panel.market, rows, 5)
-    rows["typical"] = np.fmax(rows.paid, rows.typical)
-    for weeks in HORIZONS:
-        rows[f"sold{weeks}"] = at(panel, panel.market, rows, 1 + weeks)
-        rows[f"sold_late{weeks}"] = at(panel, panel.market, rows, 5 + weeks)
-        lowest = at(panel, panel.low, rows, 1 + weeks)
-        rows[f"sold_low{weeks}"] = np.fmin(rows[f"sold{weeks}"], lowest)
-        rows[f"gain{weeks}"] = rows[f"sold{weeks}"] / rows.paid - 1
-    rows["is_offered"] = offer <= 1.1 * np.fmin(week, 1.1 * now)
-    return rows
-
-
-def with_others(panel: Panel, rows: pd.DataFrame) -> pd.DataFrame:
-    """The strategies to compare with, among them the formula that was asked for."""
-    changes = {n: np.log(rows.now / at(panel, panel.market, rows, -n)) for n in (1, 4, 13, 26)}
-    logs = np.log(panel.market)
-    steps = logs.diff()
-    still = (steps.abs() < 1e-6).where(steps.notna()).rolling(13, min_periods=10).mean()
-    fall = logs - logs.rolling(52, min_periods=20).max()
-    unrest = steps.rolling(13, min_periods=10).std()
+def with_outcomes(panel: Panel, rows: Table) -> Table:
+    now = at(panel, panel.raw, rows, 0)
+    week, offer = at(panel, panel.raw, rows, 1), at(panel, panel.low, rows, 1)
+    dearer = np.fmax(week, offer)
+    last = panel.raw.ffill()
     rows = rows.assign(
-        momentum_4=changes[4],
-        momentum_13=changes[13],
-        still=at(panel, still, rows, 0),
-        fall=at(panel, fall, rows, 0),
-        unrest=at(panel, unrest, rows, 0),
-        random=RANDOM.random(len(rows)),
+        jumped=rows.jumped.astype(bool),
+        now=now,
+        paid=np.fmax(now, dearer),
+        typical=np.fmax(np.fmax(now, dearer), at(panel, panel.mid, rows, 1)),
+        # The rule of the shadow portfolios. Whoever finds the card gone keeps the money.
+        is_bought=~np.isnan(week) & ~np.isnan(offer) & (dearer <= now * float(DEARER)),
+        random=np.random.default_rng(SEED).random(len(rows)),
     )
-    groups = [rows.day, rows.market]
-
-    def place(values: pd.Series) -> pd.Series:
-        return values.groupby(groups).rank(pct=True).fillna(0.5) * 100
-
-    m = {n: place(change) for n, change in changes.items()}
-    momentum = 0.35 * m[1] + 0.30 * m[4] + 0.20 * m[13] + 0.15 * m[26]
-    # Demand growth and grading potential have no past data. Their 30% goes to the others.
-    base = (
-        0.20 * momentum
-        + 0.15 * rows.comparables
-        + 0.10 * (100 - place(rows.still))
-        + 0.10 * rows.offers
-        + 0.10 * rows.character
-        + 0.05 * place(rows.fall)
-    ) / 0.70
-    penalty = (place(rows.unrest) - 80).clip(0, 20) * 0.75
-    rows["asked_for"] = (50 + (1 - rows.still.fillna(1)) * (base - 50) - penalty).clip(0, 100)
+    for name, weeks in (("momentum_4", MONTH), ("momentum_13", QUARTER)):
+        rows[name] = now / at(panel, panel.market, rows, -weeks) - 1
+    for weeks in HORIZONS:
+        rows[f"raw{weeks}"] = at(panel, panel.raw, rows, 1 + weeks)
+        rows[f"last{weeks}"] = at(panel, last, rows, 1 + weeks)
+        lowest = at(panel, panel.low, rows, 1 + weeks)
+        rows[f"low{weeks}"] = np.fmin(rows[f"raw{weeks}"], lowest)
     return rows
 
 
-PICKS = "random", "momentum_4", "momentum_13", "breadth", "comparables", "asked_for", "score"
+def net(rows: Table, weeks: int, how: Assumed) -> Numbers:
+    """What is won, as a part of everything that was paid. Not a number: the card is left out."""
+    order = rows[how.pay] + SHIPPING
+    cost = order.where(~(how.tax & (order > TAX_FROM)), order * (1 + TAX))
+    price = rows[f"last{weeks}" if how.unsold == "last" else f"{how.sell}{weeks}"]
+    sale = (price * how.slip * (1 - FEE) - FIXED - how.postage).clip(lower=0)
+    if how.unsold == UNSOLD:
+        sale = sale.fillna(0)
+    found = sale / cost - 1
+    return found if how.cut is None else found.clip(upper=how.cut)
 
 
-def ten_of(cards: pd.DataFrame, by: str) -> pd.DataFrame:
-    cards = cards.sort_values(by, ascending=False, kind="stable")
+def ten_of(cards: Table, by: str) -> Table:
+    """The highest, one of a character and three of a set. Equal ones in random order."""
+    cards = cards.sort_values([by, "random"], ascending=False)
     cards = cards[~cards.duplicated("whom")]
-    return cards[cards.groupby("set").cumcount() < 3].head(10)
+    return cards[cards.groupby("set").cumcount() < PER_SET].head(CARDS)
 
 
-def interval(values: np.ndarray, block: int) -> str:
-    """90%, from blocks of neighbouring days, because these share most of their weeks."""
-    count = len(values)
-    if count < 3 * block:
-        return "too few"
-    starts = RANDOM.integers(0, count, (2000, -(-count // block)))
-    index = (starts[..., None] + np.arange(block)).reshape(2000, -1)[:, :count] % count
-    low, high = np.percentile(values[index].mean(axis=1), [5, 95])
-    return f"{low:+.2f} to {high:+.2f}"
+def by_chance(cards: Table, luck: np.random.Generator) -> Table:
+    draws = [ten_of(cards.assign(random=luck.random(len(cards))), "random") for _ in range(DRAWS)]
+    return pd.concat(draws)
 
 
-def top_ten(rows: pd.DataFrame, net: pd.Series, picks: tuple[str, ...], weeks: int) -> pd.DataFrame:
-    """Against cards of the same day, market and fifth of prices."""
-    rows = rows.assign(net=net.clip(-1, 3))
-    rows = rows[rows.net.notna() & rows.is_offered]
+PICKS = ("score", *PARTS, "momentum_4", "momentum_13", "random")
+
+
+def picked(rows: Table, picks: tuple[str, ...] = PICKS) -> dict[tuple[object, int, str], Table]:
+    """The cards of each day, market and way to choose. All ways choose from the same cards: those
+    that neither jumped nor fell, because the application advises against these."""
+    luck, found = np.random.default_rng(SEED), {}
+    for (day, market), cards in rows[~rows.jumped].groupby(["day", "market"]):
+        if len(cards) >= FEWEST:
+            for pick in picks:
+                found[day, market, pick] = (
+                    by_chance(cards, luck) if pick == "random" else ten_of(cards, pick)
+                )
+    return found
+
+
+def results(
+    rows: Table, chosen: Mapping[tuple[object, int, str], Table], weeks: int, how: Assumed
+) -> Table:
+    """One line for each day, market and way to choose.
+
+    `more` is what the cards brought above all cards of the same day, market and tenth of prices.
+    """
+    last = rows.day.max() - pd.Timedelta(weeks=1 + weeks)
+    rows = rows[(rows.day <= last) & rows.is_bought & ~rows.jumped]
+    rows = rows.assign(net=net(rows, weeks, how))
+    rows = rows[rows.net.notna()]
+    groups = rows.groupby(["day", "market"])
+    place = groups.now.rank(method="first", pct=True)
+    rows["tenth"] = np.ceil(place * TENTHS).clip(1, TENTHS)
+    usual = rows.groupby(["day", "market", "tenth"]).net.transform("mean")
+    rows["more"] = rows.net - usual
+    values = rows.set_index(["day", "key"])[["net", "more"]]
+    everything = groups.net.mean()
     found = []
-    for (day, market), cards in rows.groupby(["day", "market"]):
-        if len(cards) < 100:
+    for (day, market, pick), cards in chosen.items():
+        if day > last or (day, market) not in everything.index:
             continue
-        cards = cards.assign(fifth=pd.qcut(cards.now.rank(method="first"), 5, labels=False))
-        usual = cards.groupby("fifth").net.mean()
-        able = cards[~cards.jumped]
-        for pick in picks:
-            ten = ten_of(able if pick == "score" else cards, pick)
+        ours = values.reindex(pd.MultiIndex.from_product([[day], cards.key])).dropna()
+        if len(ours):
             found.append(
                 {
-                    "market": MARKETS[market],
-                    "half": 1 if day < HALVES else 2,
+                    "day": day,
+                    "market": market,
                     "pick": pick,
-                    "net": ten.net.mean(),
-                    "more": ten.net.mean() - ten.fifth.map(usual).mean(),
-                    "winners": (ten.net > 0).mean(),
-                    "all": cards.net.mean(),
+                    "net": ours.net.mean(),
+                    "more": ours.more.mean(),
+                    "winners": (ours.net > 0).mean(),
+                    "bought": len(ours) / len(cards),
+                    "all": everything[day, market],
                 }
             )
-    table = pd.DataFrame(found).groupby(["market", "half", "pick"], sort=False)
-    means = table[["net", "more", "winners", "all"]].mean().round(2)
-    means["more, 90%"] = table.more.apply(lambda v: interval(v.to_numpy(), max(2, weeks // 2)))
-    means["days"] = table.size()
-    return means
+    return pd.DataFrame(found)
 
 
-def correlations(rows: pd.DataFrame) -> pd.DataFrame:
-    """Of the place of each card by a signal with its place by what it brought."""
-    rows, found = rows[rows.is_offered], []
-    names = [*PARTS, "momentum_4", "momentum_13", "asked_for", "score"]
+def periods(days: Numbers, weeks: int) -> int:
+    """How many of them can stand one after the other."""
+    count, free = 0, pd.Timestamp.min
+    for day in sorted(days.unique()):
+        if day >= free:
+            count, free = count + 1, day + pd.Timedelta(weeks=weeks)
+    return count
+
+
+# The 95% points of Student's t for 1 to 30 degrees of freedom, one side.
+T = (
+    *(6.31, 2.92, 2.35, 2.13, 2.02, 1.94, 1.89, 1.86, 1.83, 1.81),
+    *(1.80, 1.78, 1.77, 1.76, 1.75, 1.75, 1.74, 1.73, 1.73, 1.72),
+    *(1.72, 1.72, 1.71, 1.71, 1.71, 1.71, 1.70, 1.70, 1.70, 1.70),
+)
+
+
+def apart(line: Table, name: str, weeks: int) -> list[np.ndarray]:
+    """The weeks in as many rows as a period is long, so that no two of a row overlap."""
+    values = line.set_index("day")[name].asfreq("7D").to_numpy()
+    return [found[~np.isnan(found)] for start in range(weeks) if len(found := values[start::weeks])]
+
+
+def interval(line: Table, name: str, weeks: int) -> tuple[float, float, float] | None:
+    """90%, and the chance of such a mean if there was nothing: the middle of all starting weeks.
+    None: fewer than three periods that do not overlap, from which nothing can be said."""
+    found = []
+    for values in apart(line, name, weeks):
+        if len(values) > FEW_PERIODS:
+            mean, error = values.mean(), values.std(ddof=1) / np.sqrt(len(values))
+            width = T[min(len(values) - 2, len(T) - 1)] * error
+            # Student's t brought to the normal scale (Wallace). Exact enough for a table.
+            free = len(values) - 1
+            t = abs(mean / error) if error else 0.0
+            z = np.sqrt(free * np.log1p(t * t / free)) * (8 * free + 1) / (8 * free + 3)
+            found.append((mean - width, mean + width, 2 * (1 - NormalDist().cdf(z))))
+    if len(found) < weeks / 2:
+        return None
+    low, high, chance = np.median(np.array(found), axis=0)
+    return float(low), float(high), float(chance)
+
+
+def summary(lines: Table, weeks: int) -> Table:
+    found = []
+    for (market, pick), line in lines.groupby(["market", "pick"], sort=False):
+        sure, won = interval(line, "more", weeks), interval(line, "net", weeks)
+        found.append(
+            {
+                "weeks": weeks,
+                "market": MARKETS[market],
+                "pick": pick,
+                "net": line.net.mean(),
+                "net 90%": _range(won),
+                "more": line.more.mean(),
+                "more 90%": _range(sure),
+                "p": sure[2] if sure else np.nan,
+                "winners": line.winners.mean(),
+                "all": line["all"].mean(),
+                "bought": line.bought.mean(),
+                "worst day": line.net.min(),
+                "days": len(line),
+                "periods": periods(line.day, weeks),
+            }
+        )
+    return pd.DataFrame(found)
+
+
+def _range(found: tuple[float, float, float] | None) -> str:
+    return "too few" if found is None else f"{found[0]:+.2f}..{found[1]:+.2f}"
+
+
+def corrected(table: Table) -> Numbers:
+    """Holm's correction for having looked at so many cells. It only knows those of this table."""
+    order = table.p.dropna().sort_values()
+    steps = order * np.arange(len(order), 0, -1)
+    return steps.cummax().clip(upper=1).reindex(table.index)
+
+
+def of_missing(rows: Table) -> Table:
+    """How many of the bought cards have no price on the day of the sale."""
+    found = []
     for weeks in HORIZONS:
-        for (day, market), cards in rows[rows[f"gain{weeks}"].notna()].groupby(["day", "market"]):
-            if len(cards) >= 100:
-                line = cards[names].rank().corrwith(cards[f"gain{weeks}"].rank())
+        last = rows.day.max() - pd.Timedelta(weeks=1 + weeks)
+        known = rows[(rows.day <= last) & rows.is_bought & ~rows.jumped]
+        for name, some in (("all", known), ("80 and more", known[known.score >= HIGH])):
+            share = some[f"raw{weeks}"].isna().groupby(some.market).mean()
+            found += [(weeks, name, MARKETS[key], value) for key, value in share.items()]
+    table = pd.DataFrame(found, columns=["weeks", "cards", "market", "share"])
+    return table.pivot_table(index=["weeks", "cards"], columns="market", values="share")
+
+
+def by_weather(panel: Panel, lines: Table, weeks: int) -> Table:
+    """The same result in periods in which the middle card of the market rose, and in which it
+    fell. A strategy that only follows its market shows here."""
+    found = []
+    groups = panel.cards.groupby("cat").groups
+    for market, keys in groups.items():
+        prices = panel.market[panel.market.columns.intersection(keys)]
+        dear = prices.where(prices >= float(RANKED))
+        change = (prices.shift(-weeks - 1) / dear.shift(-1) - 1).median(axis=1)
+        some = lines[(lines.market == market) & (lines.pick == "score")]
+        rose = change.reindex(some.day).to_numpy() > 0
+        for name, part in (("rose", some[rose]), ("fell", some[~rose])):
+            if len(part):
                 found.append(
-                    {**line, "weeks": weeks, "market": market, "half": 1 + (day >= HALVES)}
+                    {
+                        "weeks": weeks,
+                        "market": MARKETS[market],
+                        "the market": name,
+                        "net": part.net.mean(),
+                        "more": part.more.mean(),
+                        "all": part["all"].mean(),
+                        "days": len(part),
+                        "periods": periods(part.day, weeks),
+                    }
                 )
-    return pd.DataFrame(found).groupby(["weeks", "market", "half"]).mean().T.round(2)
+    return pd.DataFrame(found)
 
 
-def baskets(rows: pd.DataFrame, *, tax: bool) -> pd.DataFrame:
-    """The same money for one card or for several, from cards with a score of 80 and more."""
-    rows = rows[(rows.score >= 80) & ~rows.jumped & rows.is_offered]
-    rows = rows.assign(cost=landed(rows.paid, tax=tax))
-    found = []
-    for weeks in (26, 52):
-        known = rows[rows[f"sold{weeks}"].notna()]
-        for budget in (100, 500, 2500):
-            for count in (1, 2, 5, 10):
-                each = budget / count
-                near = known[known.cost.between(0.6 * each, each)]
-                results = []
-                for _, cards in near.groupby("day"):
-                    cards = cards[~cards.duplicated("whom")]
-                    if len(cards) < max(count, 5):
-                        continue
-                    for _ in range(30):
-                        some = cards.sample(count, random_state=RANDOM)
-                        back = left(some[f"sold{weeks}"]).clip(0, 4 * some.cost).sum()
-                        results.append(back / some.cost.sum() - 1)
-                if results:
-                    low, middle, high = np.percentile(results, [10, 50, 90]).round(2)
-                    loss = round(float(np.mean(np.array(results) < 0)), 2)
-                    found.append((weeks, budget, count, low, middle, high, loss))
-    columns = ["weeks", "budget", "cards", "worst tenth", "middle", "best tenth", "chance of loss"]
-    return pd.DataFrame(found, columns=columns).set_index(["weeks", "budget", "cards"])
+def walk_forward(lines: Table, weeks: int, least: int = 3) -> Table:
+    """Each week the way that was best until then, by nothing but sales that were over by then.
 
-
-MARKET_KEYS = {3: ("pokemon", "en"), 68: ("one-piece", "en"), 85: ("pokemon", "ja")}
-
-
-def chosen_baskets(rows: pd.DataFrame) -> pd.DataFrame:
-    """What the application would have bought, against others that cost about the same.
-
-    Its table of past results comes from these weeks too, so this shows that the parts work together
-    and is no proof. With import tax.
+    Whoever looks at all weeks and names the best one afterwards promises too much. This is what
+    somebody would have got who had to name it before.
     """
-    costs = Costs(Decimal(0), Decimal(str(FEE)), Decimal(str(FIXED)))
-    terms = Terms(
-        shipping=Decimal(str(SHIPPING)),
-        tax_rate=Decimal(str(TAX)),
-        tax_from=Decimal(str(TAX_FROM)),
-    )
     found = []
-    for weeks in (26, 52):
-        known = rows[rows.is_offered & rows[f"sold{weeks}"].notna()]
-        known = known.assign(cost=landed(known.paid, tax=True))
-        known["net"] = left(known[f"sold{weeks}"]).clip(0, 4 * known.cost) / known.cost - 1
-        for day, cards in list(known.groupby("day"))[::4]:
-            good = cards[(cards.score >= 80) & ~cards.jumped & (cards.now <= float(DEAREST))]
-            able = []
-            for card in good.itertuples():
-                price, market = Decimal(str(round(card.now, 2))), MARKET_KEYS[card.market]
-                seen = appraise(price, card.score, market, weeks, costs, terms)
-                able.append(
-                    Candidate(
-                        card.Index,
-                        card.score,
-                        seen.cost,
-                        seen.net,
-                        card.whom,
-                        card.set,
-                        market,
-                        len(PARTS) - card.unknown,
-                    )
+    for market, table in lines[lines.pick != "random"].groupby("market"):
+        wide = table.pivot_table(index="day", columns="pick", values="more")
+        money = table.pivot_table(index="day", columns="pick", values="net")
+        for day in wide.index:
+            over = wide[wide.index <= day - pd.Timedelta(weeks=weeks + 1)]
+            if periods(over.index.to_series(), weeks) < least:
+                continue
+            best = over.mean().idxmax()
+            found.append((market, day, best, wide[best][day], money[best][day], wide.score[day]))
+    if not found:
+        return pd.DataFrame()
+    table = pd.DataFrame(found, columns=["market", "day", "best", "more", "net", "score"])
+    rows = []
+    for market, line in table.groupby("market"):
+        rows.append(
+            {
+                "weeks": weeks,
+                "market": MARKETS[market],
+                "more": line.more.mean(),
+                "90%": _range(interval(line, "more", weeks)),
+                "more of the score": line.score.mean(),
+                "net": line.net.mean(),
+                "chosen": ", ".join(
+                    f"{name} {share:.0%}"
+                    for name, share in line.best.value_counts(normalize=True).items()
+                ),
+                "periods": periods(line.day, weeks),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def order(rows: Table, names: tuple[str, ...]) -> Table:
+    """How well the places by each signal go together with the places by the change of price."""
+    found = []
+    for weeks in HORIZONS:
+        some = rows[~rows.jumped].assign(change=rows[f"raw{weeks}"] / rows.now)
+        some = some[some.change.notna()]
+        lines = []
+        for (day, market), cards in some.groupby(["day", "market"]):
+            if len(cards) >= FEWEST:
+                places = cards[list(names)].rank().corrwith(cards.change.rank())
+                lines.append({"day": day, "market": market, **places})
+        for market, line in pd.DataFrame(lines).groupby("market"):
+            for name in names:
+                found.append(
+                    {
+                        "signal": name,
+                        "cell": f"{weeks}w {MARKETS[market]}",
+                        "mean": line[name].mean(),
+                    }
                 )
-            for budget in (100, 500, 2500):
-                for risk, profile in PROFILES.items():
-                    basket = choose(able, Decimal(budget), profile)
-                    line = {"weeks": weeks, "budget": budget, "risk": risk, "day": day}
-                    if not basket.cards:
-                        found.append(line | {"cards": 0})
-                        continue
-                    bought = cards.loc[[card.key for card in basket.cards]]
-                    others = [
-                        cards[cards.cost.between(cost * 0.8, cost * 1.25)].net.mean()
-                        for cost in bought.cost
-                    ]
-                    paid = bought.cost.to_numpy()
-                    found.append(
-                        line
-                        | {
-                            "cards": len(bought),
-                            "spent": paid.sum() / budget,
-                            "net": np.average(bought.net, weights=paid),
-                            "others": np.average(others, weights=paid),
-                        }
-                    )
-    table = pd.DataFrame(found)
-    table["lost"] = (table.net < 0).where(table.net.notna())
-    table["bought"] = table.cards > 0
-    groups = table.groupby(["weeks", "budget", "risk"], sort=False)
-    means = groups[["bought", "cards", "spent", "net", "others", "lost"]].mean()
-    return means.assign(worst=groups.net.min(), days=groups.size()).round(2)
+    return pd.DataFrame(found).pivot_table(index="signal", columns="cell", values="mean")
 
 
-def outlook(rows: pd.DataFrame) -> None:
-    """Changes of price by market, horizon and band of the score, and whether they held later."""
-    rows = rows[rows.is_offered & ~rows.jumped & (rows.now <= float(DEAREST))]
-    rows = rows.assign(band=pd.cut(rows.score, BANDS, labels=BANDS[:-1], include_lowest=True))
-    rows["half"] = 1 + (rows.day >= HALVES)
-    for market, name in MARKETS.items():
-        for weeks in HORIZONS:
-            known = rows[(rows.market == market) & rows[f"gain{weeks}"].notna()]
-            groups = known.groupby(["half", "band"], observed=True)[f"gain{weeks}"]
-            table = groups.quantile([0.1, 0.5, 0.9]).unstack().round(2)
-            first, second = table.loc[1], known[known.half == 2]
-            inside = second.join(first, on="band")
-            held = inside[f"gain{weeks}"].between(inside[0.1], inside[0.9]).mean()
-            print(
-                f"{name}, {weeks} weeks; the first half's 80% range held {held:.0%} of the second"
-            )
-            print(table.unstack("half").to_string(), "\n")
+def show(table: Table) -> str:
+    return table.round(3).to_string(index=False)
 
 
-def main(directory: Path) -> None:
-    pd.set_option("display.width", 220)
+def main(directory: Path, old: Path | None) -> None:
+    pd.set_option("display.width", 250)
+    pd.set_option("display.max_columns", 40)
+    pd.set_option("display.max_rows", 400)
     panel = Panel(directory)
     print(
-        f"{len(panel.days)} weeks, {len(panel.cards)} printings, "
+        f"{len(panel.days)} weeks from {panel.days[0]:%Y-%m-%d} to {panel.days[-1]:%Y-%m-%d}, "
+        f"{panel.cards.index.nunique()} printings in the archive, "
         f"{panel.unlisted:.2%} of the price lines have no card in today's lists"
     )
-    rows = with_others(panel, with_outcomes(panel, signals(panel)))
-    print(f"{len(rows)} signals of {rows.key.nunique()} printings")
-    print(f"offered near the market price a week later: {rows.is_offered.mean():.0%}")
-    print("\nRank correlation with the change of price\n", correlations(rows).to_string())
+    versions = {"2": signals(panel)}
+    if old:
+        versions["1"] = pd.read_parquet(old)
+    for name, rows in versions.items():
+        rows = rows.sort_values(["day", "market", "key"], ignore_index=True)
+        versions[name] = rows = with_outcomes(panel, rows)
+        ranked = rows.groupby("market")
+        print(
+            f"Version {name}: {len(rows)} signals of {rows.key.nunique()} printings,",
+            ", ".join(f"{MARKETS[key]} {some.key.nunique()}" for key, some in ranked),
+            f"| jumped or fell {rows.jumped.mean():.0%},",
+            f"bought a week later {rows.is_bought.mean():.0%}",
+        )
+    rows, base = versions["2"], ASSUMPTIONS["base"]
+    chosen = picked(rows)
+    print("\n1. No price on the day of the sale\n", of_missing(rows).round(3).to_string())
+    tables, lines = [], {}
     for weeks in HORIZONS:
-        net = left(rows[f"sold{weeks}"]) / landed(rows.paid, tax=False) - 1
-        print(f"\nTen cards, held {weeks} weeks, after all costs")
-        print(top_ten(rows, net, PICKS, weeks).to_string())
-    print("\nThe score under other assumptions, 26 weeks")
-    for name, net in {
-        "bought four weeks later": left(rows.sold_late26) / landed(rows.paid_late, tax=False) - 1,
-        "bought at the median offer": left(rows.sold26) / landed(rows.typical, tax=False) - 1,
-        "sold at the lowest offer": left(rows.sold_low26) / landed(rows.paid, tax=False) - 1,
-        "with import tax": left(rows.sold26) / landed(rows.paid, tax=True) - 1,
-    }.items():
-        print(name, "\n", top_ten(rows, net, ("score",), 26).to_string())
-    for tax in (False, True):
-        print(f"\nOne card or several, {'with' if tax else 'without'} import tax")
-        print(baskets(rows, tax=tax).to_string())
-    print("\nWhat the application would have chosen\n", chosen_baskets(rows).to_string(), "\n")
-    outlook(rows)
+        lines[weeks] = results(rows, chosen, weeks, base)
+        tables.append(summary(lines[weeks], weeks))
+    table = pd.concat(tables, ignore_index=True)
+    table["p, corrected"] = corrected(table[table.pick != "random"])
+    print("\n2. Ten cards, after all costs\n" + show(table))
+    names = ("score", *PARTS, "momentum_4", "momentum_13")
+    print(
+        "\n3. Rank correlation with the change of price\n", order(rows, names).round(2).to_string()
+    )
+    print("\n4. The score under other assumptions: net / more / all")
+    found = {}
+    for name, how in ASSUMPTIONS.items():
+        for weeks in HORIZONS[1:]:
+            some = results(
+                rows, {key: one for key, one in chosen.items() if key[2] == "score"}, weeks, how
+            )
+            for market, line in some.groupby("market"):
+                found[name, f"{weeks}w {MARKETS[market]}"] = (
+                    f"{line.net.mean():+.2f}/{line.more.mean():+.2f}/{line['all'].mean():+.2f}"
+                )
+    print(pd.Series(found).unstack(sort=False).to_string())
+    print("\n5. In a rising and in a falling market")
+    print(show(pd.concat([by_weather(panel, lines[weeks], weeks) for weeks in HORIZONS])))
+    print("\n6. The way to choose that was best until then")
+    print(show(pd.concat([walk_forward(lines[weeks], weeks) for weeks in HORIZONS])))
+    if old:
+        print("\n7. Version 1 and version 2, with the costs and sales of this backtest")
+        compare(panel, versions, base)
+
+
+def compare(panel: Panel, versions: Mapping[str, Table], how: Assumed) -> None:
+    """Each version chooses from what it would have ranked. `more` is measured against the same
+    cards for both: everything that was offered near its price, whether a version ranked it or not.
+    """
+    index = panel.days.get_indexer(sorted(versions["2"].day.unique()))
+    every = []
+    for place in index:
+        day = panel.days[place]
+        price, low = panel.raw.iloc[place], panel.low.iloc[place]
+        is_offered = price.between(float(RANKED), float(RANKED_TO)) & (low <= price * float(NEAR))
+        keys = price.index[is_offered]
+        every.append(
+            pd.DataFrame({"key": keys, "day": day, "market": panel.cards.cat[keys].values})
+        )
+    pool = pd.concat(every, ignore_index=True).assign(jumped=False)
+    pool = with_outcomes(panel, pool)
+    found = []
+    for name, rows in versions.items():
+        # Version 1 only warned of a jump and bought all the same when it stood high.
+        chosen = picked(rows, ("score",))
+        for weeks in HORIZONS:
+            some = summary(results(pool, chosen, weeks, how), weeks)
+            found.append(some.assign(version=name))
+    table = pd.concat(found).sort_values(["weeks", "market", "version"])
+    columns = ["weeks", "market", "version", "net", "more", "more 90%", "winners", "bought"]
+    print(table[[*columns, "worst day", "periods"]].round(3).to_string(index=False))
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)

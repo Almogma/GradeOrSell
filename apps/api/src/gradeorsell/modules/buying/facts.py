@@ -6,7 +6,15 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from gradeorsell.modules.buying.rules import Sold
+from gradeorsell.modules.buying.rules import (
+    ENOUGH_NINES,
+    ENOUGH_TENS,
+    MONTHS_BEFORE,
+    Price,
+    Sold,
+    careful_price,
+    held_against,
+)
 from gradeorsell.modules.graded_sales.source import Grade, Known, Listed, Month
 from gradeorsell.modules.grading.worth import Graded
 
@@ -24,6 +32,23 @@ class Facts:
     """Of a PSA 10, from the oldest. Empty for an answer that is older than this list."""
     graded: Graded | None
     growth: Decimal | None
+
+    def price_of_ten(self, today: date) -> Price | None:
+        """By its sales, and held against the months before them."""
+        price = self._price("10", today, enough=ENOUGH_TENS)
+        this_month = today.strftime("%Y-%m")
+        whole = [month for month in self.months if month.month < this_month and month.sales]
+        before = whole[-MONTHS_BEFORE:]
+        return held_against(
+            price, [month.value for month in before], sum(month.sales for month in before)
+        )
+
+    def price_of_nine(self, today: date) -> Price | None:
+        return self._price("9", today, enough=ENOUGH_NINES)
+
+    def _price(self, grade: Grade, today: date, *, enough: int) -> Price | None:
+        sold, quarter = self.sold.get(grade, ()), self.quarter.get(grade, 0)
+        return careful_price(sold, today, enough=enough, quarter=quarter)
 
 
 def to_store(known: Known) -> dict[str, Any]:

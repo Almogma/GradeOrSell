@@ -42,6 +42,8 @@ export function WorthView() {
   const found = useQuery(worthGrading(filters));
   const rows = found.data?.items ?? [];
   const counts: Partial<Record<WorthRow["verdict"], number>> = found.data?.counts ?? {};
+  const percent = (part: string) =>
+    format.number(Number(part), { style: "percent", maximumFractionDigits: 0 });
   const inGroup = (name: string) => rows.filter(({ verdict }) => verdict === name);
 
   return (
@@ -121,7 +123,7 @@ export function WorthView() {
                 <Group key={group} name={group} rows={inGroup(group)} />
               ))}
               <p className="max-w-prose text-xs text-muted">
-                {t("sharesNote")} {t("assumed")}
+                {t("sharesNote", { share: percent(rows[0]?.share_of_rate ?? "0") })} {t("assumed")}
               </p>
               <Attribution
                 keys={rows.flatMap(({ price }) => price.prices.map(({ source }) => source))}

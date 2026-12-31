@@ -8,7 +8,7 @@ import { Delta } from "@/components/ui/delta";
 import { Panel } from "@/components/ui/panel";
 import { useMoney } from "@/features/cards/describe";
 import { WatchButton } from "@/features/watchlist/watch-button";
-import { Figure, PrintingName, usePercent } from "./opportunity";
+import { Figure, PrintingName, usePercent } from "./printing";
 import type { Found, Ready } from "./queries";
 
 /** Copies that have their PSA 10 already and cost less than others paid. Asking prices. */
@@ -58,13 +58,13 @@ function Row({ offer, currency }: { offer: Ready; currency: string }) {
             <bdi className="font-semibold">{money(offer.price, currency)}</bdi>
           </Figure>
           <Figure label={t("readyUsual")} note={t("sales", { count: graded.sales })}>
-            <bdi>{money(graded.ten, currency)}</bdi>
+            <bdi>{money(graded.ten, currency, true)}</bdi>
           </Figure>
           <Figure label={t("readySaved")} note={t("readySavedNote")}>
-            <bdi>{money(offer.saved, currency)}</bdi> ({percent(offer.saving)})
+            <bdi>{money(offer.saved, currency, true)}</bdi> ({percent(offer.saving)})
           </Figure>
           <Figure label={t("readyResold")} note={t("readyResoldNote")}>
-            <Delta amount={Number(offer.if_resold)} currency={currency} isUnsure />
+            <Delta amount={Number(offer.if_resold)} currency={currency} isUnsure isEstimate />
           </Figure>
         </dl>
         <ButtonLink
@@ -80,7 +80,7 @@ function Row({ offer, currency }: { offer: Ready; currency: string }) {
         <WatchButton
           card={offer.printing}
           prices={{
-            raw: { amount: offer.raw, sales: null, is_sure: true },
+            raw: { amount: offer.raw, sales: null, is_sure: offer.is_raw_sound },
             "10": { amount: offer.graded.ten, sales: offer.graded.sales, is_sure: true },
           }}
           currency={currency}

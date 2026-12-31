@@ -1,6 +1,7 @@
 """The rules of docs/ARCHITECTURE.md, checked in the code itself."""
 
 import ast
+import re
 from collections.abc import Iterator
 from functools import cache
 from pathlib import Path
@@ -16,7 +17,6 @@ FILES = [path for path in sorted(MODULES.rglob("*.py")) if path.name != "__init_
 RULES = [
     "buying/demand.py",
     "buying/facts.py",
-    "buying/own_share.py",
     "buying/ready.py",
     "buying/rules.py",
     "buying/titles.py",
@@ -38,11 +38,26 @@ RULES = [
     "importing/sales_reading.py",
     "importing/updating.py",
     "integrations/rules.py",
-    "intelligence/appraisal.py",
-    "intelligence/basket.py",
+    "intelligence/budget.py",
     "intelligence/characters.py",
-    "intelligence/outlook.py",
+    "intelligence/identity.py",
+    "intelligence/gates.py",
+    "intelligence/grading_range.py",
+    "intelligence/heat.py",
+    "intelligence/integrity.py",
+    "intelligence/laboratory.py",
+    "intelligence/markets.py",
+    "intelligence/places.py",
+    "intelligence/registry.py",
+    "intelligence/shadow.py",
     "intelligence/signals.py",
+    "intelligence/species.py",
+    "intelligence/trading.py",
+    "intelligence/undervalued.py",
+    "intelligence/valuation.py",
+    "intelligence/watching.py",
+    "market_sales/checking.py",
+    "market_sales/source.py",
     "marketplaces/plausible.py",
     "messaging/texts.py",
     "notifications/rules.py",
@@ -56,6 +71,7 @@ RULES = [
     "selling/listing.py",
     "selling/results.py",
     "selling/worth.py",
+    "submissions/own_share.py",
     "submissions/returns.py",
 ]
 """Money, matching and wording. They take values and return values."""
@@ -140,6 +156,22 @@ def test_the_http_layer_has_no_queries() -> None:
     assert found == set()
 
 
+def test_the_http_layer_asks_the_session_for_nothing() -> None:
+    """It hands the session on. Asking needs no import, so the test above would not see it."""
+    asking = {"add", "add_all", "delete", "execute", "get", "merge", "query", "scalar", "scalars"}
+    found = {
+        (name_of(path), ast.unparse(node.func))
+        for path in FILES
+        if path.name.endswith("api.py")
+        for node in ast.walk(tree(path))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in asking
+        and (node.func.attr == "query" or ast.unparse(node.func.value) in ("db", "session"))
+    }
+    assert found == set()
+
+
 def test_a_module_writes_its_own_tables_only() -> None:
     """Reading those of another module in a join is fine. Its rules guard what is written."""
     owner = {
@@ -161,6 +193,78 @@ def test_a_module_writes_its_own_tables_only() -> None:
             if owner.get(target, module) != module:
                 found.setdefault(name_of(path), set()).add(target)
     assert found == WRITES_FOR_OTHERS
+
+
+SETS_FOR_OTHERS = {
+    # The doubt that the ranking finds, which every list of cards reads (ADR 0076).
+    ("intelligence/ranking.py", "fault"),
+    ("plans/service.py", "plan_id"),
+}
+
+
+def test_a_module_changes_no_row_of_another() -> None:
+    """`product.amount = None` writes as well. Looked for in files that import the other's table.
+
+    A column that the module has in a table of its own is not told apart.
+    """
+    columns = {
+        f"gradeorsell.modules.{path.parent.name}.models.{node.name}": {
+            part.target.id
+            for part in node.body
+            if isinstance(part, ast.AnnAssign) and isinstance(part.target, ast.Name)
+        }
+        for path in FILES
+        if path.name == "models.py"
+        for node in tree(path).body
+        if isinstance(node, ast.ClassDef)
+    }
+    found = set()
+    for path in FILES:
+        own = f"gradeorsell.modules.{path.relative_to(MODULES).parts[0]}."
+        mine = {name for name in columns if name.startswith(own)}
+        foreign = {
+            column for name in {*imports(path)} - mine for column in columns.get(name, ())
+        } - {column for name in mine for column in columns[name]}
+        for node in ast.walk(tree(path)):
+            for target in changed_by(node):
+                if isinstance(target, ast.Attribute) and target.attr in foreign:
+                    found.add((name_of(path), target.attr))
+    assert found == SETS_FOR_OTHERS
+
+
+def changed_by(node: ast.AST) -> list[ast.expr]:
+    if isinstance(node, ast.Assign | ast.Delete):
+        return [
+            part
+            for target in node.targets
+            for part in (target.elts if isinstance(target, ast.Tuple) else [target])
+        ]
+    return [node.target] if isinstance(node, ast.AugAssign | ast.AnnAssign) else []
+
+
+def test_sql_as_text_writes_the_own_tables_only() -> None:
+    owner = {
+        node.value.value: path.parent.name
+        for path in FILES
+        if path.name == "models.py"
+        for node in ast.walk(tree(path))
+        if isinstance(node, ast.Assign)
+        and ast.unparse(node.targets[0]) == "__tablename__"
+        and isinstance(node.value, ast.Constant)
+        and isinstance(node.value.value, str)
+    }
+    writing = re.compile(
+        r"\b(?:insert\s+into|delete\s+from|update|truncate(?:\s+table)?)\s+(\w+)", re.IGNORECASE
+    )
+    found = {
+        (name_of(path), table)
+        for path in FILES
+        for node in ast.walk(tree(path))
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+        for table in writing.findall(node.value)
+        if owner.get(table, path.parent.name) != path.parent.name
+    }
+    assert found == set()
 
 
 def test_every_query_says_whether_sold_copies_count() -> None:
@@ -185,6 +289,7 @@ def test_every_query_says_whether_sold_copies_count() -> None:
 SOURCES = {
     "marketplaces/registry.py": ("tcgcsv", "cardmarket"),
     "graded_sales/registry.py": ("assetra", "oneprice"),
+    "market_sales/registry.py": ("pokeinvest",),
 }
 """Where each source of prices is named, besides in a file of its own."""
 

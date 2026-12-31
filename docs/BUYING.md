@@ -50,9 +50,24 @@ The first that fits is named beside the card.
 | --- | --- |
 | Price not sure | Fewer than five PSA 10 sales in 90 days, or prices far apart |
 | New set | Released less than 90 days ago |
+| RAW price not sure | The price check of [the ranking](research/v2/04_TRANSACTION_LEVEL_ARCHITECTURE.md) found a fault in it, or it is above what raw copies really sold for |
 | Supply is growing fast | The number of tens grew by more than 15% in 30 days |
 
-A card whose price is not sure is left out until it is asked for. The page says how many these are.
+A price of a PSA 10 is also not sure:
+
+- **Under $75.** Since May 2026 the source has hardly any sale under $50. The middle of the rest is then too high: 24% above a
+  second source below this price, and 3% below it from there on.
+- **When fewer than three copies were sold in the three months before.** Then there is nothing to hold the price against. A card that is new
+  to the source has no sure price at first.
+- **When it is more than 25% above these three months.** The newest ten sales can all be of one
+  week, and six of them at a made up price. Of 305 cards this held back 14 while it asked for five earlier copies.
+- **When more than half of five or more sales are of one day.** One seller can make those up. This does not count for a
+  card with 360 or more counted sales of the grade in 90 days, four a day. The source names the ten newest, and of such a card these are always
+  of a day or two ([R5-03](research/v2/reviews/phase-5-to-8.md)).
+
+When the growth of the tens is not known, the page says that. It is no reason to leave the card out.
+
+A card whose PSA 10 or RAW price is not sure is left out until it is asked for. The page says how many these are.
 
 ## What is assumed
 
@@ -63,7 +78,10 @@ A card whose price is not sure is left out until it is asked for. The page says 
 - **Tax is Israel's**, because sending is estimated from there too: 18% VAT above $75 for an order.
   The limit was read on 2026-12-29 at
   [a tax adviser's page](https://cpa-dray.com/en/blog/vat-on-parcels-israel/); the rate is not on it.
-- The raw price is TCGplayer's market price for a near mint copy. It is an estimate.
+- The raw price is TCGplayer's market price for a near mint copy, or its cheapest offer when that costs more, because nobody
+  can pay less. It is an estimate.
+- **The limit of the tax counts the shipping too.** The law does not when postage is billed apart, which a list cannot know. This is
+  the careful side: it makes cards between $70 and $75 look up to $14 dearer.
 
 ### Own results
 
@@ -137,9 +155,13 @@ cheaper by     =  landed(usual price) - landed(asking price)
 
 **Which copies are shown.** “Market and budget” lists offers of a PSA 10 (`buying/ready.py`) when all of this holds:
 
-- They cost at least 10% less than the usual price, after shipping and tax. Less than that is within what prices differ anyway.
+- They cost at least 10% less than the usual price, both by themselves and after shipping and tax. Around the limit of the tax
+  only one of the two is taxed, and that is no bargain.
+- None of the last sales, up to ten, was as low. Real sales do not all cost the same: of 1,224 judged by the ones before them, 22% would
+  have been called cheap without this rule, 18% if a fifth may be as low, and [11%](research/v2/reviews/phase-5-to-8.md) this way. So **one ordinary
+  sale in nine still looks like a bargain**, and this list never proves one.
 - The usual price is sure and rests on at least five sales. It is the careful price from above.
-- The title names this printing and a 10 of PSA (`buying/titles.py`). Only an unnamed language is told instead.
+- The title names this printing and a 10 of PSA (`buying/titles.py`). Only an unnamed language is told instead. “PSA 10 candidate”, an empty case, a label or a mystery pack is none.
 - They cost more than 60% of the usual price and more than a raw copy. What is cheaper is mostly another card, or a fake.
 - The source saw them in the last three days, and they fit the budget with all costs.
 

@@ -8,12 +8,15 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
+from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying import collect
 from gradeorsell.modules.graded_sales import service as graded_sales
+from gradeorsell.modules.pricing.models import PriceProduct
 from test_cards import NAMI, add, make_collection
 from test_currencies import forget_rates, set_rates  # noqa: F401
 from test_graded_sales import Source, sold, source  # noqa: F401
@@ -97,13 +100,27 @@ def test_a_price_that_swings_is_not_told_again(
     cheap("100")
     assert check() == 0
     # Who asks for more than before has not been told about that.
-    save(ada, min_buy_gain="1")
+    save(ada, min_buy_gain="0.8")
     assert (check(), check()) == (1, 0)
     later(1)
     cheap("300")
     later(31)
     cheap("100")
     assert check() == 1
+
+
+def test_a_raw_price_that_cannot_be_relied_on_is_no_reason_to_buy(
+    dear: None,
+    cheap: Price,
+    ada: TestClient,  # noqa: F811
+) -> None:
+    cheap("100")
+    with session_scope() as session:
+        session.execute(update(PriceProduct).values(fault="standing"))
+    assert listed(ada)["total"] == 0
+    [row] = listed(ada, with_unsure="true")["items"]
+    assert row["caution"] == "raw_price"
+    assert check() == 0
 
 
 def test_only_a_fall_is_told(

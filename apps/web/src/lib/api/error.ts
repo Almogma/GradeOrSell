@@ -114,6 +114,8 @@ const RETRIES_WHILE_RESTARTING = 6;
 /** Whether to ask again for something that was only read. */
 export function shouldRetry(failures: number, error: unknown): boolean {
   if (!(error instanceof ApiError)) return failures < RETRIES;
+  // Too many pages at once. A second later there is room again.
+  if (error.status === 429) return failures < RETRIES;
   if (error.status < 500) return false;
   return failures < (NOT_READY.has(error.status) ? RETRIES_WHILE_RESTARTING : RETRIES);
 }

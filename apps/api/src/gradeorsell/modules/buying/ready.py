@@ -85,6 +85,13 @@ def bargain_of(offered: Offered, known: Known, plan: Terms, today: date) -> Barg
     # Below the raw card, or far below all sales, it is another card, a fake or a mistake.
     if offered.price < max(ten.value * TOO_CHEAP, known.raw):
         return None
+    # Of the price itself too: just below the tax limit, only one of the two is taxed. And no
+    # bargain when one of the last buyers paid as little. With 10% less alone, 22% of 1,224 real
+    # sales would have been called one, and this way it is 11%.
+    if offered.price > ten.value * (1 - LEAST_SAVING) or any(
+        sale.amount <= offered.price for sale in known.sold
+    ):
+        return None
     paid = plan.landed(offered.price)
     found = Bargain(
         paid=paid,

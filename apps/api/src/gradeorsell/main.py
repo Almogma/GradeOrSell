@@ -39,8 +39,11 @@ from gradeorsell.modules.importing.sales_api import router as sale_imports_route
 from gradeorsell.modules.inspection.api import router as inspection_router
 from gradeorsell.modules.integrations.api import router as integrations_router
 from gradeorsell.modules.intelligence.api import router as intelligence_router
+from gradeorsell.modules.intelligence.monitoring_api import router as monitoring_router
+from gradeorsell.modules.intelligence.shadow_api import router as shadow_router
 from gradeorsell.modules.inventory.api import router as cards_router
 from gradeorsell.modules.lookups.api import router as lookups_router
+from gradeorsell.modules.market_sales.registry import check_market_sales
 from gradeorsell.modules.marketplaces.registry import check_providers
 from gradeorsell.modules.messaging.api import router as messaging_router
 from gradeorsell.modules.notifications.api import router as alerts_router
@@ -159,6 +162,7 @@ def create_app() -> FastAPI:
     configure_logging(settings, "api")
     check_providers(settings)
     check_graded_sources(settings)
+    check_market_sales(settings)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -208,6 +212,8 @@ def create_app() -> FastAPI:
         graded_sales_router,
         buying_router,
         intelligence_router,
+        monitoring_router,
+        shadow_router,
         watchlist_router,
         purchases_router,
         selling_router,

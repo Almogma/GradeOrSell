@@ -15,11 +15,14 @@ LEAST_RETURN = Decimal("0.10")
 """Of what is tied up. Below it, months of waiting are not worth the risk."""
 
 EVEN_CHANCE = Decimal("0.5")
+SHARE_OF_RATE = Decimal("0.6")
+"""Of the company's rate of tens, what one copy is given. An assumption: nobody publishes it."""
 
 Verdict = Literal[
     "safe", "likely", "promising", "no_shares", "unlikely", "unsure", "does_not_pay", "unknown"
 ]
-"""safe: pays at a 9 already. likely: pays at a 10, and on average at the shares.
+"""safe: pays at a 9 already. likely: pays at a 10, and on average with
+fewer tens than the company gives.
 
 unlikely: pays at a 10 that is too rare. unsure: only at a price that is not sure.
 no_shares: pays at a 10, and how often the company gives one is not known yet.
@@ -52,6 +55,24 @@ class Graded:
 
 
 @dataclass(frozen=True)
+class Odds:
+    ten: Decimal
+    nine: Decimal
+    lower: Decimal
+
+
+def odds_of(graded: Graded, share_of_rate: Decimal) -> Odds:
+    """PSA's grades of this printing, with fewer tens, because people send their best copies.
+
+    The tens that are taken away become nines and lower grades, as often as these two occur.
+    """
+    ten = min(ONE, graded.shares[0] * share_of_rate)
+    others = graded.total - graded.ten
+    nine = (ONE - ten) * (Decimal(graded.nine) / others if others else ONE)
+    return Odds(ten, nine, ONE - ten - nine)
+
+
+@dataclass(frozen=True)
 class Result:
     """Against selling raw, after all costs."""
 
@@ -63,7 +84,7 @@ class Result:
 class Worth:
     verdict: Verdict
     average: Decimal | None = None
-    """The gain when many copies get the grades that the company gave so far."""
+    """The gain over many copies, with fewer tens than the company gave so far."""
     average_return: Decimal | None = None
     """Of what is tied up: what selling raw would bring, and what grading costs."""
     needed_share: Decimal | None = None
@@ -81,6 +102,7 @@ def judge(
     raw_net: Decimal | None,
     grading: Decimal | None,
     graded: Graded | None,
+    share_of_rate: Decimal = SHARE_OF_RATE,
 ) -> Worth:
     if raw_net is None or grading is None or (ten is None and nine is None):
         return Worth("unknown")
@@ -90,8 +112,9 @@ def judge(
     lost = -stake
     average = rate = None
     if ten and graded and graded.is_enough:
-        share_ten, share_nine, below = graded.shares
-        average = share_ten * ten.gain + share_nine * (nine.gain if nine else lost) + below * lost
+        odds = odds_of(graded, share_of_rate)
+        nine_gain = nine.gain if nine else lost
+        average = odds.ten * ten.gain + odds.nine * nine_gain + odds.lower * lost
         rate = average / stake if stake else None
     needed = (
         -nine.gain / (ten.gain - nine.gain) if ten and nine and nine.gain < 0 < ten.gain else None

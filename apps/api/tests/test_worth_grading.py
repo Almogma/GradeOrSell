@@ -58,9 +58,13 @@ def test_what_is_worth_sending(
 
 def test_the_numbers_behind_it() -> None:
     found = judge(result(200), result(-60), RAW, COST, Graded(80, 15, 100))
-    assert found.average == Decimal("143.5")
+    # A single copy gets 60% of the tens: 48 of 100, then 39 nines and 13 of less.
+    assert found.average == Decimal("53.1")
     assert found.average_return is not None
-    assert round(found.average_return, 4) == Decimal("0.9567")
+    assert round(found.average_return, 4) == Decimal("0.3540")
+    # By the user's own results it can be more.
+    own = judge(result(200), result(-60), RAW, COST, Graded(80, 15, 100), Decimal(1))
+    assert own.average == Decimal("143.5")
     # 60 of 260 have to be a 10.
     assert found.needed_share is not None
     assert round(found.needed_share, 4) == Decimal("0.2308")

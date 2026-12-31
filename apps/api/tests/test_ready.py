@@ -15,11 +15,13 @@ from gradeorsell.core.config import Settings
 from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying import collect
+from gradeorsell.modules.buying.facts import Facts
 from gradeorsell.modules.buying.models import MarketOffer
 from gradeorsell.modules.buying.ready import Bargain, Known, Offered, bargain_of
-from gradeorsell.modules.buying.rules import Price, Sold, Terms, judge
+from gradeorsell.modules.buying.rules import Price, Sold, Terms, held_against, judge
 from gradeorsell.modules.buying.titles import Doubt, Printing, doubts_of
 from gradeorsell.modules.buying.titles import doubts_of as doubts
+from gradeorsell.modules.graded_sales.source import Month
 from gradeorsell.modules.pricing.models import PriceProduct
 from test_graded_sales import Source, sold, source  # noqa: F401
 from test_lookups import ANSWERS, asked, keys  # noqa: F401
@@ -271,3 +273,64 @@ def test_offers_at_ebay_can_be_asked_for_with_the_grade(
     params = asked[-1].url.params
     assert params["q"].startswith("OP01-016 PSA 10")
     assert "price:[100.00..4000.00]" in params["filter"]
+
+
+def test_below_75_dollars_the_source_sees_too_little_to_call_anything_cheap() -> None:
+    months = [D(60), D(60), D(60)]
+    assert held_against(Price(D(75), 10, is_sure=True), months, 0) == Price(D(75), 10, is_sure=True)
+    assert held_against(Price(D(74), 10, is_sure=True), months, 0) == Price(
+        D(74), 10, is_sure=False
+    )
+
+
+def test_six_sales_at_a_made_up_price_are_held_against_the_months_before() -> None:
+    months = (Month("2025-11", D(100), 8), Month("2025-12", D(104), 9), Month("2026-01", D(200), 6))
+    pushed = [Sold(TODAY - timedelta(days=day), D(200)) for day in range(6)]
+    facts = Facts({"10": pushed}, {}, months, None, None)
+    price = facts.price_of_ten(TODAY)
+    assert price is not None
+    assert (price.value, price.is_sure) == (D(200), False)
+    # As before, when the months say the same.
+    calm = replace(facts, months=(Month("2025-12", D(190), 9),))
+    assert calm.price_of_ten(TODAY) == Price(D(200), 6, is_sure=True)
+    # Three sales in all these months doubt nothing.
+    few = replace(facts, months=(Month("2025-12", D(100), 3),))
+    assert few.price_of_ten(TODAY) == Price(D(200), 6, is_sure=True)
+
+
+def test_an_offer_has_to_be_cheaper_by_itself_and_not_only_by_the_tax() -> None:
+    known = replace(
+        KNOWN, ten=Price(D(75), 10, is_sure=True), raw=D(20), sold=[Sold(TODAY, D(75))] * 10
+    )
+    # (70 + 5) without tax against (75 + 5) x 1.2.
+    assert bargain(70, known) is None
+    assert bargain(67, known) is not None
+
+
+def test_what_a_fifth_of_the_buyers_paid_is_no_bargain() -> None:
+    amounts = [130, 150, 190, 200, 200, 200, 205, 210, 210, 220]
+    sales = [Sold(TODAY - timedelta(days=day), D(amount)) for day, amount in enumerate(amounts)]
+    assert bargain(149, replace(KNOWN, sold=sales)) is not None
+    assert bargain(150, replace(KNOWN, sold=sales)) is not None
+    cheaper = [Sold(sale.day, min(sale.amount, D(150))) for sale in sales]
+    assert bargain(150, replace(KNOWN, sold=cheaper)) is None
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "PSA 10 candidate raw",
+        "not PSA 10",
+        "PSA 10 case only",
+        "PSA 10 label only",
+        "mystery pack PSA 10",
+        "facsimile PSA 10",
+        "PSA 10 worthy",
+        "possible PSA 10",
+        "like PSA 10",
+        "ungraded PSA 10?",
+    ],
+)
+def test_a_title_that_denies_the_grade_is_no_ten(words: str) -> None:
+    assert doubts_of(f"Luffy OP13-118 Alternate Art {words}", LUFFY, is_ten=True) is None
+    assert doubts_of("Luffy OP13-118 Alternate Art PSA 10", LUFFY, is_ten=True) == ()

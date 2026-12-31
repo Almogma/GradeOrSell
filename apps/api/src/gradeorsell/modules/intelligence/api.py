@@ -126,6 +126,7 @@ class ReadyRow(BaseModel):
     owned: int
     """Ungraded copies that the user has."""
     raw: Result
+    is_raw_sound: bool
     graded: IfGraded
 
 
@@ -672,6 +673,7 @@ def _ready(one: Ready, rate: Decimal) -> ReadyRow:
         warnings=list(bargain.warnings),
         owned=one.pick.owned,
         raw=one.pick.card.price * rate,
+        is_raw_sound=one.pick.card.is_price_sound,
         graded=_graded(one.pick, rate),
     )
 

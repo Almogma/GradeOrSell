@@ -74,6 +74,8 @@ OLD = Middle(Decimal(100), 9, 91, TODAY)
         (known(*paid(100, 100, 100, 100), *paid(90, 90, 90, 90, near_mint=False)), "too_few"),
         (known(*paid(100, 100, 100, 100, 100, first=46)), "too_old"),
         (known(*paid(100, 100, 100, 100, 100, first=91)), "too_old"),
+        # Three of late and three that are too old to count.
+        (known(*paid(100, 100, 100), *paid(100, 100, 100, first=91)), "too_few"),
         # Somebody sells to themselves on one day.
         (known(*[*paid(100, 100), *3 * paid(100, first=9)]), "one_day"),
         # Lugia of the test in document 03: the price is of copies that hardly anybody sells.

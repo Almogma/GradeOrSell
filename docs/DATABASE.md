@@ -112,7 +112,7 @@ statistics PostgreSQL plans for almost empty tables and a search takes seconds.
 
 | Table | Notes |
 | --- | --- |
-| `price_products` | Shared. A printing in a source's catalog, with its newest estimate and when we last saw it. `sold` is the median of what raw copies sold for, and counts instead when the estimate is far above it. `card_key` is the same for all printings of a card, `traits` holds its colour, type and so on, and `picture_url` is where the source has its picture |
+| `price_products` | Shared. A printing in a source's catalog, with its newest estimate and when we last saw it. `sold` is the median of what raw copies sold for, and counts instead when the estimate is far above it. `fault` is why the last ranking of the market would not rely on the price. `card_key` is the same for all printings of a card, `traits` holds its colour, type and so on, and `picture_url` is where the source has its picture |
 | `price_offers` | Shared. The cheapest offer of each followed card on the first look of a week, kept for a year. An asking price, never a sale |
 | `price_snapshots` | Shared, append-only. One row for each change of an estimate. A null amount means that the source had no price |
 | `price_matches` | Private. Which product a card variant is, and whether a person decided it. One row for each variant, so only one source counts |
@@ -221,6 +221,10 @@ of every month, which is never changed. Both are public data without a workspace
 `market_heat` holds how the price of each followed card changed in a day, a week, a month and a quarter, its place in its
 market and the state that follows from it. It is replaced with every ranking. See
 [ADR 0075](adr/0075-four-questions-behind-gates.md).
+
+`shadow_rounds`, `shadow_candidates`, `shadow_portfolios`, `shadow_looks`, `shadow_marks` and `shadow_results` hold what
+strategies chose with money that does not exist, and what became of it. No row is ever changed, and none belongs to a
+workspace. See [ADR 0077](adr/0077-proof-before-advice.md).
 
 `saved_filters` holds the filters of a list under a name, as they stand in its address.
 `message_destinations` holds where a user gets alerts outside the application, with the address

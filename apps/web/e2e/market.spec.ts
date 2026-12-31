@@ -326,7 +326,13 @@ test("a card shows what every conclusion rests on", async ({ page }) => {
 
 // The market of the test server is empty, so its answers are made up here.
 test("wait for a price of any card", async ({ page }) => {
-  const now = { amount: "310", is_sure: true, sales: 7, at: "2026-12-30T20:00:00Z" };
+  const now = {
+    amount: "310",
+    is_sure: true,
+    sales: 7,
+    at: "2026-12-30T20:00:00Z",
+    last_sold_on: "2026-12-28",
+  };
   const items: object[] = [];
   const asked: object[] = [];
   await page.route("**/api/v1/watchlist", async (route) => {
@@ -342,14 +348,21 @@ test("wait for a price of any card", async ({ page }) => {
       currency: "USD",
       created_at: now.at,
       reached_at: null,
-      now,
+      now: null,
+      is_unknown: true,
     });
     return route.fulfill({ status: 204 });
   });
   await page.route("**/api/v1/watchlist/cards?*", (route) =>
     route.fulfill({
       json: route.request().url().includes("captain")
-        ? [{ printing, raw: { ...now, amount: "60", sales: null }, ten: now }]
+        ? [
+            {
+              printing,
+              raw: { ...now, amount: "60", sales: null, last_sold_on: null, is_sure: false },
+              ten: now,
+            },
+          ]
         : [],
     }),
   );
@@ -368,22 +381,140 @@ test("wait for a price of any card", async ({ page }) => {
   await words.fill("captain");
   await words.press("Enter");
   const results = main.getByRole("list", { name: "Cards that fit" });
-  await expect(results).toContainText("$310.00By 7 sales.");
+  await expect(results).toContainText("$310.00By 7 sales. The newest on Dec 28, 2026.");
   await results.getByRole("button", { name: "Watch the price of Test Captain" }).click();
 
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Today $60.00. The market price.");
+  await expect(dialog).toContainText("Today $60.00. The market price. Not sure enough");
   await dialog.getByRole("button", { name: "PSA 10" }).click();
   await expect(dialog).toContainText("Today $310.00. By 7 sales.");
   await expectAccessible(page);
+  // Who waits for what is there already hears so before, and not as news.
+  await dialog.getByLabel("Price in USD").fill("320");
+  await expect(dialog.getByRole("status")).toContainText("The price is there already");
   await dialog.getByLabel("Price in USD").fill("250");
+  await expect(dialog.getByRole("status")).toBeHidden();
   await dialog.getByRole("button", { name: "Watch", exact: true }).click();
   await expect(dialog).toBeHidden();
   expect(asked).toEqual([{ product_id: "0", grade: "10", direction: "below", amount: "250" }]);
   await expect(main).toContainText("Waits until PSA 10 falls to $250.00");
+  await expect(main).toContainText("does not have this card, so no alert will come");
   await expect(main).toContainText("1 of 100");
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
   await main.getByRole("button", { name: "Stop watching Test Captain, PSA 10" }).click();
   await expect(main).toContainText("You wait for no price yet");
+});
+
+// No round of the test server is old enough, so its answers are made up here.
+test("see what became of shadow portfolios", async ({ page }) => {
+  const month = {
+    days: 30,
+    portfolios: 5,
+    periods: 1,
+    is_enough: false,
+    net: "-0.21",
+    marked: "0.08",
+    ahead: "0.04",
+    positive: "0.2",
+    lowest: "-0.4",
+    highest: "0.02",
+    used: "0.93",
+    fees: "0.15",
+    bought: 40,
+    missed: 3,
+    unpriced: 1,
+    lost: "0.9",
+  };
+  const record = {
+    strategy: "long_term",
+    version: 1,
+    is_replay: false,
+    is_in_use: true,
+    is_graded: false,
+    has_gates: false,
+    holds: 365,
+    rounds: 5,
+    cards: 43,
+    spent: "0.95",
+    performances: [month],
+    drawdown: "0.4",
+    alike: "0.3",
+    sold: null,
+  };
+  await page.route("**/api/v1/market-intelligence/shadow?*", (route) =>
+    route.fulfill({
+      json: {
+        is_on: true,
+        rounds: 5,
+        started_on: "2026-11-20",
+        last_on: "2026-12-26",
+        next_on: "2027-01-02",
+        considered: 2100,
+        closed: { price: 2100, confidence: 2100 },
+        budgets: [20, 500],
+        budget: Number(new URL(route.request().url()).searchParams.get("budget")),
+        strategy: "long_term",
+        high: 80,
+        horizons: [
+          { days: 30, rounds: 5, missed: 0, first_on: null },
+          { days: 90, rounds: 0, missed: 0, first_on: "2027-02-18" },
+        ],
+        records: [
+          record,
+          { ...record, strategy: "undervalued", has_gates: true, cards: 0, performances: [] },
+          { ...record, version: 2, is_replay: true },
+        ],
+        bought_on: "2026-12-19",
+        shown_after: 7,
+        purchases: [
+          {
+            id: "00000000-0000-4000-8000-000000000001",
+            name: "Test Captain",
+            number: "OP01-001",
+            set_name: "Test Set",
+            rarity: "Leader",
+            finish: "Foil",
+            url: "https://example.com/card",
+            market_price: "60",
+            low: "40",
+            pay: "60",
+            cost: "65",
+            priced_at: "2026-12-19T20:00:00Z",
+            confidence: "low",
+            is_eligible: false,
+            sold: null,
+            heat: 71.5,
+            margin: null,
+            grading_rate: "-0.2",
+            score: 98.7,
+            outcome: "dearer",
+            paid: null,
+          },
+        ],
+      },
+    }),
+  );
+  await register(page);
+  await page.goto("/market-intelligence/shadow");
+  const main = page.getByRole("main");
+  await expect(main).toContainText("Nothing was ordered or paid.");
+  await expect(main).toContainText("Stopped by a check: Price 2,100, Confidence 2,100");
+  const laboratory = main.getByRole("region", { name: "How the strategies did" });
+  await expect(
+    laboratory.getByRole("listitem").filter({ hasText: "Chosen afterwards" }),
+  ).toContainText("After all costs-21%");
+  await expect(laboratory).toContainText("Only one period so far. Too few");
+  await expect(laboratory).toContainText("No card passed, so the money was kept.");
+  await expect(laboratory).toContainText("Chosen afterwards");
+  await laboratory.getByRole("button", { name: "90 days" }).click();
+  await expect(laboratory).toContainText("The first numbers come on Feb 18, 2027.");
+  await expect(laboratory).not.toContainText("After all costs");
+  await laboratory.getByRole("combobox", { name: "Budget" }).selectOption("20");
+  await expect(page).toHaveURL(/budget=20&days=90/);
+  const chosen = main.getByRole("region", { name: "What was chosen" });
+  await expect(chosen).toContainText("Too dear");
+  await expect(chosen).toContainText("Past signals 98 of 100");
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
 });

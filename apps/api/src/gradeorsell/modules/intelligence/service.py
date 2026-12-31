@@ -21,7 +21,8 @@ from gradeorsell.modules.buying import ready_offers
 from gradeorsell.modules.buying import service as buying
 from gradeorsell.modules.buying.ready_offers import ReadyFound
 from gradeorsell.modules.identity.service import Actor
-from gradeorsell.modules.intelligence.assessment import Assessed, Buyer, assess
+from gradeorsell.modules.intelligence import shadow_trading
+from gradeorsell.modules.intelligence.assessment import Assessed, Buyer, assess, market_of
 from gradeorsell.modules.intelligence.budget import Basket, Choice, fill
 from gradeorsell.modules.intelligence.characters import Card as SoldCard
 from gradeorsell.modules.intelligence.characters import Following, followings
@@ -40,6 +41,7 @@ from gradeorsell.modules.market_sales import service as market_sales
 from gradeorsell.modules.market_sales.models import MarketSale
 from gradeorsell.modules.marketplaces.registry import near_mint_source
 from gradeorsell.modules.pricing.models import PriceProduct, PriceSnapshot
+from gradeorsell.modules.submissions import service as submissions
 
 IS_PAUSED = True
 """Nothing is listed as cheap, as worth grading or for a budget until the reviewer has retested the
@@ -141,7 +143,7 @@ def buyer_of(session: Session, actor: Actor) -> Buyer:
     return Buyer(
         terms=buying.usual_terms(session, actor, ANY_GAIN),
         usual=buying.usual_costs(session, actor),
-        own=buying.share_of(session, actor),
+        own=submissions.share_of_rate(session, actor),
     )
 
 
@@ -266,12 +268,9 @@ def explore(cards: Sequence[Assessed], asked: Asked) -> Explorer:
     )
 
 
-def market_of(product: PriceProduct) -> Market:
-    return product.game_slug, product.language
-
-
 def to_look_up(session: Session) -> list[UUID]:
-    """Cards that stand high in the ranking, to ask how often they sell."""
+    """Cards of shadow portfolios that are soon looked at, and then those that stand high in the
+    ranking, to ask how often they sell."""
     signals = session.scalars(
         select(MarketSignal)
         .join(MarketSignal.product)
@@ -279,7 +278,9 @@ def to_look_up(session: Session) -> list[UUID]:
         .where(MarketSignal.score >= LEAST_SCORE)
         .order_by(MarketSignal.score.desc(), MarketSignal.product_id)
     )
-    return [item.product_id for item in signals if _can_be_bought(item)][:LOOKED_UP]
+    found = [item.product_id for item in signals if _can_be_bought(item)]
+    due = shadow_trading.to_look_up(session, utcnow().date())
+    return list(dict.fromkeys([*due, *found]))[:LOOKED_UP]
 
 
 def _can_be_bought(signal: MarketSignal) -> bool:

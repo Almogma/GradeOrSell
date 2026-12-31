@@ -146,10 +146,11 @@ def _target_alerts(session: Session, actor: Actor, now: datetime) -> list[Alert]
         session, actor, one_of(OwnedCard.variant_id, waiting)
     ):
         target = waiting[variant_id]
-        amount = product.value and rates.convert(
-            product.value, product.currency or "", target.currency
-        )
         direction = cast(Direction, target.direction)
+        # The price that counts changes over to the sales when the two lie apart. That is no fall
+        # of the market price, which this alert is about.
+        price = product.amount if direction == "below" else product.value
+        amount = price and rates.convert(price, product.currency or "", target.currency)
         if not amount or not is_reached(direction, target.amount, amount):
             continue
         target.reached_at = now
@@ -185,6 +186,7 @@ def _watch_alerts(session: Session, actor: Actor, now: datetime) -> list[Alert]:
             amount=found.now.amount.quantize(Decimal("0.0001")),
             currency=cast(Currency, item.currency),
             sales=found.now.sales,
+            last_sold_on=found.now.last_sold_on,
         )
         alerts.append(_alert(actor, "watch", details, now))
     return alerts

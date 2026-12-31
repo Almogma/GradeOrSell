@@ -4940,6 +4940,72 @@
         }
       }
     },
+    "/api/v1/market-intelligence/shadow": {
+      "get": {
+        "tags": [
+          "market intelligence"
+        ],
+        "summary": "Get Shadow Portfolios",
+        "description": "What the strategies chose with money that does not exist, and how it went.",
+        "operationId": "get_shadow_portfolios_api_v1_market_intelligence_shadow_get",
+        "parameters": [
+          {
+            "name": "budget",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 500,
+              "title": "Budget"
+            }
+          },
+          {
+            "name": "strategy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "heat",
+                "undervalued",
+                "undervalued_open",
+                "grading",
+                "grading_open",
+                "long_term",
+                "diversified",
+                "random",
+                "benchmark",
+                "cash"
+              ],
+              "type": "string",
+              "default": "long_term",
+              "title": "Strategy"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShadowReport"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        }
+      }
+    },
     "/api/v1/watchlist": {
       "get": {
         "tags": [
@@ -9810,6 +9876,7 @@
                 "enum": [
                   "estimate",
                   "unsure",
+                  "raw_price",
                   "too_new",
                   "flood"
                 ]
@@ -9826,6 +9893,10 @@
             "examples": [
               "-12.5"
             ]
+          },
+          "is_price_sound": {
+            "type": "boolean",
+            "title": "Is Price Sound"
           },
           "most": {
             "type": "string",
@@ -9958,6 +10029,7 @@
           "owned",
           "caution",
           "price",
+          "is_price_sound",
           "most",
           "most_dollars",
           "paid",
@@ -10968,6 +11040,7 @@
                 "enum": [
                   "estimate",
                   "unsure",
+                  "raw_price",
                   "too_new",
                   "flood"
                 ]
@@ -13402,6 +13475,42 @@
         "title": "GrowthOut",
         "description": "What the last level adds for each `step`, or part of it, of a value over `above`."
       },
+      "HorizonRow": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "rounds": {
+            "type": "integer",
+            "title": "Rounds"
+          },
+          "missed": {
+            "type": "integer",
+            "title": "Missed"
+          },
+          "first_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "rounds",
+          "missed",
+          "first_on"
+        ],
+        "title": "HorizonRow"
+      },
       "IfGraded": {
         "properties": {
           "ten": {
@@ -13422,6 +13531,7 @@
                 "enum": [
                   "estimate",
                   "unsure",
+                  "raw_price",
                   "too_new",
                   "flood"
                 ]
@@ -16573,6 +16683,143 @@
         ],
         "title": "PastSaleImport"
       },
+      "PerformanceRow": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "portfolios": {
+            "type": "integer",
+            "title": "Portfolios"
+          },
+          "periods": {
+            "type": "integer",
+            "title": "Periods"
+          },
+          "is_enough": {
+            "type": "boolean",
+            "title": "Is Enough"
+          },
+          "net": {
+            "type": "string",
+            "title": "Net",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "marked": {
+            "type": "string",
+            "title": "Marked",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "ahead": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ahead"
+          },
+          "positive": {
+            "type": "string",
+            "title": "Positive",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "lowest": {
+            "type": "string",
+            "title": "Lowest",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "highest": {
+            "type": "string",
+            "title": "Highest",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "used": {
+            "type": "string",
+            "title": "Used",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "fees": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fees"
+          },
+          "bought": {
+            "type": "integer",
+            "title": "Bought"
+          },
+          "missed": {
+            "type": "integer",
+            "title": "Missed"
+          },
+          "unpriced": {
+            "type": "integer",
+            "title": "Unpriced"
+          },
+          "lost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "portfolios",
+          "periods",
+          "is_enough",
+          "net",
+          "marked",
+          "ahead",
+          "positive",
+          "lowest",
+          "highest",
+          "used",
+          "fees",
+          "bought",
+          "missed",
+          "unpriced",
+          "lost"
+        ],
+        "title": "PerformanceRow",
+        "description": "After so many days. All changes are parts of the budget."
+      },
       "PhotoFinding": {
         "properties": {
           "check": {
@@ -17361,6 +17608,18 @@
               }
             ],
             "title": "At"
+          },
+          "last_sold_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sold On"
           }
         },
         "type": "object",
@@ -17368,7 +17627,8 @@
           "amount",
           "is_sure",
           "sales",
-          "at"
+          "at",
+          "last_sold_on"
         ],
         "title": "PriceNow"
       },
@@ -18137,6 +18397,195 @@
         ],
         "title": "PurchasePreview"
       },
+      "PurchaseRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "set_name": {
+            "type": "string",
+            "title": "Set Name"
+          },
+          "rarity": {
+            "type": "string",
+            "title": "Rarity"
+          },
+          "finish": {
+            "type": "string",
+            "title": "Finish"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "market_price": {
+            "type": "string",
+            "title": "Market Price",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "low": {
+            "type": "string",
+            "title": "Low",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "pay": {
+            "type": "string",
+            "title": "Pay",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "priced_at": {
+            "type": "string",
+            "title": "Priced At"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence"
+          },
+          "is_eligible": {
+            "type": "boolean",
+            "title": "Is Eligible"
+          },
+          "sold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold"
+          },
+          "heat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heat"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "grading_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grading Rate"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "bought",
+              "gone",
+              "dearer",
+              "no_money"
+            ],
+            "title": "Outcome"
+          },
+          "paid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "-12.5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "number",
+          "set_name",
+          "rarity",
+          "finish",
+          "url",
+          "market_price",
+          "low",
+          "pay",
+          "cost",
+          "priced_at",
+          "confidence",
+          "is_eligible",
+          "sold",
+          "heat",
+          "margin",
+          "grading_rate",
+          "score",
+          "outcome",
+          "paid"
+        ],
+        "title": "PurchaseRow",
+        "description": "What was written down when the card was chosen."
+      },
       "QuestionOut": {
         "properties": {
           "id": {
@@ -18558,6 +19007,10 @@
               "-12.5"
             ]
           },
+          "is_raw_sound": {
+            "type": "boolean",
+            "title": "Is Raw Sound"
+          },
           "graded": {
             "$ref": "#/components/schemas/IfGraded"
           }
@@ -18577,6 +19030,7 @@
           "warnings",
           "owned",
           "raw",
+          "is_raw_sound",
           "graded"
         ],
         "title": "ReadyRow",
@@ -18658,6 +19112,136 @@
           "days"
         ],
         "title": "ReasonOut"
+      },
+      "RecordOfStrategy": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "heat",
+              "undervalued",
+              "undervalued_open",
+              "grading",
+              "grading_open",
+              "long_term",
+              "diversified",
+              "random",
+              "benchmark",
+              "cash"
+            ],
+            "title": "Strategy"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "is_replay": {
+            "type": "boolean",
+            "title": "Is Replay"
+          },
+          "is_in_use": {
+            "type": "boolean",
+            "title": "Is In Use"
+          },
+          "is_graded": {
+            "type": "boolean",
+            "title": "Is Graded"
+          },
+          "has_gates": {
+            "type": "boolean",
+            "title": "Has Gates"
+          },
+          "holds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holds"
+          },
+          "rounds": {
+            "type": "integer",
+            "title": "Rounds"
+          },
+          "cards": {
+            "type": "integer",
+            "title": "Cards"
+          },
+          "spent": {
+            "type": "string",
+            "title": "Spent",
+            "examples": [
+              "0.7726"
+            ]
+          },
+          "performances": {
+            "items": {
+              "$ref": "#/components/schemas/PerformanceRow"
+            },
+            "type": "array",
+            "title": "Performances"
+          },
+          "drawdown": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawdown"
+          },
+          "alike": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "0.7726"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alike"
+          },
+          "sold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "version",
+          "is_replay",
+          "is_in_use",
+          "is_graded",
+          "has_gates",
+          "holds",
+          "rounds",
+          "cards",
+          "spent",
+          "performances",
+          "drawdown",
+          "alike",
+          "sold"
+        ],
+        "title": "RecordOfStrategy"
       },
       "RecordRow": {
         "properties": {
@@ -20483,6 +21067,162 @@
           "sales"
         ],
         "title": "SeveralSales"
+      },
+      "ShadowReport": {
+        "properties": {
+          "is_on": {
+            "type": "boolean",
+            "title": "Is On"
+          },
+          "rounds": {
+            "type": "integer",
+            "title": "Rounds"
+          },
+          "started_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started On"
+          },
+          "last_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last On"
+          },
+          "next_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next On"
+          },
+          "considered": {
+            "type": "integer",
+            "title": "Considered"
+          },
+          "closed": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "identity",
+                "price",
+                "fresh",
+                "confidence",
+                "risk"
+              ]
+            },
+            "type": "object",
+            "title": "Closed"
+          },
+          "budgets": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Budgets"
+          },
+          "budget": {
+            "type": "integer",
+            "title": "Budget"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "heat",
+              "undervalued",
+              "undervalued_open",
+              "grading",
+              "grading_open",
+              "long_term",
+              "diversified",
+              "random",
+              "benchmark",
+              "cash"
+            ],
+            "title": "Strategy"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "horizons": {
+            "items": {
+              "$ref": "#/components/schemas/HorizonRow"
+            },
+            "type": "array",
+            "title": "Horizons"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/RecordOfStrategy"
+            },
+            "type": "array",
+            "title": "Records"
+          },
+          "bought_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bought On"
+          },
+          "shown_after": {
+            "type": "integer",
+            "title": "Shown After"
+          },
+          "purchases": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseRow"
+            },
+            "type": "array",
+            "title": "Purchases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_on",
+          "rounds",
+          "started_on",
+          "last_on",
+          "next_on",
+          "considered",
+          "closed",
+          "budgets",
+          "budget",
+          "strategy",
+          "high",
+          "horizons",
+          "records",
+          "bought_on",
+          "shown_after",
+          "purchases"
+        ],
+        "title": "ShadowReport"
       },
       "SharedValues": {
         "properties": {
@@ -22452,6 +23192,10 @@
                 "type": "null"
               }
             ]
+          },
+          "is_unknown": {
+            "type": "boolean",
+            "title": "Is Unknown"
           }
         },
         "type": "object",
@@ -22464,7 +23208,8 @@
           "currency",
           "created_at",
           "reached_at",
-          "now"
+          "now",
+          "is_unknown"
         ],
         "title": "WatchOut"
       },
@@ -22549,6 +23294,18 @@
               }
             ],
             "title": "Sales"
+          },
+          "last_sold_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sold On"
           }
         },
         "type": "object",
@@ -22823,6 +23580,13 @@
               }
             ]
           },
+          "share_of_rate": {
+            "type": "string",
+            "title": "Share Of Rate",
+            "examples": [
+              "0.7726"
+            ]
+          },
           "cost": {
             "anyOf": [
               {
@@ -22846,6 +23610,7 @@
           "average_return",
           "needed_share",
           "shares",
+          "share_of_rate",
           "cost"
         ],
         "title": "WorthRow"

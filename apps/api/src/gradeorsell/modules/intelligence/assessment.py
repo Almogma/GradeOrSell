@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session, contains_eager
 from gradeorsell.core.db import one_of
 from gradeorsell.modules.buying import service as buying
 from gradeorsell.modules.buying.models import MarketCard
-from gradeorsell.modules.buying.own_share import OwnShare
 from gradeorsell.modules.buying.rules import Terms
 from gradeorsell.modules.buying.service import Pick, UsualDollars
 from gradeorsell.modules.graded_sales.service import source_in_use
@@ -32,6 +31,7 @@ from gradeorsell.modules.intelligence.grading_range import (
 )
 from gradeorsell.modules.intelligence.identity import characters_of, oddity_of
 from gradeorsell.modules.intelligence.integrity import AGREES, fault_of
+from gradeorsell.modules.intelligence.markets import Market
 from gradeorsell.modules.intelligence.models import MarketHeat, MarketSignal
 from gradeorsell.modules.intelligence.ranking import look_at
 from gradeorsell.modules.intelligence.registry import is_validated
@@ -48,6 +48,7 @@ from gradeorsell.modules.intelligence.valuation import (
 )
 from gradeorsell.modules.pricing.analysis import RECENT_SALES
 from gradeorsell.modules.pricing.models import PriceProduct
+from gradeorsell.modules.submissions.own_share import OwnShare
 
 
 @dataclass(frozen=True)
@@ -92,6 +93,10 @@ class Assessed:
     @property
     def for_grading(self) -> Status:
         return status_of(self.grading_verdict, is_validated=is_validated("grading"))
+
+
+def market_of(product: PriceProduct) -> Market:
+    return product.game_slug, product.language
 
 
 def assess(

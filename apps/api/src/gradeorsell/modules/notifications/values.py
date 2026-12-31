@@ -1,7 +1,7 @@
 """What an alert says, and when a user wants one."""
 
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
@@ -119,6 +119,8 @@ class WatchReached(BaseModel):
     currency: Currency
     sales: int | None
     """That it rests on. Null: the market price of a raw copy."""
+    last_sold_on: date | None = None
+    """Null for an alert from before it was kept."""
 
 
 class SilentSource(BaseModel):

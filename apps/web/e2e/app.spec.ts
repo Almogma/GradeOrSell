@@ -1169,6 +1169,7 @@ test("see at once which cards are worth grading", async ({ page }) => {
       owned: 0,
       caution: null,
       price: "50",
+      is_price_sound: true,
       most: "67.64",
       most_dollars: "67.64",
       paid: "90",
@@ -1188,7 +1189,7 @@ test("see at once which cards are worth grading", async ({ page }) => {
       if_ten: "180",
       graded: 100,
       quarter: 40,
-      growth: "0.05",
+      growth: null,
       released_on: null,
       checked_at: "2026-01-01T00:00:00Z",
     };
@@ -1198,7 +1199,7 @@ test("see at once which cards are worth grading", async ({ page }) => {
       least <= 2
         ? [
             item,
-            { ...item, id: "1", name: "Test Flood", caution: "flood" },
+            { ...item, id: "1", name: "Test Flood", caution: "flood", growth: "0.2" },
             { ...item, id: "2", name: "Test Guess", caution: "estimate", average: null },
           ]
         : [];
@@ -1247,6 +1248,7 @@ test("see at once which cards are worth grading", async ({ page }) => {
   await expectAccessible(page);
   await scale.fill("200");
   await expect(page.getByRole("main")).toContainText("Supply is growing fast");
+  await expect(page.getByRole("main")).toContainText("copies came lately is not known");
   await expect(page.getByRole("main")).toContainText("Its sales are still to be checked.");
   const bargain = page.getByRole("listitem").filter({ hasText: "Test Bargain" });
   await expect(bargain).toContainText("Pay up to$67.64");

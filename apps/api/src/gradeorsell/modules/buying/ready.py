@@ -24,6 +24,9 @@ from gradeorsell.modules.buying.titles import TOO_CHEAP, Doubt
 
 LEAST_SAVING = Decimal("0.1")
 """Of what the same card costs at its usual price. Less is within what prices differ anyway."""
+LOWEST = Decimal("0.2")
+"""An offer is no bargain when more than a fifth of the last buyers paid as little. With 10% less
+alone, one in five ordinary sales would have been called one."""
 FALLING = Decimal("0.9")
 """The newest sales against all of the last 90 days."""
 FRESH = timedelta(days=3)
@@ -85,6 +88,9 @@ def bargain_of(offered: Offered, known: Known, plan: Terms, today: date) -> Barg
     # Below the raw card, or far below all sales, it is another card, a fake or a mistake.
     if offered.price < max(ten.value * TOO_CHEAP, known.raw):
         return None
+    # Of the price itself too: just below the tax limit, only one of the two is taxed.
+    if offered.price > ten.value * (1 - LEAST_SAVING) or not _is_low(offered.price, known.sold):
+        return None
     paid = plan.landed(offered.price)
     found = Bargain(
         paid=paid,
@@ -103,6 +109,10 @@ def _warnings(offered: Offered, known: Known, today: date) -> tuple[ReadyWarning
         ("too_new", known.released_on is not None and today - known.released_on < NEW_SET),
     ]
     return tuple(warning for warning, holds in found if holds)
+
+
+def _is_low(price: Decimal, sold: Sequence[Sold]) -> bool:
+    return sum(sale.amount <= price for sale in sold) <= len(sold) * LOWEST
 
 
 def _falls(sold: Sequence[Sold]) -> bool:

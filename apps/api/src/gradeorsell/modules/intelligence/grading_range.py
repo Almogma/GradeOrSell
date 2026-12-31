@@ -13,10 +13,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal, cast
 
-from gradeorsell.modules.buying.own_share import WEIGHT, OwnShare
 from gradeorsell.modules.buying.rules import (
     LOWER_GRADE,
-    SHARE_OF_RATE,
     Card,
     Offer,
     Price,
@@ -26,6 +24,8 @@ from gradeorsell.modules.buying.rules import (
     left,
 )
 from gradeorsell.modules.grading.economics import Costs
+from gradeorsell.modules.grading.worth import SHARE_OF_RATE
+from gradeorsell.modules.submissions.own_share import WEIGHT, OwnShare
 
 ZERO, ONE = Decimal(0), Decimal(1)
 

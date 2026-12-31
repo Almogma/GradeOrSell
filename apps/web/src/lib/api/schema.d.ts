@@ -1353,6 +1353,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/market-intelligence/shadow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Shadow Portfolios
+         * @description What the strategies chose with money that does not exist, and how it went.
+         */
+        get: operations["get_shadow_portfolios_api_v1_market_intelligence_shadow_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/watchlist": {
         parameters: {
             query?: never;
@@ -3040,12 +3060,14 @@ export interface components {
             /** Owned */
             owned: number;
             /** Caution */
-            caution: ("estimate" | "unsure" | "too_new" | "flood") | null;
+            caution: ("estimate" | "unsure" | "raw_price" | "too_new" | "flood") | null;
             /**
              * Price
              * @example -12.5
              */
             price: string;
+            /** Is Price Sound */
+            is_price_sound: boolean;
             /**
              * Most
              * @example -12.5
@@ -3410,7 +3432,7 @@ export interface components {
              */
             gate: "identity" | "price" | "fresh" | "confidence" | "risk";
             /** Reason */
-            reason: ("stale" | "currency" | "standing" | "no_history" | "unconfirmed" | "contradicted") | ("deck_copy" | "oversized" | "code_card" | "bundle" | "misprint" | "unnamed_rarity") | ("price_fault" | "no_sales" | "too_few" | "too_old" | "one_day" | "contradicted") | ("jumped" | "fell" | "one_day" | "cheap_offer" | "contradicted" | "few_sales" | "tens_flood" | "mixed_prints") | ("estimate" | "unsure" | "too_new" | "flood") | ("low_confidence" | "few_sold" | "no_number");
+            reason: ("stale" | "currency" | "standing" | "no_history" | "unconfirmed" | "contradicted") | ("deck_copy" | "oversized" | "code_card" | "bundle" | "misprint" | "unnamed_rarity") | ("price_fault" | "no_sales" | "too_few" | "too_old" | "one_day" | "contradicted") | ("jumped" | "fell" | "one_day" | "cheap_offer" | "contradicted" | "few_sales" | "tens_flood" | "mixed_prints") | ("estimate" | "unsure" | "raw_price" | "too_new" | "flood") | ("low_confidence" | "few_sold" | "no_number");
         };
         /** Collected */
         Collected: {
@@ -4323,6 +4345,17 @@ export interface components {
              */
             fee: string;
         };
+        /** HorizonRow */
+        HorizonRow: {
+            /** Days */
+            days: number;
+            /** Rounds */
+            rounds: number;
+            /** Missed */
+            missed: number;
+            /** First On */
+            first_on: string | null;
+        };
         /**
          * IfGraded
          * @description If a copy is bought raw at the market price and gets graded, at today's prices.
@@ -4336,7 +4369,7 @@ export interface components {
             /** Sales */
             sales: number;
             /** Caution */
-            caution: ("estimate" | "unsure" | "too_new" | "flood") | null;
+            caution: ("estimate" | "unsure" | "raw_price" | "too_new" | "flood") | null;
             /**
              * If Ten
              * @example -12.5
@@ -5468,6 +5501,62 @@ export interface components {
             /** Remaining */
             remaining: number;
         };
+        /**
+         * PerformanceRow
+         * @description After so many days. All changes are parts of the budget.
+         */
+        PerformanceRow: {
+            /** Days */
+            days: number;
+            /** Portfolios */
+            portfolios: number;
+            /** Periods */
+            periods: number;
+            /** Is Enough */
+            is_enough: boolean;
+            /**
+             * Net
+             * @example 0.7726
+             */
+            net: string;
+            /**
+             * Marked
+             * @example 0.7726
+             */
+            marked: string;
+            /** Ahead */
+            ahead: string | null;
+            /**
+             * Positive
+             * @example 0.7726
+             */
+            positive: string;
+            /**
+             * Lowest
+             * @example 0.7726
+             */
+            lowest: string;
+            /**
+             * Highest
+             * @example 0.7726
+             */
+            highest: string;
+            /**
+             * Used
+             * @example 0.7726
+             */
+            used: string;
+            /** Fees */
+            fees: string | null;
+            /** Bought */
+            bought: number;
+            /** Missed */
+            missed: number;
+            /** Unpriced */
+            unpriced: number;
+            /** Lost */
+            lost: string | null;
+        };
         /** PhotoFinding */
         PhotoFinding: {
             /** Check */
@@ -5748,6 +5837,8 @@ export interface components {
             sales: number | null;
             /** At */
             at: string | null;
+            /** Last Sold On */
+            last_sold_on: string | null;
         };
         /** PricePoint */
         PricePoint: {
@@ -5969,6 +6060,75 @@ export interface components {
             /** Without Value */
             without_value: string[];
         };
+        /**
+         * PurchaseRow
+         * @description What was written down when the card was chosen.
+         */
+        PurchaseRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Set Name */
+            set_name: string;
+            /** Rarity */
+            rarity: string;
+            /** Finish */
+            finish: string;
+            /** Url */
+            url: string;
+            /**
+             * Market Price
+             * @example -12.5
+             */
+            market_price: string;
+            /**
+             * Low
+             * @example -12.5
+             */
+            low: string;
+            /**
+             * Pay
+             * @example -12.5
+             */
+            pay: string;
+            /**
+             * Cost
+             * @example -12.5
+             */
+            cost: string;
+            /** Priced At */
+            priced_at: string;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /** Is Eligible */
+            is_eligible: boolean;
+            /** Sold */
+            sold: number | null;
+            /** Heat */
+            heat: number | null;
+            /** Margin */
+            margin: string | null;
+            /** Grading Rate */
+            grading_rate: string | null;
+            /** Score */
+            score: number | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "bought" | "gone" | "dearer" | "no_money";
+            /** Paid */
+            paid: string | null;
+        };
         /** QuestionOut */
         QuestionOut: {
             /**
@@ -6153,6 +6313,8 @@ export interface components {
              * @example -12.5
              */
             raw: string;
+            /** Is Raw Sound */
+            is_raw_sound: boolean;
             graded: components["schemas"]["IfGraded"];
         };
         /** ReasonOut */
@@ -6168,6 +6330,43 @@ export interface components {
             fraction: string | null;
             /** Days */
             days: number | null;
+        };
+        /** RecordOfStrategy */
+        RecordOfStrategy: {
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "heat" | "undervalued" | "undervalued_open" | "grading" | "grading_open" | "long_term" | "diversified" | "random" | "benchmark" | "cash";
+            /** Version */
+            version: number;
+            /** Is Replay */
+            is_replay: boolean;
+            /** Is In Use */
+            is_in_use: boolean;
+            /** Is Graded */
+            is_graded: boolean;
+            /** Has Gates */
+            has_gates: boolean;
+            /** Holds */
+            holds: number | null;
+            /** Rounds */
+            rounds: number;
+            /** Cards */
+            cards: number;
+            /**
+             * Spent
+             * @example 0.7726
+             */
+            spent: string;
+            /** Performances */
+            performances: components["schemas"]["PerformanceRow"][];
+            /** Drawdown */
+            drawdown: string | null;
+            /** Alike */
+            alike: string | null;
+            /** Sold */
+            sold: number | null;
         };
         /** RecordRow */
         RecordRow: {
@@ -6813,6 +7012,46 @@ export interface components {
         SeveralSales: {
             /** Sales */
             sales: components["schemas"]["NewSale"][];
+        };
+        /** ShadowReport */
+        ShadowReport: {
+            /** Is On */
+            is_on: boolean;
+            /** Rounds */
+            rounds: number;
+            /** Started On */
+            started_on: string | null;
+            /** Last On */
+            last_on: string | null;
+            /** Next On */
+            next_on: string | null;
+            /** Considered */
+            considered: number;
+            /** Closed */
+            closed: {
+                [key: string]: number;
+            };
+            /** Budgets */
+            budgets: number[];
+            /** Budget */
+            budget: number;
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "heat" | "undervalued" | "undervalued_open" | "grading" | "grading_open" | "long_term" | "diversified" | "random" | "benchmark" | "cash";
+            /** High */
+            high: number;
+            /** Horizons */
+            horizons: components["schemas"]["HorizonRow"][];
+            /** Records */
+            records: components["schemas"]["RecordOfStrategy"][];
+            /** Bought On */
+            bought_on: string | null;
+            /** Shown After */
+            shown_after: number;
+            /** Purchases */
+            purchases: components["schemas"]["PurchaseRow"][];
         };
         /**
          * SharedValues
@@ -7556,6 +7795,8 @@ export interface components {
             /** Reached At */
             reached_at: string | null;
             now: components["schemas"]["PriceNow"] | null;
+            /** Is Unknown */
+            is_unknown: boolean;
         };
         /**
          * WatchReached
@@ -7604,6 +7845,8 @@ export interface components {
             currency: "USD" | "EUR" | "GBP" | "ILS" | "JPY" | "AUD" | "CAD" | "CHF";
             /** Sales */
             sales: number | null;
+            /** Last Sold On */
+            last_sold_on?: string | null;
         };
         /** Watchlist */
         Watchlist: {
@@ -7675,6 +7918,11 @@ export interface components {
             /** Needed Share */
             needed_share: string | null;
             shares: components["schemas"]["SharesOut"] | null;
+            /**
+             * Share Of Rate
+             * @example 0.7726
+             */
+            share_of_rate: string;
             /** Cost */
             cost: string | null;
         };
@@ -10540,6 +10788,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardEvidence"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_shadow_portfolios_api_v1_market_intelligence_shadow_get: {
+        parameters: {
+            query?: {
+                budget?: number;
+                strategy?: "heat" | "undervalued" | "undervalued_open" | "grading" | "grading_open" | "long_term" | "diversified" | "random" | "benchmark" | "cash";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShadowReport"];
                 };
             };
             /** @description Client Error */

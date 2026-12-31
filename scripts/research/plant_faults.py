@@ -1,8 +1,9 @@
 """Breaks one rule at a time in a copy of the application, and sees whether a test notices.
 
 The audit of 2026-12-30 did this with 66 faults, and 43 stayed unnoticed (SA-01). `AUDIT` has every
-one of them by its name there: planted in the code of today, or with the reason why the rule is gone.
-`NEW` breaks the rules that version 2 added. Run it from the repository with the test database up:
+one of them by its name there: planted in the code of today, or with the reason why the rule is
+gone. `NEW` and `PRICES` break the rules that version 2 added. Run it from the repository with the
+test database up:
 
     python scripts/research/plant_faults.py [--of 2 --part 1] [name ...]
 
@@ -43,6 +44,7 @@ STORED = (
     "test_ready",
     "test_worth_buying",
     "test_buy_alerts",
+    "test_market_sales",
 )
 
 
@@ -222,7 +224,9 @@ NEW: dict[str, Fault] = {
     "val-few": Fault(VALUATION, "    if len(counted) < FEWEST:\n", "    if len(counted) < 2:\n"),
     "val-one-day": Fault(VALUATION, 'MOST_OF_A_DAY = Decimal("0.5")', "MOST_OF_A_DAY = Decimal(1)"),
     "val-recent": Fault(VALUATION, "if today - newest > RECENT:", "if False:"),
-    "val-window": Fault(VALUATION, "if today - COUNTED <= sale.day <= today]", "]"),
+    "val-window": Fault(
+        VALUATION, "if today - COUNTED <= sale.day <= today]\n    if not", "]\n    if not"
+    ),
     "val-low-is-middle": Fault(VALUATION, "        low=low,\n", "        low=amount,\n"),
     "val-sure": Fault(VALUATION, "SURE = 0.9\n", "SURE = 0.5\n"),
     "val-mixed-conditions": Fault(
@@ -279,13 +283,230 @@ NEW: dict[str, Fault] = {
 }
 
 
+PRICES = {
+    "price-old-sales-count": Fault(
+        "intelligence/valuation.py", "COUNTED = timedelta(days=90)", "COUNTED = timedelta(days=100)"
+    ),
+    "price-newest-sale": Fault(
+        "intelligence/valuation.py", "    if today - newest > RECENT:", "    if False:"
+    ),
+    "price-fewest": Fault("intelligence/valuation.py", "FEWEST = 5", "FEWEST = 4"),
+    "price-one-day": Fault(
+        "intelligence/valuation.py",
+        'MOST_OF_A_DAY = Decimal("0.5")',
+        'MOST_OF_A_DAY = Decimal("0.7")',
+    ),
+    "price-contradicted": Fault(
+        "intelligence/valuation.py",
+        "is_same = agrees(evidence.price, found.amount)",
+        "is_same = True",
+    ),
+    "price-fault": Fault(
+        "intelligence/valuation.py",
+        'if evidence.fault not in (None, "unconfirmed", "contradicted", "standing"):',
+        "if False:",
+    ),
+    "price-fault-allowed-standing": Fault(
+        "intelligence/valuation.py",
+        '(None, "unconfirmed", "contradicted", "standing")',
+        '(None, "unconfirmed")',
+    ),
+    "price-kinds-mixed": Fault(
+        "intelligence/valuation.py",
+        "unstated = [sale for sale in evidence.sales if not sale.is_near_mint]",
+        "unstated = list(evidence.sales)",
+    ),
+    "price-range": Fault(
+        "intelligence/valuation.py", "index = min(sure, quarter)", "index = quarter"
+    ),
+    "price-middle-age-of-the-sales": Fault(
+        "intelligence/valuation.py", "    if found.days > COUNTED.days:", "    if False:"
+    ),
+    "price-middle-day-it-was-read": Fault(
+        "intelligence/valuation.py", "    if today - found.seen_on > RECENT:", "    if False:"
+    ),
+    "price-high-needs-two-places": Fault("intelligence/valuation.py", " and places > 1", ""),
+    "price-gather-near-mint": Fault(
+        "intelligence/evidence.py",
+        'is_near_mint=sale.condition == "near_mint"',
+        "is_near_mint=True",
+    ),
+    "price-gather-mixed-prints": Fault("intelligence/evidence.py", " or found.mixes_prints", ""),
+    "price-gather-currency-of-a-median": Fault(
+        "intelligence/evidence.py", " or found.currency != CURRENCY", ""
+    ),
+    "price-gather-moved-on": Fault(
+        "intelligence/evidence.py", "moved_on=moved.get(product.id)", "moved_on=None"
+    ),
+    "price-ranking-second": Fault(
+        "intelligence/ranking.py",
+        "            second=evidence.second(known[product.id], today),\n",
+        "",
+    ),
+    "price-to-confirm-ranked-first": Fault(
+        "intelligence/ranking.py",
+        "[*ranked, *(item.id for item in dear)]",
+        "[*(item.id for item in dear), *ranked]",
+    ),
+    "price-held-back-counted": Fault(
+        "market_sales/service.py", "            MarketSale.held_back.is_(None),\n", ""
+    ),
+    "price-grade-not-checked": Fault(
+        "market_sales/checking.py",
+        "if sale.grading_company or sale.grade is not None:",
+        "if False:",
+    ),
+    "price-language": Fault("market_sales/checking.py", " and speaks", ""),
+    "price-repeated": Fault(
+        "market_sales/checking.py", '"repeated" if same in seen else None', "None"
+    ),
+    "price-worn-at-tcgplayer": Fault(
+        "market_sales/checking.py",
+        'return None if sale.condition in (None, "near_mint") else "worn"',
+        "return None",
+    ),
+    "price-strangers": Fault(
+        "market_sales/registry.py", "None if settings.is_for_strangers else ", ""
+    ),
+    "price-budget": Fault(
+        "market_sales/collect.py", "                budget.spend(utcnow())\n", ""
+    ),
+    "price-told-to-wait": Fault(
+        "market_sales/collect.py",
+        "                budget.wait(error.seconds)\n",
+        "                pass\n",
+    ),
+    "price-refund-not-counted-by-source": Fault(
+        "market_sales/pokeinvest.py", ' or sale["status"] != "counted"', ""
+    ),
+    "price-web-address": Fault(
+        "market_sales/pokeinvest.py", ' if url.startswith("https://") else ""', ""
+    ),
+    "price-graded-sale-day": Fault(
+        "buying/collect.py",
+        "        sold_on=sale.sold_on,\n        price=sale.amount",
+        "        sold_on=utcnow().date(),\n        price=sale.amount",
+    ),
+    "price-future-sale": Fault(
+        "intelligence/valuation.py",
+        "today - COUNTED <= sale.day <= today]\n    if not counted",
+        "today - COUNTED <= sale.day]\n    if not counted",
+    ),
+    "price-future-sale-denies": Fault(
+        "intelligence/valuation.py",
+        "today - COUNTED <= sale.day <= today]\n    middle",
+        "today - COUNTED <= sale.day]\n    middle",
+    ),
+    "price-failed-not-noted": Fault(
+        "market_sales/collect.py", "                redis.set(failed, 1, ex=FAILED_AGAIN)\n", ""
+    ),
+    "price-failed-not-skipped": Fault(
+        "market_sales/collect.py", "if redis.exists(failed):", "if False:"
+    ),
+    "price-one-failure-ends": Fault(
+        "market_sales/collect.py",
+        "if failures >= MOST_FAILURES:\n                    break",
+        "if True:\n                    break",
+    ),
+    "price-never-gives-up": Fault(
+        "market_sales/collect.py",
+        "                if failures >= MOST_FAILURES:\n                    break\n",
+        "",
+    ),
+    "price-silent-failure": Fault(
+        "market_sales/collect.py",
+        "if failures >= MOST_FAILURES or (failures and not asked):",
+        "if False:",
+    ),
+    "price-row-not-reset": Fault("market_sales/collect.py", "            failures = 0\n", ""),
+    "price-edition-said": Fault(
+        "market_sales/checking.py", 'if said - wanted - {"unlimited"}:', "if False:"
+    ),
+    "price-edition-wanted": Fault(
+        "market_sales/checking.py", 'return "unclear" if wanted - said else None', "return None"
+    ),
+    "price-another": Fault(
+        "market_sales/checking.py",
+        "    if {word.casefold() for word in _ANOTHER.findall(title)} - {",
+        "    if False and {word.casefold() for word in _ANOTHER.findall(title)} - {",
+    ),
+    "price-not-understood": Fault(
+        "market_sales/checking.py", 'if sale.condition == "not_understood":', "if False:"
+    ),
+    "price-gather-fault": Fault(
+        "intelligence/evidence.py",
+        "fault=price_fault(_Dated(product, moved.get(product.id)), today)",
+        "fault=None",
+    ),
+    "price-gather-held-back": Fault(
+        "intelligence/evidence.py", "held_back=held_back.get(product.id, {})", "held_back={}"
+    ),
+    "price-gather-asked": Fault("intelligence/evidence.py", "asked=product.low", "asked=None"),
+    "price-gather-priced": Fault(
+        "intelligence/evidence.py", "priced_on=product.seen_at.date(),", "priced_on=today,"
+    ),
+    "price-gather-day": Fault(
+        "intelligence/evidence.py", "day=sale.sold_on", "day=sale.retrieved_at.date()"
+    ),
+    "price-gather-place": Fault(
+        "intelligence/evidence.py", "marketplace=sale.marketplace", 'marketplace=""'
+    ),
+    "price-deny": Fault("intelligence/evidence.py", "else denied_by(evidence, today)", "else None"),
+    "price-deny-few": Fault(
+        "intelligence/valuation.py", "ENOUGH_TO_DENY = 3", "ENOUGH_TO_DENY = 2"
+    ),
+    "price-deny-agreeing": Fault(
+        "intelligence/valuation.py",
+        "found if found is not None and not agrees(evidence.price, found) else None",
+        "found",
+    ),
+    "price-mixed-flag": Fault(
+        "pricing/medians.py",
+        "            mixes_prints=row.mixes_prints,\n        )\n        for ours",
+        "            mixes_prints=False,\n        )\n        for ours",
+    ),
+    "price-graded-as-raw": Fault(
+        "market_sales/service.py",
+        "MarketSale.held_back.is_(None),\n            MarketSale.grade.is_(None),",
+        "MarketSale.held_back.is_(None),",
+    ),
+}
+"""How a price is held against real sales, and how those are read and checked."""
+
+
+def _with(line: str) -> str:
+    return f"\n\ndef _planted(session, product):\n    {line}\n\n\ndef "
+
+
+ARCHITECTURE = {
+    "arch-row-of-another": Fault(
+        SERVICE, "\n\ndef is_available(", _with("product.amount = None") + "is_available("
+    ),
+    "arch-sql-as-text": Fault(
+        RANKING,
+        "\n\ndef refresh(",
+        _with('session.execute(text("delete from price_products"))') + "refresh(",
+    ),
+    "arch-query-in-api": Fault(
+        "intelligence/api.py",
+        "\n\ndef printing_of(",
+        _with("session.query(PriceProduct).delete()") + "printing_of(",
+    ),
+}
+"""The three that the test of the architecture did not see (SA-09)."""
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("names", nargs="*")
     parser.add_argument("--of", type=int, default=1)
     parser.add_argument("--part", type=int, default=0)
     asked = parser.parse_args()
-    planted = {name: one for name, one in {**AUDIT, **NEW}.items() if isinstance(one, Fault)}
+    planted = {
+        name: one
+        for name, one in {**AUDIT, **NEW, **PRICES, **ARCHITECTURE}.items()
+        if isinstance(one, Fault)
+    }
     unknown = [
         name
         for name, one in planted.items()

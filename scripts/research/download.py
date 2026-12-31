@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from io import BytesIO
 from pathlib import Path
 
-import httpx
+import httpx2 as httpx
 import pandas as pd
 from py7zr import SevenZipFile
 from py7zr.io import BytesIOFactory

@@ -222,7 +222,8 @@ class Performance:
     net: Decimal
     marked: Decimal
     ahead: Decimal | None
-    """Of the benchmark."""
+    """Of the same money in the benchmark, and the rest of it kept as cash as here. Otherwise a
+    portfolio that hardly buys anything would look clever whenever cards lose money."""
     positive: Decimal
     """The share of portfolios that won something."""
     lowest: Decimal
@@ -250,7 +251,11 @@ def performance(seen: Sequence[Seen], days: int) -> Performance | None:
         return None
     results = [one.result for one in seen]
     changes = [one.net for one in results]
-    ahead = [one.result.net - one.benchmark for one in seen if one.benchmark is not None]
+    ahead = [
+        one.result.net - one.benchmark * one.result.used
+        for one in seen
+        if one.benchmark is not None
+    ]
     bought, used = sum(one.bought for one in results), _mean([one.used for one in results])
     return Performance(
         days=days,

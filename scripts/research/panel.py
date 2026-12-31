@@ -13,10 +13,15 @@ from gradeorsell.modules.intelligence.signals import PARTS, Listing, rank
 
 MARKETS = {3: "pokemon en", 68: "one-piece en", 85: "pokemon ja"}
 QUARTER, MONTH = 13, 4
+"""Weeks."""
+SEPARATOR = "|"
 
 
 class Panel:
-    """Weekly prices. A price that is missing for up to two weeks is the one before it."""
+    """Weekly prices. In `market`, `low` and `mid` a price that is missing for up to two weeks is
+    the one before it. `raw` has the holes, so that nobody buys or sells at a price that was not
+    there.
+    """
 
     def __init__(self, directory: Path) -> None:
         frames = []
@@ -36,7 +41,8 @@ class Panel:
             name: rows.pivot_table(index="day", columns="key", values=name, aggfunc="first")
             for name in ("mkt", "low", "mid")
         }
-        self.market = table["mkt"].where(table["mkt"] > 0).ffill(limit=2)
+        self.raw = table["mkt"].where(table["mkt"] > 0)
+        self.market = self.raw.ffill(limit=2)
         self.low, self.mid = (
             table[name].reindex(columns=self.market.columns).ffill(limit=2)
             for name in ("low", "mid")
@@ -48,9 +54,10 @@ class Panel:
             index=self.days,
             columns=self.market.columns,
         )
-        # Since when each price is what it is.
+        # Since when each price is what it is, and when there last was one.
         self.moved = since.mask(same).ffill()
-        first = table["mkt"].where(table["mkt"] > 0).apply(pd.Series.first_valid_index)
+        self.priced = since.where(self.raw.notna()).ffill()
+        first = self.raw.apply(pd.Series.first_valid_index)
         # Whoever has a price in the first four weeks may be older than the prices reach.
         self.first = first.where(first > self.days[4])
         assert set(np.diff(self.days)) == {np.timedelta64(timedelta(weeks=1))}
@@ -98,7 +105,7 @@ def listings(frame: pd.DataFrame, day: date) -> list[Listing]:
             _money(row.quarter),
             row.type,
             None if pd.isna(row.first) else row.first.date(),
-            day,
+            row.priced.date(),
             row.moved.date(),
             weekly_lows=tuple(
                 found
@@ -121,13 +128,17 @@ def _ranked(task: tuple[pd.Timestamp, int, pd.DataFrame]) -> pd.DataFrame:
                 "score": signal.score,
                 # A card of nobody is like no other.
                 "whom": next(iter(signal.characters), signal.key),
+                "characters": SEPARATOR.join(signal.characters),
                 "jumped": signal.jumped or signal.fell,
                 "unknown": len(signal.unknown),
                 **signal.parts,
             }
             for signal in rank(listings(frame, day.date()), day.date())
         ],
-        columns=["key", "day", "market", "score", "whom", "jumped", "unknown", *PARTS],
+        columns=[
+            *("key", "day", "market", "score", "whom", "characters", "jumped", "unknown"),
+            *PARTS,
+        ],
     )
 
 
@@ -140,6 +151,7 @@ def week_of(panel: Panel, index: int) -> pd.DataFrame:
         quarter=panel.market.iloc[index - QUARTER],
         first=panel.first,
         moved=panel.moved.iloc[index],
+        priced=panel.priced.iloc[index],
         low1=panel.low.iloc[index - 1],
         low2=panel.low.iloc[index - 2],
         low3=panel.low.iloc[index - 3],
@@ -147,10 +159,12 @@ def week_of(panel: Panel, index: int) -> pd.DataFrame:
     return frame[frame.price >= 5]
 
 
-def signals(panel: Panel, every: int = 2) -> pd.DataFrame:
-    """What the application would have said, with nothing but the prices up to that day."""
+def signals(panel: Panel, every: int = 1) -> pd.DataFrame:
+    """What the application would have said, with nothing but the prices up to that day. From the
+    first week that has the history the application asks for: leaving out bad first weeks was one of
+    the faults of the first backtest."""
     tasks = []
-    for index in range(26, len(panel.days), every):
+    for index in range(QUARTER, len(panel.days), every):
         frame = week_of(panel, index)
         tasks += [(panel.days[index], cat, part) for cat, part in frame.groupby("cat")]
     with ProcessPoolExecutor() as pool:

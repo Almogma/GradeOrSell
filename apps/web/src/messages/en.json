@@ -2388,7 +2388,7 @@
     "marked": "At market prices",
     "markedNote": "nobody can take this home",
     "ahead": "Against all cards",
-    "aheadNote": "same money in every card",
+    "aheadNote": "as much money spent, on every card",
     "positive": "Rounds that won",
     "positiveNote": "{count, plural, one {of one} other {of #}}",
     "lost": "Cards that lost",

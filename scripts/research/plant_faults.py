@@ -1,7 +1,7 @@
 """Breaks one rule at a time in a copy of the application, and sees whether a test notices.
 
-The audit of 2026-12-30 did this with 66 faults, and 43 stayed unnoticed (SA-01). `AUDIT` has every one
-of them by its name there: planted in the code of today, or with the reason why the rule is gone.
+The audit of 2026-12-30 did this with 66 faults, and 43 stayed unnoticed (SA-01). `AUDIT` has every
+one of them by its name there: planted in the code of today, or with the reason why the rule is gone.
 `NEW` breaks the rules that version 2 added. Run it from the repository with the test database up:
 
     python scripts/research/plant_faults.py [--of 2 --part 1] [name ...]

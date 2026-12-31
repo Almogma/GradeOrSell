@@ -174,7 +174,8 @@ def test_a_result_comes_only_when_its_days_have_passed(ada: TestClient) -> None:
     assert (cash["net"], cash["used"], cash["lost"]) == ("0", "0", None)
     [average] = record(found, "benchmark")["performances"]
     assert (average["bought"], average["ahead"]) == (60, "0")
-    assert Decimal(seven["ahead"]) == pytest.approx(Decimal(seven["net"]) - Decimal(average["net"]))
+    market = Decimal(average["net"]) * Decimal(seven["used"])
+    assert Decimal(seven["ahead"]) == pytest.approx(Decimal(seven["net"]) - market)
     # Cards that would still be at the grading company have no result.
     assert record(found, "grading_open")["performances"] == []
 

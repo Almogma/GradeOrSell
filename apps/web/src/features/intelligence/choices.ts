@@ -9,7 +9,8 @@ export const modes = ["research", "validated"] as const satisfies Query["mode"][
 /** A game in one language. Others have no past prices to judge a ranking by. */
 export const markets = ["pokemon-en", "one-piece-en", "pokemon-ja"] as const;
 export const LEAST = 1;
-export const MOST = 1_000_000;
+/** Above a million dollars in every currency. */
+export const MOST = 1_000_000_000;
 
 /** Kept in the address, like the filters of a list. */
 export type Choices = {

@@ -1,5 +1,5 @@
 import { isGainShown } from "@/features/graded-sales/gain";
-import type { GradePrice, GradedPriceRow } from "@/lib/api/client";
+import type { CopyInfo, GradePrice, GradedPriceRow } from "@/lib/api/client";
 
 /** One way to sell a card: as it is, or with a grade. Amounts are for drawing and adding only. */
 export type Option = {
@@ -43,4 +43,16 @@ export function options(row: GradedPriceRow): Option[] {
     ...(nine ? [graded(nine, "nine")] : []),
     ...(ten ? [graded(ten, "ten")] : []),
   ];
+}
+
+/** What a copy cost and what it gained. A price of zero is known: it was a gift. */
+export function holding(
+  { price, expenses, currency }: Pick<CopyInfo, "price" | "expenses" | "currency">,
+  worth: { amount: string | null | undefined; currency: string | null | undefined },
+): { paid?: number; change?: number; rate?: number | undefined } {
+  if (price == null) return {};
+  const paid = Number(price) + Number(expenses ?? 0);
+  if (!worth.amount || worth.currency !== currency) return { paid };
+  const change = Number(worth.amount) - paid;
+  return { paid, change, rate: paid > 0 ? change / paid : undefined };
 }

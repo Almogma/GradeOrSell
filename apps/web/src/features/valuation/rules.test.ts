@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GradedPriceRow } from "@/lib/api/client";
-import { options } from "./rules";
+import { holding, options } from "./rules";
 
 const grade = (name: string, value: string | null, versus_raw: string | null, doubts = 0) => ({
   grade: name,
@@ -31,5 +31,28 @@ describe("options", () => {
     const [raw, nine] = options(row([grade("10", null, null), grade("9", "90", null)], null));
     expect(raw?.net).toBeNull();
     expect(nine).toMatchObject({ gross: 90, net: null, isDoubtful: false });
+  });
+});
+
+describe("holding", () => {
+  const copy = { price: "40", expenses: "10", currency: "USD" } as const;
+  const worth = { amount: "75", currency: "USD" };
+
+  it("sets the value against the price and the expenses", () => {
+    expect(holding(copy, worth)).toEqual({ paid: 50, change: 25, rate: 0.5 });
+  });
+
+  it("knows that a gift cost nothing, and gives no rate of that", () => {
+    expect(holding({ ...copy, price: "0", expenses: null }, worth)).toEqual({
+      paid: 0,
+      change: 75,
+      rate: undefined,
+    });
+  });
+
+  it("says nothing about a cost that is not known, or of another currency", () => {
+    expect(holding({ ...copy, price: null }, worth)).toEqual({});
+    expect(holding(copy, { amount: "75", currency: "EUR" })).toEqual({ paid: 50 });
+    expect(holding(copy, { amount: undefined, currency: undefined })).toEqual({ paid: 50 });
   });
 });

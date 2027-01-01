@@ -9,6 +9,7 @@ import { useMoney } from "@/features/cards/describe";
 import { cardPrice, cardSales } from "@/features/cards/queries";
 import type { Card } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
+import { holding } from "./rules";
 
 /**
  * What a graded card or a sealed product is worth beside what it cost. There is nothing to
@@ -37,11 +38,7 @@ export function HoldingPanel({ item, className }: { item: Card; className?: stri
           confidence: analysis?.confidence,
         }
       : { amount: own?.value, currency: own?.currency, confidence: own?.confidence };
-  const paid = copy.price && Number(copy.price) + Number(copy.expenses ?? 0);
-  const change =
-    paid && found.amount && found.currency === copy.currency
-      ? Number(found.amount) - paid
-      : undefined;
+  const { paid, change, rate } = holding(copy, found);
   return (
     <section aria-labelledby="holding-title" className={cn("min-w-0 panel p-4", className)}>
       <h2 id="holding-title" className="caption">
@@ -72,14 +69,14 @@ export function HoldingPanel({ item, className }: { item: Card; className?: stri
         <div className="flex justify-between gap-4">
           <dt className="text-muted">{t("cost")}</dt>
           <dd className="font-medium">
-            {paid ? <bdi>{money(String(paid), copy.currency)}</bdi> : t("unknown")}
+            {paid === undefined ? t("unknown") : <bdi>{money(String(paid), copy.currency)}</bdi>}
           </dd>
         </div>
-        {change !== undefined && paid && copy.currency && (
+        {change !== undefined && copy.currency && (
           <div className="flex justify-between gap-4">
             <dt className="text-muted">{t("unrealized")}</dt>
             <dd>
-              <Delta amount={change} fraction={change / paid} currency={copy.currency} />
+              <Delta amount={change} fraction={rate} currency={copy.currency} />
             </dd>
           </div>
         )}

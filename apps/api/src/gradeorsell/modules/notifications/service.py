@@ -471,6 +471,11 @@ def _health_alerts(
     ]
     if queue is not None and queue > monitoring.LONG_QUEUE:
         problems.append(HealthProblem(problem="queue", subject="", since=monday))
+    if system.last_run_failed(session, system.UPDATE_JOB):
+        failed = system.last_run(session, system.UPDATE_JOB)
+        problems.append(
+            HealthProblem(problem="update", subject="", since=failed.date() if failed else None)
+        )
     return [
         alert for item in problems if (alert := _told_once(session, actor, "health", item, now))
     ]

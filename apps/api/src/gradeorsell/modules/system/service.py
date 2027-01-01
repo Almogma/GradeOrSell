@@ -21,6 +21,8 @@ HEARTBEAT_SECONDS = 180
 BACKUP_JOB = "system.backup"
 OFFSITE_JOB = "system.offsite_backup"
 """Both are written by scripts/backup-loop.sh, which runs beside the application."""
+UPDATE_JOB = "system.update"
+"""Written by scripts/update.sh, which runs on the server itself."""
 BACKUP_OVERDUE_AFTER = timedelta(hours=36)
 """Backups are daily, so this allows for one that is late but not for one that is missing."""
 _ALEMBIC_INI = Path(__file__).resolve().parents[4] / "alembic.ini"

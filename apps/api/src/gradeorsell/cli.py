@@ -29,6 +29,7 @@ from gradeorsell.modules.pricing import comparing
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.history import fill
 from gradeorsell.modules.pricing.sync import match_all_workspaces, sync
+from gradeorsell.self_check import broken_pages
 
 
 def _read_password() -> str:
@@ -78,6 +79,13 @@ def _show_logs(*, last: int, text: str, only_problems: bool) -> None:
         print(line)
 
 
+def _check_pages() -> None:
+    opened, broken = broken_pages()
+    if broken:
+        raise SystemExit("These do not open:\n" + "\n".join(broken))
+    print(f"{opened} pages of data opened.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="gradeorsell")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -122,6 +130,9 @@ def main() -> None:
     commands.add_parser(
         "settle-in", help="after a local installation moved here: see scripts/receive.sh"
     )
+    commands.add_parser(
+        "check-pages", help="open every list with the data of this server, and name what fails"
+    )
     logs = commands.add_parser("logs", help="show what the log files of the last weeks say")
     logs.add_argument("--problems", action="store_true", help="only warnings and errors")
     logs.add_argument("--find", default="", help="only lines with this text, such as a request ID")
@@ -133,6 +144,9 @@ def main() -> None:
         return
     if args.command == "logs":
         _show_logs(last=args.last, text=args.find, only_problems=args.problems)
+        return
+    if args.command == "check-pages":
+        _check_pages()
         return
     if args.command == "settle-in":
         _settle_in()

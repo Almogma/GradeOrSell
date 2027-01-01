@@ -34,11 +34,11 @@ def session_token(request: Request, settings: Config) -> str | None:
 SessionToken = Annotated[str | None, Depends(session_token)]
 
 
-def _actor(db: Db, settings: Config, token: SessionToken) -> Actor:
+def current_actor(db: Db, settings: Config, token: SessionToken) -> Actor:
     return authenticate(db, settings, token)
 
 
-CurrentActor = Annotated[Actor, Depends(_actor, scope="function")]
+CurrentActor = Annotated[Actor, Depends(current_actor, scope="function")]
 
 MOST_AT_ONCE = 3
 """Pages of one user that go through a whole market. A person looks at one of them."""

@@ -85,3 +85,4 @@ a new one says that it replaces it, and the old one links to the new.
 | [0076](0076-one-doubt-for-every-list.md) | A price that cannot be relied on counts nowhere |
 | [0077](0077-proof-before-advice.md) | Strategies prove themselves with money that does not exist |
 | [0078](0078-an-unusual-ranking-recommends-nothing.md) | A ranking that changes too much recommends nothing |
+| [0079](0079-updates-that-go-back.md) | The server updates itself at night, and goes back when that fails |

@@ -392,6 +392,33 @@ def test_administrators_are_told_once_about_a_late_backup(
     assert check() == 0
 
 
+def test_administrators_are_told_once_about_a_failed_update(
+    ada: TestClient, owner_engine: Engine
+) -> None:
+    def updated(status: str) -> None:
+        with owner_engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO job_runs "
+                    "(id, job, idempotency_key, status, attempts, started_at, finished_at) "
+                    "VALUES (gen_random_uuid(), 'system.update', gen_random_uuid(), :status, 1, "
+                    "clock_timestamp(), now())"
+                ),
+                {"status": status},
+            )
+
+    updated("failed")
+    assert check() == 0
+    with owner_engine.begin() as connection:
+        connection.execute(text("UPDATE users SET role = 'admin'"))
+    assert (check(), check()) == (1, 0)
+    [alert] = alerts(ada, kind="health")
+    today = str(utcnow().date())
+    assert alert["health"] == {"problem": "update", "subject": "", "since": today}
+    updated("succeeded")
+    assert check() == 0
+
+
 def test_a_target_is_told_once_when_it_is_reached(
     ada: TestClient,
     publish: Sync,  # noqa: F811

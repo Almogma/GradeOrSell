@@ -26,6 +26,7 @@ from conftest import ALEMBIC, OWNER_URL, PASSWORD
 from gradeorsell.core.redis import get_redis
 from gradeorsell.main import create_app
 from gradeorsell.modules.own_data.service import private_tables
+from gradeorsell.self_check import lists
 
 API = Path(__file__).parents[1]
 MIGRATIONS = "migrations/versions"
@@ -108,11 +109,7 @@ def _open_everything(engine: Engine) -> int:
             {"most": MOST_ACCOUNTS},
         ).all()
     app = create_app()
-    paths = [
-        path
-        for path, methods in app.openapi()["paths"].items()
-        if "get" in methods and "{" not in path
-    ]
+    paths = lists(app)
     broken = []
     answers = 0
     for email in emails:

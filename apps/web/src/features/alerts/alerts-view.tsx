@@ -266,6 +266,7 @@ function useSentence() {
       const { problem, subject, since } = health;
       const date = since && format.dateTime(new Date(since), { dateStyle: "medium" });
       if (problem === "queue") return t("queueLong");
+      if (problem === "update") return t("updateFailed", { date: date ?? "" });
       if (problem === "discrepancy") {
         return t("discrepancy", { what: intelligence(`check_${subject as Check}`) });
       }

@@ -1194,9 +1194,9 @@ test("see at once which cards are worth grading", async ({ page }) => {
       checked_at: "2026-01-01T00:00:00Z",
     };
     // It brings 200%, so it is gone at more than that.
-    const least = Number(new URL(route.request().url()).searchParams.get("least_gain"));
+    const query = new URL(route.request().url()).searchParams;
     const items =
-      least <= 2
+      Number(query.get("least_gain")) <= 2 && query.get("game") !== "pokemon"
         ? [
             item,
             { ...item, id: "1", name: "Test Flood", caution: "flood", growth: "0.2" },
@@ -1211,6 +1211,11 @@ test("see at once which cards are worth grading", async ({ page }) => {
         has_offers: true,
         items,
         total: items.length,
+        // Three of One Piece at 200%, and one of Pokémon at 50%.
+        spread: {
+          "one-piece": answer.scale.map((_: string, step: number) => (step === 6 ? 3 : 0)),
+          pokemon: answer.scale.map((_: string, step: number) => (step === 0 ? 1 : 0)),
+        },
         progress,
       },
     });
@@ -1242,11 +1247,25 @@ test("see at once which cards are worth grading", async ({ page }) => {
   // Nobody graded anything for this user yet, and the page says so.
   await expect(page.getByLabel("Chance of a 10")).toHaveValue("");
   await expect(page.getByRole("main")).toContainText("once there are 20. So far there are none.");
+  // The count says what is left before the list does.
+  await expect(page.getByRole("main")).toContainText("4 of 4 cards");
+  const games = page.getByRole("group", { name: "Franchise" });
+  await games.getByRole("button", { name: "Pokémon" }).click();
+  await expect(page).toHaveURL(/game=pokemon/);
+  await expect(page.getByRole("main")).toContainText("No card brings this much.");
+  await games.getByRole("button", { name: "One Piece" }).click();
+  await expect(page.getByRole("main")).toContainText("3 of 3 cards");
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Test Bargain" }).getByText("One Piece"),
+  ).toBeVisible();
+  await games.getByRole("button", { name: "All" }).click();
   await scale.fill("225");
+  await expect(page.getByRole("main")).toContainText("0 of 4 cards");
   await expect(page.getByRole("main")).toContainText("No card brings this much.");
   await expect(page).toHaveURL(/gain=225/);
   await expectAccessible(page);
   await scale.fill("200");
+  await expect(page.getByRole("main")).toContainText("ordered from 200% upwards");
   await expect(page.getByRole("main")).toContainText("Supply is growing fast");
   await expect(page.getByRole("main")).toContainText("copies came lately is not known");
   await expect(page.getByRole("main")).toContainText("Its sales are still to be checked.");

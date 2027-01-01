@@ -157,6 +157,11 @@ class WorthBuying(BaseModel):
     """That fit too, and were left out because their price of a 10 is not sure."""
     games: list[str]
     """That are looked through."""
+    scale: list[Ratio]
+    """Steps of the least gain to choose from."""
+    spread: dict[str, list[int]]
+    """By game: cards that fit at each step of `scale` and not at the next one, whatever gain and
+    game were asked for."""
     years: int
     """Of releases that are looked through."""
     currency: Currency
@@ -243,6 +248,8 @@ def list_worth_buying(
         total=len(found.picks),
         unsure=found.unsure,
         games=list(collect.GAMES),
+        scale=list(service.SCALE),
+        spread={game: list(counts) for game, counts in found.spread.items()},
         years=collect.YEARS,
         currency=currency,
         plan=Assumptions(

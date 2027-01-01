@@ -15,14 +15,17 @@ import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pager } from "@/components/ui/pager";
 import { Panel } from "@/components/ui/panel";
+import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
 import { UsualCostsButton } from "@/features/advice/usual-costs-button";
 import { useLanguageName, useMoney } from "@/features/cards/describe";
 import { offerSearchUrl, soldSearchUrl } from "@/features/cards/ebay";
 import { ZoomPicture } from "@/features/cards/zoom";
 import { gameList } from "@/features/cards/queries";
+import { GameColor, useGame } from "@/features/games/game";
 import { WatchButton } from "@/features/watchlist/watch-button";
 import { currentChoices, replaceAddress } from "@/lib/address";
+import { cn } from "@/lib/cn";
 import type { components } from "@/lib/api/schema";
 import {
   budgets,
@@ -30,7 +33,9 @@ import {
   noFilters,
   PAGE_SIZE,
   parseFilters,
+  scale,
   shares,
+  sortOf,
   sorts,
   toAddress,
   type BuyFilters,
@@ -60,7 +65,19 @@ export function WorthBuyingView() {
   const currency = found.data?.currency ?? "USD";
   const rows = found.data?.items ?? [];
   const lookedThrough = (games.data ?? []).filter(({ slug }) => found.data?.games.includes(slug));
-  const active = (["game", "kind", "budget", "share"] as const).filter(
+  const spread = found.data?.spread;
+  const spreadOf = (slug: string) => spread && (slug ? spread[slug] : sumUp(Object.values(spread)));
+  const gameTab = (slug: string, name: string) => ({
+    value: slug,
+    label: (
+      <>
+        {name}
+        <span className="font-normal tabular-nums">{fitting(spreadOf(slug), filters.gain)}</span>
+      </>
+    ),
+  });
+  const sort = sortOf(filters);
+  const active = (["kind", "budget", "share"] as const).filter(
     (name) => filters[name] !== noFilters[name],
   );
 
@@ -71,13 +88,34 @@ export function WorthBuyingView() {
         intro={t("intro", { years: found.data?.years ?? 6 })}
         actions={<UsualCostsButton />}
       />
-      <GainScale value={filters.gain} onChange={(gain) => show({ gain })} />
+      <GainScale
+        value={filters.gain}
+        spread={spreadOf(filters.game)}
+        onChange={(gain) => show({ gain })}
+      />
+      <Segmented
+        label={cards("game")}
+        value={filters.game}
+        options={[
+          gameTab("", t("bothGames")),
+          ...lookedThrough.map(({ slug, name }) => gameTab(slug, shortName(name))),
+        ]}
+        onChange={(game) => show({ game })}
+        className="mb-3 flex sm:inline-flex *:flex-auto"
+      />
       <FilterBar
         q={filters.q}
         placeholder={t("search")}
         onSearch={(q) => show({ q })}
         active={active.length}
-        onClear={() => show({ ...noFilters, gain: filters.gain, sort: filters.sort })}
+        onClear={() =>
+          show({
+            ...noFilters,
+            gain: filters.gain,
+            game: filters.game,
+            sort: filters.sort,
+          })
+        }
       >
         <Select
           label={t("show")}
@@ -89,19 +127,6 @@ export function WorthBuyingView() {
           {kinds.map((kind) => (
             <option key={kind} value={kind}>
               {t(`kind_${kind}`)}
-            </option>
-          ))}
-        </Select>
-        <Select
-          label={cards("game")}
-          value={filters.game}
-          isActive={filters.game !== ""}
-          onChange={(event) => show({ game: event.target.value })}
-        >
-          <option value="">{cards("allGames")}</option>
-          {lookedThrough.map(({ slug, name }) => (
-            <option key={slug} value={slug}>
-              {name}
             </option>
           ))}
         </Select>
@@ -139,7 +164,7 @@ export function WorthBuyingView() {
         </Select>
         <Select
           label={cards("sort")}
-          value={filters.sort}
+          value={sort}
           className="lg:ms-auto"
           onChange={(event) => show({ sort: event.target.value as BuyFilters["sort"] })}
         >
@@ -166,6 +191,12 @@ export function WorthBuyingView() {
                 })}
               </>
             )}
+            {rows.length > 1 && sort === "near" && (
+              <>
+                {" · "}
+                {t("ordered", { gain: percent(String(filters.gain / 100)) })}
+              </>
+            )}
           </p>
           {rows.length === 0 ? (
             <Empty
@@ -177,14 +208,20 @@ export function WorthBuyingView() {
                   {t("unsureToo", { count: found.data.unsure })}
                 </Button>
               )}
-              {(active.length > 0 || filters.q) && (
+              {(active.length > 0 || filters.q || filters.game) && (
                 <Button variant="secondary" onClick={() => show(noFilters)}>
                   {t("clear")}
                 </Button>
               )}
             </Empty>
           ) : (
-            <ul className="@container divide-y divide-line overflow-hidden panel">
+            <ul
+              aria-busy={found.isPlaceholderData}
+              className={cn(
+                "@container divide-y divide-line overflow-hidden panel transition-opacity",
+                found.isPlaceholderData && "opacity-50",
+              )}
+            >
               {rows.map((row) => (
                 <Row key={row.id} row={row} currency={currency} hasOffers={found.data.has_offers} />
               ))}
@@ -202,6 +239,15 @@ export function WorthBuyingView() {
   );
 }
 
+/** "One Piece" is enough on a button and on a card. */
+const shortName = (name: string) => name.replace(/ Card Game$/, "");
+
+const sumUp = (spreads: number[][]) =>
+  spreads.reduce<number[]>((sum, counts) => counts.map((count, at) => count + (sum[at] ?? 0)), []);
+
+const fitting = (counts: number[] | undefined, gain: number) =>
+  counts?.slice(Math.ceil((gain - scale.min) / scale.step)).reduce((sum, count) => sum + count, 0);
+
 const isOwn = (own: Found["own"]) => own.results >= own.needed;
 
 function usePercent() {
@@ -217,6 +263,7 @@ function Row({ row, currency, hasOffers }: { row: BuyRow; currency: string; hasO
   const money = useMoney();
   const percent = usePercent();
   const { caution, average } = row;
+  const game = useGame(row.game);
   // A gain that something speaks against does not get the colour of one.
   const isUnsure = caution !== null;
   // The calculation then counts a 9 as the raw price at most.
@@ -242,6 +289,9 @@ function Row({ row, currency, hasOffers }: { row: BuyRow; currency: string; hasO
           }}
         />
         <div className="min-w-0">
+          <GameColor game={game} className="mb-0.5 flex">
+            <Badge className="bg-game-soft text-game">{game && shortName(game.name)}</Badge>
+          </GameColor>
           <p className="font-medium wrap-anywhere">
             <bdi>{row.name}</bdi>{" "}
             <bdi className="inline-block max-w-full text-sm font-normal text-muted">

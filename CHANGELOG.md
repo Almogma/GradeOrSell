@@ -8,6 +8,8 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Added
 
+- “What to buy” has buttons for One Piece and Pokémon above the list, with the number of cards of each, and every card
+  says which of them it is from.
 - The server can update itself every night: `gos update nightly on 04:30 Europe/Berlin`. After each update, also one by hand, it
   checks the site, the worker and every list. If something fails, the version before runs again, and
   administrators get an alert.
@@ -34,6 +36,9 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Fixed
 
+- Moving the scale of “What to buy” seemed to change nothing, because the best cards stayed on top at every setting. Bars
+  and a count now follow the finger, and the list begins with the cards next to the chosen profit. “Best on average”
+  is still there as an order.
 - TCGCSV took its archive of past prices down. The application no longer asks for it each week. Today's prices
   and the past that was already filled in stay; a new installation starts its history with its first prices.
 - “What to buy” left out 14 promotional cards of One Piece whose sales were those of another print, such as

@@ -2,7 +2,9 @@
 
 `GET /worth-buying` answers one question for every printing it knows, whether or not it is in a
 collection: **what does a raw copy bring when it gets a PSA 10?** The user moves a scale from 50% to
-500%. The rules are `modules/buying/rules.py`, the reasons are in
+500%. The best cards fit at every step, so a list that begins with them looks the same however the scale
+is moved. Above 50% the page therefore begins with the cards next to the chosen gain (`sort=near`), unless another order
+was chosen, and `spread` holds the number of cards at each step, by game, for the bars and the counts. The rules are `modules/buying/rules.py`, the reasons are in
 [ADR 0056](adr/0056-what-to-buy-raw.md), [ADR 0057](adr/0057-the-gain-of-a-ten.md),
 [ADR 0058](adr/0058-estimates-until-checked.md) and
 [ADR 0062](adr/0062-promos-by-their-occasion.md).

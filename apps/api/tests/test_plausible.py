@@ -237,6 +237,25 @@ def test_a_broken_source_is_not_read_to_the_end(
     assert sum(read) == 21
 
 
+def test_the_set_that_ends_the_patience_is_not_saved(
+    publish: Sync,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It was held back, and then saved like the few prices that are left at the end."""
+    cards = [replace(PLAIN, external_id=f"{n}:Normal", number=f"OP01-{n:03}") for n in range(75)]
+    publish(*cards)
+    monkeypatch.setattr("gradeorsell.modules.pricing.sync.GIVE_UP", 45)
+    odd = [replace(item, quote=usd("250")) for item in cards]
+
+    class InSets(InventedSource):
+        def products(self, part: str) -> Iterator[list[ListedProduct]]:
+            yield from (cards[:30], odd[30:51], odd[51:])
+
+    with pytest.raises(ImplausibleAnswerError):
+        sync(InSets(*cards), "all")
+    assert stored()[:2] == (75, Decimal("187.5"))
+
+
 def test_products_that_left_long_ago_are_not_missed(publish: Sync) -> None:  # noqa: F811
     publish(*MANY)
     with session_scope() as session:

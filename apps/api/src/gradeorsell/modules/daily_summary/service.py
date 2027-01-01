@@ -25,7 +25,7 @@ from gradeorsell.modules.daily_summary.rules import (
     choose_picks,
     is_due,
 )
-from gradeorsell.modules.daily_summary.values import Contents, Pick, PriceMove
+from gradeorsell.modules.daily_summary.values import Contents, Pick, PriceMove, Updates
 from gradeorsell.modules.graded_sales.worth_list import WORTH
 from gradeorsell.modules.identity.service import Actor, owner_of
 from gradeorsell.modules.inventory.service import CardFilter
@@ -142,6 +142,10 @@ def _write(
             lambda item: Pick(card_id=item.pick.row.item.card_id, amount=item.net or Decimal(0)),
             currency,
         ),
+        updates=[
+            Updates(kind=kind, count=count)
+            for kind, count in notifications.updates_since(session, actor, since, now)
+        ],
     )
     listed: dict[_Listed, list[Candidate]] = {"grading": grading, "selling": selling}
     return DailySummary(

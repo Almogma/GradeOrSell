@@ -86,6 +86,8 @@ class _Texts:
     graded_pick: str
     doubtful: str
     old_prices: str
+    updates: str
+    kinds: Mapping[str, str]
 
 
 _TEXTS: dict[Locale, _Texts] = {
@@ -183,6 +185,13 @@ _TEXTS: dict[Locale, _Texts] = {
         graded_pick="{card} ({amount} at {grade})",
         doubtful="Not counted, the price is in doubt: {count}",
         old_prices="No new prices since {date}.",
+        updates="More in the application: {found}",
+        kinds={
+            "price": "RAW prices",
+            "graded": "graded values",
+            "gain": "expected gains",
+            "advice": "changed recommendations",
+        },
     ),
     "he": _Texts(
         one_alert="GradeOrSell: התראה חדשה",
@@ -277,6 +286,13 @@ _TEXTS: dict[Locale, _Texts] = {
         graded_pick="{card} ({amount} בציון {grade})",
         doubtful="לא נספרו כי המחיר בספק: {count}",
         old_prices="אין מחירים חדשים מאז {date}.",
+        updates="עוד באפליקציה: {found}",
+        kinds={
+            "price": "מחירי RAW",
+            "graded": "שווי מדורג",
+            "gain": "רווח צפוי",
+            "advice": "המלצות שהשתנו",
+        },
     ),
 }
 
@@ -317,6 +333,9 @@ def summary(
     ]
     if moves.doubtful_count:
         lines.append(texts.doubtful.format(count=moves.doubtful_count))
+    if contents.updates:
+        counts = ", ".join(f"{texts.kinds[item.kind]} {item.count}" for item in contents.updates)
+        lines.append(texts.updates.format(found=counts))
     return Message(_summary_title(texts, contents, now), "\n".join(lines), url)
 
 

@@ -13,6 +13,7 @@ import { ErrorNotice, Skeleton } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { Stat, StatStrip } from "@/components/ui/stat";
+import { toUpdates } from "@/features/alerts/groups";
 import { alertSettings } from "@/features/alerts/queries";
 import { SettingsForm } from "@/features/alerts/settings-form";
 import { CardLine } from "@/features/cards/card-line";
@@ -65,6 +66,7 @@ export function DailySummaryView({ isAdmin }: { isAdmin: boolean }) {
 
 function Contents({ summary }: { summary: DailySummary }) {
   const t = useTranslations("dailySummary");
+  const alerts = useTranslations("alerts");
   const format = useFormatter();
   const { moves, grading, selling, prices_from } = summary;
   const moment = (at: string) =>
@@ -108,6 +110,23 @@ function Contents({ summary }: { summary: DailySummary }) {
           currency={moves.currency}
           isUnsure
         />
+      )}
+      {summary.updates.length > 0 && (
+        <Panel title={t("updates")} note={t("updatesNote")} flush>
+          <ul className="divide-y divide-line border-t border-line">
+            {summary.updates.map(({ kind, count }) => (
+              <li key={kind}>
+                <Link
+                  href={toUpdates(kind)}
+                  className="flex min-h-control items-center justify-between gap-4 px-4 py-2 text-sm hover:bg-raised"
+                >
+                  <span>{alerts(`kind_${kind}`)}</span>
+                  <span className="font-semibold">{format.number(count)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
       <p className="max-w-prose text-xs text-muted">{t("note")}</p>
     </div>

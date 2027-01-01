@@ -3,7 +3,7 @@
 from datetime import timedelta
 from decimal import Decimal
 
-from gradeorsell.modules.notifications.values import AlertSettings, Direction
+from gradeorsell.modules.notifications.values import AlertSettings, Direction, Kind
 from gradeorsell.modules.recommendations.rules import Category
 
 PERIOD = timedelta(days=7)
@@ -11,6 +11,13 @@ PERIOD = timedelta(days=7)
 
 BUY_QUIET = timedelta(days=30)
 """A price that swings around the limit is told once in this time."""
+
+UPDATES: tuple[Kind, ...] = ("price", "graded", "gain", "advice")
+"""Good to know, and often dozens in a day. Every other kind is something that the user waits for,
+or that is broken, and needs an action."""
+
+BUY_FRESH = PERIOD
+"""After it, a price to buy is probably gone, and asks for nothing any more."""
 
 # Nothing to act on, or an answer that goes away when the price holds still.
 _QUIET: frozenset[Category] = frozenset({"insufficient_data", "monitor"})

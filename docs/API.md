@@ -102,7 +102,7 @@ While developing, browse it at `/api/docs`.
 | `GET /cards/{id}/advice/history` | How the advice for a card changed |
 | `GET, POST /watchlist`, `DELETE /watchlist/{id}` | Prices that are waited for, of any card of the market, raw or with a PSA 10 |
 | `GET /watchlist/cards?q=…` | Finds a card of the market, with both prices as far as they are known |
-| `GET /alerts`, `GET /alerts/unread`, `POST /alerts/read` | What changed in the market |
+| `GET /alerts`, `GET /alerts/unread`, `POST /alerts/read` | What needs an action, and updates from the market (`group`) |
 | `GET, PUT /alerts/settings` | What to alert about, and the hour of the daily summary |
 | `GET /daily-summary` | The newest daily summary, as it was sent |
 | `GET /messages`, `DELETE /messages/{id}`, `POST /messages/{id}/test` | Where alerts go outside the application |

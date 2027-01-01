@@ -128,6 +128,10 @@ test("read the daily summary", async ({ page }) => {
       items: [{ card, amount: "300.25", grade: "PSA 10" }],
     },
     selling: { currency: "USD", count: 3, new: null, items: [{ card, amount: "88", grade: null }] },
+    updates: [
+      { kind: "price", count: 12 },
+      { kind: "advice", count: 3 },
+    ],
   };
   await answer(page, "/daily-summary", { GET: () => summary });
   await page.goto("/daily-summary");
@@ -143,6 +147,14 @@ test("read the daily summary", async ({ page }) => {
   await expectNoSidewaysScroll(page);
   await main.getByRole("link", { name: /Luffy/ }).first().click();
   await expect(page).toHaveURL(`/cards/${ids.main}`);
+
+  await page.goto("/daily-summary");
+  await main.getByRole("link", { name: "Prices 12" }).click();
+  await expect(main.getByRole("button", { name: "Updates" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(main.getByLabel("Type")).toHaveValue("price");
 
   // A quiet day still says what it is.
   summary.moves = { ...summary.moves, change: "0", up: [], down: [], doubtful: [] };
@@ -295,7 +307,7 @@ test("read every kind of notification", async ({ page }) => {
   const read: (string[] | null)[] = [];
   await answer(page, "/alerts?*", { GET: () => ({ items, total: 120 }) });
   await answer(page, "/alerts/unread", {
-    GET: () => ({ count: items.filter(({ is_read }) => !is_read).length }),
+    GET: () => ({ count: items.filter(({ is_read }) => !is_read).length, updates: 0 }),
   });
   await answer(page, "/alerts/read", {
     POST: (route) => {
@@ -308,8 +320,8 @@ test("read every kind of notification", async ({ page }) => {
   await page.goto("/alerts");
   const main = page.getByRole("main");
   for (const [text] of kinds) await expect(main).toContainText(text);
-  await expect(main.getByText("Unread (20)")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Notifications, 20 unread" })).toBeVisible();
+  await expect(main.getByText("Needs action (20)")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Notifications, 20 need an action" })).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
   await main.getByRole("button", { name: "Next" }).click();

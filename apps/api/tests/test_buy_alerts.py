@@ -94,9 +94,13 @@ def test_a_price_that_swings_is_not_told_again(
 ) -> None:
     cheap("100")
     assert check() == 1
+    assert len(alerts(ada, group="action")) == 1
     later(1)
     cheap("300")
     later(8)
+    # An old price to buy asks for nothing any more.
+    assert alerts(ada, group="action") == []
+    assert len(alerts(ada, group="update")) == 1
     cheap("100")
     assert check() == 0
     # Who asks for more than before has not been told about that.

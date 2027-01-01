@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from gradeorsell.core.money import Currency, Ratio, Result
+from gradeorsell.modules.notifications.values import Kind
 
 
 class PriceMove(BaseModel):
@@ -46,6 +47,13 @@ class Picks(BaseModel):
     """The best of the new ones, or of all when none is new."""
 
 
+class Updates(BaseModel):
+    """Alerts that only inform. Their page has each of them."""
+
+    kind: Kind
+    count: int
+
+
 class Contents(BaseModel):
     since: datetime
     """What the prices are compared with: the summary before this one, or a day ago."""
@@ -54,6 +62,8 @@ class Contents(BaseModel):
     moves: Moves
     grading: Picks
     selling: Picks
+    updates: list[Updates] = []
+    """Since the summary before. Empty in a summary from before they were counted."""
 
     @property
     def card_ids(self) -> list[UUID]:

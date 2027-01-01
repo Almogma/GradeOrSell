@@ -18,11 +18,20 @@ from sqlalchemy import Engine, text
 from conftest import Register
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import Settings
+from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.modules.daily_summary import service
 from gradeorsell.modules.daily_summary.rules import Seen, choose_moves, choose_picks, is_due
-from gradeorsell.modules.daily_summary.values import Contents, Moves, Pick, Picks, PriceMove
+from gradeorsell.modules.daily_summary.values import (
+    Contents,
+    Moves,
+    Pick,
+    Picks,
+    PriceMove,
+    Updates,
+)
 from gradeorsell.modules.messaging import service as messaging
 from gradeorsell.modules.messaging import texts
+from gradeorsell.modules.notifications.models import Alert
 from test_cards import NAMI, URL, add, make_collection
 from test_messaging import MESSAGES, Browser, Web, destinations, web, workspace  # noqa: F401
 from test_pricing import PLAIN, Sync, publish, usd  # noqa: F401
@@ -185,6 +194,7 @@ def test_what_the_message_says() -> None:
             new=None,
             items=[Pick(card_id=UUID(int=4), amount=Decimal(80), grade="PSA 10")],
         ),
+        updates=[Updates(kind="price", count=12), Updates(kind="advice", count=3)],
     )
     assert said("en", full) == (
         "Your cards: +5.00 USD since yesterday",
@@ -194,11 +204,12 @@ def test_what_the_message_says() -> None:
             "Worth selling RAW: 12 (1 new): Card 3 (41.50 USD)",
             "Worth grading: 4: Card 4 (80.00 USD at PSA 10)",
             "Not counted, the price is in doubt: 1",
+            "More in the application: RAW prices 12, changed recommendations 3",
         ],
     )
     title, lines = said("he", full)
     assert title == "הקלפים שלך: +5.00 USD מאז אתמול"
-    assert len(lines) == 5
+    assert len(lines) == 6
 
 
 def test_a_quiet_day_and_old_prices() -> None:
@@ -250,6 +261,22 @@ def test_a_summary_goes_out_once_a_day(
     let_days_pass(owner_engine, 2)
     publish(replace(rising, quote=usd("110")), replace(jumping, quote=usd("300")), done)
 
+    # A price that moved a lot is an update. It is counted here, and sends no message of its own.
+    details = {"before": "100", "amount": "300", "currency": "USD", "fraction": "2"}
+    workspace_id = workspace()
+    with session_scope() as session:
+        bind_workspace(session, workspace_id)
+        session.add(
+            Alert(
+                workspace_id=workspace_id,
+                kind="price",
+                owned_card_id=UUID(cards[1]),
+                details=details,
+            )
+        )
+    assert messaging.send_alerts(workspace(), settings) == 0
+    assert web.requests == []
+
     # A service that is down gets it an hour later, and only once.
     web.answers = lambda _: httpx2.Response(500)
     assert morning() == 0
@@ -265,6 +292,7 @@ def test_a_summary_goes_out_once_a_day(
     # The ordinary printing needs no name.
     assert "Standard" not in sent["body"]
     assert "OP01-002" not in sent["body"]
+    assert "RAW prices 1" in sent["body"]
 
     body = ada.get(SUMMARY).json()
     [up] = body["moves"]["up"]
@@ -273,6 +301,7 @@ def test_a_summary_goes_out_once_a_day(
     [doubtful] = body["moves"]["doubtful"]
     assert doubtful["card"]["id"] == cards[1]
     assert body["prices_from"] is None
+    assert {"kind": "price", "count": 1} in body["updates"]
     assert (body["selling"]["count"], body["selling"]["new"]) == (1, None)
     assert body["selling"]["items"][0]["card"]["id"] == cards[2]
 

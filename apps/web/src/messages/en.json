@@ -1176,9 +1176,9 @@
   },
   "alerts": {
     "title": "Notifications",
-    "titleUnread": "Notifications, {count} unread",
-    "intro": "Price moves, targets and changed recommendations for your cards. Checked every hour.",
-    "empty": "You are up to date. Notifications appear here when a price moves a lot, a target is reached or a recommendation changes.",
+    "titleUnread": "Notifications, {count} need an action",
+    "intro": "What you wait for and what is broken. Checked every hour.",
+    "empty": "No updates yet. They appear here when a price moves a lot or a recommendation changes.",
     "noMatch": "No notifications match these filters.",
     "readAll": "Mark all as read",
     "settings": "Notification rules",
@@ -1228,9 +1228,8 @@
     "allKinds": "All types",
     "all": "All",
     "unread": "Unread",
-    "unreadCount": "Unread ({count})",
     "summary": "Daily summary",
-    "summaryHint": "One message each day: what rose, what fell, and what is worth selling or grading.",
+    "summaryHint": "One message each day: what rose, what fell, and what is worth selling or grading. Price moves and changed recommendations reach your phone only this way.",
     "summaryHour": "Hour of the daily summary",
     "summaryHourHint": "In your time zone, {zone}.",
     "kind_buy": "Cards to buy",
@@ -1249,7 +1248,13 @@
     "discrepancy": "The market data contradicts itself: {what}.",
     "jobLate": "Work of the server has not succeeded since {date}: {work}.",
     "jobNever": "Work of the server has not succeeded yet: {work}.",
-    "rankingUnusual": "The ranking of {game} ({language}) changed on {date} more than any did in the past. No card of it is recommended until the next ranking agrees."
+    "rankingUnusual": "The ranking of {game} ({language}) changed on {date} more than any did in the past. No card of it is recommended until the next ranking agrees.",
+    "group": "Group",
+    "action": "Needs action",
+    "actionCount": "Needs action ({count})",
+    "updates": "Updates",
+    "updatesNote": "Price moves and changed recommendations. They send no message of their own: the daily summary counts them.",
+    "nothingToDo": "Nothing needs an action. Targets, prices to buy and faults appear here."
   },
   "saleImports": {
     "title": "Import completed sales",
@@ -1513,7 +1518,7 @@
   "attention": {
     "worth": "{count, plural, one {# card is worth grading} other {# cards are worth grading}}",
     "title": "Needs attention",
-    "alerts": "{count, plural, one {# new notification} other {# new notifications}}",
+    "alerts": "{count, plural, one {# notification needs} other {# notifications need}} an action",
     "candidates": "{count, plural, one {# card pays} other {# cards pay}} to grade by your odds",
     "inspect": "{count, plural, one {# card needs} other {# cards need}} an inspection before grading",
     "sell": "{count, plural, one {# card brings} other {# cards bring}} more when sold RAW",
@@ -1990,7 +1995,9 @@
     "showAll": "Show all",
     "note": "Prices are market estimates and facts about the past, not a prediction.",
     "picksNew": "New on the list",
-    "picksBest": "Nothing new. The best of the list"
+    "picksBest": "Nothing new. The best of the list",
+    "updates": "More updates",
+    "updatesNote": "Since the last summary. They ask for nothing."
   },
   "worthBuying": {
     "offers": "On eBay now",

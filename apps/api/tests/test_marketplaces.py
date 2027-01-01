@@ -12,6 +12,7 @@ from py7zr import SevenZipFile
 
 from gradeorsell.core.config import Environment, RegistrationMode, Settings
 from gradeorsell.modules.lookups.ebay import PICTURES as OFFERS
+from gradeorsell.modules.marketplaces import tcgcsv
 from gradeorsell.modules.marketplaces.client import PoliteClient, SourceUnavailableError
 from gradeorsell.modules.marketplaces.pictures import PLACE, larger
 from gradeorsell.modules.marketplaces.registry import check_providers
@@ -178,7 +179,12 @@ def test_tcgcsv_days_without_an_archive_are_not_an_error() -> None:
     assert provider.past_prices(date(2026, 1, 1)) is None
 
 
-def test_tcgcsv_takes_only_some_of_the_past() -> None:
+def test_tcgcsv_is_not_asked_for_its_removed_archive() -> None:
+    assert TcgCsvProvider().past_days(date(2027, 1, 4)) == []
+
+
+def test_tcgcsv_takes_only_some_of_the_past(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tcgcsv, "ARCHIVE_IS_OPEN", True)
     days = TcgCsvProvider().past_days(date(2026, 12, 25))
     assert days == sorted(days)
     assert (days[0], days[-1]) == (date(2024, 3, 1), date(2026, 12, 20))

@@ -120,8 +120,9 @@ times or more), the last good prices stay and the page “System” shows the so
 asked again with each round. When a look at the source shows that the prices are right after all:
 `gos exec api python -m gradeorsell.cli sync-prices --trust`.
 
-Past prices from TCGCSV follow by themselves over the next hours. `fill-price-history` instead of
-`sync-prices` fetches them at once. They need about 300 MB in the database.
+The history of prices starts with this first round. TCGCSV's archive of past prices was taken down on
+2026-12-31, so a new installation cannot fill in the time before. What an older one filled in stays, as
+long as `purge-prices tcgcsv` is not run: it cannot be fetched again.
 
 How to replace a source, and compare another one before: [SOURCES.md](SOURCES.md).
 

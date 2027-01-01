@@ -5,6 +5,8 @@
 
 The files stay on this computer. They must not be committed or passed on. Running it again goes on
 where it stopped.
+
+TCGCSV took the archive down on 2026-12-31, so this fetches nothing until it returns.
 """
 
 import json

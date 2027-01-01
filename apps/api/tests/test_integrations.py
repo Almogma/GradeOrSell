@@ -95,7 +95,7 @@ def test_past_days_are_counted(admin: TestClient) -> None:
     attempt("pricing.history", "tcgcsv:2026-01-01")
     attempt("pricing.history", "tcgcsv:2026-02-01", fails=True)
     past = source(admin, "tcgcsv")["past_days"]
-    assert past["filled"] == 1 < past["wanted"]
+    assert past == {"filled": 1, "wanted": 1}
 
 
 def test_exchange_rates(admin: TestClient) -> None:

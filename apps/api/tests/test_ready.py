@@ -294,9 +294,14 @@ def test_six_sales_at_a_made_up_price_are_held_against_the_months_before() -> No
     calm = replace(facts, months=(Month("2025-12", D(190), 9),))
     assert calm.price_of_ten(TODAY) == Price(D(200), 6, is_sure=True)
     # Two sales in all these months say nothing, so nothing speaks for the price. R4-04, R5-04
-    for value, sales, is_sure in ((190, 2, False), (190, 3, True), (100, 3, False)):
+    # Only the last one speaks against it, which no second source can undo.
+    for value, sales, is_sure, is_doubted in (
+        (190, 2, False, False),
+        (190, 3, True, False),
+        (100, 3, False, True),
+    ):
         few = replace(facts, months=(Month("2025-12", D(value), sales),))
-        assert few.price_of_ten(TODAY) == Price(D(200), 6, is_sure=is_sure)
+        assert few.price_of_ten(TODAY) == Price(D(200), 6, is_sure, is_doubted)
     # The month that runs is no past.
     running = (Month("2026-01", D(200), 9),)
     for new in (replace(facts, months=()), replace(facts, months=running)):
@@ -309,14 +314,16 @@ def test_a_card_that_sells_all_day_long_can_have_a_sure_price() -> None:
     facts = Facts({"10": today, "9": today}, {}, (Month("2025-12", D(190), 400),), None, None)
     for counted, is_sure in ((0, False), (359, False), (360, True), (1494, True)):
         busy = replace(facts, quarter={"10": counted, "9": counted})
-        assert busy.price_of_ten(TODAY) == Price(D(200), 10, is_sure=is_sure)
-        assert busy.price_of_nine(TODAY) == Price(D(200), 10, is_sure=is_sure)
+        expected = Price(D(200), 10, is_sure, is_doubted=not is_sure)
+        assert busy.price_of_ten(TODAY) == expected
+        assert busy.price_of_nine(TODAY) == expected
     # The sales of another grade say nothing about this one.
-    assert replace(facts, quarter={"9": 1494}).price_of_ten(TODAY) == Price(D(200), 10, False)
-    assert replace(facts, quarter={"10": 1494}).price_of_nine(TODAY) == Price(D(200), 10, False)
+    expected = Price(D(200), 10, is_sure=False, is_doubted=True)
+    assert replace(facts, quarter={"9": 1494}).price_of_ten(TODAY) == expected
+    assert replace(facts, quarter={"10": 1494}).price_of_nine(TODAY) == expected
     # A price that was pushed is still held against the months before.
     pushed = replace(facts, quarter={"10": 1494}, months=(Month("2025-12", D(150), 400),))
-    assert pushed.price_of_ten(TODAY) == Price(D(200), 10, is_sure=False)
+    assert pushed.price_of_ten(TODAY) == expected
 
 
 def test_an_offer_has_to_be_cheaper_by_itself_and_not_only_by_the_tax() -> None:

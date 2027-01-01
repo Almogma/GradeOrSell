@@ -3108,6 +3108,7 @@ export interface components {
             gain: string;
             average: components["schemas"]["Average"] | null;
             ten: components["schemas"]["GradedPrice"];
+            second: components["schemas"]["SecondPrice"] | null;
             nine: components["schemas"]["GradedPrice"] | null;
             /**
              * If Ten
@@ -7052,6 +7053,25 @@ export interface components {
             checked: number;
             /** Checked At */
             checked_at: string | null;
+        };
+        /**
+         * SecondPrice
+         * @description The median of completed sales of a PSA 10, taken by another source.
+         */
+        SecondPrice: {
+            /**
+             * Value
+             * @example -12.5
+             */
+            value: string;
+            /** Sales */
+            sales: number;
+            /** Days */
+            days: number;
+            /** Source */
+            source: string;
+            /** Is Enough */
+            is_enough: boolean;
         };
         /** SellRow */
         SellRow: {

@@ -245,6 +245,40 @@ def of_ungraded(session: Session, products: Iterable[PriceProduct | None]) -> di
 
     It does not separate the finishes of a product, so one that has several is left out.
     """
+    return {
+        ours: SoldRaw(
+            value=storable(Decimal(row.ungraded["value"])),
+            currency=row.currency,
+            sales=row.ungraded["sales"],
+            days=row.ungraded["days"],
+            source=row.provider,
+            seen_on=row.seen_at.date(),
+            mixes_prints=row.mixes_prints,
+        )
+        for ours, row in _of_one_finish(session, products).items()
+        if row.ungraded
+    }
+
+
+def tens_of(
+    session: Session, products: Iterable[PriceProduct], now: datetime
+) -> dict[UUID, GradedValue]:
+    """What a PSA 10 sold for, by our product. Only what was seen lately, is of one printing and is
+    in dollars, so that it can be held against another source."""
+    return {
+        ours: _value(row, TEN, row.grades[str(TEN)])
+        for ours, row in _of_one_finish(session, products).items()
+        if str(TEN) in row.grades
+        and row.currency == "USD"
+        and not row.mixes_prints
+        and row.seen_at >= now - STILL_COUNTS
+    }
+
+
+def _of_one_finish(
+    session: Session, products: Iterable[PriceProduct | None]
+) -> dict[UUID, GradedMedian]:
+    """Without the products that have several: the source does not separate them."""
     products = [item for item in products if item is not None]
     providers = {item.id: item.provider for item in products}
     known = _known(session, products)
@@ -262,17 +296,7 @@ def of_ungraded(session: Session, products: Iterable[PriceProduct | None]) -> di
         )
     )
     return {
-        ours: SoldRaw(
-            value=storable(Decimal(row.ungraded["value"])),
-            currency=row.currency,
-            sales=row.ungraded["sales"],
-            days=row.ungraded["days"],
-            source=row.provider,
-            seen_on=row.seen_at.date(),
-            mixes_prints=row.mixes_prints,
-        )
-        for ours, row in known.items()
-        if row.ungraded and listed[providers[ours], row.product_id] == 1
+        ours: row for ours, row in known.items() if listed[providers[ours], row.product_id] == 1
     }
 
 

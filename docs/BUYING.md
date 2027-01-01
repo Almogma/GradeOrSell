@@ -67,6 +67,20 @@ A price of a PSA 10 is also not sure:
   card with 360 or more counted sales of the grade in 90 days, four a day. The source names the ten newest, and of such a card these are always
   of a day or two ([R5-03](research/v2/reviews/phase-5-to-8.md)).
 
+### A second source for One Piece
+
+OnePrice counts completed sales of English One Piece cards by itself. Its median of a PSA 10 is held against ours
+([ADR 0081](adr/0081-a-second-source-in-what-to-buy.md)) when it rests on at least five sales of at most 90 days:
+
+- **Within 25% of each other**, the price is sure, also when our source alone knows too few sales or is under $75.
+  What speaks against a price stays: sales far apart, of one day, or far above the months before.
+- **Further apart**, it is not sure, whatever our source says by itself.
+- **The lower one counts** in both cases.
+- **A card that is still an estimate** takes the median of these sales instead. Fewer or older sales only lower an estimate.
+
+Each card shows what the second source says. Both sources see sales of eBay, so they can share a mistake of a seller, and not one of
+matching a sale to a printing. Pokémon cards, promotional cards without enough sales and ready PSA 10 have no such comparison.
+
 When the growth of the tens is not known, the page says that. It is no reason to leave the card out.
 
 A card whose PSA 10 or RAW price is not sure is left out until it is asked for. The page says how many these are.
@@ -114,7 +128,7 @@ without a highest price. The raw prices come with the daily prices, so the gain 
 The background work runs every hour. First it reads PSA's list of whole sets at Assetra, about 60
 printings a request, with the source's estimate of a PSA 10 for each. A card is in the list from then
 on, marked as an estimate and without an average. The requests that are left go to single printings
-that would bring 40% by that estimate, the most promising first. Their sales and grades replace the
+that would bring 40% by that estimate, the most promising first, One Piece and Pokémon in turn. Their sales and grades replace the
 estimate. A set is read again after 14 days, a card after 7. It uses at most 75 requests an hour and
 300 a day; the rest is kept for the cards that users own. All sets take some days, and checking all
 of their cards about a week more.

@@ -15,14 +15,14 @@ import structlog
 from redis import Redis
 from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, contains_eager, joinedload
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import get_settings
 from gradeorsell.core.db import bind_workspace, session_scope
 from gradeorsell.modules.buying import collect_offers, facts
 from gradeorsell.modules.buying.models import MarketCard, MarketSet
-from gradeorsell.modules.buying.rules import promise
+from gradeorsell.modules.buying.rules import Second, estimated, promise
 from gradeorsell.modules.catalog.games import BY_SLUG
 from gradeorsell.modules.catalog.naming import is_artwork
 from gradeorsell.modules.graded_sales import matching, promos, service
@@ -45,6 +45,7 @@ from gradeorsell.modules.market_sales.checking import Checked
 from gradeorsell.modules.market_sales.source import Transaction
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 from gradeorsell.modules.marketplaces.registry import near_mint_source
+from gradeorsell.modules.pricing import medians
 from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 
@@ -507,29 +508,85 @@ def _amount(text: str) -> Decimal | None:
 
 
 def cards_to_ask(now: datetime) -> list[tuple[UUID, Listed]]:
-    """The most promising ones first, then again those whose answers are a week old."""
-    source = service.source_in_use()
-    provider = source.key if source else ""
+    """The most promising ones first, then again those whose answers are a week old. The games take
+    turns: by the promise alone, one of them would wait for the whole other one."""
+    # An answer from before these were kept. Nothing holds its price, so it is never sure.
+    has_no_months = ~MarketCard.facts.has_key("months")
     with session_scope() as session:
-        rows = session.execute(
-            select(MarketCard, PriceProduct.amount)
-            .join(MarketCard.product)
-            .where(
-                *looked_at(now.date()),
-                MarketCard.ten_estimate.is_not(None),
-                MarketCard.provider == provider,
-                or_(MarketCard.checked_at.is_(None), MarketCard.checked_at < now - ASK_AGAIN),
+        cards = _in_question(
+            session,
+            now,
+            or_(
+                MarketCard.checked_at.is_(None),
+                MarketCard.checked_at < now - ASK_AGAIN,
+                has_no_months,
+            ),
+        )
+        seconds = seconds_of(session, [card.product for card in cards], now)
+        able = []
+        for card in cards:
+            expected = _promise(card, seconds.get(card.product_id))
+            if expected >= LEAST_PROMISE:
+                able.append((card, expected))
+        able.sort(key=lambda item: (-item[1], item[0].product_id))
+        queues: dict[tuple[bool, str], list[tuple[UUID, Listed]]] = {}
+        for card, _ in able:
+            is_again = card.facts is not None and "months" in card.facts
+            queues.setdefault((is_again, card.product.game_slug), []).append(
+                (card.product_id, Listed(**card.entry))
             )
-        ).all()
-    able = [
-        (card, promise(price, card.ten_estimate, GRADING, SELLING_RATE))
-        for card, price in rows
-        if price is not None
-        and card.ten_estimate is not None
-        and promise(price, card.ten_estimate, GRADING, SELLING_RATE) >= LEAST_PROMISE
+    return [
+        item
+        for is_again in (False, True)
+        for item in _in_turn(*(queues.get((is_again, game), []) for game in GAMES))
     ]
-    able.sort(key=lambda item: (item[0].checked_at is not None, -item[1], item[0].product_id))
-    return [(card.product_id, Listed(**card.entry)) for card, _ in able]
+
+
+def to_confirm() -> list[UUID]:
+    """Cards whose price of a 10 another source should be asked about, the most promising first.
+
+    Also those that it lowered before, because its answers change too.
+    """
+    with session_scope() as session:
+        able = [(_promise(card, None), card.product_id) for card in _in_question(session, utcnow())]
+    able = [item for item in able if item[0] >= LEAST_PROMISE]
+    return [product_id for _, product_id in sorted(able, key=lambda item: (-item[0], item[1]))]
+
+
+def seconds_of(
+    session: Session, products: Iterable[PriceProduct], now: datetime
+) -> dict[UUID, Second]:
+    """What another source says that a 10 of these sells for, in dollars."""
+    return {
+        product_id: Second(found.value, found.sales, found.days, found.source)
+        for product_id, found in medians.tens_of(session, products, now).items()
+    }
+
+
+def _in_question(
+    session: Session, now: datetime, *only: ColumnElement[bool]
+) -> Sequence[MarketCard]:
+    """With an estimate and a price."""
+    source = service.source_in_use()
+    return session.scalars(
+        select(MarketCard)
+        .join(MarketCard.product)
+        .options(contains_eager(MarketCard.product))
+        .where(
+            *looked_at(now.date()),
+            MarketCard.ten_estimate.is_not(None),
+            PriceProduct.amount.is_not(None),
+            MarketCard.provider == (source.key if source else ""),
+            *only,
+        )
+    ).all()
+
+
+def _promise(card: MarketCard, second: Second | None) -> Decimal:
+    price, ten = card.product.amount, card.ten_estimate
+    if price is None or ten is None:
+        return Decimal("-Infinity")
+    return promise(price, estimated(ten, second).value, GRADING, SELLING_RATE)
 
 
 def cards_of(

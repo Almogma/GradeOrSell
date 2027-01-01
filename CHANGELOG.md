@@ -32,6 +32,8 @@ What a user or an administrator notices, newest first, in the form of
 ### Fixed
 
 - A graded card or a sealed product that was a gift shows a cost of 0 and its gain, not that the cost is not known.
+- An amount typed with a comma for the thousands, such as 1,200, was saved as 1.2 in most forms. It is
+  read as 1200 now, and 12,5 is still twelve and a half.
 - When a price source sent many wrong prices, the last wrong set could be saved after all. Now none is.
 - “Worth grading” counted PSA's share of 10s as the chance of your copy, though people send their best ones. It now counts with
   60% of it, or with your own results, as “What to buy” does. Fewer cards are worth sending.

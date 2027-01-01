@@ -13,7 +13,7 @@ describe("toAmount", () => {
     ["1.234,5", "1234.5"],
   ])("reads %s as %s", (text, amount) => expect(toAmount(text)).toBe(amount));
 
-  it.each(["", "abc", "-5", "1,2,3", "5$", "1e3", "1.23456"])("refuses %s", (text) =>
+  it.each(["", "0,125", "abc", "-5", "1,2,3", "5$", "1e3", "1.23456"])("refuses %s", (text) =>
     expect(toAmount(text)).toBeNull(),
   );
 });

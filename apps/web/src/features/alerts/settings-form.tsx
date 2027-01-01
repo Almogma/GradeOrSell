@@ -8,6 +8,7 @@ import { CheckField, SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
 import { scale } from "@/features/buying/filters";
 import { toFraction, toPercent } from "@/features/grading/form";
+import { AMOUNT, plainAmount } from "@/lib/amounts";
 import { api, unwrap, type AlertSettings } from "@/lib/api/client";
 import { alertSettings } from "./queries";
 
@@ -36,7 +37,7 @@ export function SettingsForm({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name)).trim();
-    const amount = (name: string) => text(name).replace(",", ".") || "0";
+    const amount = (name: string) => plainAmount(text(name)) || "0";
     save.mutate({
       prices: form.has("prices"),
       min_change: toFraction(text("min_change")),
@@ -98,7 +99,7 @@ export function SettingsForm({
           hint={t("alerts.minValueHint")}
           name="min_value"
           inputMode="decimal"
-          pattern="\d{1,11}([.,]\d{1,4})?"
+          pattern={AMOUNT}
           defaultValue={settings.min_value}
           dir="ltr"
         />
@@ -113,7 +114,7 @@ export function SettingsForm({
         label={t("alerts.minGain")}
         name="min_gain"
         inputMode="decimal"
-        pattern="\d{1,11}([.,]\d{1,4})?"
+        pattern={AMOUNT}
         defaultValue={settings.min_gain}
         dir="ltr"
       />

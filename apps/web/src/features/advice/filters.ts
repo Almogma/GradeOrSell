@@ -1,3 +1,4 @@
+import { plainAmount } from "@/lib/amounts";
 import type { paths } from "@/lib/api/schema";
 
 type Query = NonNullable<paths["/api/v1/opportunities"]["get"]["parameters"]["query"]>;
@@ -62,11 +63,11 @@ export const noFilters: AdviceFilters = {
   page: 1,
 };
 
-const AMOUNT = /^\d{1,11}(\.\d{1,4})?$/;
-/** A comma is a decimal sign too. Anything that is not an amount means no filter. */
+const IS_AMOUNT = /^\d{1,11}(\.\d{1,4})?$/;
+/** Anything that is not an amount means no filter. */
 export const amount = (text: string | null) => {
-  const plain = (text ?? "").trim().replace(",", ".");
-  return AMOUNT.test(plain) ? plain : "";
+  const plain = plainAmount(text ?? "");
+  return IS_AMOUNT.test(plain) ? plain : "";
 };
 
 export function parseFilters(params: Pick<URLSearchParams, "get">): AdviceFilters {

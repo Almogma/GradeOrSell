@@ -1,3 +1,4 @@
+import { AMOUNT, plainAmount } from "@/lib/amounts";
 import type { Scenario, UsualCosts } from "@/lib/api/client";
 
 /** What is in the fields: plain text, with rates in percent as people write them. */
@@ -21,8 +22,8 @@ const LISTED = "PSA";
 export const hasPriceList = (company: string) => company === LISTED;
 /** An empty fee means the price list, where there is one. */
 export const toFee = (company: string, fee: string): Pick<UsualCosts, "fees" | "grading_fee"> =>
-  number(fee)
-    ? { fees: "own", grading_fee: number(fee) }
+  plainAmount(fee)
+    ? { fees: "own", grading_fee: plainAmount(fee) }
     : { fees: hasPriceList(company) ? "price_list" : "own", grading_fee: null };
 
 /** Zero stands for "nothing filled in" in most fields, so it is shown as an empty field. */
@@ -33,6 +34,7 @@ export const toPlaceholder = (amount: string | null | undefined) =>
 export const toPercent = (fraction: string | undefined) =>
   orEmpty(String(Number((Number(fraction ?? 0) * 100).toFixed(4))));
 
+/** Of a percentage, where a comma is always a decimal point. */
 const number = (text: string) => text.trim().replace(",", ".");
 // Six decimals are all that the API keeps, so nothing is lost on the way.
 export const toFraction = (percent: string) =>
@@ -63,24 +65,25 @@ export function toScenario(form: ScenarioForm): Scenario {
   return {
     company: form.company,
     currency: form.currency,
-    raw_value: number(form.raw_value) || null,
+    raw_value: plainAmount(form.raw_value) || null,
     ...toFee(form.company, form.grading_fee),
     has_bulk: form.has_bulk,
-    sending: number(form.sending) || "0",
-    shipping: number(form.shipping) || "0",
-    other_costs: number(form.other_costs) || "0",
+    sending: plainAmount(form.sending) || "0",
+    shipping: plainAmount(form.shipping) || "0",
+    other_costs: plainAmount(form.other_costs) || "0",
     selling_rate: toFraction(form.selling_rate),
-    selling_fixed: number(form.selling_fixed) || "0",
+    selling_fixed: plainAmount(form.selling_fixed) || "0",
     outcomes: form.outcomes.map(({ grade, value, probability, upcharge }) => ({
       grade,
-      value: number(value) || null,
+      value: plainAmount(value) || null,
       probability: toFraction(probability),
-      upcharge: number(upcharge) || "0",
+      upcharge: plainAmount(upcharge) || "0",
     })),
   };
 }
 
-const AMOUNT = /^\d{1,11}([.,]\d{1,4})?$/;
+const IS_AMOUNT = new RegExp(`^(?:${AMOUNT})$`);
+const IS_RATE = /^\d{1,3}([.,]\d{1,4})?$/;
 
 /** False while someone is still typing, so that half a number is not an error. */
 export function isComplete(form: ScenarioForm): boolean {
@@ -92,10 +95,12 @@ export function isComplete(form: ScenarioForm): boolean {
     amounts.push(value, upcharge);
     rates.push(probability);
   }
-  const isAmount = (text: string) => text.trim() === "" || AMOUNT.test(text.trim());
+  const isEmptyOr = (rule: RegExp) => (text: string) =>
+    text.trim() === "" || rule.test(text.trim());
   return (
-    amounts.every(isAmount) &&
-    rates.every((text) => isAmount(text) && Number(number(text) || 0) <= 100)
+    amounts.every(isEmptyOr(IS_AMOUNT)) &&
+    rates.every(isEmptyOr(IS_RATE)) &&
+    rates.every((text) => Number(number(text)) <= 100)
   );
 }
 

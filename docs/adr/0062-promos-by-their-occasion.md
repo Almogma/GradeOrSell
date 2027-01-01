@@ -15,6 +15,8 @@ shows it, has a set for most occasions and one general list, and words the occas
   of the same thing are made one ("CS 25-26" and "Championship 2025-2026", "Vol. 3" and "Volume 3").
   A word that only one side has means another card.
 - **One to one.** When two of ours fit an entry, or two entries fit one of ours, none is taken.
+- **The address of the page agrees** (added 2027-01-01). It repeats the label of the card whose sales are
+  on the page. When it names another occasion, rank or language than the list, the entry is left out.
 - **No scale of likeness.** A score would find more cards, and would now and then put the price of a
   winner's card on a participant's.
 - **The same on eBay.** Another occasion in the title leaves the offer out. No occasion is a doubt.

@@ -32,6 +32,14 @@ _SAYS_NOTHING = frozenset(
     {"a", "and", "cards", "exclusive", "for", "game", "no", "of", "one", "pack", "packs"}
     | {"piece", "promo", "promos", "set", "the", "ver", "x"}
 )
+_ADDRESS = re.compile(r"/(?:\d{4}-)?([^/?#]+?)-\d+(?:\.md)?(?:[?#].*)?$")
+"""Ends in the number of the entry, after the words on the label."""
+_SAID_BY_ADDRESS = frozenset(
+    {"alt", "art", "holo", "non", "op", "p", "pc", "pcc", "prerelease", "promotional"}
+    | {"tournament", "vol"}
+)
+"""Of an address: what is not about the occasion, or says it in short."""
+_NUMBER = re.compile(r"(?:eb|op|p|prb|st|v)?\d+")
 _YEAR = re.compile(r"20\d\d")
 _VOLUME = re.compile(r"vol\d+")
 _FEWEST_WORDS = 2
@@ -79,6 +87,23 @@ def packs_for(printings: Iterable[Promo[Hashable]], known: Iterable[KnownSet]) -
     return found
 
 
+def is_contradicted(occasion: Occasion, entry: Listed) -> bool:
+    """Whether the page with the sales is that of another card than the list says.
+
+    The address repeats the label. It often leaves words out, which means nothing. A word of its own
+    does: the list had "Promotion Pack 2022" where the sales were of "Bandai Card Games Fest 23-24".
+    """
+    found = _ADDRESS.search(entry.url)
+    if not found:
+        return False
+    title = "".join(re.findall(r"[a-z0-9]+", set_words(entry.title)))
+    said = occasion_of(found[1].replace("-", " "))
+    return any(
+        not _NUMBER.fullmatch(word) and word not in title
+        for word in said - occasion - occasion_of(entry.set_name) - _SAID_BY_ADDRESS
+    )
+
+
 def match[Key: Hashable](
     printings: Collection[Promo[Key]], pack: KnownSet, listed: Sequence[Listed]
 ) -> dict[Key, Listed]:
@@ -101,11 +126,15 @@ def match[Key: Hashable](
         ]
         for printing in printings
     }
+    occasions = {printing.key: printing.occasion for printing in printings}
     taken = Counter(entry for entries in fitting.values() for entry in entries)
     return {
         key: entries[0]
         for key, entries in fitting.items()
-        if len(entries) == 1 and taken[entries[0]] == 1 and entries[0].url
+        if len(entries) == 1
+        and taken[entries[0]] == 1
+        and entries[0].url
+        and not is_contradicted(occasions[key], entries[0])
     }
 
 

@@ -2,7 +2,13 @@
 
 import pytest
 
-from gradeorsell.modules.graded_sales.promos import Promo, match, occasion_of, packs_for
+from gradeorsell.modules.graded_sales.promos import (
+    Promo,
+    is_contradicted,
+    match,
+    occasion_of,
+    packs_for,
+)
 from gradeorsell.modules.graded_sales.source import KnownSet, Listed
 
 LEFTOVERS = KnownSet("one-piece-promos", "One Piece Promos", 2022)
@@ -65,6 +71,26 @@ def test_number_and_name_have_to_agree_too() -> None:
     assert match([printing], LEFTOVERS, [entry("009", "Monkey D. Luffy", winner)]) == {}
     # Nobody has sold it.
     assert match([printing], LEFTOVERS, [entry("009", "Trafalgar Law", winner, url="")]) == {}
+
+
+@pytest.mark.parametrize(
+    ("ours", "address", "is_another"),
+    [
+        ("Winner Pack Vol. 1", "2022-trafalgar-law-one-piece-promos-no-009-12345", False),
+        ("Winner Pack Vol. 1", "2022-trafalgar-law-promos-no-p-009-pack-vol-winner-1-12345", False),
+        ("CS 25-26 Event Pack", "2025-trafalgar-law-championship-26-event-pack-no-009-123", False),
+        ("Promotion Pack 2022", "2024-trafalgar-law-no-p-009-card-games-fest-23-24-12345", True),
+        ("Event Pack Vol. 2", "2023-trafalgar-law-japanese-promos-no-009-123", True),
+        ("Event Pack Vol. 2", "2023-trafalgar-law-one-piece-event-pack-vol3-no-009-123", True),
+        ("Event Pack Vol. 2", "2023-trafalgar-law-event-pack-vol2-no-009-finalist-123", True),
+        ("Event Pack Vol. 2", "another-form", False),
+    ],
+)
+def test_the_address_names_another_card(ours: str, address: str, is_another: bool) -> None:
+    printing = law(ours)
+    listed = entry("009", "Trafalgar Law", ours, url=f"https://a.example/comps/{address}")
+    assert is_contradicted(printing.occasion, listed) is is_another
+    assert (match([printing], LEFTOVERS, [listed]) == {}) is is_another
 
 
 def test_what_fits_twice_is_left_out() -> None:

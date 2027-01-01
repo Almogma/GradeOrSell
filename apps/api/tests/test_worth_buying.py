@@ -26,6 +26,7 @@ from gradeorsell.modules.buying.rules import (
     careful_price,
     judge,
 )
+from gradeorsell.modules.graded_sales import promos as promotional
 from gradeorsell.modules.graded_sales import set_lists
 from gradeorsell.modules.graded_sales.assetra import Assetra
 from gradeorsell.modules.graded_sales.source import Allowance
@@ -488,6 +489,40 @@ def test_an_owned_promotional_card_takes_the_entry_of_its_product(
     assert response.status_code == 200
     collect.link_owned_promos("assetra")
     assert link()["status"] == "none"
+
+
+def test_an_entry_of_another_card_is_taken_back_everywhere(
+    promos: Source,
+    ada: TestClient,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings.graded_sales = "assetra"
+    fest = "https://assetra.co/comps/2024-nami-no-016-card-games-fest-23-24-21"
+    promos.lists["event"] = [spec("", 21, 400, card_url=fest)]
+    card = NAMI | {
+        "set_name": "One Piece Promotion Cards",
+        "set_code": "OP-PR",
+        "detail": "Event Pack Vol. 4",
+        "artwork": "Standard",
+    }
+    [card_id] = add(ada, make_collection(ada), card).json()
+    ada.get(f"{URL}/{card_id}/price")
+    with monkeypatch.context() as patch:
+        # As it was before this was looked at.
+        patch.setattr(promotional, "is_contradicted", lambda *_: False)
+        collect.collect(get_redis())
+    assert len(listed(ada)["items"]) == 2
+    link = ada.get(f"{URL}/{card_id}/graded-sales").json()["result"]
+    assert link["entry"]["external_id"] == "21"
+
+    asked = len(promos.asked)
+    collect.forget_contradicted("assetra")
+    [row] = listed(ada)["items"]
+    assert row["version"] == "CS 2024 Event Pack, Finalist"
+    link = ada.get(f"{URL}/{card_id}/graded-sales").json()["result"]
+    assert (link["status"], link["entry"]) == ("new", None)
+    assert len(promos.asked) == asked
 
 
 def test_a_new_pack_is_a_warning(promos: Source, ada: TestClient) -> None:

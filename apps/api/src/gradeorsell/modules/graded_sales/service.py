@@ -265,6 +265,21 @@ def link_known(
     medians.compare_tens(session, actor.workspace_id, tens)
 
 
+def unlink(session: Session, provider: str, actor: Actor, entries: Mapping[UUID, Listed]) -> None:
+    """Undo `link_known` where the entry was not sure after all. What a person decided stays."""
+    for variant_id, entry in entries.items():
+        link = _own_link(session, actor.workspace_id, variant_id, provider)
+        if (
+            link
+            and not link.is_manual
+            and link.entry
+            and link.entry["external_id"] == entry.external_id
+        ):
+            sales.remove_collected(session, actor.workspace_id, provider, variant_id)
+            population.forget(session, actor.workspace_id, variant_id)
+            session.delete(link)
+
+
 def mark_prints(
     session: Session, actor: Actor, known: SetList, variants: Iterable[CardVariant]
 ) -> None:

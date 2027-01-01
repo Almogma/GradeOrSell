@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noFilters, parseFilters, toAddress, toQuery } from "./filters";
+import { amount, noFilters, parseFilters, toAddress, toQuery } from "./filters";
 
 describe("advice filters", () => {
   it("survive a round trip through the address", () => {
@@ -11,6 +11,10 @@ describe("advice filters", () => {
   it("ignore values that the API would refuse", () => {
     const params = new URLSearchParams("category=buy&sort=luck&min_gain=-5&max_loss=lots&page=x");
     expect(parseFilters(params)).toEqual(noFilters);
+  });
+
+  it("read a comma before three digits as thousands", () => {
+    expect([amount("1,200"), amount("12,5"), amount("1,2,3")]).toEqual(["1200", "12.5", ""]);
   });
 
   it("send only what is chosen", () => {

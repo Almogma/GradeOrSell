@@ -35,6 +35,12 @@ describe("grading form", () => {
     expect(toScenario(form)).toEqual(scenario);
   });
 
+  it("reads a comma before three digits as thousands, but not in a percentage", () => {
+    const typed = { ...toForm(scenario), raw_value: "1,200", selling_rate: "13,125" };
+    expect(isComplete(typed)).toBe(true);
+    expect(toScenario(typed)).toMatchObject({ raw_value: "1200", selling_rate: "0.13125" });
+  });
+
   it("reads a comma as a decimal point", () => {
     expect(toScenario({ ...toForm(scenario), grading_fee: " 12,5 " }).grading_fee).toBe("12.5");
   });

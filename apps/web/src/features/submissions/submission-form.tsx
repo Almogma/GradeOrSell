@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
 import { currencies, gradingCompanies } from "@/features/cards/options";
+import { AMOUNT, plainAmount } from "@/lib/amounts";
 import type { Submission, SubmissionInput } from "@/lib/api/client";
 
 export const statuses = [
@@ -49,7 +50,7 @@ export function SubmissionForm({
       submitted_on: text("submitted_on") || null,
       expected_on: text("expected_on") || null,
       completed_on: text("completed_on") || null,
-      actual_cost: text("actual_cost").replace(",", ".") || null,
+      actual_cost: plainAmount(text("actual_cost")) || null,
       notes: text("notes"),
     });
   };
@@ -116,7 +117,7 @@ export function SubmissionForm({
               name="actual_cost"
               defaultValue={submission.actual_cost ?? ""}
               inputMode="decimal"
-              pattern="\d{1,11}([.,]\d{1,4})?"
+              pattern={AMOUNT}
               dir="ltr"
             />
             {day("submitted_on")}

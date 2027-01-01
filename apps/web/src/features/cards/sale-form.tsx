@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
+import { AMOUNT, plainAmount } from "@/lib/amounts";
 import { api, unwrap, type CardInfo, type NewSale, type Sales } from "@/lib/api/client";
 import type { SoldGrade } from "./ebay";
 import { conditions, currencies, grades, gradingCompanies } from "./options";
@@ -44,7 +45,7 @@ function SaleRow({ number }: { number: number }) {
         label={t("amount")}
         name="amount"
         inputMode="decimal"
-        pattern="\d{1,11}([.,]\d{1,4})?"
+        pattern={AMOUNT}
         dir="ltr"
         value={amount}
         onChange={(event) => setAmount(event.target.value)}
@@ -118,7 +119,7 @@ export function SaleForm({
           ? [
               {
                 ...shared,
-                amount: amount.replace(",", "."),
+                amount: plainAmount(amount),
                 sold_on: dates[row] ?? "",
                 url: links[row] ?? "",
               },

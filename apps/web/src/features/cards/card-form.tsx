@@ -15,6 +15,7 @@ import {
 import { Empty } from "@/components/ui/empty";
 import { ErrorNotice } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
+import { AMOUNT } from "@/lib/amounts";
 import type { CardInfo, Collection, CopyInfo, Game } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 import { rarityLabel, setCodeOf } from "@/features/games/checklist-rules";
@@ -314,7 +315,7 @@ export function CardForm<T>({
           name="price"
           defaultValue={copy.price ?? ""}
           inputMode="decimal"
-          pattern="\d{1,11}([.,]\d{1,4})?"
+          pattern={AMOUNT}
           dir="ltr"
           hint={t("cards.priceHint")}
           error={invalid("copy_info.price")}
@@ -324,7 +325,7 @@ export function CardForm<T>({
           name="expenses"
           defaultValue={copy.expenses ?? ""}
           inputMode="decimal"
-          pattern="\d{1,11}([.,]\d{1,4})?"
+          pattern={AMOUNT}
           dir="ltr"
           error={invalid("copy_info.expenses")}
         />

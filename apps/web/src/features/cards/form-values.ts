@@ -1,3 +1,4 @@
+import { plainAmount } from "@/lib/amounts";
 import type { CardInfo, CopyInfo } from "@/lib/api/client";
 
 export type CardFormValues = { card: CardInfo; copy_info: CopyInfo; quantity: number };
@@ -6,7 +7,7 @@ export type CardFormValues = { card: CardInfo; copy_info: CopyInfo; quantity: nu
 export function readCardForm(form: FormData): CardFormValues {
   const text = (name: string) => String(form.get(name) ?? "").trim();
   // An empty amount is unknown, which is not the same as zero.
-  const amount = (name: string) => text(name).replace(",", ".") || null;
+  const amount = (name: string) => plainAmount(text(name)) || null;
   const price = amount("price");
   const expenses = amount("expenses");
   const company = text("grading_company");

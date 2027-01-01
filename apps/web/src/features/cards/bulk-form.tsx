@@ -6,10 +6,9 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
+import { AMOUNT, plainAmount } from "@/lib/amounts";
 import { api, unwrap, type SharedValues } from "@/lib/api/client";
 import { conditions, currencies } from "./options";
-
-const AMOUNT = "\\d{1,11}([.,]\\d{1,4})?";
 
 /** What several copies have in common. An empty field changes nothing. */
 export function BulkForm({ ids, onDone }: { ids: string[]; onDone: () => Promise<void> }) {
@@ -32,7 +31,7 @@ export function BulkForm({ ids, onDone }: { ids: string[]; onDone: () => Promise
       .filter(([, value]) => value !== "")
       .map(([name, value]) => [
         name,
-        name === "price" || name === "expenses" ? value.replace(",", ".") : value,
+        name === "price" || name === "expenses" ? plainAmount(value) : value,
       ]),
   );
   const onSubmit = (event: FormEvent) => {

@@ -10,9 +10,8 @@ import { currencies, gradingCompanies } from "@/features/cards/options";
 import { cardsKey } from "@/features/cards/queries";
 import { hasPriceList, toFee, toFraction, toPercent } from "@/features/grading/form";
 import { BulkField, PriceListTable } from "@/features/grading/price-list";
+import { AMOUNT, plainAmount } from "@/lib/amounts";
 import { api, unwrap, type UsualCosts } from "@/lib/api/client";
-
-const AMOUNT = "\\d{1,11}([.,]\\d{1,4})?";
 
 /** What grading and selling usually cost, for every card without a scenario of its own. */
 export function CostsForm({ costs, onDone }: { costs: UsualCosts; onDone: () => void }) {
@@ -31,7 +30,7 @@ export function CostsForm({ costs, onDone }: { costs: UsualCosts; onDone: () => 
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name)).trim();
-    const amount = (name: string) => text(name).replace(",", ".") || "0";
+    const amount = (name: string) => plainAmount(text(name)) || "0";
     // The lists hold only values that the API knows, and it checks them again.
     save.mutate({
       company,

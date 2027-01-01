@@ -59,6 +59,9 @@ TRAITS: dict[str, Trait] = {
 }
 
 SHOP = "https://www.tcgplayer.com/"
+# Taken down on 2026-12-31 because of its cost. It may return as a paid service, which needs the
+# owner's yes, so what reads it stays. Days that were filled in before are not touched.
+ARCHIVE_IS_OPEN = False
 FIRST_ARCHIVE = date(2024, 2, 8)
 # One a month, and one a week for a little over the 13 weeks that the ranking looks back. Each is
 # a few megabytes from a site that one person runs, so we do not take all of them.
@@ -105,6 +108,8 @@ class TcgCsvProvider:
                 yield parse_group(category, group, products, prices)
 
     def past_days(self, today: date) -> list[date]:
+        if not ARCHIVE_IS_OPEN:
+            return []
         days = (FIRST_ARCHIVE + timedelta(n) for n in range((today - FIRST_ARCHIVE).days))
         return [
             day

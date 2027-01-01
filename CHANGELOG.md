@@ -31,6 +31,7 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Fixed
 
+- When a price source sent many wrong prices, the last wrong set could be saved after all. Now none is.
 - “Worth grading” counted PSA's share of 10s as the chance of your copy, though people send their best ones. It now counts with
   60% of it, or with your own results, as “What to buy” does. Fewer cards are worth sending.
 - The usual costs of a sale now start with $5 of postage to the buyer. Costs that you saved yourself stay.

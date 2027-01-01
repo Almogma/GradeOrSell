@@ -131,13 +131,14 @@ def _plausible(
         if fault := compared.fault:
             bad += compared.had
             held.append((fault, waiting))
-            if bad >= GIVE_UP and bad > good:
-                break
         else:
             good += compared.had
             _forget_held(provider, waiting)
             yield from waiting
+        # Before the end too, or the last set would count twice, and be saved with what is left.
         waiting, compared = [], Comparison()
+        if bad >= GIVE_UP and bad > good:
+            break
     if is_empty and _has_products(provider):
         raise ImplausibleAnswerError(f"{what}: no products")
     # The last ones are too few to judge alone, and still a part of the whole.

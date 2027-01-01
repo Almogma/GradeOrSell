@@ -144,11 +144,11 @@ class LateBackup(BaseModel):
 class HealthProblem(BaseModel):
     """Why the numbers of the market may be wrong or old. Only administrators can do something."""
 
-    problem: Literal["unusual_ranking", "job", "queue", "discrepancy"]
+    problem: Literal["unusual_ranking", "job", "queue", "discrepancy", "update"]
     subject: str
-    """The market as "one-piece en", the name of the worker or of the check. Empty: the queue."""
+    """The market as "one-piece en", the name of the worker or of the check. Empty: the rest."""
     since: date | None
-    """Null when the work has never succeeded."""
+    """Null when the work has never succeeded. For an update, the day it failed."""
 
 
 Details = (

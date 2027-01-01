@@ -10,7 +10,9 @@ on:
       - .github/workflows/install.yml
       - scripts/install-server.sh
       - scripts/connect.sh
+      - scripts/gos.sh
       - scripts/receive.sh
+      - scripts/update.sh
       - scripts/local/backup.py
       - scripts/local/move.py
       - docker-compose.yml
@@ -54,7 +56,7 @@ jobs:
           - { runner: ubuntu-24.04, system: "ubuntu:24.04" }
           - { runner: ubuntu-24.04-arm, system: "ubuntu:24.04" }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - name: Start a bare server
@@ -132,6 +134,54 @@ jobs:
           recorded=$(gos exec -T postgres psql -U gradeorsell_owner -d gradeorsell -At -c "SELECT status FROM job_runs WHERE job = 'system.backup'" < /dev/null)
           test "$recorded" = succeeded
           expect -c 'set timeout 900; spawn bash /source/scripts/install-server.sh; expect "Keeping the existing"; expect eof; exit [lindex [wait] 3]' < /dev/null
+          curl -fsSk https://cards.localhost/api/health/ready
+          SCRIPT
+      - name: Update at night, and go back from a version that does not work
+        run: |
+          commit() { git add -A apps && git -c user.name=Test -c user.email=test@example.com commit -qm "$1"; }
+          # It starts and is healthy, but one list does not open. The database gets a newer state,
+          # which the version before has to live with.
+          newest=$(ls apps/api/migrations/versions | grep -oE '^[0-9]{4}' | sort | tail -n 1)
+          cat > apps/api/migrations/versions/9999_test.py <<PYTHON
+          from alembic import op
+          revision = "9999"
+          down_revision = "$newest"
+          branch_labels = None
+          depends_on = None
+          def upgrade() -> None:
+              op.execute("CREATE TABLE only_for_this_test (id int)")
+          def downgrade() -> None:
+              op.execute("DROP TABLE only_for_this_test")
+          PYTHON
+          cp apps/api/src/gradeorsell/modules/system/api.py system-api.py
+          printf '\n\n@admin_router.get("/broken")\ndef broken() -> None:\n    raise RuntimeError\n' \
+            >> apps/api/src/gradeorsell/modules/system/api.py
+          commit "A version with a list that does not open"
+          docker exec -i server bash -ex <<'SCRIPT'
+          query() { gos exec -T postgres psql -U gradeorsell_owner -d gradeorsell -At -c "$1" < /dev/null; }
+          before=$(git -C /opt/gradeorsell rev-parse HEAD)
+          if gos update --nightly < /dev/null; then exit 1; fi
+          test "$(git -C /opt/gradeorsell rev-parse HEAD)" = "$before"
+          curl -fsSk https://cards.localhost/api/health/ready
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://cards.localhost/api/v1/admin/broken)" = 404
+          test "$(query 'SELECT version_num FROM alembic_version')" = 9999
+          test "$(query "SELECT status FROM job_runs WHERE job = 'system.update'")" = failed
+          gos update --nightly < /dev/null | grep 'did not work. Waiting for a newer one'
+          SCRIPT
+          mv system-api.py apps/api/src/gradeorsell/modules/system/api.py
+          commit "The same without the mistake"
+          docker exec -i -e newest="$(git rev-parse HEAD)" server bash -ex <<'SCRIPT'
+          query() { gos exec -T postgres psql -U gradeorsell_owner -d gradeorsell -At -c "$1" < /dev/null; }
+          gos update nightly on 04:30 Asia/Tokyo < /dev/null
+          systemctl is-active gradeorsell-update.timer
+          # What the timer starts at that time.
+          systemctl start gradeorsell-update.service || { journalctl --no-pager -u gradeorsell-update; exit 1; }
+          test "$(git -C /opt/gradeorsell rev-parse HEAD)" = "$newest"
+          test "$(query "SELECT status FROM job_runs WHERE job = 'system.update'")" = succeeded
+          gos update --nightly < /dev/null | grep 'is the newest version, and runs already'
+          gos update nightly status < /dev/null | grep 'gradeorsell-update.service'
+          gos update nightly off < /dev/null
+          test ! -e /etc/systemd/system/gradeorsell-update.timer
           curl -fsSk https://cards.localhost/api/health/ready
           SCRIPT
       - uses: actions/download-artifact@v8

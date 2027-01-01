@@ -8,6 +8,9 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Added
 
+- The server can update itself every night: `gos update nightly on 04:30 Europe/Berlin`. After each update, also one by hand, it
+  checks the site, the worker and every list. If something fails, the version before runs again, and
+  administrators get an alert.
 - “Shadow portfolios”: every week ten strategies choose cards for nine budgets, with money that does not exist. The page shows
   what became of them after all costs, beside the whole market, chance and money that was kept. There are no numbers
   before their time has passed.

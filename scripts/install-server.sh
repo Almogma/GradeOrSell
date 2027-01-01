@@ -162,32 +162,7 @@ SETTINGS
 }
 
 # "gos" runs docker compose with the right files, from any directory.
-add_command() {
-  cat > /usr/local/bin/gos << COMMAND
-#!/bin/bash
-set -euo pipefail
-[ "\$(id -u)" = 0 ] || exec sudo "\$0" "\$@"
-cd $DIRECTORY
-gos() {
-  docker compose -f docker-compose.yml \\
-    -f infrastructure/deployment/docker-compose.production.yml --env-file .env "\$@"
-}
-if [ "\${1:-}" = update ]; then
-  gos exec -T backup sh /backup-loop.sh once
-  git pull --ff-only
-  gos up --build --detach --wait
-  docker image prune --force
-elif [ "\${1:-}" = connect ]; then
-  shift
-  exec bash scripts/connect.sh "\$@"
-elif [ "\${1:-}" = receive ]; then
-  exec bash scripts/receive.sh
-else
-  gos "\$@"
-fi
-COMMAND
-  chmod 755 /usr/local/bin/gos
-}
+add_command() { install -m 755 "$DIRECTORY/scripts/gos.sh" /usr/local/bin/gos; }
 
 create_account() {
   local users answer email name
@@ -248,7 +223,7 @@ main() {
     echo "Next, on your computer: stop GradeOrSell and run \"GradeOrSell: move to a server\"."
   fi
   echo "To connect Telegram, email, eBay and others: gos connect"
-  echo "To update later: gos update"
+  echo "To update later: gos update, or every night by itself: gos update nightly on 04:30"
   echo "Keep a copy of $DIRECTORY/.env somewhere safe, away from this server."
 }
 

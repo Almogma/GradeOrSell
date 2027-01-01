@@ -90,7 +90,8 @@ Make one when there is something worth installing on the server, not for each me
 Claude's cloud sessions may not create tags or releases. They prepare the changelog and give the
 owner the link with the version filled in, by adding `&tag=v0.2.0&title=v0.2.0` to it.
 
-`gos update` installs the latest `main`, which can be newer than the last version.
+`gos update` installs the latest `main`, which can be newer than the last version. A server can do this
+every night, so what is merged can be live the next morning.
 The numbers in `pyproject.toml` and `package.json` are not used for versions.
 
 The repository is public. Issues and pull requests never hold collection data, server details,

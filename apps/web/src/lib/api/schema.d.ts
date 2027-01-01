@@ -4398,7 +4398,7 @@ export interface components {
              * Problem
              * @enum {string}
              */
-            problem: "unusual_ranking" | "job" | "queue" | "discrepancy";
+            problem: "unusual_ranking" | "job" | "queue" | "discrepancy" | "update";
             /** Subject */
             subject: string;
             /** Since */

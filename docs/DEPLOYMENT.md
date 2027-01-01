@@ -226,13 +226,29 @@ and the mail provider can read that. Push services cannot.
 gos update
 ```
 
-It makes a backup, fetches the new version, builds it and restarts.
+It makes a backup, fetches the newest `main`, builds it and restarts. Expect a few seconds of downtime.
+Then it checks that the site answers, that the worker works, and that every list opens with the real
+data. If anything fails, the version before runs again, and the output says which step it was.
 
-Migrations run before the new version starts. If one fails, the new version does not
-start: read `gos logs migrate`, then roll back. Expect a few seconds of downtime on one
-server.
+To do this every night without anybody there, give a time and its time zone:
+
+```sh
+gos update nightly on 04:30 Europe/Berlin
+gos update nightly status
+gos update nightly off
+```
+
+A version that did not work is not tried again at night until there is a newer one; `gos update` by hand
+does try it. The System page shows the result of each night as `system.update`, and administrators get an
+alert when an update failed. Details stay on the server, in `/var/lib/gradeorsell-update` and
+`journalctl -u gradeorsell-update`. See [ADR 0079](adr/0079-updates-that-go-back.md).
+
+Once, on a server from before this existed: run `gos update`, then
+`sudo bash /opt/gradeorsell/scripts/update.sh nightly on` with the time.
 
 ## Rolling back
+
+An update that fails goes back by itself. This is for a version that works, but not as it should.
 
 Migrations must stay compatible with the previous release, so rolling back code needs
 no database change. Check out the previous commit, then restart without migrating:
@@ -243,6 +259,7 @@ gos build api web
 gos up --detach --no-deps api worker scheduler web
 ```
 
+While a commit is checked out this way, the server does not update at night.
 Before the next update, return to the latest version with `sudo git checkout main`.
 
 Avoid `alembic downgrade` in production: it deletes new columns and their data. If

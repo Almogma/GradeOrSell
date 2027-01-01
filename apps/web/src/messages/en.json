@@ -1245,6 +1245,7 @@
     "watchSales": "By {count} recent sales. This is no offer.",
     "kind_health": "Data health",
     "queueLong": "Much work waits on the server and is not getting done.",
+    "updateFailed": "The update of the server on {date} failed. The System page says why.",
     "discrepancy": "The market data contradicts itself: {what}.",
     "jobLate": "Work of the server has not succeeded since {date}: {work}.",
     "jobNever": "Work of the server has not succeeded yet: {work}.",

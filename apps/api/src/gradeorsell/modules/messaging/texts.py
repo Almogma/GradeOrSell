@@ -123,6 +123,7 @@ _TEXTS: dict[Locale, _Texts] = {
             "job": "Work of the server has not succeeded since {date}: {subject}.",
             "queue": "Much work waits on the server and is not getting done.",
             "discrepancy": "The market data contradicts itself: {subject}.",
+            "update": "The update of the server on {date} failed. The System page says why.",
         },
         workers={
             "raw_sales": "collecting sales of raw cards",
@@ -217,6 +218,7 @@ _TEXTS: dict[Locale, _Texts] = {
             "job": "עבודה של השרת לא הצליחה מאז {date}: {subject}.",
             "queue": "הרבה עבודה ממתינה בשרת ולא מתבצעת.",
             "discrepancy": "נתוני השוק סותרים את עצמם: {subject}.",
+            "update": "עדכון השרת ב־{date} נכשל. הסיבה מופיעה בעמוד המערכת.",
         },
         workers={
             "raw_sales": "איסוף מכירות של קלפי RAW",

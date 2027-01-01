@@ -204,11 +204,15 @@ class Answers:
         self.sales: Any = [row(), row(**EBAY)]
         self.refusal: httpx2.Response | None = None
         self.odd: set[str] = set()
+        self.long_grader: set[str] = set()
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.asked.append((request.url.path, request.headers.get("x-api-key")))
         if request.url.path in self.odd:
             return httpx2.Response(200, json={"currency": "USD", "sales": [{"price": 1}]})
+        if request.url.path in self.long_grader:
+            graded = row(sale_id="ps_3", grader="Certified Guaranty Company", grade=9)
+            return httpx2.Response(200, json={"currency": "USD", "sales": [graded]})
         return self.refusal or httpx2.Response(200, json={"currency": "USD", "sales": self.sales})
 
 
@@ -357,6 +361,18 @@ def test_one_odd_answer_does_not_keep_the_others_from_their_turn(
     # Today nobody asks for it again, and tomorrow somebody does.
     assert collect.collect(get_redis(), wanted) == "0 cards, 0 sales"
     assert 0 < int(str(get_redis().ttl("market_sales:failed:pokeinvest:501"))) <= 24 * 3600
+    with session_scope() as session:
+        assert set(service.searched(session, "pokeinvest")) == {"502"}
+
+
+def test_a_sale_that_cannot_be_stored_does_not_stop_the_others(
+    source: Answers, bulbasaur: PriceProduct, ivysaur: PriceProduct
+) -> None:
+    """The whole run failed, and the next one began with the same card."""
+    source.long_grader = {"/api/sales/501"}
+    wanted = [bulbasaur.id, ivysaur.id]
+    assert collect.collect(get_redis(), wanted) == "1 cards, 2 sales"
+    assert collect.collect(get_redis(), wanted) == "0 cards, 0 sales"
     with session_scope() as session:
         assert set(service.searched(session, "pokeinvest")) == {"502"}
 

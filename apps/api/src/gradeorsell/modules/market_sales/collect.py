@@ -7,6 +7,7 @@ from uuid import UUID
 import structlog
 from redis import Redis
 from sqlalchemy import select
+from sqlalchemy.exc import DataError
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import get_settings
@@ -16,7 +17,7 @@ from gradeorsell.modules.graded_sales.budget import Budget, SpentError
 from gradeorsell.modules.market_sales import service
 from gradeorsell.modules.market_sales.checking import check
 from gradeorsell.modules.market_sales.registry import transaction_source
-from gradeorsell.modules.market_sales.source import TransactionSource
+from gradeorsell.modules.market_sales.source import Transaction, TransactionSource
 from gradeorsell.modules.marketplaces.client import AskedToWaitError, SourceUnavailableError
 from gradeorsell.modules.marketplaces.registry import with_product_ids_of
 from gradeorsell.modules.pricing import medians
@@ -52,7 +53,7 @@ def collect(redis: Redis, wanted: Sequence[UUID]) -> str:
                 continue
             try:
                 budget.spend(utcnow())
-                found = source.raw_sales(number)
+                kept += _keep(source, number, source.raw_sales(number))
             except SpentError:
                 break
             except AskedToWaitError as error:
@@ -66,23 +67,31 @@ def collect(redis: Redis, wanted: Sequence[UUID]) -> str:
                     break
                 continue
             failures = 0
-            now = utcnow()
-            with session_scope() as session:
-                products = session.scalars(
-                    select(PriceProduct)
-                    .where(
-                        PriceProduct.provider.in_(with_product_ids_of("tcgplayer")),
-                        PriceProduct.external_id.startswith(f"{number}:", autoescape=True),
-                    )
-                    .order_by(PriceProduct.external_id)
-                ).all()
-                checked = check(found, described_all(session, products), now.date())
-                kept += service.keep(session, source.key, checked, now)
-                service.note_search(session, source.key, number, len(found), now)
             asked += 1
     if failures >= MOST_FAILURES or (failures and not asked):
         raise SourceUnavailableError("the source does not answer")
     return f"{asked} cards, {kept} sales"
+
+
+def _keep(source: TransactionSource, number: str, found: Sequence[Transaction]) -> int:
+    now = utcnow()
+    try:
+        with session_scope() as session:
+            products = session.scalars(
+                select(PriceProduct)
+                .where(
+                    PriceProduct.provider.in_(with_product_ids_of("tcgplayer")),
+                    PriceProduct.external_id.startswith(f"{number}:", autoescape=True),
+                )
+                .order_by(PriceProduct.external_id)
+            ).all()
+            checked = check(found, described_all(session, products), now.date())
+            kept = service.keep(session, source.key, checked, now)
+            service.note_search(session, source.key, number, len(found), now)
+            return kept
+    except (ArithmeticError, DataError) as error:
+        # Of the right shape, with a name that is too long or a number that is none.
+        raise SourceUnavailableError(f"cannot be stored: {type(error).__name__}") from error
 
 
 def _due(source: TransactionSource, wanted: Sequence[UUID]) -> list[str]:

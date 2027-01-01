@@ -1,4 +1,4 @@
-# 0080: One Piece prices in "What to buy" are held against a second source
+# 0081: One Piece prices in "What to buy" are held against a second source
 
 Status: accepted, 2027-01-01
 

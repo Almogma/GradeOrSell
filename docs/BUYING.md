@@ -70,7 +70,7 @@ A price of a PSA 10 is also not sure:
 ### A second source for One Piece
 
 OnePrice counts completed sales of English One Piece cards by itself. Its median of a PSA 10 is held against ours
-([ADR 0080](adr/0080-a-second-source-in-what-to-buy.md)) when it rests on at least five sales of at most 90 days:
+([ADR 0081](adr/0081-a-second-source-in-what-to-buy.md)) when it rests on at least five sales of at most 90 days:
 
 - **Within 25% of each other**, the price is sure, also when our source alone knows too few sales or is under $75.
   What speaks against a price stays: sales far apart, of one day, or far above the months before.

@@ -6,16 +6,24 @@ const FIVE_MINUTES = 5 * 60 * 1000;
 
 export const alertsKey = ["alerts"] as const;
 
-export type AlertFilters = { kind: Alert["kind"] | ""; unread: boolean; page: number };
+export type AlertGroup = "action" | "update";
 
-export const alertList = ({ kind, unread, page }: AlertFilters) =>
+export type AlertFilters = {
+  group: AlertGroup;
+  kind: Alert["kind"] | "";
+  unread: boolean;
+  page: number;
+};
+
+export const alertList = ({ group, kind, unread, page }: AlertFilters) =>
   queryOptions({
-    queryKey: [...alertsKey, "list", kind, unread, page],
+    queryKey: [...alertsKey, "list", group, kind, unread, page],
     queryFn: () =>
       unwrap(
         api.GET("/api/v1/alerts", {
           params: {
             query: {
+              group,
               kind: kind || undefined,
               unread,
               limit: PAGE_SIZE,

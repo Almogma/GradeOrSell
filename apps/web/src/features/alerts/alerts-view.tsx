@@ -19,7 +19,9 @@ import { useLanguageName } from "@/features/cards/describe";
 import { gameList } from "@/features/cards/queries";
 import type { Check, Job } from "@/features/intelligence/queries";
 import { api, unwrap, type Alert } from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
 import { cn } from "@/lib/cn";
+import { kindsOf } from "./groups";
 import {
   alertList,
   alertSettings,
@@ -30,35 +32,32 @@ import {
 } from "./queries";
 import { SettingsForm } from "./settings-form";
 
-const kinds = [
-  "price",
-  "graded",
-  "gain",
-  "advice",
-  "target",
-  "watch",
-  "buy",
-  "source",
-  "server",
-  "health",
-] as const;
-
-/** What changed in the market since the last visit, from the newest. */
-export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
+/** What asks for something leads, and what is only good to know waits beside it. */
+export function AlertsView({
+  isAdmin,
+  initial,
+}: {
+  isAdmin: boolean;
+  initial: Pick<AlertFilters, "group" | "kind">;
+}) {
   const t = useTranslations();
   const client = useQueryClient();
-  const [filters, setFilters] = useState<AlertFilters>({ kind: "", unread: false, page: 1 });
+  const [filters, setFilters] = useState<AlertFilters>({ ...initial, unread: false, page: 1 });
   const [editing, setEditing] = useState(false);
   const found = useQuery(alertList(filters));
   const unread = useQuery(unreadAlerts);
   const settings = useQuery(alertSettings);
   const read = useMutation({
-    mutationFn: (ids: string[] | null) =>
-      unwrap(api.POST("/api/v1/alerts/read", { body: { ids } })),
+    mutationFn: (body: components["schemas"]["ReadAlerts"]) =>
+      unwrap(api.POST("/api/v1/alerts/read", { body })),
     onSuccess: () => client.invalidateQueries({ queryKey: alertsKey }),
   });
   const show = (change: Partial<AlertFilters>) => setFilters({ ...filters, page: 1, ...change });
-  const shownKinds = kinds.filter((kind) => isAdmin || (kind !== "server" && kind !== "health"));
+  const isAction = filters.group === "action";
+  const unreadHere = (isAction ? unread.data?.count : unread.data?.updates) ?? 0;
+  const shownKinds = kindsOf[filters.group].filter(
+    (kind) => isAdmin || (kind !== "server" && kind !== "health"),
+  );
   const total = found.data?.total ?? 0;
 
   return (
@@ -75,8 +74,12 @@ export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
         }
         actions={
           <>
-            {Boolean(unread.data?.count) && (
-              <Button variant="secondary" busy={read.isPending} onClick={() => read.mutate(null)}>
+            {unreadHere > 0 && (
+              <Button
+                variant="secondary"
+                busy={read.isPending}
+                onClick={() => read.mutate({ ids: null, group: filters.group })}
+              >
                 <CheckCheck size={16} aria-hidden="true" />
                 {t("alerts.readAll")}
               </Button>
@@ -106,17 +109,26 @@ export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Segmented
+          label={t("alerts.group")}
+          value={filters.group}
+          onChange={(group) => show({ group, kind: "" })}
+          options={[
+            {
+              value: "action",
+              label: unread.data?.count
+                ? t("alerts.actionCount", { count: unread.data.count })
+                : t("alerts.action"),
+            },
+            { value: "update", label: t("alerts.updates") },
+          ]}
+        />
+        <Segmented
           label={t("alerts.onlyUnread")}
           value={filters.unread ? "unread" : "all"}
           onChange={(value) => show({ unread: value === "unread" })}
           options={[
             { value: "all", label: t("alerts.all") },
-            {
-              value: "unread",
-              label: unread.data?.count
-                ? t("alerts.unreadCount", { count: unread.data.count })
-                : t("alerts.unread"),
-            },
+            { value: "unread", label: t("alerts.unread") },
           ]}
         />
         <Select
@@ -133,13 +145,18 @@ export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
           ))}
         </Select>
       </div>
+      {!isAction && <p className="mb-3 text-sm text-muted">{t("alerts.updatesNote")}</p>}
       <ErrorNotice error={read.error} />
       {found.isPending && <Skeleton className="h-72" />}
       {found.isError && <ErrorNotice error={found.error} onRetry={() => void found.refetch()} />}
       {found.data && total === 0 && (
         <Empty
           icon={BellOff}
-          title={filters.kind || filters.unread ? t("alerts.noMatch") : t("alerts.empty")}
+          title={
+            filters.kind || filters.unread
+              ? t("alerts.noMatch")
+              : t(isAction ? "alerts.nothingToDo" : "alerts.empty")
+          }
         />
       )}
       {found.data && total > 0 && (
@@ -149,7 +166,7 @@ export function AlertsView({ isAdmin }: { isAdmin: boolean }) {
               <Row
                 key={alert.id}
                 alert={alert}
-                onOpen={() => !alert.is_read && read.mutate([alert.id])}
+                onOpen={() => !alert.is_read && read.mutate({ ids: [alert.id] })}
               />
             ))}
           </ul>

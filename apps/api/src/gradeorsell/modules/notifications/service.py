@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Literal, cast
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Row, func, select, text, update
+from sqlalchemy import ColumnElement, Row, and_, func, not_, or_, select, text, update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.orm import Session
 
@@ -27,8 +27,10 @@ from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.inventory.service import CardFilter
 from gradeorsell.modules.notifications.models import Alert, AlertPreferences, PriceTarget
 from gradeorsell.modules.notifications.rules import (
+    BUY_FRESH,
     BUY_QUIET,
     PERIOD,
+    UPDATES,
     gain_move,
     is_news,
     is_reached,
@@ -41,6 +43,7 @@ from gradeorsell.modules.notifications.values import (
     Direction,
     GainMove,
     GradedMove,
+    Group,
     HealthProblem,
     Kind,
     LateBackup,
@@ -544,10 +547,27 @@ def remove_target(session: Session, actor: Actor, card_id: UUID) -> None:
         session.delete(target)
 
 
+def _is_in(group: Group, now: datetime) -> ColumnElement[bool]:
+    needs_action = and_(
+        Alert.kind.not_in(UPDATES),
+        or_(Alert.kind != "buy", Alert.created_at > now - BUY_FRESH),
+    )
+    return needs_action if group == "action" else not_(needs_action)
+
+
 def search(
-    session: Session, actor: Actor, *, kind: Kind | None, only_unread: bool, limit: int, offset: int
+    session: Session,
+    actor: Actor,
+    *,
+    group: Group | None,
+    kind: Kind | None,
+    only_unread: bool,
+    limit: int,
+    offset: int,
 ) -> tuple[Sequence[Alert], int]:
     conditions = [Alert.workspace_id == actor.workspace_id]
+    if group is not None:
+        conditions.append(_is_in(group, utcnow()))
     if kind is not None:
         conditions.append(Alert.kind == kind)
     if only_unread:
@@ -564,28 +584,53 @@ def search(
 
 
 def unread_since(session: Session, workspace_id: UUID, moment: datetime) -> Sequence[Alert]:
-    """From the oldest."""
+    """What needs an action, from the oldest. The daily summary counts the updates."""
     return session.scalars(
         select(Alert)
         .where(
             Alert.workspace_id == workspace_id,
             Alert.read_at.is_(None),
             Alert.created_at > moment,
+            _is_in("action", utcnow()),
         )
         .order_by(Alert.created_at, Alert.id)
     ).all()
 
 
-def count_unread(session: Session, actor: Actor) -> int:
-    return search(session, actor, kind=None, only_unread=True, limit=0, offset=0)[1]
+def updates_since(
+    session: Session, actor: Actor, since: datetime, now: datetime
+) -> list[tuple[Kind, int]]:
+    """How many there were of each kind, without the kinds that had none."""
+    found = {
+        row[0]: row[1]
+        for row in session.execute(
+            select(Alert.kind, func.count())
+            .where(
+                Alert.workspace_id == actor.workspace_id,
+                Alert.kind.in_(UPDATES),
+                Alert.created_at > since,
+                Alert.created_at <= now,
+            )
+            .group_by(Alert.kind)
+        )
+    }
+    return [(kind, found[kind]) for kind in UPDATES if kind in found]
 
 
-def mark_read(session: Session, actor: Actor, alert_ids: Collection[UUID] | None) -> None:
-    """The given alerts, or all of them."""
+def count_unread(session: Session, actor: Actor, group: Group) -> int:
+    return search(session, actor, group=group, kind=None, only_unread=True, limit=0, offset=0)[1]
+
+
+def mark_read(
+    session: Session, actor: Actor, alert_ids: Collection[UUID] | None, group: Group | None
+) -> None:
+    """The given alerts, or all of them. With a group, only those that are in it."""
     actor.require_editor()
     statement = update(Alert).where(
         Alert.workspace_id == actor.workspace_id, Alert.read_at.is_(None)
     )
     if alert_ids is not None:
         statement = statement.where(Alert.id.in_(alert_ids))
+    if group is not None:
+        statement = statement.where(_is_in(group, utcnow()))
     session.execute(statement.values(read_at=utcnow()))

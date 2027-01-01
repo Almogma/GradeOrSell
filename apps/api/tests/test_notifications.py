@@ -327,13 +327,33 @@ def test_reading(
     bob = register("bob@example.com")
     assert alerts(bob) == []
     assert bob.post(f"{ALERTS}/read", json={}).status_code == 204
-    assert ada.get(f"{ALERTS}/unread").json() == {"count": 1}
+    assert ada.get(f"{ALERTS}/unread").json() == {"count": 0, "updates": 1}
     assert ada.post(f"{ALERTS}/read", json={"ids": []}).status_code == 204
-    assert ada.get(f"{ALERTS}/unread").json() == {"count": 1}
+    assert ada.post(f"{ALERTS}/read", json={"group": "action"}).status_code == 204
+    assert ada.get(f"{ALERTS}/unread").json() == {"count": 0, "updates": 1}
     assert ada.post(f"{ALERTS}/read", json={"ids": [alert["id"]]}).status_code == 204
-    assert ada.get(f"{ALERTS}/unread").json() == {"count": 0}
+    assert ada.get(f"{ALERTS}/unread").json() == {"count": 0, "updates": 0}
     assert alerts(ada, unread=True) == []
     assert alerts(ada)[0]["is_read"]
+
+
+def test_what_needs_an_action_is_apart(
+    ada: TestClient,
+    publish: Sync,  # noqa: F811
+    later: Later,
+) -> None:
+    publish(replace(PLAIN, quote=usd("100")))
+    [card] = add(ada, make_collection(ada)).json()
+    ada.put(f"/api/v1/cards/{card}/target", json={"direction": "above", "amount": "140"})
+    later(8)
+    publish(replace(PLAIN, quote=usd("150")))
+    check()
+    assert [item["kind"] for item in alerts(ada, group="action")] == ["target"]
+    assert [item["kind"] for item in alerts(ada, group="update")] == ["price"]
+    assert len(alerts(ada)) == 2
+    assert ada.get(f"{ALERTS}/unread").json() == {"count": 1, "updates": 1}
+    assert ada.post(f"{ALERTS}/read", json={"group": "update"}).status_code == 204
+    assert ada.get(f"{ALERTS}/unread").json() == {"count": 1, "updates": 0}
 
 
 def test_a_check_that_fails_leaves_nothing(

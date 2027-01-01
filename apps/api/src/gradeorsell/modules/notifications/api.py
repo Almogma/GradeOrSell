@@ -18,6 +18,7 @@ from gradeorsell.modules.notifications.values import (
     Direction,
     GainMove,
     GradedMove,
+    Group,
     HealthProblem,
     Kind,
     LateBackup,
@@ -73,6 +74,7 @@ class AlertPage(BaseModel):
 
 
 class AlertQuery(BaseModel):
+    group: Group | None = None
     kind: Kind | None = None
     unread: bool = False
     limit: Annotated[int, Field(ge=1, le=100)] = 50
@@ -81,11 +83,15 @@ class AlertQuery(BaseModel):
 
 class Unread(BaseModel):
     count: int
+    """Of those that need an action."""
+    updates: int
 
 
 class ReadAlerts(BaseModel):
     ids: Annotated[list[UUID], Field(max_length=100)] | None = None
     """Null marks all of them."""
+    group: Group | None = None
+    """Null for both."""
 
 
 @router.get("")
@@ -94,6 +100,7 @@ def list_alerts(query: Annotated[AlertQuery, Query()], actor: CurrentActor, db: 
     alerts, total = service.search(
         db,
         actor,
+        group=query.group,
         kind=query.kind,
         only_unread=query.unread,
         limit=query.limit,
@@ -112,12 +119,15 @@ def list_alerts(query: Annotated[AlertQuery, Query()], actor: CurrentActor, db: 
 
 @router.get("/unread")
 def count_unread(actor: CurrentActor, db: Db) -> Unread:
-    return Unread(count=service.count_unread(db, actor))
+    return Unread(
+        count=service.count_unread(db, actor, "action"),
+        updates=service.count_unread(db, actor, "update"),
+    )
 
 
 @router.post("/read", status_code=status.HTTP_204_NO_CONTENT)
 def mark_read(body: ReadAlerts, actor: CurrentActor, db: Db) -> None:
-    service.mark_read(db, actor, body.ids)
+    service.mark_read(db, actor, body.ids, body.group)
 
 
 @router.get("/settings")

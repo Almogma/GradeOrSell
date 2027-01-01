@@ -6359,6 +6359,8 @@ export interface components {
         ReadAlerts: {
             /** Ids */
             ids?: string[] | null;
+            /** Group */
+            group?: ("action" | "update") | null;
         };
         /** Ready */
         Ready: {
@@ -7582,6 +7584,8 @@ export interface components {
             moves: components["schemas"]["SummaryMoves"];
             grading: components["schemas"]["SummaryPicks"];
             selling: components["schemas"]["SummaryPicks"];
+            /** Updates */
+            updates: components["schemas"]["Updates"][];
         };
         /** SummaryPick */
         SummaryPick: {
@@ -7772,6 +7776,21 @@ export interface components {
         };
         /** Unread */
         Unread: {
+            /** Count */
+            count: number;
+            /** Updates */
+            updates: number;
+        };
+        /**
+         * Updates
+         * @description Alerts that only inform. Their page has each of them.
+         */
+        Updates: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price" | "graded" | "gain" | "advice" | "source" | "server" | "target" | "buy" | "watch" | "health";
             /** Count */
             count: number;
         };
@@ -12040,6 +12059,7 @@ export interface operations {
     list_alerts_api_v1_alerts_get: {
         parameters: {
             query?: {
+                group?: ("action" | "update") | null;
                 kind?: ("price" | "graded" | "gain" | "advice" | "source" | "server" | "target" | "buy" | "watch" | "health") | null;
                 unread?: boolean;
                 limit?: number;

@@ -133,8 +133,14 @@ of ours (`modules/graded_sales/promos.py`), and one entry belongs to a card only
 are the same: the number, the name and the whole occasion, with its volume, season and rank. When two
 cards or two entries fit, none is taken.
 
-On 2026-12-30 this found 368 of the 713 English ones from $3 up, and none of them twice. The matches
-that were looked through were right. The others stay out, because one text says less than the other:
+The list and the page with the sales can name two different cards: an entry called "Promotion Pack 2022"
+led to the sales of the Bandai Card Games Fest 23-24 print. So an entry stays out too when its address
+names another occasion, rank or language. That a word is missing there means nothing.
+
+On 2026-12-30 this found 368 of the 713 English ones from $3 up, and none of them twice. Since 2027-01-01,
+when the addresses are compared too, it is 354. An
+address that says nothing of the occasion cannot confirm it either; there the list alone is believed.
+The others stay out, because one text says less than the other:
 regionals of 2023 without their number, a Treasure Cup without the place, "Judge" or "Alternate Art"
 alone. A list that the company adds later is found by itself. Japanese ones have no raw price that
 belongs to one version, so none is shown.

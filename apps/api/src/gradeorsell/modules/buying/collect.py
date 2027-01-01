@@ -4,7 +4,7 @@ A set's list already says what a PSA 10 of each printing is worth, about sixty i
 Only those that would bring enough with a 10 are asked about one by one.
 """
 
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from itertools import chain, zip_longest
@@ -15,7 +15,7 @@ import structlog
 from redis import Redis
 from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from gradeorsell.core.clock import utcnow
 from gradeorsell.core.config import get_settings
@@ -38,7 +38,7 @@ from gradeorsell.modules.graded_sales.source import (
 )
 from gradeorsell.modules.grading.fees import PSA
 from gradeorsell.modules.grading.scenario import RETURN_SHIPPING, SELLING_RATE, SENDING
-from gradeorsell.modules.identity.service import owner_of, workspace_ids
+from gradeorsell.modules.identity.service import Actor, owner_of, workspace_ids
 from gradeorsell.modules.inventory.models import OwnedCard, held_by
 from gradeorsell.modules.market_sales import service as market_sales
 from gradeorsell.modules.market_sales.checking import Checked
@@ -120,6 +120,7 @@ def run(
             packs, failed = _read_promos(source, budget)
             sets += packs
             failures += failed
+        forget_contradicted(source.key)
         link_owned_promos(source.key)
         now = utcnow()
         asked = chain(
@@ -348,8 +349,37 @@ def store_pack(
         _mark_read(session, NamedSet(wanted.language, name, wanted.game), pack.key, now)
 
 
+def forget_contradicted(provider: str) -> None:
+    """Entries that were taken before `promos.is_contradicted` was asked. It costs no request."""
+    with session_scope() as session:
+        cards = session.scalars(
+            select(MarketCard)
+            .join(MarketCard.product)
+            .where(MarketCard.provider == provider, PriceProduct.set_name.in_(PROMO_SETS))
+            .options(joinedload(MarketCard.product))
+        ).all()
+        wrong = {
+            card.product_id
+            for card in cards
+            if promos.is_contradicted(_promo(card.product).occasion, Listed(**card.entry))
+        }
+    if not wrong:
+        return
+    _for_owned_promos(provider, service.unlink, MarketCard.product_id.in_(wrong))
+    with session_scope() as session:
+        session.execute(delete(MarketCard).where(MarketCard.product_id.in_(wrong)))
+
+
 def link_owned_promos(provider: str) -> None:
     """An owned promotional card is what its product is. So nobody has to search for it again."""
+    _for_owned_promos(provider, service.link_known)
+
+
+def _for_owned_promos(
+    provider: str,
+    use: Callable[[Session, str, Actor, Mapping[UUID, Listed]], None],
+    *only: ColumnElement[bool],
+) -> None:
     with session_scope() as session:
         workspaces = workspace_ids(session)
     for workspace_id in workspaces:
@@ -367,10 +397,11 @@ def link_owned_promos(provider: str) -> None:
                         select(OwnedCard.variant_id).where(held_by(workspace_id))
                     ),
                     PriceProduct.set_name.in_(PROMO_SETS),
+                    *only,
                 )
             )
             entries = {variant_id: Listed(**entry) for variant_id, entry in rows}
-            service.link_known(session, provider, owner_of(session, workspace_id), entries)
+            use(session, provider, owner_of(session, workspace_id), entries)
 
 
 def _of_set(wanted: NamedSet) -> tuple[ColumnElement[bool], ...]:

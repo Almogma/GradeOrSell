@@ -12,6 +12,7 @@ import { amount } from "@/features/advice/filters";
 import { Verdict } from "@/features/advice/describe";
 import { printing, setLabel, useMoney } from "@/features/cards/describe";
 import { CardPicture } from "@/features/cards/picture";
+import { AMOUNT } from "@/lib/amounts";
 import { api, unwrap, type Submission } from "@/lib/api/client";
 import { candidates, useSubmissionChange } from "./queries";
 
@@ -51,7 +52,7 @@ export function AddCards({ submission: { id, currency } }: { submission: Submiss
           label={t("budget", { currency })}
           name="budget"
           inputMode="decimal"
-          pattern="\d{1,11}([.,]\d{1,4})?"
+          pattern={AMOUNT}
           dir="ltr"
           hint={t("budgetHint")}
         />

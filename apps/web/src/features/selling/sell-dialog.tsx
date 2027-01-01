@@ -9,12 +9,11 @@ import { SelectField, TextField } from "@/components/ui/field";
 import { ErrorNotice } from "@/components/ui/notice";
 import { currencies } from "@/features/cards/options";
 import { cardsKey } from "@/features/cards/queries";
+import { AMOUNT, plainAmount } from "@/lib/amounts";
 import { api, unwrap } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 
 type NewDisposal = components["schemas"]["NewDisposal"];
-
-const AMOUNT = "\\d{1,11}([.,]\\d{1,4})?";
 
 /** As the user's calendar has it, which can be a day away from UTC. */
 const today = () => {
@@ -83,8 +82,8 @@ function SellForm({
     save.mutate({
       ids,
       sold_on: text("sold_on"),
-      price: text("price").replace(",", "."),
-      fees: text("fees").replace(",", ".") || "0",
+      price: plainAmount(text("price")),
+      fees: plainAmount(text("fees")) || "0",
       // The options are the currencies that the API knows.
       currency: text("currency") as NewDisposal["currency"],
       sold_to: text("sold_to"),

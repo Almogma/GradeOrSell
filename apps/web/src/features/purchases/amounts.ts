@@ -9,8 +9,8 @@ export type Saved = { amount: string; currency: string };
  */
 export function toAmount(text: string): string | null {
   const plain = text.replace(/\s/g, "");
-  if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(plain)) return plain.replaceAll(",", "");
-  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(plain)) {
+  if (/^[1-9]\d{0,2}(,\d{3})+(\.\d{1,2})?$/.test(plain)) return plain.replaceAll(",", "");
+  if (/^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(plain)) {
     return plain.replaceAll(".", "").replace(",", ".");
   }
   return /^\d{1,11}([.,]\d{1,2})?$/.test(plain) ? plain.replace(",", ".") : null;

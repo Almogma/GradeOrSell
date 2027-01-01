@@ -25,6 +25,7 @@ import { gameList } from "@/features/cards/queries";
 import { GameColor, useGame } from "@/features/games/game";
 import { WatchButton } from "@/features/watchlist/watch-button";
 import { currentChoices, replaceAddress } from "@/lib/address";
+import { priceSources } from "@/lib/price-sources";
 import { cn } from "@/lib/cn";
 import type { components } from "@/lib/api/schema";
 import {
@@ -262,7 +263,8 @@ function Row({ row, currency, hasOffers }: { row: BuyRow; currency: string; hasO
   const language = useLanguageName();
   const money = useMoney();
   const percent = usePercent();
-  const { caution, average } = row;
+  const { caution, average, second } = row;
+  const secondSource = second && priceSources[second.source];
   const game = useGame(row.game);
   // A gain that something speaks against does not get the colour of one.
   const isUnsure = caution !== null;
@@ -363,7 +365,32 @@ function Row({ row, currency, hasOffers }: { row: BuyRow; currency: string; hasO
       <div className="min-w-0 text-sm">
         {caution && <Badge tone="warn">{t(caution)}</Badge>}
         <ul className="mt-1 grid gap-0.5 text-xs text-muted">
-          {caution && <li>{t(`why_${caution}`, { growth: percent(row.growth ?? "0") })}</li>}
+          {caution === "estimate" && second ? (
+            <li>{t(second.is_enough ? "why_sold" : "why_few_sold")}</li>
+          ) : (
+            caution && <li>{t(`why_${caution}`, { growth: percent(row.growth ?? "0") })}</li>
+          )}
+          {second && (
+            <li>
+              {t("second", {
+                price: money(second.value, currency) ?? "",
+                count: second.sales,
+                days: second.days,
+              })}{" "}
+              {secondSource ? (
+                <a
+                  href={secondSource.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-action hover:underline"
+                >
+                  {secondSource.name}
+                </a>
+              ) : (
+                second.source
+              )}
+            </li>
+          )}
           {average && <li>{t("rate", { rate: percent(average.ten_rate), count: row.graded })}</li>}
           {Number(average?.needed) > 0 && (
             <li>{t("needed", { needed: percent(average?.needed ?? "0") })}</li>

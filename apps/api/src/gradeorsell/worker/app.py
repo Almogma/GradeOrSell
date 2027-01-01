@@ -340,7 +340,7 @@ def collect_graded_medians(hour: str | None = None) -> None:
         run_once(
             collect_medians.JOB,
             hour or utcnow().strftime("%Y-%m-%dT%H"),
-            lambda _: collect_medians.collect(get_redis(), _to_confirm()),
+            lambda _: collect_medians.collect(get_redis(), [*buying.to_confirm(), *_to_confirm()]),
         )
 
 

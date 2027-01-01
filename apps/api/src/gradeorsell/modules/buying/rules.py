@@ -62,6 +62,23 @@ class Price:
     sales: int
     """In the last 90 days, or in the year when it is of the year."""
     is_sure: bool
+    is_doubted: bool = False
+    """Something speaks against it. One that is only not sure has too little behind it."""
+
+
+@dataclass(frozen=True)
+class Second:
+    """The median of a PSA 10 at another source, which counts the sales by itself."""
+
+    value: Decimal
+    sales: int
+    days: int
+    source: str
+
+    @property
+    def is_enough(self) -> bool:
+        """As many sales as a price of our own needs."""
+        return self.sales >= ENOUGH_TENS and self.days <= RECENT_SALES.days
 
 
 @dataclass(frozen=True)
@@ -167,17 +184,18 @@ def careful_price(
         return None
     middle = median(used)
     spread = median(abs(amount - middle) for amount in used)
+    # Of three sales two are easily of one day, and of a busy card all ten.
+    is_made_up = (
+        len(used) >= ENOUGH_TENS
+        and quarter < BUSY
+        and is_of_one_day([sale.day for sale in counted])
+    )
+    is_doubted = spread > WIDE * middle or is_made_up
     return Price(
         value=min(middle, median(used[:NEWEST_SALES])),
         sales=len(used),
-        is_sure=is_recent
-        and spread <= WIDE * middle
-        # Of three sales two are easily of one day, and of a busy card all ten.
-        and not (
-            len(used) >= ENOUGH_TENS
-            and quarter < BUSY
-            and is_of_one_day([sale.day for sale in counted])
-        ),
+        is_sure=is_recent and not is_doubted,
+        is_doubted=is_doubted,
     )
 
 
@@ -189,8 +207,37 @@ def held_against(price: Price | None, months: Sequence[Decimal], sales: int) -> 
     """
     if price is None:
         return None
-    is_held = sales >= ENOUGH_BEFORE and price.value <= median(months) * AHEAD
-    return replace(price, is_sure=price.is_sure and price.value >= LEAST_SEEN and is_held)
+    is_known = sales >= ENOUGH_BEFORE
+    is_ahead = is_known and price.value > median(months) * AHEAD
+    return replace(
+        price,
+        is_sure=price.is_sure and price.value >= LEAST_SEEN and is_known and not is_ahead,
+        is_doubted=price.is_doubted or is_ahead,
+    )
+
+
+def confirmed(price: Price | None, second: Second | None) -> Price | None:
+    """The price of a 10 beside what another source says of its sales.
+
+    Two that agree make up for too few sales at one of them, and never for what speaks against the
+    price. Two that do not agree cannot both be right. The lower one counts in any case.
+    """
+    if second is None or not second.is_enough:
+        return price
+    if price is None:
+        return Price(second.value, second.sales, is_sure=False)
+    low, high = sorted((price.value, second.value))
+    is_doubted = price.is_doubted or high > low * AHEAD
+    return Price(low, max(price.sales, second.sales), is_sure=not is_doubted, is_doubted=is_doubted)
+
+
+def estimated(estimate: Decimal, second: Second | None) -> Price:
+    """Of a card whose sales nobody has looked up yet. Real ones say more than an estimate; a few
+    of them, or old ones, only lower it."""
+    if second is None:
+        return Price(estimate, 0, is_sure=False)
+    value = second.value if second.is_enough else min(estimate, second.value)
+    return Price(value, second.sales, is_sure=False)
 
 
 def left(value: Decimal, costs: Costs, upcharge: Upcharge) -> Decimal:

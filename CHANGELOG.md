@@ -8,6 +8,8 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Added
 
+- “What to buy” compares the PSA 10 price of English One Piece cards with a second source, and shows what it says. When both
+  agree the price is sure, when they do not it is not, and the lower one counts. Real sales replace an estimate.
 - “What to buy” has buttons for One Piece and Pokémon above the list, with the number of cards of each, and every card
   says which of them it is from.
 - The server can update itself every night: `gos update nightly on 04:30 Europe/Berlin`. After each update, also one by hand, it
@@ -16,6 +18,11 @@ What a user or an administrator notices, newest first, in the form of
 - “Shadow portfolios”: every week ten strategies choose cards for nine budgets, with money that does not exist. The page shows
   what became of them after all costs, beside the whole market, chance and money that was kept. There are no numbers
   before their time has passed.
+
+### Changed in “What to buy”
+
+- One Piece and Pokémon cards are looked up in turn. One Piece cards no longer wait until all Pokémon cards with a higher
+  estimate are done.
 
 ### Withdrawn
 

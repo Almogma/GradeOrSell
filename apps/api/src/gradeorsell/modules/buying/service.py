@@ -26,9 +26,12 @@ from gradeorsell.modules.buying.rules import (
     Gains,
     Offer,
     Price,
+    Second,
     Terms,
     Upcharge,
+    confirmed,
     estimate,
+    estimated,
     judge,
 )
 from gradeorsell.modules.currencies import service as currencies
@@ -97,6 +100,8 @@ class Pick:
     """None: only the source's estimate is known."""
     owned: int
     """Ungraded copies that the user has already."""
+    second: Second | None = None
+    """What another source says of a 10. It is a part of `ten`."""
 
 
 @dataclass(frozen=True)
@@ -123,7 +128,8 @@ def search(
     """All amounts of `wanted`, `plan` and the answer are in dollars."""
     if not is_available(settings):
         return Picks([], 0, {})
-    today = utcnow().date()
+    now = utcnow()
+    today = now.date()
     costs = usual_costs(session, actor)
     query = (
         select(MarketCard)
@@ -145,10 +151,21 @@ def search(
             )
         )
     owned = owned_copies(session, actor)
+    cards = session.scalars(query).all()
+    seconds = collect.seconds_of(session, [card.product for card in cards], now)
     found = [
         pick
-        for card in session.scalars(query)
-        if (pick := _pick(card, costs, plan, today, owned.get(card.product_id, 0)))
+        for card in cards
+        if (
+            pick := _pick(
+                card,
+                costs,
+                plan,
+                today,
+                owned.get(card.product_id, 0),
+                seconds.get(card.product_id),
+            )
+        )
     ]
     able = [pick for pick in found if not wanted.pays_on_average or _average(pick.offer) > 0]
 
@@ -463,7 +480,12 @@ def _order(pick: Pick, sort: Sort) -> tuple[Decimal, Decimal, UUID]:
 
 
 def _pick(
-    found: MarketCard, costs: UsualDollars, plan: Terms, today: date, owned: int
+    found: MarketCard,
+    costs: UsualDollars,
+    plan: Terms,
+    today: date,
+    owned: int,
+    second: Second | None = None,
 ) -> Pick | None:
     product = found.product
     if product.amount is None:
@@ -473,7 +495,7 @@ def _pick(
     known = facts.from_store(found.facts) if found.facts else None
     card = Card(
         price=price,
-        ten=known.price_of_ten(today) if known else None,
+        ten=confirmed(known.price_of_ten(today), second) if known else None,
         nine=known.price_of_nine(today) if known else None,
         graded=known.graded if known else None,
         growth=known.growth if known else None,
@@ -486,7 +508,7 @@ def _pick(
     if known:
         offer = judge(card, all_costs, upcharge, plan, today)
     elif found.ten_estimate is not None:
-        ten = Price(found.ten_estimate, 0, is_sure=False)
+        ten = estimated(found.ten_estimate, second)
         offer = estimate(price, ten.value, all_costs, upcharge, plan)
     if offer is None or ten is None:
         return None
@@ -500,4 +522,5 @@ def _pick(
         url=found.entry["url"],
         checked_at=found.checked_at,
         owned=owned,
+        second=second,
     )

@@ -9985,6 +9985,16 @@
           "ten": {
             "$ref": "#/components/schemas/GradedPrice"
           },
+          "second": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SecondPrice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "nine": {
             "anyOf": [
               {
@@ -10082,6 +10092,7 @@
           "gain",
           "average",
           "ten",
+          "second",
           "nine",
           "if_ten",
           "graded",
@@ -21198,6 +21209,43 @@
           "checked_at"
         ],
         "title": "SearchProgress"
+      },
+      "SecondPrice": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "examples": [
+              "-12.5"
+            ]
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "is_enough": {
+            "type": "boolean",
+            "title": "Is Enough"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "sales",
+          "days",
+          "source",
+          "is_enough"
+        ],
+        "title": "SecondPrice",
+        "description": "The median of completed sales of a PSA 10, taken by another source."
       },
       "SellRow": {
         "properties": {

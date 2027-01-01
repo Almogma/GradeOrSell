@@ -19,25 +19,32 @@ from gradeorsell.core.db import session_scope
 from gradeorsell.core.redis import get_redis
 from gradeorsell.modules.buying import collect
 from gradeorsell.modules.buying import service as buying
+from gradeorsell.modules.buying.models import MarketCard
 from gradeorsell.modules.buying.rules import (
     Card,
     Offer,
     Price,
+    Second,
     Sold,
     Terms,
     careful_price,
+    confirmed,
+    estimated,
+    held_against,
     judge,
 )
 from gradeorsell.modules.graded_sales import promos as promotional
 from gradeorsell.modules.graded_sales import set_lists
 from gradeorsell.modules.graded_sales.assetra import Assetra
-from gradeorsell.modules.graded_sales.source import Allowance
+from gradeorsell.modules.graded_sales.source import Allowance, Listed
 from gradeorsell.modules.grading.economics import Costs
 from gradeorsell.modules.grading.worth import Graded, odds_of
 from gradeorsell.modules.market_sales.models import MarketSale
 from gradeorsell.modules.marketplaces.client import SourceUnavailableError
 from gradeorsell.modules.marketplaces.provider import ListedProduct
-from gradeorsell.modules.pricing.models import PriceProduct
+from gradeorsell.modules.pricing import medians
+from gradeorsell.modules.pricing.graded_values import TEN, GradedValue, Medians
+from gradeorsell.modules.pricing.models import GradedMedian, PriceProduct
 from test_cards import NAMI, URL, add, make_collection
 from test_graded_sales import Source, population, sold, source  # noqa: F401
 from test_pricing import PARALLEL, PLAIN, Sync, picture, publish, usd  # noqa: F401
@@ -56,6 +63,17 @@ CARD = Card(
 
 
 WANTED = Terms(least_gain=D("0.5"))
+ENTRY = Listed(
+    external_id="1",
+    title="Nami",
+    set_name="Romance Dawn",
+    number="016",
+    variety="",
+    language="en",
+    sales=0,
+    url="https://assetra.co/comps/invented-1",
+    ten_estimate="400",
+)
 
 
 def offer(card: Card = CARD, plan: Terms = WANTED, upcharge: int = 0) -> Offer:
@@ -180,6 +198,61 @@ def test_careful_prices(sales: list[tuple[int, int]], value: str | None, is_sure
     found = careful_price(days_ago(*sales), TODAY, enough=5)
     assert (found and str(found.value)) == value
     assert found is None or found.is_sure is is_sure
+
+
+def second(value: int, sales: int = 9, days: int = 30) -> Second:
+    return Second(D(value), sales, days, "other")
+
+
+@pytest.mark.parametrize(
+    ("price", "other", "value", "is_sure"),
+    [
+        # Too few sales at the first source, and the second one agrees.
+        (Price(D(100), 3, is_sure=False), second(110), 100, True),
+        (Price(D(100), 3, is_sure=False), second(90), 90, True),
+        # They do not agree, so one of them is wrong. That also holds for a price that was sure.
+        (Price(D(180), 9, is_sure=True), second(60), 60, False),
+        (Price(D(100), 9, is_sure=True), second(300), 100, False),
+        # What speaks against a price is not undone.
+        (Price(D(100), 9, is_sure=False, is_doubted=True), second(100), 100, False),
+        # Too few there as well, or too old: it says nothing.
+        (Price(D(100), 3, is_sure=False), second(60, sales=4), 100, False),
+        (Price(D(100), 9, is_sure=True), second(60, days=180), 100, True),
+        # A single source is not enough.
+        (None, second(100), 100, False),
+        (Price(D(100), 9, is_sure=True), None, 100, True),
+    ],
+)
+def test_a_second_source_confirms_a_price_or_speaks_against_it(
+    price: Price | None, other: Second | None, value: int, is_sure: bool
+) -> None:
+    found = confirmed(price, other)
+    assert found is not None
+    assert (found.value, found.is_sure) == (D(value), is_sure)
+
+
+def test_no_second_source_confirms_a_jump() -> None:
+    price = Price(D(200), 9, is_sure=True)
+    jumped = held_against(price, [D(100)] * 3, sales=9)
+    unknown = held_against(price, [], sales=0)
+    assert [found and found.is_sure for found in (jumped, unknown)] == [False, False]
+    agrees = [confirmed(found, second(200)) for found in (jumped, unknown)]
+    assert [found and found.is_sure for found in agrees] == [False, True]
+
+
+@pytest.mark.parametrize(
+    ("other", "value", "sales"),
+    [
+        (None, 100, 0),
+        (second(300), 300, 9),
+        (second(30), 30, 9),
+        # A few of them only lower it.
+        (second(300, sales=3), 100, 3),
+        (second(30, sales=3), 30, 3),
+    ],
+)
+def test_real_sales_replace_an_estimate(other: Second | None, value: int, sales: int) -> None:
+    assert estimated(D(100), other) == Price(D(value), sales, is_sure=False)
 
 
 # --- With sources that answer ---------------------------------------------------------------
@@ -430,6 +503,96 @@ def test_two_printings_are_never_one_entry(
     publish(PLAIN, PARALLEL, twin)
     collect.collect(get_redis())
     assert listed(ada, with_unsure="true")["total"] == listed(ada)["progress"]["checked"] == 0
+
+
+def sold_elsewhere(value: int, sales: int = 9, product_id: str = "2") -> None:
+    """What the source of medians answered about the parallel."""
+    found = GradedValue(TEN, D(value), "USD", sales, 30)
+    with session_scope() as session:
+        medians.store(session, "oneprice", {product_id: Medians((found,))}, "USD", utcnow())
+
+
+@pytest.fixture
+def both_sources(market: Source, settings: Settings, owner_engine: Engine) -> Iterator[Source]:
+    settings.graded_sales = "assetra, oneprice"
+    yield market
+    with owner_engine.begin() as connection:
+        connection.execute(text("TRUNCATE graded_medians"))
+
+
+def test_two_sources_that_agree_make_a_price_sure(both_sources: Source, ada: TestClient) -> None:
+    both_sources.sales["10"] = [sold(400, day) for day in range(1, 4)]
+    collect.collect(get_redis())
+    assert listed(ada)["total"] == 0
+    sold_elsewhere(390)
+    [row] = listed(ada)["items"]
+    assert (row["caution"], row["ten"]) == (None, {"value": "390", "sales": 9, "is_sure": True})
+    expected = {"value": "390", "sales": 9, "days": 30, "source": "oneprice", "is_enough": True}
+    assert row["second"] == expected
+    sold_elsewhere(250)
+    assert (listed(ada)["total"], listed(ada)["unsure"]) == (0, 1)
+    # Of two prints, or not asked about for long.
+    for change in ({"mixes_prints": True}, {"seen_at": utcnow() - timedelta(days=40)}):
+        sold_elsewhere(390)
+        with session_scope() as session:
+            session.execute(update(GradedMedian).values(**change))
+        [row] = listed(ada, with_unsure="true")["items"]
+        assert (row["caution"], row["second"]) == ("unsure", None)
+
+
+def test_real_sales_elsewhere_correct_an_estimate(
+    both_sources: Source, ada: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with monkeypatch.context() as patch:
+        patch.setattr(collect, "cards_to_ask", lambda _: [])
+        collect.collect(get_redis())
+    sold_elsewhere(300)
+    [row] = listed(ada)["items"]
+    assert (row["caution"], row["ten"]["value"], row["ten"]["sales"]) == ("estimate", "300", 9)
+    with session_scope() as session:
+        parallel = session.scalars(
+            select(PriceProduct.id).where(PriceProduct.external_id == "2:Foil")
+        ).one()
+    assert [product_id for product_id, _ in collect.cards_to_ask(utcnow())] == [parallel]
+    sold_elsewhere(40)
+    assert listed(ada, with_unsure="true")["total"] == 0
+    # Nobody spends a request on it, but the other source is asked again.
+    assert collect.cards_to_ask(utcnow()) == []
+    assert collect.to_confirm() == [parallel]
+
+
+def test_the_games_take_turns(
+    market: Source,
+    publish: Sync,  # noqa: F811
+) -> None:
+    cards = [
+        replace(PARALLEL, external_id=f"{number}:Foil", game=game, quote=usd(dollars))
+        for number, game, dollars in (
+            (11, "pokemon", "20"),
+            (12, "pokemon", "21"),
+            (13, "one-piece", "90"),
+            (14, "one-piece", "91"),
+        )
+    ]
+    publish(*(replace(card, released_on=date(2025, 1, 1)) for card in cards))
+    with session_scope() as session:
+        ids = {item.external_id: item.id for item in session.scalars(select(PriceProduct))}
+    for number in (11, 12, 13, 14):
+        entry = replace(ENTRY, external_id=str(number))
+        with session_scope() as session:
+            collect._store_cards(session, "assetra", {ids[f"{number}:Foil"]: entry})
+
+    def order() -> list[str]:
+        return [entry.external_id for _, entry in collect.cards_to_ask(utcnow())]
+
+    assert order() == ["13", "11", "14", "12"]
+    # An answer without the months before is asked for again, one that has them is not.
+    with session_scope() as session:
+        answers: dict[int, dict[str, Any]] = {13: {"months": []}, 14: {}}
+        for number, known in answers.items():
+            card = session.get_one(MarketCard, ids[f"{number}:Foil"])
+            card.facts, card.checked_at = known, utcnow()
+    assert order() == ["14", "11", "12"]
 
 
 def promo(number: int, occasion: str, dollars: str = "20") -> ListedProduct:

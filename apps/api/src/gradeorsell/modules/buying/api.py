@@ -33,10 +33,23 @@ OFFERS_PER_USER = Limit("offers-user", 120, 3600)
 
 class GradedPrice(BaseModel):
     value: Result
-    """The lower one of the median of 90 days and of the newest five sales."""
+    """The lower one of the median of 90 days and of the newest five sales. Of a 10, what a second
+    source says counts when it is lower."""
     sales: int
-    """That it rests on. The source shows ten at most."""
+    """That it rests on, at the source that knows more of them."""
     is_sure: bool
+
+
+class SecondPrice(BaseModel):
+    """The median of completed sales of a PSA 10, taken by another source."""
+
+    value: Result
+    sales: int
+    days: int
+    """How far back they go."""
+    source: str
+    is_enough: bool
+    """Whether it can confirm a price or speak against it. If not, it can only lower an estimate."""
 
 
 class Average(BaseModel):
@@ -97,6 +110,8 @@ class BuyRow(BaseModel):
     average: Average | None
     """Null: only the source's estimate of a 10 is known, and the card is still to be checked."""
     ten: GradedPrice
+    second: SecondPrice | None
+    """What another source says of a 10. Null: it does not know enough sales, or not this game."""
     nine: GradedPrice | None
     """Null: too few sales. Then a 9 counts like a lower grade. A price that is not sure, or above
     that of a 10, counts as the raw price at most."""
@@ -350,6 +365,15 @@ def _row(pick: service.Pick, per_dollar: Decimal) -> BuyRow:
         gain=offer.gain,
         average=_average(offer, per_dollar) if isinstance(offer, Offer) else None,
         ten=price(pick.ten),
+        second=SecondPrice(
+            value=pick.second.value * per_dollar,
+            sales=pick.second.sales,
+            days=pick.second.days,
+            source=pick.second.source,
+            is_enough=pick.second.is_enough,
+        )
+        if pick.second
+        else None,
         nine=price(card.nine) if card.nine else None,
         if_ten=offer.if_ten * per_dollar,
         graded=pick.graded,

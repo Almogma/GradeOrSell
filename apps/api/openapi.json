@@ -4666,7 +4666,8 @@
               "enum": [
                 "average",
                 "gain",
-                "profit"
+                "profit",
+                "near"
               ],
               "type": "string",
               "default": "average",
@@ -23981,6 +23982,26 @@
             "type": "array",
             "title": "Games"
           },
+          "scale": {
+            "items": {
+              "type": "string",
+              "examples": [
+                "0.7726"
+              ]
+            },
+            "type": "array",
+            "title": "Scale"
+          },
+          "spread": {
+            "additionalProperties": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Spread"
+          },
           "years": {
             "type": "integer",
             "title": "Years"
@@ -24017,6 +24038,8 @@
           "total",
           "unsure",
           "games",
+          "scale",
+          "spread",
           "years",
           "currency",
           "plan",

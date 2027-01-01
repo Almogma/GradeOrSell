@@ -3,7 +3,7 @@ import type { paths } from "@/lib/api/schema";
 type Query = NonNullable<paths["/api/v1/worth-buying"]["get"]["parameters"]["query"]>;
 
 export const PAGE_SIZE = 25;
-export const sorts = ["average", "gain", "profit"] as const satisfies Query["sort"][];
+export const sorts = ["average", "near", "gain", "profit"] as const satisfies Query["sort"][];
 /** Empty: every card whose price is sure. */
 export const kinds = ["average", "unsure"] as const;
 /** The dearest raw card to show, in the user's currency. */
@@ -22,7 +22,8 @@ export type BuyFilters = {
   budget: (typeof budgets)[number] | "";
   /** Empty: by the user's own results, or as assumed while there are too few. */
   share: (typeof shares)[number] | "";
-  sort: (typeof sorts)[number];
+  /** Empty: the usual one, see `sortOf`. */
+  sort: (typeof sorts)[number] | "";
   page: number;
 };
 
@@ -33,7 +34,7 @@ export const noFilters: BuyFilters = {
   kind: "",
   budget: "",
   share: "",
-  sort: "average",
+  sort: "",
   page: 1,
 };
 
@@ -49,9 +50,17 @@ export function parseFilters(params: Pick<URLSearchParams, "get">): BuyFilters {
     kind: one("kind", kinds, ""),
     budget: one("budget", budgets, ""),
     share: one("share", shares, ""),
-    sort: one("sort", sorts, noFilters.sort),
+    sort: one("sort", sorts, ""),
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
+}
+
+/**
+ * The best cards stay the best ones however much is asked for, so the first ones on the page would
+ * never change. Whoever moves the scale first sees the cards next to the chosen profit instead.
+ */
+export function sortOf({ sort, gain }: Pick<BuyFilters, "sort" | "gain">) {
+  return sort || (gain > scale.min ? "near" : "average");
 }
 
 export function toAddress(filters: BuyFilters): string {
@@ -63,9 +72,9 @@ export function toAddress(filters: BuyFilters): string {
 }
 
 export function toQuery(filters: BuyFilters): Query {
-  const { q, game, gain, kind, budget, share, sort, page } = filters;
+  const { q, game, gain, kind, budget, share, page } = filters;
   return {
-    sort,
+    sort: sortOf(filters),
     least_gain: String(gain / 100),
     limit: PAGE_SIZE,
     offset: (page - 1) * PAGE_SIZE,

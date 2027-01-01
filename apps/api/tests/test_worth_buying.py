@@ -4,7 +4,9 @@ from collections.abc import Iterator
 from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any, cast
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -335,6 +337,29 @@ def test_filters_and_assumptions(market: Source, ada: TestClient) -> None:
     assert Decimal(listed(ada, least_gain="3")["items"][0]["most"]) < Decimal(usual["most"])
     assert listed(ada, least_gain="10")["total"] == 0
     assert ada.get("/api/v1/worth-buying?share_of_rate=1.1").status_code == 422
+
+
+def test_the_scale_says_what_is_left_at_each_step(market: Source, ada: TestClient) -> None:
+    collect.collect(get_redis())
+    usual = listed(ada)
+    gain = Decimal(usual["items"][0]["gain"])
+    step = max(at for at, least in enumerate(usual["scale"]) if Decimal(least) <= gain)
+    spread = {"one-piece": [int(at == step) for at in range(19)], "pokemon": [0] * 19}
+    assert usual["spread"] == spread
+    # It is there to choose another gain and another game, so these do not change it.
+    assert listed(ada, least_gain="10")["spread"] == spread
+    assert listed(ada, game="pokemon")["spread"] == spread
+    assert sum(listed(ada, q="zoro")["spread"]["one-piece"]) == 0
+
+
+def test_the_cards_next_to_the_wanted_gain_can_come_first() -> None:
+    def order(tens: int, sort: buying.Sort) -> Any:
+        found = offer(replace(CARD, ten=Price(D(tens), 10, is_sure=True)))
+        pick = SimpleNamespace(offer=found, product=SimpleNamespace(id=uuid4()))
+        return buying._order(cast(buying.Pick, pick), sort)
+
+    assert order(900, "gain") < order(300, "gain")
+    assert order(300, "near") < order(900, "near")
 
 
 def test_a_long_shot_can_be_left_out(market: Source, ada: TestClient) -> None:

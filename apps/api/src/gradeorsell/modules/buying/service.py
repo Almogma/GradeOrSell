@@ -1,6 +1,7 @@
 """Raw cards that bring a chosen gain when they get a PSA 10, whether or not the user has them."""
 
-from collections.abc import Collection, Iterable, Mapping
+from bisect import bisect_right
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
@@ -45,7 +46,11 @@ from gradeorsell.modules.pricing import service as pricing
 from gradeorsell.modules.pricing.models import PriceMatch, PriceProduct
 from gradeorsell.modules.submissions import service as submissions
 
-Sort = Literal["average", "gain", "profit"]
+Sort = Literal["average", "gain", "profit", "near"]
+"""`near` begins at the gain that is asked for. The other ones begin with the best card, which stays
+the first one however high that gain is set."""
+SCALE = tuple(Decimal(percent) / 100 for percent in range(50, 525, 25))
+"""The steps of the page's scale for the gain."""
 UNSURE: frozenset[Caution] = frozenset({"unsure", "raw_price"})
 """Left out of a list unless somebody asks for them too."""
 
@@ -99,6 +104,9 @@ class Picks:
     picks: list[Pick]
     unsure: int
     """That fit, and were left out because their price is not sure."""
+    spread: Mapping[str, Sequence[int]]
+    """By game: how many cards fit at each step of `SCALE` and not at the next one. Neither the gain
+    nor the game that is asked for counts here, so both can be chosen by it."""
 
 
 @dataclass(frozen=True)
@@ -114,7 +122,7 @@ def search(
 ) -> Picks:
     """All amounts of `wanted`, `plan` and the answer are in dollars."""
     if not is_available(settings):
-        return Picks([], 0)
+        return Picks([], 0, {})
     today = utcnow().date()
     costs = usual_costs(session, actor)
     query = (
@@ -126,8 +134,6 @@ def search(
             *collect.looked_at(today),
         )
     )
-    if wanted.game:
-        query = query.where(PriceProduct.game_slug == wanted.game)
     if wanted.most_paid is not None:
         query = query.where(PriceProduct.amount <= wanted.most_paid)
     for word in wanted.search.split():
@@ -144,14 +150,31 @@ def search(
         for card in session.scalars(query)
         if (pick := _pick(card, costs, plan, today, owned.get(card.product_id, 0)))
     ]
-    able = [
+    able = [pick for pick in found if not wanted.pays_on_average or _average(pick.offer) > 0]
+
+    def is_shown(pick: Pick) -> bool:
+        return wanted.with_unsure or pick.offer.caution not in UNSURE
+
+    fit = [
         pick
-        for pick in found
+        for pick in able
         if pick.offer.gain >= plan.least_gain
-        and (not wanted.pays_on_average or _average(pick.offer) > 0)
+        and (not wanted.game or pick.product.game_slug == wanted.game)
     ]
-    shown = [pick for pick in able if wanted.with_unsure or pick.offer.caution not in UNSURE]
-    return Picks(sorted(shown, key=lambda pick: _order(pick, wanted.sort)), len(able) - len(shown))
+    shown = [pick for pick in fit if is_shown(pick)]
+    return Picks(
+        sorted(shown, key=lambda pick: _order(pick, wanted.sort)),
+        len(fit) - len(shown),
+        _spread(pick for pick in able if is_shown(pick)),
+    )
+
+
+def _spread(picks: Iterable[Pick]) -> dict[str, list[int]]:
+    spread = {game: [0] * len(SCALE) for game in collect.GAMES}
+    for pick in picks:
+        if step := bisect_right(SCALE, pick.offer.gain):
+            spread[pick.product.game_slug][step - 1] += 1
+    return spread
 
 
 @dataclass(frozen=True)
@@ -430,7 +453,12 @@ def _average(offer: Gains) -> Decimal:
 
 def _order(pick: Pick, sort: Sort) -> tuple[Decimal, Decimal, UUID]:
     offer = pick.offer
-    value = {"average": _average(offer), "gain": offer.gain, "profit": offer.if_ten}[sort]
+    value = {
+        "average": _average(offer),
+        "gain": offer.gain,
+        "profit": offer.if_ten,
+        "near": -offer.gain,
+    }[sort]
     return -value, -offer.gain, pick.product.id
 
 

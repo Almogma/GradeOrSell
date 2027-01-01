@@ -8069,6 +8069,12 @@ export interface components {
             unsure: number;
             /** Games */
             games: string[];
+            /** Scale */
+            scale: string[];
+            /** Spread */
+            spread: {
+                [key: string]: number[];
+            };
             /** Years */
             years: number;
             /**
@@ -10868,7 +10874,7 @@ export interface operations {
                 shipping?: string | null;
                 tax_rate?: string;
                 tax_from?: string | null;
-                sort?: "average" | "gain" | "profit";
+                sort?: "average" | "gain" | "profit" | "near";
                 limit?: number;
                 offset?: number;
             };

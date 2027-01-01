@@ -63,6 +63,7 @@ The browser tests are in `apps/web/e2e`, the others in `apps/api/tests`. All pag
 | Search from anywhere | `features` | `test_card_list` | |
 | Notifications and price targets | `app`, `features`, `lists` | `test_notifications` | |
 | Alert when a card falls to its price to buy | `features` | `test_buy_alerts` | That somebody sells it at the market price |
+| What needs an action, apart from updates | `features` | `test_notifications`, `test_daily_summary` | How many there are in a real collection |
 | Daily summary | `features` | `test_daily_summary` | |
 | Messages by push, Telegram and email | `features` | `test_messaging` | That a message arrives on a real phone |
 | Assistant | `features` | `test_assistant` | The answers of the real model |

@@ -6613,6 +6613,26 @@
         "operationId": "list_alerts_api_v1_alerts_get",
         "parameters": [
           {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "action",
+                    "update"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
             "name": "kind",
             "in": "query",
             "required": false,
@@ -19221,6 +19241,21 @@
               }
             ],
             "title": "Ids"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "action",
+                  "update"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
           }
         },
         "type": "object",
@@ -22646,6 +22681,13 @@
           },
           "selling": {
             "$ref": "#/components/schemas/SummaryPicks"
+          },
+          "updates": {
+            "items": {
+              "$ref": "#/components/schemas/Updates"
+            },
+            "type": "array",
+            "title": "Updates"
           }
         },
         "type": "object",
@@ -22656,7 +22698,8 @@
           "prices_from",
           "moves",
           "grading",
-          "selling"
+          "selling",
+          "updates"
         ],
         "title": "SummaryOut"
       },
@@ -23224,13 +23267,49 @@
           "count": {
             "type": "integer",
             "title": "Count"
+          },
+          "updates": {
+            "type": "integer",
+            "title": "Updates"
           }
         },
         "type": "object",
         "required": [
-          "count"
+          "count",
+          "updates"
         ],
         "title": "Unread"
+      },
+      "Updates": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "price",
+              "graded",
+              "gain",
+              "advice",
+              "source",
+              "server",
+              "target",
+              "buy",
+              "watch",
+              "health"
+            ],
+            "title": "Kind"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "count"
+        ],
+        "title": "Updates",
+        "description": "Alerts that only inform. Their page has each of them."
       },
       "Usage": {
         "properties": {

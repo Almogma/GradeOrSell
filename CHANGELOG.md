@@ -17,6 +17,12 @@ What a user or an administrator notices, newest first, in the form of
   what became of them after all costs, beside the whole market, chance and money that was kept. There are no numbers
   before their time has passed.
 
+### Changed in notifications
+
+- The bell, the first page and the messages to your phone count only what needs an action: your targets, your
+  watchlist, cards to buy, and faults. Price moves and changed recommendations wait under “Updates”, and the daily
+  summary says how many there were.
+
 ### Withdrawn
 
 - “Market and budget” recommends no cards to buy for now. An [audit](docs/audits/tcg-market-intelligence-brain/00_EXECUTIVE_AUDIT_REPORT.md)

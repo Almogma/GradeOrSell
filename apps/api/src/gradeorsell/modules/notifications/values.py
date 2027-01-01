@@ -15,6 +15,9 @@ Kind = Literal[
     "price", "graded", "gain", "advice", "source", "server", "target", "buy", "watch", "health"
 ]
 
+Group = Literal["action", "update"]
+"""What asks for something, and what is only good to know."""
+
 
 class AlertSettings(BaseModel):
     prices: bool = True
@@ -36,7 +39,8 @@ class AlertSettings(BaseModel):
     min_buy_gain: Annotated[Amount, Field(ge=Decimal("0.5"), le=Decimal(5))] = Decimal("0.5")
     """What a PSA 10 has to bring on everything that is paid. 0.5 is 50%, as on the page."""
     summary: bool = True
-    """One message each day with what moved and what to sell or to grade."""
+    """One message each day with what moved and what to sell or to grade. Updates are told outside
+    the application only there."""
     summary_hour: Annotated[int, Field(ge=0, le=23)] = 8
     """In the time zone of the user."""
 

@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from gradeorsell.api_deps import CurrentActor, Db
 from gradeorsell.core.money import Currency, Ratio, Result
 from gradeorsell.modules.daily_summary import service
-from gradeorsell.modules.daily_summary.values import Contents, Picks, PriceMove
+from gradeorsell.modules.daily_summary.values import Contents, Picks, PriceMove, Updates
 from gradeorsell.modules.inventory import service as inventory
 from gradeorsell.modules.inventory.api import CardOut, describe
 
@@ -57,6 +57,8 @@ class SummaryOut(BaseModel):
     moves: SummaryMoves
     grading: SummaryPicks
     selling: SummaryPicks
+    updates: list[Updates]
+    """How many alerts there were that only inform."""
 
 
 @router.get("")
@@ -84,6 +86,7 @@ def get_daily_summary(actor: CurrentActor, db: Db) -> SummaryOut | None:
         ),
         grading=_picks(contents.grading, cards),
         selling=_picks(contents.selling, cards),
+        updates=contents.updates,
     )
 
 

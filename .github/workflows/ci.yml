@@ -149,7 +149,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           # The oldest one that docs/LOCAL.md promises.
           python-version: "3.12.0"

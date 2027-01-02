@@ -160,12 +160,20 @@ jobs:
           docker exec -i server bash -ex <<'SCRIPT'
           query() { gos exec -T postgres psql -U gradeorsell_owner -d gradeorsell -At -c "$1" < /dev/null; }
           before=$(git -C /opt/gradeorsell rev-parse HEAD)
+          # A build without a change, and then a cleanup, take away the image that a container was
+          # started with. The containers go on.
+          docker tag gradeorsell-backup:previous gradeorsell-backup:latest
+          docker rmi gradeorsell-backup:previous
+          gos build backup < /dev/null
+          docker image prune --force
+          if docker image inspect "$(docker inspect --format '{{.Image}}' gradeorsell-backup-1)"; then exit 1; fi
           if gos update --nightly < /dev/null; then exit 1; fi
           test "$(git -C /opt/gradeorsell rev-parse HEAD)" = "$before"
           curl -fsSk https://cards.localhost/api/health/ready
           test "$(curl -sk -o /dev/null -w '%{http_code}' https://cards.localhost/api/v1/admin/broken)" = 404
           test "$(query 'SELECT version_num FROM alembic_version')" = 9999
           test "$(query "SELECT status FROM job_runs WHERE job = 'system.update'")" = failed
+          query "SELECT summary FROM job_runs WHERE job = 'system.update'" | grep 'while opening the lists'
           gos update --nightly < /dev/null | grep 'did not work. Waiting for a newer one'
           SCRIPT
           mv system-api.py apps/api/src/gradeorsell/modules/system/api.py

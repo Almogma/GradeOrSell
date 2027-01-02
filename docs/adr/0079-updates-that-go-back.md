@@ -19,6 +19,8 @@ faulty version can reach `main`, and the server itself has to notice it.
   The database keeps its new state, and no data is removed: migrations stay compatible with the version before.
 - **A version that failed is left alone at night** until `main` has a newer one. A build that failed is tried
   again, because often the network was the reason.
+- **The update script of the new version does the work**, so that a mistake in the old one can be repaired
+  without work by hand.
 - **Each result is in the job history.** A failure becomes an alert for administrators.
 
 ## Alternatives

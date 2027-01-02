@@ -56,6 +56,15 @@ fetch() {
   return 1
 }
 
+# The script of the new version does the work. A mistake in this one could otherwise keep the server
+# from ever getting its repair.
+use_newest_script() {
+  if [ -n "${GOS_NEWEST_SCRIPT:-}" ]; then return; fi
+  git show "$target:scripts/update.sh" > "$NOTES/update.sh"
+  trap - EXIT
+  GOS_NEWEST_SCRIPT=yes exec bash "$NOTES/update.sh" "$@"
+}
+
 # What runs now keeps a second name, so that going back needs neither a build nor the network.
 keep_images() {
   local name container image
@@ -63,7 +72,10 @@ keep_images() {
     container=$(compose ps --all --quiet "$name" | head -n 1)
     image=gradeorsell-$name:latest
     if [ -n "$container" ]; then image=$(docker inspect --format '{{.Image}}' "$container"); fi
-    docker tag "$image" "gradeorsell-$name:previous"
+    # Each build has a new id, also without a change. Docker then leaves the container alone, and the
+    # id that it was started with can be gone. The newest image has the same content.
+    docker tag "$image" "gradeorsell-$name:previous" 2> /dev/null ||
+      docker tag "gradeorsell-$name:latest" "gradeorsell-$name:previous"
   done
 }
 
@@ -167,6 +179,7 @@ update() { # empty, or --nightly
   say "Looking for a new version"
   fetch
   target=$(git rev-parse '@{upstream}')
+  use_newest_script "$@"
   previous=$(git rev-parse HEAD)
   # An update that was cut off, such as by a power cut, has the new files but not more.
   if [ -s "$NOTES/unfinished" ]; then previous=$(cat "$NOTES/unfinished"); fi

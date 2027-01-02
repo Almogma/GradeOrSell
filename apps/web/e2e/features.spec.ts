@@ -60,6 +60,14 @@ test("find a card or a page from anywhere", async ({ page }) => {
     await page.keyboard.press("Control+k");
     await expect(dialog).toBeVisible({ timeout: 500 });
   }).toPass();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  // The same key while the keyboard writes Hebrew.
+  await page.evaluate(() => {
+    const press = { key: "ל", code: "KeyK", ctrlKey: true, bubbles: true };
+    document.body.dispatchEvent(new KeyboardEvent("keydown", press));
+  });
+  await expect(dialog).toBeVisible();
   // In Hebrew too, and on to the card with the keyboard alone.
   await field.fill("נאמי");
   await expect(dialog.getByRole("option")).toHaveCount(1);

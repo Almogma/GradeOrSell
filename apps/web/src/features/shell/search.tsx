@@ -28,6 +28,10 @@ type Result = { id: string; href: string } & (
   { kind: "card"; card: Card } | { kind: "place"; place: Place } | { kind: "all"; text: string }
 );
 
+/** The key of K writes another letter on a keyboard that is not Latin, such as ל in Hebrew. */
+const isK = ({ key, code }: globalThis.KeyboardEvent) =>
+  key.toLowerCase() === "k" || (code === "KeyK" && !/^[a-z]$/i.test(key));
+
 /** Finds a card or a page from anywhere. Opens with Ctrl K, ⌘ K or a slash. */
 export function Search({ isAdmin }: { isAdmin: boolean }) {
   const t = useTranslations("search");
@@ -37,7 +41,7 @@ export function Search({ isAdmin }: { isAdmin: boolean }) {
       const inField =
         event.target instanceof HTMLElement &&
         event.target.closest("input, select, textarea, [contenteditable], [role=dialog]");
-      const isShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
+      const isShortcut = (event.ctrlKey || event.metaKey) && isK(event);
       if (!isShortcut && (event.key !== "/" || inField)) return;
       event.preventDefault();
       setOpen(true);

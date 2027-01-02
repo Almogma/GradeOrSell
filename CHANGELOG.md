@@ -49,6 +49,7 @@ What a user or an administrator notices, newest first, in the form of
 
 ### Fixed
 
+- The nightly update stopped before it changed anything when the image of a running container had been cleaned up.
 - Ctrl K opens the search also while the keyboard writes Hebrew.
 - Moving the scale of “What to buy” seemed to change nothing, because the best cards stayed on top at every setting. Bars
   and a count now follow the finger, and the list begins with the cards next to the chosen profit. “Best on average”

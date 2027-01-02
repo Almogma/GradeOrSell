@@ -162,9 +162,11 @@ jobs:
           before=$(git -C /opt/gradeorsell rev-parse HEAD)
           # A build without a change, and then a cleanup, take away the image that a container was
           # started with. The containers go on.
-          docker rmi gradeorsell-{api,web,backup}:previous
-          gos build < /dev/null
+          docker tag gradeorsell-backup:previous gradeorsell-backup:latest
+          docker rmi gradeorsell-backup:previous
+          gos build backup < /dev/null
           docker image prune --force
+          if docker image inspect "$(docker inspect --format '{{.Image}}' gradeorsell-backup-1)"; then exit 1; fi
           if gos update --nightly < /dev/null; then exit 1; fi
           test "$(git -C /opt/gradeorsell rev-parse HEAD)" = "$before"
           curl -fsSk https://cards.localhost/api/health/ready

@@ -1,3 +1,4 @@
+import { plainAmount } from "@/lib/amounts";
 import type { paths } from "@/lib/api/schema";
 
 type Query = NonNullable<paths["/api/v1/market-intelligence"]["get"]["parameters"]["query"]>;
@@ -21,8 +22,9 @@ export type Choices = {
 
 export const usual: Choices = { budget: 500, mode: "research", market: "" };
 
+/** What was typed or stands in the address: "1,200" is a thousand and two hundred. */
 export function budgetOf(text: string | null): number | undefined {
-  const amount = Math.round(Number(text) * 100) / 100;
+  const amount = Math.round(Number(plainAmount(text ?? "")) * 100) / 100;
   return text?.trim() && amount >= LEAST && amount <= MOST ? amount : undefined;
 }
 

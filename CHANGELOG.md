@@ -64,6 +64,7 @@ What a user or an administrator notices, newest first, in the form of
 - When a price source sent many wrong prices, the last wrong set could be saved after all. Now none is.
 - “Worth grading” counted PSA's share of 10s as the chance of your copy, though people send their best ones. It now counts with
   60% of it, or with your own results, as “What to buy” does. Fewer cards are worth sending.
+- “Market and budget” reads a budget of 1,200 as 1200, as the other forms do. It was 1.20.
 - One odd sale that could not be stored would have stopped the collecting of raw sales for all cards.
 - The usual costs of a sale now start with $5 of postage to the buyer. Costs that you saved yourself stay.
 - PSA 10 prices under $75, and those far above the months before, no longer count as sure, because the source has hardly

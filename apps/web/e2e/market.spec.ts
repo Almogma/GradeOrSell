@@ -233,6 +233,14 @@ test("a budget buys what passed every check, or nothing", async ({ page }) => {
   const budget = page.getByLabel("Budget, in USD");
   await budget.fill("137,50");
   await expect(page).toHaveURL(/budget=137\.5/);
+  // Typed slowly, so that the page asks in between.
+  await budget.fill("1,2");
+  await expect(page).toHaveURL(/budget=1\.2(&|$)/);
+  await budget.press("End");
+  await budget.pressSequentially("00");
+  await expect(page).toHaveURL(/budget=1200/);
+  await budget.blur();
+  await expect(budget).toHaveValue("1200");
   await budget.fill("0");
   await expect(main).toContainText("Enter an amount from 1");
   await page.getByRole("button", { name: "$1,000", exact: true }).click();

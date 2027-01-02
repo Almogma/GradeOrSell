@@ -40,13 +40,23 @@ export function BudgetPicker({
   const amount = draft === null ? choices.budget : budgetOf(draft);
   const whole = (value: number) =>
     format.number(value, { style: "currency", currency, maximumFractionDigits: 0 });
-  const pick = (text: string) => {
-    setDraft(text);
+  const use = (text: string) => {
     clearTimeout(timer.current);
     const budget = budgetOf(text);
-    if (budget === undefined) return;
+    if (budget !== undefined) onChange({ budget });
+    return budget !== undefined;
+  };
+  const type = (text: string) => {
+    setDraft(text);
+    clearTimeout(timer.current);
+    // The text stays as it was typed until the field is left: "1,2" may become "1,200".
+    timer.current = setTimeout(() => use(text), REST);
+  };
+  const pick = (amount: number) => {
+    setDraft(String(amount));
+    clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      onChange({ budget });
+      onChange({ budget: amount });
       setDraft(null);
     }, REST);
   };
@@ -65,7 +75,10 @@ export function BudgetPicker({
             value={draft ?? String(choices.budget)}
             aria-invalid={amount === undefined}
             aria-describedby={`${id}-note`}
-            onChange={(event) => pick(event.target.value.replace(",", "."))}
+            onChange={(event) => type(event.target.value)}
+            onBlur={() => {
+              if (draft !== null && use(draft)) setDraft(null);
+            }}
             className="min-h-11 w-36 rounded-md border border-control bg-surface px-2.5 text-2xl font-semibold tabular-nums aria-invalid:border-danger"
           />
         </div>
@@ -76,7 +89,7 @@ export function BudgetPicker({
                 key={budget}
                 type="button"
                 aria-pressed={budget === amount}
-                onClick={() => pick(String(budget))}
+                onClick={() => pick(budget)}
                 className={cn(
                   "min-h-8 rounded-md border px-2.5 text-sm tabular-nums transition-colors pointer-coarse:min-h-11",
                   budget === amount
@@ -95,7 +108,7 @@ export function BudgetPicker({
             max={STEPS}
             value={stepOf(amount ?? choices.budget)}
             aria-valuetext={whole(amount ?? choices.budget)}
-            onChange={(event) => pick(String(amountAt(Number(event.target.value))))}
+            onChange={(event) => pick(amountAt(Number(event.target.value)))}
             className="h-11 w-full accent-action"
           />
         </div>

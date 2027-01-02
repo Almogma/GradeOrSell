@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   amountAt,
+  budgetOf,
   budgets,
   parseChoices,
   STEPS,
@@ -25,6 +26,13 @@ describe("the choices of the budget page", () => {
   it("ignore what is not a choice", () => {
     for (const budget of ["-5", "0", "", "abc", "10000000000", "Infinity"])
       expect(parseChoices(new URLSearchParams({ budget, mode: "wild" }))).toEqual(usual);
+  });
+
+  it("read a typed budget as every other amount", () => {
+    expect(["1,200", "1,200.50", "137,50", "137.5", "1200"].map(budgetOf)).toEqual([
+      1200, 1200.5, 137.5, 137.5, 1200,
+    ]);
+    expect(["", " ", "1,2,3", "0", "abc"].map(budgetOf)).toEqual(Array(5).fill(undefined));
   });
 
   it("ask for a game and its language", () => {

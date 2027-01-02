@@ -56,6 +56,7 @@ What a user or an administrator notices, newest first, in the form of
   and the past that was already filled in stay; a new installation starts its history with its first prices.
 - “What to buy” left out 14 promotional cards of One Piece whose sales were those of another print, such as
   Luffy P-001 of Promotion Pack 2022. Graded cards of yours that took such sales lose them too.
+- Scanning a card: changing its size and back at once could leave, and save, millimetres measured for the other size.
 - A graded card or a sealed product that was a gift shows a cost of 0 and its gain, not that the cost is not known.
 - An amount typed with a comma for the thousands, such as 1,200, was saved as 1.2 in most forms. It is
   read as 1200 now, and 12,5 is still twelve and a half.

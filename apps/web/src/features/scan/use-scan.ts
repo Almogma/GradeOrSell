@@ -63,9 +63,14 @@ export function useScan() {
 
   const inspect = useCallback(async (side: CardSide, photo: ScreenPhoto, corners?: Quad) => {
     const mine = turn.current[side];
-    const format = formatNow.current;
-    const reading = await client.current!.request("inspect", { side, format, corners });
-    if (mine !== turn.current[side]) return;
+    let format: CardFormatKey;
+    let reading: Requests["inspect"]["output"];
+    do {
+      format = formatNow.current;
+      reading = await client.current!.request("inspect", { side, format, corners });
+      if (mine !== turn.current[side]) return;
+      // Another size was chosen meanwhile, so these millimetres are of the wrong card.
+    } while (format !== formatNow.current);
     dispatch({
       type: "set",
       side,

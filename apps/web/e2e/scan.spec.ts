@@ -52,6 +52,13 @@ test("a chosen photo is measured, corrected and explained", async ({ page }) => 
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 
+  // Changed back before it was measured again: the numbers are of the size that is chosen.
+  await expect(front(page).getByText("left 3.6 mm")).toBeVisible();
+  const size = page.getByRole("combobox", { name: "Card size" });
+  await size.selectOption("small");
+  await size.selectOption("standard");
+  await expect(front(page).getByText("left 3.6 mm")).toBeVisible({ timeout: 20_000 });
+
   const line = page.getByRole("slider", { name: "Left border line" });
   await line.focus();
   for (let i = 0; i < 24; i++) await page.keyboard.press("ArrowLeft");
